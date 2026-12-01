@@ -22,4 +22,5 @@ COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/apps/web/dist /app/apps/web/dist
 RUN mkdir -p uploads
 EXPOSE 4000
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]
+# SEED_DEMO=true loads demo accounts on first start (only when the database is empty).
+CMD ["sh", "-c", "npx prisma migrate deploy && if [ \"$SEED_DEMO\" = \"true\" ]; then npx tsx prisma/seed.ts --if-empty; fi && node dist/server.js"]

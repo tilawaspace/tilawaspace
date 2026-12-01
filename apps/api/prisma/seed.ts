@@ -23,6 +23,11 @@ function placeholderAudio(name: string, freq: number) {
 }
 
 async function main() {
+  // Used by deployments: only seed a fresh, empty database — never wipe real data.
+  if (process.argv.includes("--if-empty") && (await prisma.user.count()) > 0) {
+    console.log("Database already has users — skipping demo seed.");
+    return;
+  }
   console.log("Resetting demo data…");
   await prisma.user.deleteMany({});
   const passwordHash = await bcrypt.hash(PASSWORD, 10);

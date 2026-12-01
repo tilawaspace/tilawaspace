@@ -54,6 +54,24 @@ npm test
 
 Tests run against `TEST_DATABASE_URL` (default `postgresql://tilawa:tilawa@localhost:5432/tilawa_test`). The setup refuses to run unless the database name contains "test", then applies migrations and truncates every table.
 
+## Development deployment (Render)
+
+The repository includes `render.yaml`, a Render Blueprint for a shared development/staging site:
+
+1. Sign in at [render.com](https://render.com) with GitHub, and give Render access to this repository.
+2. **New → Blueprint**, select this repository, then choose the branch to deploy.
+3. Render creates the `tilawaspace-db` PostgreSQL database and the `tilawaspace-dev` web service, then builds the Dockerfile. The first build takes a few minutes.
+4. Open the `https://tilawaspace-dev….onrender.com` URL shown on the service.
+
+With `SEED_DEMO=true`, the demo accounts (password `password123`) are created on the first start, only while the database is empty. Existing data is never wiped. Set it to `false` once real people use the site.
+
+Free-plan limits, which are fine for development:
+- The service sleeps after about 15 minutes without visitors. The next visit takes up to a minute to wake it.
+- Uploaded files are lost on every redeploy or restart, because there is no persistent disk.
+- Render's free PostgreSQL databases expire after a limited period. Upgrade the plan, or recreate the database, to keep data.
+
+Every push to the deployed branch redeploys automatically (`autoDeploy: true`).
+
 ## Production
 
 ```bash
