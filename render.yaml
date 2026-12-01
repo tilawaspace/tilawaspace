@@ -27,3 +27,10 @@ services:
         value: "true"
       - key: MAX_UPLOAD_MB
         value: "50"
+      # No email provider yet on the dev site: show verification codes on screen.
+      # Set SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS/MAIL_FROM (e.g. Brevo, Resend, Zoho)
+      # in the Render dashboard and change this to "false" to send real emails.
+      - key: EMAIL_DEV_SHOW_CODE
+        value: "true"
+      - key: APP_URL
+        value: https://tilawaspace-dev.onrender.com

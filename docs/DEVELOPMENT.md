@@ -72,6 +72,10 @@ Free-plan limits, which are fine for development:
 
 Every push to the deployed branch redeploys automatically (`autoDeploy: true`).
 
+## Email
+
+Verification codes (and optional contact-form notifications to `CONTACT_INBOX`) are sent over SMTP. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM`; any provider works (Brevo, Resend, Zoho Mail, Namecheap Private Email…). Without SMTP, codes are printed in the API log and — when `EMAIL_DEV_SHOW_CODE=true` or outside production — shown on the verification screen. **Never enable `EMAIL_DEV_SHOW_CODE` in production.**
+
 ## Production
 
 ```bash

@@ -81,6 +81,7 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
           {post.mediaKind === "IMAGE" && <img src={mediaUrl(post.mediaUrl)} alt="" loading="lazy" />}
         </div>
       )}
+      {post.type === "TEACHING_AD" && <p className="disclaimer small">⚠️ {t("legal.paymentNotice")}</p>}
       <footer className="post-actions">
         <button className={`act ${liked ? "on" : ""}`} onClick={requireLogin(() => like.mutate())} aria-pressed={liked}>
           {liked ? "♥" : "♡"} {fmtNum(likes)}

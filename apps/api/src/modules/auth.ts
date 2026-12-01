@@ -7,6 +7,8 @@ import { conflict, unauthorized, badRequest } from "../lib/errors.js";
 import { publicUser } from "../lib/serialize.js";
 import { me, requireAuth } from "../middleware/auth.js";
 import { config } from "../config.js";
+import { normalizeCountry } from "./geo.js";
+import { issueVerificationCode, verifyCode } from "../lib/verification.js";
 
 export const authRouter = Router();
 
@@ -39,6 +41,7 @@ authRouter.post("/register", limiter, async (req, res) => {
   if (exists) throw conflict(exists.email === input.email ? "Email is already registered" : "Username is taken");
 
   const { password, ...rest } = input;
+  rest.country = normalizeCountry(rest.country) ?? undefined;
   const user = await prisma.user.create({
     data: {
       ...rest,
@@ -47,7 +50,24 @@ authRouter.post("/register", limiter, async (req, res) => {
       ...(input.accountType === "INSTITUTION" ? { institutionProfile: { create: {} } } : {}),
     },
   });
-  res.status(201).json({ token: signToken(user), user: publicUser(user, user.id) });
+  const verification = await issueVerificationCode(user);
+  res.status(201).json({ token: signToken(user), user: publicUser(user, user.id), verification });
+});
+
+authRouter.post("/verify-email", limiter, requireAuth, async (req, res) => {
+  const { code } = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code") }).parse(req.body);
+  const user = me(req);
+  if (!user.emailVerifiedAt) await verifyCode(user, code);
+  res.json({ verified: true });
+});
+
+authRouter.post("/resend-verification", limiter, requireAuth, async (req, res) => {
+  const user = me(req);
+  if (user.emailVerifiedAt) {
+    res.json({ verified: true });
+    return;
+  }
+  res.json({ verified: false, ...(await issueVerificationCode(user, { enforceCooldown: true })) });
 });
 
 const loginSchema = z.object({

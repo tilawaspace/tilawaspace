@@ -6,14 +6,20 @@ export const app = createApp();
 export const api = () => request(app);
 
 let n = 0;
-export async function register(overrides: Record<string, unknown> = {}) {
+/** Register a user and (by default) mark their email verified, as most tests assume. */
+export async function register(overrides: Record<string, unknown> = {}, { verified = true } = {}) {
   n++;
   const id = `${Date.now().toString(36)}${n}`;
   const res = await api()
     .post("/api/v1/auth/register")
     .send({ email: `u${id}@test.com`, username: `u${id}`, password: "password123", displayName: `User ${n}`, ...overrides });
   if (res.status !== 201) throw new Error(`register failed: ${JSON.stringify(res.body)}`);
-  return { token: res.body.token as string, user: res.body.user as { id: string; username: string } };
+  if (verified) await prisma.user.update({ where: { id: res.body.user.id }, data: { emailVerifiedAt: new Date() } });
+  return {
+    token: res.body.token as string,
+    user: res.body.user as { id: string; username: string },
+    devCode: res.body.verification?.devCode as string | undefined,
+  };
 }
 
 export const auth = (token: string) => ({ Authorization: `Bearer ${token}` });

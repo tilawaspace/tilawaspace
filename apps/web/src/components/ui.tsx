@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { api, mediaUrl } from "../lib/api";
+import { api, ApiError, mediaUrl } from "../lib/api";
 import { useI18n, type TKey } from "../lib/i18n";
 import type { Page, UserSummary } from "../lib/types";
 
@@ -71,6 +71,12 @@ export function Empty({ children }: { children?: ReactNode }) {
 export function ErrorBox({ error }: { error: unknown }) {
   const { t } = useI18n();
   if (!error) return null;
+  if (error instanceof ApiError && error.code === "EMAIL_NOT_VERIFIED")
+    return (
+      <div className="alert alert-error">
+        {t("verify.banner")} <Link to="/verify-email">{t("verify.bannerCta")}</Link>
+      </div>
+    );
   return <div className="alert alert-error">{error instanceof Error ? error.message : t("common.error")}</div>;
 }
 

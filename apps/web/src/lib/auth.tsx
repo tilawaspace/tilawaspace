@@ -7,7 +7,7 @@ import { useI18n } from "./i18n";
 interface AuthCtx {
   user: Me | null;
   loading: boolean;
-  login: (token: string) => Promise<void>;
+  login: (token: string) => Promise<Me>;
   logout: () => void;
   refresh: () => Promise<unknown>;
 }
@@ -35,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       qc.setQueryData(["me"], user);
       setLang(user.locale);
       qc.invalidateQueries();
+      return user;
     },
     [qc, setLang],
   );

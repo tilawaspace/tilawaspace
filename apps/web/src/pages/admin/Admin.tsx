@@ -72,6 +72,35 @@ function Reports() {
   );
 }
 
+interface ContactMsg { id: string; name: string; email: string; subject: string; message: string; handled: boolean; createdAt: string }
+
+function Messages() {
+  const { t, tx } = useI18n();
+  const timeAgo = useTimeAgo();
+  const qc = useQueryClient();
+  const [handled, setHandled] = useState(false);
+  const q = useQuery({ queryKey: ["admin", "messages", handled], queryFn: () => api<Page<ContactMsg>>(`/admin/messages?limit=50&handled=${handled}`) });
+  const mark = useMutation({
+    mutationFn: ({ id, value }: { id: string; value: boolean }) => api(`/admin/messages/${id}`, { method: "PATCH", body: { handled: value } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "messages"] }),
+  });
+  return (
+    <div className="stack">
+      <label className="row gap-sm small"><input type="checkbox" checked={handled} onChange={(e) => setHandled(e.target.checked)} /> {t("admin.markHandled")}</label>
+      {q.isLoading ? <Spinner /> : !q.data?.data.length ? <Empty>{t("admin.noMessages")}</Empty> : q.data.data.map((m) => (
+        <div key={m.id} className="card">
+          <div className="row between wrap gap-sm">
+            <span><span className="tag">{tx("contact.subj", m.subject)}</span> <strong>{m.name}</strong> <a href={`mailto:${m.email}`} dir="ltr" className="small">{m.email}</a></span>
+            <span className="muted small">{timeAgo(m.createdAt)}</span>
+          </div>
+          <p className="pre" dir="auto">{m.message}</p>
+          <button className="btn btn-ghost btn-sm" onClick={() => mark.mutate({ id: m.id, value: !m.handled })}>{m.handled ? t("admin.reopen") : `✓ ${t("admin.markHandled")}`}</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 type AdminUser = UserSummary & { email: string; role: string; isBanned: boolean; teacherProfile: { isVerified: boolean } | null };
 
 function Users() {
@@ -121,15 +150,16 @@ function Users() {
 export function AdminPage() {
   const { t } = useI18n();
   const { user } = useAuth();
-  const [tab, setTab] = useState<"stats" | "reports" | "users">("reports");
+  const [tab, setTab] = useState<"stats" | "reports" | "users" | "messages">("reports");
   if (!user || user.role === "USER") return <Empty>403</Empty>;
   return (
     <div>
       <PageHeader title={t("admin.title")} />
-      <Tabs value={tab} onChange={setTab} items={[{ value: "reports", label: t("admin.reports") }, { value: "users", label: t("admin.users") }, { value: "stats", label: t("admin.stats") }]} />
+      <Tabs value={tab} onChange={setTab} items={[{ value: "reports", label: t("admin.reports") }, { value: "messages", label: t("admin.messages") }, { value: "users", label: t("admin.users") }, { value: "stats", label: t("admin.stats") }]} />
       {tab === "stats" && <Stats />}
       {tab === "reports" && <Reports />}
       {tab === "users" && <Users />}
+      {tab === "messages" && <Messages />}
     </div>
   );
 }

@@ -23,6 +23,9 @@ import { CertificatesPage } from "./pages/workspace/Certificates";
 import { ReportPage } from "./pages/workspace/Report";
 import { AdminPage } from "./pages/admin/Admin";
 import { Empty } from "./components/ui";
+import { VerifyEmailPage } from "./pages/VerifyEmail";
+import { ContactPage } from "./pages/Contact";
+import { PrivacyPage, TermsPage } from "./pages/Legal";
 
 export function App() {
   return (
@@ -42,6 +45,10 @@ export function App() {
         <Route path="opportunities" element={<OpportunitiesPage />} />
         <Route path="opportunities/:id" element={<OpportunityPage />} />
         <Route path="utilities" element={<UtilitiesPage />} />
+        <Route path="contact" element={<ContactPage />} />
+        <Route path="terms" element={<TermsPage />} />
+        <Route path="privacy" element={<PrivacyPage />} />
+        <Route path="verify-email" element={<RequireAuth><VerifyEmailPage /></RequireAuth>} />
         <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="saved" element={<RequireAuth><SavedPage /></RequireAuth>} />
         <Route path="settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />

@@ -16,6 +16,9 @@ import { certificatesPublicRouter, learningRouter, workspaceRouter } from "./mod
 import { utilitiesRouter } from "./modules/utilities.js";
 import { uploadsRouter } from "./modules/uploads.js";
 import { searchRouter } from "./modules/search.js";
+import { geoRouter } from "./modules/geo.js";
+import { contactRouter } from "./modules/contact.js";
+import { requireVerifiedForWrites } from "./middleware/auth.js";
 
 export function createApp() {
   const app = express();
@@ -29,7 +32,10 @@ export function createApp() {
 
   const api = express.Router();
   api.get("/health", (_req, res) => res.json({ status: "ok", name: "TilawaSpace API", version: "0.1.0" }));
+  api.use(requireVerifiedForWrites);
   api.use("/auth", authRouter);
+  api.use("/geo", geoRouter);
+  api.use("/", contactRouter);
   api.use("/users", usersRouter);
   api.use("/posts", postsRouter);
   api.use("/notifications", notificationsRouter);

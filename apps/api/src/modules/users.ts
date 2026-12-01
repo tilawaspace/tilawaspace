@@ -8,6 +8,7 @@ import { notify } from "../lib/notify.js";
 import { blockedIds, isBlockedBetween } from "../lib/blocks.js";
 import { page, pageParams } from "../lib/http.js";
 import { computeReputation } from "./reputation.js";
+import { normalizeCountry } from "./geo.js";
 
 export const usersRouter = Router();
 
@@ -30,6 +31,7 @@ const profileSchema = z.object({
 
 usersRouter.patch("/me", requireAuth, async (req, res) => {
   const data = profileSchema.parse(req.body);
+  if (data.country !== undefined) data.country = normalizeCountry(data.country) ?? null;
   const user = await prisma.user.update({ where: { id: me(req).id }, data });
   res.json({ user: publicUser(user, user.id) });
 });

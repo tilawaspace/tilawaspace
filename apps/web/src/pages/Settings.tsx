@@ -6,6 +6,7 @@ import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import type { Me } from "../lib/types";
 import { Avatar, ErrorBox, Field, PageHeader, Tabs } from "../components/ui";
+import { CitySelect, CountrySelect } from "../components/Combobox";
 
 const list = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
 
@@ -70,8 +71,8 @@ function ProfileForm({ me }: { me: Me }) {
       <Field label={t("auth.displayName")}><input required maxLength={80} value={f.displayName} onChange={set("displayName")} /></Field>
       <Field label={t("settings.bio")}><textarea rows={3} maxLength={1000} value={f.bio} onChange={set("bio")} /></Field>
       <div className="grid-2">
-        <Field label={t("common.country")}><input value={f.country} onChange={set("country")} /></Field>
-        <Field label={t("common.city")}><input value={f.city} onChange={set("city")} /></Field>
+        <Field label={t("common.country")}><CountrySelect value={f.country} onChange={(country) => setF({ ...f, country, city: "" })} /></Field>
+        <Field label={t("common.city")}><CitySelect country={f.country} value={f.city} onChange={(city) => setF({ ...f, city })} /></Field>
         {me.accountType === "PERSONAL" && (
           <Field label={t("auth.gender")}>
             <select value={f.gender} onChange={set("gender")}>

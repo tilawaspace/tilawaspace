@@ -1,0 +1,50 @@
+import { Router } from "express";
+import { z } from "zod";
+import rateLimit from "express-rate-limit";
+import { prisma } from "../lib/prisma.js";
+import { optionalAuth, requireAuth, requireRole } from "../middleware/auth.js";
+import { notFound } from "../lib/errors.js";
+import { page, pageParams } from "../lib/http.js";
+import { config } from "../config.js";
+import { sendMail } from "../lib/mailer.js";
+
+export const contactRouter = Router();
+
+const limiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: config.isTest ? 10_000 : 8, standardHeaders: true, legacyHeaders: false });
+
+export const CONTACT_SUBJECTS = ["GENERAL", "SUPPORT", "REPORT", "TEACHERS", "PARTNERSHIP", "SUGGESTION"] as const;
+
+contactRouter.post("/contact", limiter, optionalAuth, async (req, res) => {
+  const input = z
+    .object({
+      name: z.string().trim().min(1).max(120),
+      email: z.email().max(200),
+      subject: z.enum(CONTACT_SUBJECTS),
+      message: z.string().trim().min(10, "Message is too short").max(5000),
+    })
+    .parse(req.body);
+  const msg = await prisma.contactMessage.create({ data: { ...input, userId: req.user?.id } });
+  if (process.env.CONTACT_INBOX) {
+    sendMail(process.env.CONTACT_INBOX, `[TilawaSpace contact] ${input.subject} — ${input.name}`, `${input.name} <${input.email}>\n\n${input.message}`).catch(() => {});
+  }
+  res.status(201).json({ id: msg.id });
+});
+
+contactRouter.get("/admin/messages", requireAuth, requireRole("ADMIN", "MODERATOR"), async (req, res) => {
+  const { limit, cursor } = pageParams(req);
+  const { handled } = z.object({ handled: z.enum(["true", "false"]).default("false") }).parse(req.query);
+  const items = await prisma.contactMessage.findMany({
+    where: { handled: handled === "true" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  });
+  res.json(page(items, limit));
+});
+
+contactRouter.patch("/admin/messages/:id", requireAuth, requireRole("ADMIN", "MODERATOR"), async (req, res) => {
+  const { handled } = z.object({ handled: z.boolean() }).parse(req.body);
+  const msg = await prisma.contactMessage.findUnique({ where: { id: String(req.params.id) } });
+  if (!msg) throw notFound("Message");
+  res.json({ message: await prisma.contactMessage.update({ where: { id: msg.id }, data: { handled } }) });
+});

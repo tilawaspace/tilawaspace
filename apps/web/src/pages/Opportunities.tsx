@@ -7,6 +7,9 @@ import { isTeacherish, useAuth } from "../lib/auth";
 import type { Opportunity } from "../lib/types";
 import { EnumSelect, ErrorBox, Field, InfiniteList, Modal, PageHeader, Spinner, UserLink } from "../components/ui";
 import { ReportButton } from "../components/ReportButton";
+import { CitySelect, CountrySelect } from "../components/Combobox";
+import { useCountryName } from "../lib/geo";
+import { PaymentDisclaimer } from "./Legal";
 
 export const OPP_TYPES = ["FREE_CLASS", "PAID_LESSONS", "VOLUNTEER", "ONLINE_COURSE", "HOME_TEACHING", "REGISTRATION", "MEMORIZATION_GROUP"] as const;
 
@@ -34,9 +37,9 @@ function OpportunityForm({ onDone }: { onDone: () => void }) {
         <label className="row gap-sm"><input type="checkbox" checked={f.isFree} onChange={set("isFree")} /> {t("opps.isFree")}</label>
         <label className="row gap-sm"><input type="checkbox" checked={f.isOnline} onChange={set("isOnline")} /> {t("opps.isOnline")}</label>
       </div>
-      <div className="row gap-sm wrap">
-        <Field label={t("common.country")}><input value={f.country} onChange={set("country")} /></Field>
-        <Field label={t("common.city")}><input value={f.city} onChange={set("city")} /></Field>
+      <div className="grid-2">
+        <Field label={t("common.country")}><CountrySelect value={f.country} onChange={(country) => setF({ ...f, country, city: "" })} /></Field>
+        <Field label={t("common.city")}><CitySelect country={f.country} value={f.city} onChange={(city) => setF({ ...f, city })} /></Field>
       </div>
       <div className="row gap-sm wrap">
         <Field label={t("common.language")}><input value={f.language} onChange={set("language")} /></Field>
@@ -52,6 +55,7 @@ function OpportunityForm({ onDone }: { onDone: () => void }) {
 
 function OppCard({ o }: { o: Opportunity }) {
   const { t, tx } = useI18n();
+  const countryName = useCountryName();
   return (
     <Link to={`/opportunities/${o.id}`} className="card dir-card">
       <span className="type-tag">{tx("oppType", o.type)}</span>
@@ -60,7 +64,7 @@ function OppCard({ o }: { o: Opportunity }) {
       <div className="row gap-sm wrap small">
         <span className={`tag ${o.isFree ? "tag-free" : ""}`}>{o.isFree ? t("common.free") : t("common.paid")}</span>
         {o.isOnline && <span className="tag">{t("common.online")}</span>}
-        {(o.city || o.country) && <span className="tag">📍 {[o.city, o.country].filter(Boolean).join("، ")}</span>}
+        {(o.city || o.country) && <span className="tag">📍 {[o.city, countryName(o.country)].filter(Boolean).join("، ")}</span>}
       </div>
       <div className="muted small mt-sm">{o.author.displayName}</div>
     </Link>
@@ -96,8 +100,9 @@ export function OpportunitiesPage() {
           <option value="false">{t("common.paid")}</option>
         </select>
         <label className="row gap-sm small"><input type="checkbox" checked={f.online === "true"} onChange={(e) => set("online", e.target.checked ? "true" : "")} /> {t("common.online")}</label>
-        <input placeholder={t("common.country")} defaultValue={f.country} onBlur={(e) => set("country", e.target.value.trim())} />
+        <div className="filter-combo"><CountrySelect value={f.country} onChange={(v) => set("country", v)} placeholder={`${t("common.country")}: ${t("common.all")}`} /></div>
       </div>
+      <PaymentDisclaimer />
       <InfiniteList<Opportunity> queryKey={["opps", f]} path={`/opportunities${qs(f)}`} className="grid-cards" render={(o) => <OppCard o={o} />} />
       <Modal open={open} onClose={() => setOpen(false)} title={t("opps.new")}>
         <OpportunityForm onDone={() => setOpen(false)} />
@@ -109,6 +114,7 @@ export function OpportunitiesPage() {
 export function OpportunityPage() {
   const { id } = useParams();
   const { t, tx, fmtDate, back } = useI18n();
+  const countryName = useCountryName();
   const timeAgo = useTimeAgo();
   const q = useQuery({ queryKey: ["opp", id], queryFn: () => api<{ opportunity: Opportunity }>(`/opportunities/${id}`) });
   if (q.isLoading) return <Spinner />;
@@ -125,12 +131,13 @@ export function OpportunityPage() {
         <dl className="dl mt">
           <dt>{t("teachers.price")}</dt><dd>{o.isFree ? t("common.free") : t("common.paid")}</dd>
           {o.isOnline && <><dt>{t("teachers.mode")}</dt><dd>{t("common.online")}</dd></>}
-          {(o.city || o.country) && <><dt>{t("common.city")}</dt><dd>{[o.city, o.country].filter(Boolean).join("، ")}</dd></>}
+          {(o.city || o.country) && <><dt>{t("common.city")}</dt><dd>{[o.city, countryName(o.country)].filter(Boolean).join("، ")}</dd></>}
           {o.language && <><dt>{t("common.language")}</dt><dd>{o.language}</dd></>}
           {o.ageGroup && <><dt>{t("opps.ageGroup")}</dt><dd>{o.ageGroup}</dd></>}
           {o.startsAt && <><dt>{t("opps.startsAt")}</dt><dd>{fmtDate(o.startsAt)}</dd></>}
           {o.contactInfo && <><dt>{t("opps.contact")}</dt><dd>{o.contactInfo}</dd></>}
         </dl>
+        <PaymentDisclaimer />
         <div className="row gap-sm mt">
           <Link to={`/u/${o.author.username}`} className="btn btn-primary">{t("profile.contact")}</Link>
           <ReportButton targetType="OPPORTUNITY" targetId={o.id} />

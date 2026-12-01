@@ -18,4 +18,17 @@ export const config = {
   corsOrigin: env("CORS_ORIGIN", "http://localhost:5173").split(","),
   uploadDir: path.resolve(env("UPLOAD_DIR", "uploads")),
   maxUploadMb: Number(env("MAX_UPLOAD_MB", "100")),
+  appUrl: env("APP_URL", "http://localhost:5173"),
+  smtp: {
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT ?? 587),
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+    from: process.env.MAIL_FROM ?? "TilawaSpace <no-reply@tilawaspace.com>",
+  },
+  /**
+   * Development helper: return email verification codes in API responses so the flow
+   * can be used without an email provider. Never enable in production.
+   */
+  emailDevShowCode: process.env.EMAIL_DEV_SHOW_CODE === "true" || (!isProd && !process.env.SMTP_HOST),
 };

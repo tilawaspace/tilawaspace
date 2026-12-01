@@ -32,7 +32,7 @@ async function main() {
   await prisma.user.deleteMany({});
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
   const mk = (data: Parameters<typeof prisma.user.create>[0]["data"]) =>
-    prisma.user.create({ data: { passwordHash, notificationPrefs: { create: {} }, ...data } as never });
+    prisma.user.create({ data: { passwordHash, emailVerifiedAt: new Date(), notificationPrefs: { create: {} }, ...data } as never });
 
   const admin = await mk({ email: "admin@tilawaspace.com", username: "admin", displayName: "Tilawa Admin", role: "ADMIN", locale: "en", country: "SA" });
   const ahmad = await mk({

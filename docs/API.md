@@ -19,6 +19,8 @@ Legend: 🔓 public · 🔑 signed in · 👳 teacher or institution · 🛡 mod
 | POST | `/auth/login` | 🔓 | `{ login (email or username), password }` → `{ token, user }` |
 | GET | `/auth/me` | 🔑 | Current user, including teacher, institution and notification preferences |
 | POST | `/auth/change-password` | 🔑 | `{ currentPassword, newPassword }` |
+| POST | `/auth/verify-email` | 🔑 | `{ code }` (6 digits, valid 30 min, 5 attempts). Registration emails the code. Until verified, every write request except `/auth/*`, `/users/me` and `/contact` returns `403 EMAIL_NOT_VERIFIED` |
+| POST | `/auth/resend-verification` | 🔑 | New code (60s cooldown). In dev mode (`EMAIL_DEV_SHOW_CODE`), responses include `devCode` |
 
 ## Users & social graph
 | Method | Path | | Description |
@@ -103,6 +105,11 @@ Types: `FOLLOW, LIKE, COMMENT, REPLY, EVALUATION, REVIEW, INVITATION, INVITATION
 
 ## Quran & utilities (🔓)
 `GET /quran/surahs` · `GET /quran/surahs/:n` · `GET /utilities/cities` · `GET /utilities/prayer-times?city=|lat=&lng=&tz=&method=&madhab=&date=` (includes the Hijri date and Qibla bearing) · `GET /utilities/qibla?lat=&lng=` · `GET /utilities/hijri` · `GET /utilities/daily` (verse-of-the-day reference and azkar).
+
+## Locations & contact
+`GET /geo/countries` 🔓 → `[{ code, en, ar }]` (all ISO 3166 countries) · `GET /geo/countries/:code/cities?q=&limit=` 🔓 → city names (GeoNames places with population ≥ 1,000), sorted by population. Countries are stored by English name; the API also accepts ISO codes on register/profile update.
+
+`POST /contact` 🔓 `{ name, email, subject: GENERAL|SUPPORT|REPORT|TEACHERS|PARTNERSHIP|SUGGESTION, message }` · `GET /admin/messages?handled=` 🛡 · `PATCH /admin/messages/:id` 🛡 `{ handled }`.
 
 ## Search & uploads
 `GET /search?q=` 🔓 returns people, posts, opportunities and surahs.
