@@ -1,0 +1,54 @@
+import { Link } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "../lib/api";
+import { useI18n, useTimeAgo } from "../lib/i18n";
+import type { Notification } from "../lib/types";
+import { Avatar, InfiniteList, PageHeader } from "../components/ui";
+
+function target(n: Notification): string {
+  switch (n.type) {
+    case "FOLLOW": return n.actor ? `/u/${n.actor.username}` : "#";
+    case "LIKE": case "COMMENT": case "REPLY": case "EVALUATION": return `/p/${n.entityId}`;
+    case "REVIEW": return "/settings";
+    case "INVITATION": case "LESSON_SCHEDULED": case "LESSON_UPDATED": case "LESSON_CANCELLED": case "LESSON_REMINDER":
+    case "ABSENCE": case "STUDENT_OF_MONTH": return "/learning";
+    case "ASSESSMENT": return `/learning/${n.entityId}`;
+    case "INVITATION_ACCEPTED": case "INVITATION_DECLINED": return `/workspace/students/${n.entityId}`;
+    case "CERTIFICATE": return `/certificates/${n.entityId}`;
+    default: return "#";
+  }
+}
+
+export function NotificationsPage() {
+  const { t, tx, fmtDate } = useI18n();
+  const timeAgo = useTimeAgo();
+  const qc = useQueryClient();
+  const markAll = useMutation({
+    mutationFn: () => api("/notifications/read", { body: {} }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+      qc.invalidateQueries({ queryKey: ["unread"] });
+    },
+  });
+  return (
+    <div className="narrow">
+      <PageHeader title={t("notif.title")} actions={<button className="btn btn-ghost" onClick={() => markAll.mutate()}>{t("notif.markAll")}</button>} />
+      <InfiniteList<Notification>
+        queryKey={["notifications"]}
+        path="/notifications"
+        className="card list"
+        render={(n) => (
+          <Link to={target(n)} className={`notif ${n.readAt ? "" : "unread"}`}>
+            {n.actor ? <Avatar user={n.actor} size={38} /> : <span className="avatar avatar-fallback">🔔</span>}
+            <span className="grow">
+              <strong>{n.actor?.displayName}</strong> {tx("notif", n.type)}
+              {typeof n.data?.title === "string" && <> — “{n.data.title}”</>}
+              {typeof n.data?.startsAt === "string" && <span className="muted"> · {fmtDate(n.data.startsAt, { dateStyle: "medium", timeStyle: "short" })}</span>}
+              <span className="muted small d-block">{timeAgo(n.createdAt)}</span>
+            </span>
+          </Link>
+        )}
+      />
+    </div>
+  );
+}

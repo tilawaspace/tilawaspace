@@ -1,0 +1,556 @@
+// TilawaSpace database schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Users & profiles ─────────────────────────────
+
+enum AccountType {
+  PERSONAL
+  INSTITUTION
+}
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  username     String      @unique
+  passwordHash String
+  displayName  String
+  accountType  AccountType @default(PERSONAL)
+  role         Role        @default(USER)
+  gender       Gender?
+  avatarUrl    String?
+  coverUrl     String?
+  bio          String?
+  country      String?
+  city         String?
+  languages    String[]    @default([])
+  interests    String[]    @default([])
+  locale       String      @default("ar")
+  isTeacher    Boolean     @default(false)
+  isVerified   Boolean     @default(false)
+  isBanned     Boolean     @default(false)
+  isPrivate    Boolean     @default(false)
+  // Contact info is privacy-controlled: only shown when showContact = true
+  contactEmail String?
+  contactPhone String?
+  showContact  Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  teacherProfile     TeacherProfile?
+  institutionProfile InstitutionProfile?
+  notificationPrefs  NotificationPreference?
+
+  posts         Post[]
+  comments      Comment[]
+  likes         Like[]
+  bookmarks     Bookmark[]
+  evaluations   RecitationEvaluation[]
+  followers     Follow[]               @relation("following")
+  following     Follow[]               @relation("follower")
+  blocks        Block[]                @relation("blocker")
+  blockedBy     Block[]                @relation("blocked")
+  reviewsGiven  Review[]               @relation("reviewAuthor")
+  reviewsRecv   Review[]               @relation("reviewTarget")
+  notifications Notification[]         @relation("notifRecipient")
+  notifActed    Notification[]         @relation("notifActor")
+  reports       Report[]               @relation("reporter")
+  opportunities Opportunity[]
+
+  // Teacher workspace
+  studentGroups     StudentGroup[]
+  teachingStudents  Enrollment[]       @relation("teacherEnrollments")
+  studentOf         Enrollment[]       @relation("studentEnrollments")
+  lessons           Lesson[]
+  certificatesIssued Certificate[]     @relation("certIssuer")
+  certificatesRecv  Certificate[]      @relation("certRecipient")
+  studentsOfMonth   StudentOfMonth[]
+}
+
+model TeacherProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline          String?
+  // HIFZ, TAJWEED, RECITATION, BEGINNERS, CHILDREN, IJAZAH
+  specializations   String[] @default([])
+  // ONLINE, IN_PERSON, HOME_VISIT, CENTER
+  teachingModes     String[] @default([])
+  teachingLanguages String[] @default([])
+  // CHILDREN, TEENS, ADULTS
+  ageGroups         String[] @default([])
+  isFree            Boolean  @default(true)
+  priceMin          Int?
+  priceMax          Int?
+  currency          String?
+  experienceYears   Int?
+  qualifications    String?
+  availability      String?
+  isVerified        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model InstitutionProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  address          String?
+  website          String?
+  socialLinks      Json?
+  programs         String?
+  registrationInfo String?
+  isVerified       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model NotificationPreference {
+  userId   String  @id
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  social   Boolean @default(true) // follows, likes, comments
+  reviews  Boolean @default(true)
+  teaching Boolean @default(true) // invitations, lessons, assessments
+  email    Boolean @default(false)
+}
+
+model Follow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    User     @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+}
+
+model Block {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+  blocker   User     @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+}
+
+// ───────────────────────────── Social content ─────────────────────────────
+
+enum PostType {
+  TEXT
+  RECITATION
+  AUDIO
+  VIDEO
+  IMAGE
+  ACHIEVEMENT
+  ANNOUNCEMENT
+  TEACHING_AD
+}
+
+enum MediaKind {
+  AUDIO
+  VIDEO
+  IMAGE
+}
+
+enum Visibility {
+  PUBLIC
+  FOLLOWERS
+  PRIVATE
+}
+
+model Post {
+  id                String     @id @default(cuid())
+  authorId          String
+  author            User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  type              PostType   @default(TEXT)
+  content           String     @default("")
+  mediaUrl          String?
+  mediaKind         MediaKind?
+  surahNumber       Int?
+  ayahFrom          Int?
+  ayahTo            Int?
+  language          String?
+  visibility        Visibility @default(PUBLIC)
+  evaluationEnabled Boolean    @default(false)
+  isHidden          Boolean    @default(false) // hidden by moderation
+  likeCount         Int        @default(0)
+  commentCount      Int        @default(0)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  comments    Comment[]
+  likes       Like[]
+  bookmarks   Bookmark[]
+  evaluations RecitationEvaluation[]
+
+  @@index([authorId, createdAt])
+  @@index([createdAt])
+  @@index([surahNumber])
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  postId    String
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    Comment?  @relation("replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("replies")
+  content   String
+  isHidden  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([postId, createdAt])
+}
+
+model Like {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+}
+
+model Bookmark {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+}
+
+/// Community feedback on a recitation. Scores are 1–5.
+model RecitationEvaluation {
+  id              String   @id @default(cuid())
+  postId          String
+  post            Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  evaluatorId     String
+  evaluator       User     @relation(fields: [evaluatorId], references: [id], onDelete: Cascade)
+  pronunciation   Int
+  tajweed         Int
+  makharij        Int
+  fluency         Int
+  memorization    Int
+  overall         Int
+  comment         String?
+  // Snapshot: was the evaluator a verified teacher when they reviewed?
+  isTeacherReview Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([postId, evaluatorId])
+}
+
+/// Reviews of teachers and institutions. Rating 1–5.
+model Review {
+  id        String   @id @default(cuid())
+  targetId  String
+  target    User     @relation("reviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation("reviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?
+  isHidden  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([targetId, authorId])
+}
+
+enum OpportunityType {
+  FREE_CLASS
+  PAID_LESSONS
+  VOLUNTEER
+  ONLINE_COURSE
+  HOME_TEACHING
+  REGISTRATION
+  MEMORIZATION_GROUP
+}
+
+model Opportunity {
+  id          String          @id @default(cuid())
+  authorId    String
+  author      User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  type        OpportunityType
+  title       String
+  description String
+  isFree      Boolean         @default(true)
+  isOnline    Boolean         @default(false)
+  country     String?
+  city        String?
+  language    String?
+  ageGroup    String?
+  contactInfo String?
+  startsAt    DateTime?
+  isActive    Boolean         @default(true)
+  isHidden    Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([country, city])
+}
+
+// ───────────────────────────── Notifications & moderation ─────────────────
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation("notifRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actorId   String?
+  actor     User?     @relation("notifActor", fields: [actorId], references: [id], onDelete: SetNull)
+  // FOLLOW, LIKE, COMMENT, REPLY, EVALUATION, REVIEW, INVITATION, INVITATION_ACCEPTED,
+  // INVITATION_DECLINED, LESSON_SCHEDULED, LESSON_CANCELLED, LESSON_UPDATED, ASSESSMENT,
+  // CERTIFICATE, STUDENT_OF_MONTH, ABSENCE
+  type      String
+  entityId  String?
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum ReportTarget {
+  POST
+  COMMENT
+  USER
+  REVIEW
+  OPPORTUNITY
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String
+  reporter   User         @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType ReportTarget
+  targetId   String
+  reason     String
+  details    String?
+  status     ReportStatus @default(OPEN)
+  resolvedBy String?
+  resolution String?
+  createdAt  DateTime     @default(now())
+  resolvedAt DateTime?
+
+  @@index([status, createdAt])
+}
+
+// ───────────────────────────── Teacher workspace ─────────────────────────────
+
+model StudentGroup {
+  id          String       @id @default(cuid())
+  teacherId   String
+  teacher     User         @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  createdAt   DateTime     @default(now())
+  enrollments Enrollment[]
+  lessons     Lesson[]
+}
+
+enum EnrollmentStatus {
+  INVITED
+  ACTIVE
+  DECLINED
+  REMOVED
+}
+
+/// A student within a teacher's workspace. Either linked to a Tilawa member
+/// (studentId) or an offline student record managed by the teacher (studentName only).
+model Enrollment {
+  id                 String           @id @default(cuid())
+  teacherId          String
+  teacher            User             @relation("teacherEnrollments", fields: [teacherId], references: [id], onDelete: Cascade)
+  studentId          String?
+  student            User?            @relation("studentEnrollments", fields: [studentId], references: [id], onDelete: Cascade)
+  studentName        String
+  guardianName       String?
+  guardianContact    String?
+  groupId            String?
+  group              StudentGroup?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  status             EnrollmentStatus @default(ACTIVE)
+  memorizationTarget String?
+  privateNotes       String? // visible to the teacher only
+  invitedAt          DateTime         @default(now())
+  joinedAt           DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  attendance     Attendance[]
+  assessments    Assessment[]
+  progress       MemorizationProgress[]
+  lessons        Lesson[]
+  certificates   Certificate[]
+  studentOfMonth StudentOfMonth[]
+
+  @@index([teacherId, status])
+  @@index([studentId])
+}
+
+enum LessonStatus {
+  SCHEDULED
+  DONE
+  CANCELLED
+}
+
+enum Recurrence {
+  NONE
+  WEEKLY
+}
+
+model Lesson {
+  id           String       @id @default(cuid())
+  teacherId    String
+  teacher      User         @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?
+  startsAt     DateTime
+  durationMin  Int          @default(60)
+  recurrence   Recurrence   @default(NONE)
+  location     String?
+  onlineUrl    String?
+  groupId      String?
+  group        StudentGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  enrollmentId String?
+  enrollment   Enrollment?  @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  status       LessonStatus @default(SCHEDULED)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  attendance   Attendance[]
+
+  @@index([teacherId, startsAt])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+model Attendance {
+  id           String           @id @default(cuid())
+  lessonId     String
+  lesson       Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  enrollmentId String
+  enrollment   Enrollment       @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  status       AttendanceStatus
+  note         String?
+  createdAt    DateTime         @default(now())
+
+  @@unique([lessonId, enrollmentId])
+}
+
+enum AssessmentType {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+/// Teacher assessment of a student. Scores are 0–10.
+model Assessment {
+  id           String         @id @default(cuid())
+  enrollmentId String
+  enrollment   Enrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  type         AssessmentType @default(DAILY)
+  date         DateTime       @default(now())
+  memorization Int?
+  recitation   Int?
+  tajweed      Int?
+  revision     Int?
+  commitment   Int?
+  comment      String?
+  createdAt    DateTime       @default(now())
+
+  @@index([enrollmentId, date])
+}
+
+enum ProgressKind {
+  NEW
+  REVISION
+}
+
+model MemorizationProgress {
+  id           String       @id @default(cuid())
+  enrollmentId String
+  enrollment   Enrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  kind         ProgressKind @default(NEW)
+  surahNumber  Int
+  ayahFrom     Int
+  ayahTo       Int
+  date         DateTime     @default(now())
+  note         String?
+  createdAt    DateTime     @default(now())
+
+  @@index([enrollmentId, date])
+}
+
+enum CertificateType {
+  MEMORIZATION
+  ACHIEVEMENT
+  RECITATION_EXCELLENCE
+  COMMITMENT
+  STUDENT_OF_MONTH
+  LEVEL_COMPLETION
+}
+
+model Certificate {
+  id            String          @id @default(cuid())
+  refNumber     String          @unique
+  issuerId      String
+  issuer        User            @relation("certIssuer", fields: [issuerId], references: [id], onDelete: Cascade)
+  enrollmentId  String?
+  enrollment    Enrollment?     @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  recipientId   String?
+  recipient     User?           @relation("certRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+  recipientName String
+  type          CertificateType
+  title         String
+  description   String
+  issuedAt      DateTime        @default(now())
+  revoked       Boolean         @default(false)
+}
+
+model StudentOfMonth {
+  id           String     @id @default(cuid())
+  teacherId    String
+  teacher      User       @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  enrollmentId String
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  month        String // YYYY-MM
+  reason       String?
+  createdAt    DateTime   @default(now())
+
+  @@unique([teacherId, month])
+}

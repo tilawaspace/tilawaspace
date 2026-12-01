@@ -1,0 +1,109 @@
+# TilawaSpace API (v1)
+
+Base URL: `/api/v1`. All request and response bodies are JSON unless noted.
+The same API is used by the website and will be used by the Android, iOS and Huawei apps.
+
+## Conventions
+
+- **Auth:** send `Authorization: Bearer <token>`. Get a token from `/auth/register` or `/auth/login`.
+- **Pagination:** list endpoints accept `?limit=` (default 20) and `?cursor=` and return `{ data: [...], nextCursor }`. To get the next page, pass `nextCursor` back as `cursor`.
+- **Errors:** `{ "error": { "code": "VALIDATION_ERROR" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | ..., "message": "...", "issues"?: [{ path, message }] } }`.
+- **Scores:** recitation evaluations use 1–5; teacher assessments of students use 0–10.
+
+Legend: 🔓 public · 🔑 signed in · 👳 teacher or institution · 🛡 moderator or admin
+
+## Auth
+| Method | Path | | Description |
+|---|---|---|---|
+| POST | `/auth/register` | 🔓 | `{ email, username, password, displayName, accountType?: PERSONAL\|INSTITUTION, gender?, country?, city?, locale? }` → `{ token, user }` |
+| POST | `/auth/login` | 🔓 | `{ login (email or username), password }` → `{ token, user }` |
+| GET | `/auth/me` | 🔑 | Current user, including teacher, institution and notification preferences |
+| POST | `/auth/change-password` | 🔑 | `{ currentPassword, newPassword }` |
+
+## Users & social graph
+| Method | Path | | Description |
+|---|---|---|---|
+| GET | `/users` | 🔓 | Suggested people to follow |
+| GET | `/users/:username` | 🔓 | Public profile with stats, `isFollowing` and the reputation breakdown. Contact details appear only if `showContact` is on |
+| PATCH | `/users/me` | 🔑 | Update profile and privacy fields |
+| PUT | `/users/me/notification-preferences` | 🔑 | `{ social?, reviews?, teaching?, email? }` |
+| POST/DELETE | `/users/:id/follow` | 🔑 | Follow or unfollow |
+| POST/DELETE | `/users/:id/block` | 🔑 | Block or unblock. Blocking hides content in both directions and removes follows |
+| GET | `/users/:username/followers` · `/following` | 🔓 | Paginated lists |
+
+## Posts, recitations & evaluations
+| Method | Path | | Description |
+|---|---|---|---|
+| GET | `/posts` | 🔓 | Feed and explore. Filters: `scope=all\|following`, `sort=recent\|popular`, `type`, `surah`, `country`, `language`, `author` (username), `teachersOnly=true`, `q` |
+| GET | `/posts/saved` | 🔑 | Bookmarked posts |
+| POST | `/posts` | 🔑 | `{ type, content, mediaUrl?, mediaKind?, surahNumber?, ayahFrom?, ayahTo?, visibility?, evaluationEnabled? }`. A `RECITATION` requires audio or video and a surah. Ayah ranges are checked against the surah's ayah count |
+| GET / PATCH / DELETE | `/posts/:id` | 🔓 / author | Read, edit (`content`, `visibility`, `evaluationEnabled`) or delete |
+| POST/DELETE | `/posts/:id/like` · `/bookmark` | 🔑 | |
+| GET/POST | `/posts/:id/comments` | 🔓/🔑 | `{ content, parentId? }` for replies |
+| DELETE | `/posts/:postId/comments/:commentId` | 🔑 | Comment author, post author or a moderator |
+| GET | `/posts/:id/evaluations` | 🔓 | List plus separate `summary.community` and `summary.teachers` averages |
+| PUT / DELETE | `/posts/:id/evaluations` | 🔑 | Create or update your evaluation: `{ pronunciation, tajweed, makharij, fluency, memorization, overall, comment? }`. Self-evaluation is rejected. Reviews from verified teachers are flagged `isTeacherReview` |
+
+## Directory: teachers, institutions, reviews, opportunities
+| Method | Path | | Description |
+|---|---|---|---|
+| PUT / DELETE | `/teachers/me` | 🔑 | Create or update the teacher profile (this upgrades the account), or switch it off |
+| GET | `/teachers` | 🔓 | Filters: `q, country, city, specialization, mode, language, ageGroup, gender, free, maxPrice, verified, sort` |
+| PUT | `/institutions/me` | 🔑 institution | Address, website, `socialLinks`, programs, registration info |
+| GET | `/institutions` | 🔓 | Filters: `q, country, city` |
+| GET / PUT / DELETE | `/users/:id/reviews` | 🔓/🔑 | Reviews of teachers and institutions: `{ rating 1–5, comment? }`, one per author. New accounts must wait 24h |
+| GET | `/opportunities` | 🔓 | Filters: `q, type, country, city, free, online, author` |
+| GET | `/opportunities/:id` | 🔓 | |
+| POST / PATCH / DELETE | `/opportunities[/:id]` | 👳 | Publish or manage learning opportunities |
+
+## Teacher workspace (`/workspace`, 👳 only, always scoped to the signed-in teacher)
+| Method | Path | Description |
+|---|---|---|
+| GET | `/workspace/dashboard` | Student counts, upcoming lessons, this month's attendance rate, recent assessments, Student of the Month |
+| GET/POST/PATCH/DELETE | `/workspace/groups[/:id]` | Student groups (halaqas) |
+| GET | `/workspace/students` | Filters: `status, groupId, q` |
+| POST | `/workspace/students` | With `{ username }` it sends an invitation the member must accept. With `{ studentName }` it creates an offline student record |
+| GET/PATCH/DELETE | `/workspace/students/:id` | Full record: progress, assessments, attendance, certificates. Teachers cannot activate a member's invitation themselves |
+| POST/DELETE | `/workspace/students/:id/progress[/:pid]` | `{ kind: NEW\|REVISION, surahNumber, ayahFrom, ayahTo, date?, note? }` |
+| POST/DELETE | `/workspace/students/:id/assessments[/:aid]` | `{ type, date?, memorization?, recitation?, tajweed?, revision?, commitment? (0–10), comment? }` |
+| GET | `/workspace/students/:id/reports/:YYYY-MM` | Monthly report with automatic recommendations |
+| GET/POST | `/workspace/lessons` | Create with `{ title, startsAt, durationMin, recurrence: NONE\|WEEKLY, occurrences, groupId? \| enrollmentId?, location?, onlineUrl? }`. Students are notified |
+| GET/PATCH/DELETE | `/workspace/lessons/:id` | Changing the time or cancelling notifies students |
+| POST | `/workspace/lessons/:id/remind` | Send a reminder |
+| PUT | `/workspace/lessons/:id/attendance` | `{ records: [{ enrollmentId, status: PRESENT\|ABSENT\|LATE\|EXCUSED, note? }] }`. Absent students are notified |
+| GET/PUT | `/workspace/student-of-month[/:YYYY-MM]` | `{ enrollmentId, reason? }` |
+| GET/POST | `/workspace/certificates` | `{ enrollmentId, type, title, description }` → certificate with a unique `refNumber` |
+| POST | `/workspace/certificates/:id/revoke` | |
+
+## Student side (`/learning`, 🔑)
+| Method | Path | Description |
+|---|---|---|
+| GET | `/learning/enrollments` | Your invitations and teachers. The teacher's private notes are never included |
+| POST | `/learning/enrollments/:id/respond` | `{ accept: boolean }` |
+| POST | `/learning/enrollments/:id/leave` | |
+| GET | `/learning/enrollments/:id` | Your progress, assessments, attendance and upcoming lessons |
+| GET | `/learning/enrollments/:id/reports/:YYYY-MM` | Your monthly report |
+| GET | `/learning/certificates` | Your certificates |
+| GET | `/certificates/:ref` | 🔓 Public verification of a certificate |
+
+## Notifications (🔑)
+`GET /notifications` (`?unread=true`) · `GET /notifications/unread-count` · `POST /notifications/read` (`{ ids? }`, or omit `ids` to mark all as read).
+
+Types: `FOLLOW, LIKE, COMMENT, REPLY, EVALUATION, REVIEW, INVITATION, INVITATION_ACCEPTED, INVITATION_DECLINED, LESSON_SCHEDULED, LESSON_UPDATED, LESSON_CANCELLED, LESSON_REMINDER, ABSENCE, ASSESSMENT, CERTIFICATE, STUDENT_OF_MONTH`.
+
+## Moderation & admin
+| Method | Path | | Description |
+|---|---|---|---|
+| POST | `/reports` | 🔑 | `{ targetType: POST\|COMMENT\|USER\|REVIEW\|OPPORTUNITY, targetId, reason, details? }` |
+| GET | `/admin/stats` | 🛡 | Platform counts |
+| GET | `/admin/reports` | 🛡 | `?status=OPEN\|RESOLVED\|DISMISSED`, with a preview of each target |
+| POST | `/admin/reports/:id/resolve` | 🛡 | `{ action: HIDE\|DISMISS }`. HIDE hides the content (or suspends a user) and closes duplicate reports |
+| POST | `/admin/content/:type/:id/visibility` | 🛡 | `{ hidden }` |
+| GET / PATCH | `/admin/users[/:id]` | 🛡 | `{ isBanned?, isVerified?, teacherVerified?, role? (admins only) }` |
+
+## Quran & utilities (🔓)
+`GET /quran/surahs` · `GET /quran/surahs/:n` · `GET /utilities/cities` · `GET /utilities/prayer-times?city=|lat=&lng=&tz=&method=&madhab=&date=` (includes the Hijri date and Qibla bearing) · `GET /utilities/qibla?lat=&lng=` · `GET /utilities/hijri` · `GET /utilities/daily` (verse-of-the-day reference and azkar).
+
+## Search & uploads
+`GET /search?q=` 🔓 returns people, posts, opportunities and surahs.
+`POST /uploads` 🔑 takes `multipart/form-data` with a `file` field (audio, video or image; size limit set by `MAX_UPLOAD_MB`) and returns `{ url, kind, size, mimeType }`. Pass the returned `url` and `kind` as `mediaUrl` and `mediaKind` when creating a post.

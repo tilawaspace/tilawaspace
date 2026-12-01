@@ -1,0 +1,97 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../lib/api";
+import { useI18n } from "../lib/i18n";
+import { useAuth } from "../lib/auth";
+import type { Opportunity, Page, Post, UserSummary } from "../lib/types";
+import { Composer } from "../components/Composer";
+import { PostCard, QuranRef } from "../components/PostCard";
+import { InfiniteList, Tabs, UserLink } from "../components/ui";
+import { TwoCol } from "../components/Layout";
+
+export function DailyCard() {
+  const { t, lang } = useI18n();
+  const q = useQuery({
+    queryKey: ["daily"],
+    queryFn: () => api<{ ayah: { surah: { number: number }; ayah: number }; zikr: { ar: string; en: string; count: number } }>("/utilities/daily"),
+    staleTime: 3600_000,
+  });
+  const hijri = useQuery({
+    queryKey: ["hijri", lang],
+    queryFn: () => api<{ hijri: { formatted: string } }>(`/utilities/hijri?locale=${lang}`),
+    staleTime: 3600_000,
+  });
+  if (!q.data) return null;
+  return (
+    <div className="card daily">
+      <div className="muted small">{hijri.data?.hijri.formatted}</div>
+      <h3>{t("util.dailyAyah")}</h3>
+      <QuranRef surah={q.data.ayah.surah.number} from={q.data.ayah.ayah} to={null} />
+      <h3 className="mt">{t("util.azkar")}</h3>
+      <p className="zikr">{q.data.zikr.ar}</p>
+      {lang === "en" && <p className="small muted">{q.data.zikr.en}</p>}
+      <span className="badge">×{q.data.zikr.count}</span>
+    </div>
+  );
+}
+
+function Sidebar() {
+  const { t, fwd } = useI18n();
+  const teachers = useQuery({ queryKey: ["teachers", "side"], queryFn: () => api<Page<UserSummary>>("/teachers?limit=4") });
+  const opps = useQuery({ queryKey: ["opps", "side"], queryFn: () => api<Page<Opportunity>>("/opportunities?limit=3") });
+  return (
+    <>
+      <DailyCard />
+      <div className="card">
+        <h3>{t("side.suggested")}</h3>
+        <div className="stack-sm mt">
+          {teachers.data?.data.map((u) => <UserLink key={u.id} user={u} avatar={36} />)}
+        </div>
+        <Link to="/teachers" className="btn-link small">{t("nav.teachers")} {fwd}</Link>
+      </div>
+      <div className="card">
+        <h3>{t("side.opportunities")}</h3>
+        <div className="stack-sm mt">
+          {opps.data?.data.map((o) => (
+            <Link key={o.id} to={`/opportunities/${o.id}`} className="opp-mini">
+              <strong>{o.title}</strong>
+              <span className="muted small">{o.author.displayName}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+      <p className="muted small">{t("footer.guidelines")}</p>
+    </>
+  );
+}
+
+export function HomePage() {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const [scope, setScope] = useState<"all" | "following">("all");
+  return (
+    <TwoCol aside={<Sidebar />}>
+      {!user && (
+        <section className="hero card">
+          <h1>{t("auth.welcome")}</h1>
+          <p>{t("auth.welcomeText")}</p>
+          <div className="row gap-sm">
+            <Link to="/register" className="btn btn-primary">{t("nav.register")}</Link>
+            <Link to="/teachers" className="btn btn-ghost">{t("teachers.title")}</Link>
+          </div>
+        </section>
+      )}
+      <Composer />
+      {user && (
+        <Tabs value={scope} onChange={setScope} items={[{ value: "all", label: t("feed.forYou") }, { value: "following", label: t("feed.following") }]} />
+      )}
+      <InfiniteList<Post>
+        queryKey={["posts", "feed", scope, user?.id]}
+        path={`/posts?scope=${scope}`}
+        render={(p) => <PostCard post={p} />}
+        empty={t("feed.empty")}
+      />
+    </TwoCol>
+  );
+}
