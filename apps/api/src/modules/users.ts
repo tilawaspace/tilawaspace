@@ -1,0 +1,160 @@
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/prisma.js";
+import { badRequest, notFound } from "../lib/errors.js";
+import { publicUser, userSummarySelect } from "../lib/serialize.js";
+import { me, optionalAuth, requireAuth } from "../middleware/auth.js";
+import { notify } from "../lib/notify.js";
+import { blockedIds, isBlockedBetween } from "../lib/blocks.js";
+import { page, pageParams } from "../lib/http.js";
+import { computeReputation } from "./reputation.js";
+
+export const usersRouter = Router();
+
+const profileSchema = z.object({
+  displayName: z.string().min(1).max(80),
+  bio: z.string().max(1000).nullable(),
+  avatarUrl: z.string().max(500).nullable(),
+  coverUrl: z.string().max(500).nullable(),
+  country: z.string().max(80).nullable(),
+  city: z.string().max(80).nullable(),
+  gender: z.enum(["MALE", "FEMALE"]).nullable(),
+  languages: z.array(z.string().max(40)).max(20),
+  interests: z.array(z.string().max(40)).max(30),
+  locale: z.enum(["ar", "en"]),
+  isPrivate: z.boolean(),
+  contactEmail: z.string().max(200).nullable(),
+  contactPhone: z.string().max(50).nullable(),
+  showContact: z.boolean(),
+}).partial();
+
+usersRouter.patch("/me", requireAuth, async (req, res) => {
+  const data = profileSchema.parse(req.body);
+  const user = await prisma.user.update({ where: { id: me(req).id }, data });
+  res.json({ user: publicUser(user, user.id) });
+});
+
+usersRouter.put("/me/notification-preferences", requireAuth, async (req, res) => {
+  const data = z
+    .object({ social: z.boolean(), reviews: z.boolean(), teaching: z.boolean(), email: z.boolean() })
+    .partial()
+    .parse(req.body);
+  const prefs = await prisma.notificationPreference.upsert({
+    where: { userId: me(req).id },
+    create: { userId: me(req).id, ...data },
+    update: data,
+  });
+  res.json({ preferences: prefs });
+});
+
+usersRouter.get("/:username", optionalAuth, async (req, res) => {
+  const user = await prisma.user.findUnique({
+    where: { username: String(req.params.username).toLowerCase() },
+    include: {
+      teacherProfile: true,
+      institutionProfile: true,
+      _count: { select: { followers: true, following: true, posts: { where: { isHidden: false } } } },
+    },
+  });
+  if (!user || user.isBanned) throw notFound("User");
+  const viewerId = req.user?.id;
+  if (viewerId && (await isBlockedBetween(viewerId, user.id))) throw notFound("User");
+
+  const [isFollowing, reputation] = await Promise.all([
+    viewerId
+      ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: user.id } } })
+      : null,
+    computeReputation(user.id),
+  ]);
+  const { teacherProfile, institutionProfile, _count, ...u } = user;
+  res.json({
+    user: {
+      ...publicUser(u, viewerId),
+      teacherProfile,
+      institutionProfile,
+      stats: { followers: _count.followers, following: _count.following, posts: _count.posts },
+      isFollowing: !!isFollowing,
+      reputation,
+    },
+  });
+});
+
+usersRouter.post("/:id/follow", requireAuth, async (req, res) => {
+  const target = String(req.params.id);
+  const viewer = me(req);
+  if (target === viewer.id) throw badRequest("You cannot follow yourself");
+  const exists = await prisma.user.findUnique({ where: { id: target } });
+  if (!exists) throw notFound("User");
+  if (await isBlockedBetween(viewer.id, target)) throw badRequest("Cannot follow this user");
+  const already = await prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewer.id, followingId: target } } });
+  if (!already) {
+    await prisma.follow.create({ data: { followerId: viewer.id, followingId: target } });
+    await notify({ userId: target, actorId: viewer.id, type: "FOLLOW", entityId: viewer.id });
+  }
+  res.json({ following: true });
+});
+
+usersRouter.delete("/:id/follow", requireAuth, async (req, res) => {
+  await prisma.follow.deleteMany({ where: { followerId: me(req).id, followingId: String(req.params.id) } });
+  res.json({ following: false });
+});
+
+usersRouter.post("/:id/block", requireAuth, async (req, res) => {
+  const target = String(req.params.id);
+  const viewer = me(req);
+  if (target === viewer.id) throw badRequest("You cannot block yourself");
+  await prisma.$transaction([
+    prisma.block.upsert({
+      where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: target } },
+      create: { blockerId: viewer.id, blockedId: target },
+      update: {},
+    }),
+    prisma.follow.deleteMany({
+      where: { OR: [{ followerId: viewer.id, followingId: target }, { followerId: target, followingId: viewer.id }] },
+    }),
+  ]);
+  res.json({ blocked: true });
+});
+
+usersRouter.delete("/:id/block", requireAuth, async (req, res) => {
+  await prisma.block.deleteMany({ where: { blockerId: me(req).id, blockedId: String(req.params.id) } });
+  res.json({ blocked: false });
+});
+
+async function followList(req: Parameters<Parameters<typeof usersRouter.get>[1]>[0], kind: "followers" | "following") {
+  const { limit, cursor } = pageParams(req);
+  const user = await prisma.user.findUnique({ where: { username: String(req.params.username).toLowerCase() } });
+  if (!user) throw notFound("User");
+  const rows = await prisma.follow.findMany({
+    where: kind === "followers" ? { followingId: user.id } : { followerId: user.id },
+    include: { follower: { select: userSummarySelect }, following: { select: userSummarySelect } },
+    orderBy: { createdAt: "desc" },
+    take: limit + 1,
+    skip: cursor ? Number(cursor) : 0,
+  });
+  const offset = cursor ? Number(cursor) : 0;
+  const hasMore = rows.length > limit;
+  const data = rows.slice(0, limit).map((r) => (kind === "followers" ? r.follower : r.following));
+  return { data, nextCursor: hasMore ? String(offset + limit) : null };
+}
+
+usersRouter.get("/:username/followers", async (req, res) => res.json(await followList(req, "followers")));
+usersRouter.get("/:username/following", async (req, res) => res.json(await followList(req, "following")));
+
+/** Suggested people to follow: active teachers and reciters the viewer doesn't follow yet. */
+usersRouter.get("/", optionalAuth, async (req, res) => {
+  const { limit } = pageParams(req, 30);
+  const viewerId = req.user?.id;
+  const exclude = [...(await blockedIds(viewerId)), ...(viewerId ? [viewerId] : [])];
+  if (viewerId) {
+    const f = await prisma.follow.findMany({ where: { followerId: viewerId }, select: { followingId: true } });
+    exclude.push(...f.map((x) => x.followingId));
+  }
+  const users = await prisma.user.findMany({
+    where: { id: { notIn: exclude }, isBanned: false },
+    select: { ...userSummarySelect, _count: { select: { followers: true } } },
+    orderBy: [{ isVerified: "desc" }, { followers: { _count: "desc" } }],
+    take: limit + 1,
+  });
+  res.json(page(users, limit));
+});
