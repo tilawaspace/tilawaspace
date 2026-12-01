@@ -60,3 +60,30 @@ settingsRouter.put("/admin/settings/links", requireAuth, requireRole("ADMIN"), a
   await audit(me(req).id, "SETTINGS_UPDATED", "SETTINGS", "links");
   res.json({ links: value });
 });
+
+/**
+ * Which app store fits this device. Huawei phones (AppGallery / HarmonyOS) get AppGallery
+ * when it is listed, otherwise Google Play; other Android → Google Play; iPhone/iPad → App Store.
+ * Returns null for computers or when the matching store has no link yet.
+ */
+export function storeForUserAgent(ua: string, apps: SiteLinks["apps"]): string | null {
+  const isHuawei = /HuaweiBrowser|HMSCore|HarmonyOS|OpenHarmony|\bHUAWEI\b|\bHONOR\b/i.test(ua);
+  const isAndroid = /Android/i.test(ua) || isHuawei;
+  // iPadOS 13+ reports itself as a Mac; it is still told apart by "Mobile" in Safari's UA.
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && /Mobile\//i.test(ua));
+  if (isHuawei && apps.huawei) return apps.huawei;
+  if (isAndroid) return apps.android || null;
+  if (isIOS) return apps.ios || null;
+  return null;
+}
+
+/** Smart download link: /app redirects to the right store for the visitor's device. */
+export const appRedirect: import("express").RequestHandler = async (req, res, next) => {
+  const url = storeForUserAgent(String(req.headers["user-agent"] ?? ""), (await getLinks()).apps);
+  if (url) {
+    res.set("Cache-Control", "no-store");
+    res.redirect(302, url);
+    return;
+  }
+  next(); // computers / no link yet: the website's /app page lists every available store
+};

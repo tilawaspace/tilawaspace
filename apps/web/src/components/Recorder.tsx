@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Microphone, Stop, ArrowCounterClockwise, Check, Pause, Play } from "@phosphor-icons/react";
 import { useI18n, type TKey } from "../lib/i18n";
+import fixWebmDuration from "fix-webm-duration";
+import { AudioPlayer } from "./AudioPlayer";
 
 const MAX_SECONDS = 15 * 60;
 
@@ -36,6 +38,14 @@ export function Recorder({ onUse, onCancel }: { onUse: (blob: Blob, filename: st
   const stream = useRef<MediaStream | null>(null);
   const ctx = useRef<AudioContext | null>(null);
   const raf = useRef<number>(0);
+  // Exact recorded time (pauses excluded) — written into WebM files, which browsers save without a duration.
+  const activeMs = useRef(0);
+  const segStart = useRef<number | null>(null);
+  const markStart = () => { segStart.current = performance.now(); };
+  const markStop = () => {
+    if (segStart.current !== null) activeMs.current += performance.now() - segStart.current;
+    segStart.current = null;
+  };
 
   const supported = typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
   const secure = typeof window === "undefined" || window.isSecureContext;
@@ -86,16 +96,24 @@ export function Recorder({ onUse, onCancel }: { onUse: (blob: Blob, filename: st
       const r = new MediaRecorder(s, mime ? { mimeType: mime } : undefined);
       const chunks: Blob[] = [];
       r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      r.onstop = () => {
+      r.onstop = async () => {
+        markStop();
         cleanup();
         const type = (r.mimeType || mime || "audio/webm").split(";")[0];
-        const b = new Blob(chunks, { type });
+        let b = new Blob(chunks, { type });
+        if (type.includes("webm")) {
+          try {
+            b = await fixWebmDuration(b, Math.max(1, Math.round(activeMs.current)), { logger: false });
+          } catch { /* keep the original; the player can still work out the length */ }
+        }
         setBlob(b);
         setUrl(URL.createObjectURL(b));
         setState("review");
         setLevel(0);
       };
+      activeMs.current = 0;
       r.start(1000);
+      markStart();
       rec.current = r;
       setSeconds(0);
       setState("recording");
@@ -106,8 +124,8 @@ export function Recorder({ onUse, onCancel }: { onUse: (blob: Blob, filename: st
     }
   };
 
-  const pause = () => { rec.current?.pause(); setState("paused"); };
-  const resume = () => { rec.current?.resume(); setState("recording"); };
+  const pause = () => { rec.current?.pause(); markStop(); setState("paused"); };
+  const resume = () => { rec.current?.resume(); markStart(); setState("recording"); };
   const stop = () => rec.current?.stop();
   const redo = () => {
     if (url) URL.revokeObjectURL(url);
@@ -160,7 +178,7 @@ export function Recorder({ onUse, onCancel }: { onUse: (blob: Blob, filename: st
       {(state === "recording" || state === "paused") && <p className="small muted">{t("rec.limit", { m: MAX_SECONDS / 60 })}</p>}
       {state === "review" && url && (
         <div className="stack-sm">
-          <audio controls src={url} className="w-full" />
+          <AudioPlayer src={url} preload="auto" />
           <div className="row wrap gap-sm">
             <button type="button" className="btn btn-primary btn-sm" onClick={use}><Check size={16} weight="bold" /> {t("rec.use")} ({mmss(seconds)})</button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={redo}><ArrowCounterClockwise size={16} /> {t("rec.redo")}</button>

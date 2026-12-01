@@ -14,6 +14,7 @@ import type { SiteLinks } from "../../lib/site";
 import { Avatar, Badges, Empty, ErrorBox, Field, InfiniteList, Modal, PageHeader, Spinner, UserLink, useToast } from "../../components/ui";
 import { BarList, ColumnChart } from "./Charts";
 import { PushConsole } from "./PushConsole";
+import { AudioPlayer } from "../../components/AudioPlayer";
 
 // ───────────── Overview ─────────────
 
@@ -198,7 +199,7 @@ function Reports() {
                 {author && <div className="small muted">@{author.username}</div>}
                 {r.target.content ?? r.target.title ?? r.target.comment ?? r.target.displayName ?? "—"}
                 {r.target.mediaUrl && r.target.mediaKind === "IMAGE" && <img src={mediaUrl(r.target.mediaUrl)} alt="" className="report-media" />}
-                {r.target.mediaUrl && r.target.mediaKind === "AUDIO" && <audio controls preload="none" src={mediaUrl(r.target.mediaUrl)} />}
+                {r.target.mediaUrl && r.target.mediaKind === "AUDIO" && <AudioPlayer src={mediaUrl(r.target.mediaUrl)} />}
                 {r.target.mediaUrl && r.target.mediaKind === "VIDEO" && <video controls preload="none" src={mediaUrl(r.target.mediaUrl)} className="report-media" />}
               </blockquote>
             ) : <p className="muted small">{t("adm.targetGone")}</p>}
@@ -406,7 +407,7 @@ function Content() {
             </div>
             {p.content && <p className="clamp-3" dir="auto">{p.content}</p>}
             {p.mediaUrl && p.mediaKind === "IMAGE" && <img src={mediaUrl(p.mediaUrl)} alt="" className="report-media" />}
-            {p.mediaUrl && p.mediaKind === "AUDIO" && <audio controls preload="none" src={mediaUrl(p.mediaUrl)} />}
+            {p.mediaUrl && p.mediaKind === "AUDIO" && <AudioPlayer src={mediaUrl(p.mediaUrl)} />}
             {p.mediaUrl && p.mediaKind === "VIDEO" && <video controls preload="none" src={mediaUrl(p.mediaUrl)} className="report-media" />}
             <div className="row wrap gap-sm mt-sm">
               <Link className="btn btn-ghost btn-sm" to={`/p/${p.id}`}>{t("adm.open")}</Link>

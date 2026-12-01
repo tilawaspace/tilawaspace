@@ -1,0 +1,43 @@
+import { useEffect, useState } from "react";
+import { useI18n } from "../lib/i18n";
+import { useSiteSettings } from "../lib/site";
+import { AppBadges } from "../components/AppBadges";
+import { LogoMark } from "../components/Logo";
+import { Spinner } from "../components/ui";
+
+/** Same rules as the server's /app redirect (apps/api/src/modules/settings.ts). */
+export function storeFor(ua: string, apps: { android: string; ios: string; huawei: string }): string | null {
+  const isHuawei = /HuaweiBrowser|HMSCore|HarmonyOS|OpenHarmony|\bHUAWEI\b|\bHONOR\b/i.test(ua);
+  const isAndroid = /Android/i.test(ua) || isHuawei;
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  if (isHuawei && apps.huawei) return apps.huawei;
+  if (isAndroid) return apps.android || null;
+  if (isIOS) return apps.ios || null;
+  return null;
+}
+
+/**
+ * tilawaspace.com/app — one link to share everywhere. Phones go straight to their store
+ * (the server usually redirects before this page loads); computers see every available store.
+ */
+export function AppDownloadPage() {
+  const { t } = useI18n();
+  const { links, isLoading } = useSiteSettings();
+  const [redirecting, setRedirecting] = useState(false);
+  useEffect(() => {
+    if (!links) return;
+    const url = storeFor(navigator.userAgent, links.apps);
+    if (url) { setRedirecting(true); window.location.replace(url); }
+  }, [links]);
+  if (isLoading || redirecting) return <div className="narrow app-download"><Spinner /><p className="muted small">{t("store.redirecting")}</p></div>;
+  return (
+    <div className="narrow app-download">
+      <div className="card stack app-download-card">
+        <LogoMark size={72} />
+        <h1>{t("store.title")}</h1>
+        <p className="muted">{t("store.text")}</p>
+        <AppBadges variant="row" title={false} />
+      </div>
+    </div>
+  );
+}

@@ -41,7 +41,7 @@ export function Footer() {
           <Link to="/" className="logo"><LogoMark size={40} /><span>{t("appName")}</span></Link>
           <p className="footer-tagline">{t("tagline")}</p>
           <p className="dua">{t("footer.dua")}</p>
-          <AppBadges />
+          <AppBadges variant="links" />
         </div>
         <nav className="footer-col" aria-label={t("footer.platform")}>
           <h4>{t("footer.platform")}</h4>

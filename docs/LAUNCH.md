@@ -25,3 +25,10 @@ Everything below the line "already done" is handled in the code. Items in the fi
 - Security headers (strict CSP, nosniff, frame-ancestors none, referrer policy, microphone permission policy), gzip, long-term caching of hashed assets.
 - Anonymous, cookie-less visitor statistics; no third-party trackers.
 - 41 automated API scenario tests + browser end-to-end checks; `npm audit` reports 0 vulnerabilities.
+
+## Quran text, recitation audio and app link
+
+- **Quran text** is bundled with the site (`apps/web/public/quran/1…114.json`): King Fahd Complex Madinah Mushaf, Hafs ʿan ʿAsim (Uthmani), verified letter by letter against the Tanzil Project text by `scripts/quran/build.mjs`. Never edit these files by hand; rebuild them with the script. The API test suite checks every surah's ayah count.
+- **Recitation audio** streams verse by verse from everyayah.com, with cdn.islamic.network as an automatic fallback (both allowed in the CSP `media-src`).
+- **Smart app link**: share `https://<your-domain>/app`. Phones are redirected to Google Play, App Store or AppGallery (Huawei); computers see all stores. Store links come from Admin › Links.
+- **Uploads on Render's free plan are deleted on every redeploy** (no persistent disk). Players show "This recording is no longer available" for such posts. Use a persistent disk or object storage in production.

@@ -25,7 +25,10 @@ function placeholderAudio(name: string, freq: number) {
 async function main() {
   // Used by deployments: only seed a fresh, empty database — never wipe real data.
   if (process.argv.includes("--if-empty") && (await prisma.user.count()) > 0) {
-    console.log("Database already has users — skipping demo seed.");
+    // Hosts without a persistent disk lose uploaded files on redeploy: restore the demo audio files.
+    placeholderAudio("demo-recitation-1.wav", 220);
+    placeholderAudio("demo-recitation-2.wav", 262);
+    console.log("Database already has users — skipping demo seed (demo audio files restored).");
     return;
   }
   console.log("Resetting demo data…");

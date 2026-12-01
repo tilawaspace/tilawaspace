@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { Spinner } from "./components/ui";
 import { Layout, RequireAuth } from "./components/Layout";
 import { HomePage } from "./pages/Home";
@@ -14,6 +14,8 @@ import { SavedPage } from "./pages/Saved";
 import { SearchPage } from "./pages/Search";
 import { SettingsPage } from "./pages/Settings";
 import { UtilitiesPage } from "./pages/Utilities";
+const AppDownloadPage = lazy(() => import("./pages/AppDownload").then((m) => ({ default: m.AppDownloadPage })));
+const QuranReaderPage = lazy(() => import("./pages/QuranReader").then((m) => ({ default: m.QuranReaderPage })));
 import { VerifyEmailPage } from "./pages/VerifyEmail";
 import { ContactPage } from "./pages/Contact";
 import { ForgotPasswordPage } from "./pages/ForgotPassword";
@@ -61,6 +63,9 @@ export function App() {
         <Route path="opportunities" element={<OpportunitiesPage />} />
         <Route path="opportunities/:id" element={<OpportunityPage />} />
         <Route path="utilities" element={<UtilitiesPage />} />
+        <Route path="app" element={<AppDownloadPage />} />
+        <Route path="quran" element={<Navigate to="/quran/1" replace />} />
+        <Route path="quran/:surah" element={<QuranReaderPage />} />
         <Route path="contact" element={<ContactPage />} />
         <Route path="terms" element={<TermsPage />} />
         <Route path="privacy" element={<PrivacyPage />} />

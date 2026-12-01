@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
-import { quranComUrl } from "../lib/quran";
+import { quranUrl } from "../lib/quran";
 import type { Opportunity, Post, Surah, UserSummary } from "../lib/types";
 import { PostCard } from "../components/PostCard";
 import { Empty, PageHeader, Spinner, UserLink } from "../components/ui";
@@ -34,7 +34,7 @@ export function SearchPage() {
             {d.surahs.map((s) => (
               <span key={s.number} className="row gap-sm">
                 <Link className="chip" to={`/explore?surah=${s.number}`}>{s.number}. {lang === "ar" ? s.nameAr : s.nameTranslit}</Link>
-                <a className="small" href={quranComUrl(s.number)} target="_blank" rel="noreferrer">📖</a>
+                <Link className="small" to={quranUrl(s.number)} aria-label={s.nameAr}>📖</Link>
               </span>
             ))}
           </div>

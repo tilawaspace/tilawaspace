@@ -15,6 +15,7 @@ import { Recorder } from "../components/Recorder";
 import { QuranRef } from "../components/PostCard";
 import { useStartConversation } from "./Messages";
 import { track } from "../lib/firebase";
+import { AudioPlayer } from "../components/AudioPlayer";
 
 type Service = "HIFZ_TEST" | "REVISION" | "CORRECTION";
 const SERVICES: Service[] = ["HIFZ_TEST", "REVISION", "CORRECTION"];
@@ -179,7 +180,7 @@ function MediaPicker({ accept, onReady, allowRecord = true }: { accept: string; 
   if (done)
     return (
       <div className="card-inset stack-sm">
-        {done.r.kind === "VIDEO" ? <video controls src={done.preview} /> : <audio controls src={done.preview} />}
+        {done.r.kind === "VIDEO" ? <video controls src={done.preview} /> : <AudioPlayer src={done.preview} preload="auto" />}
         <button type="button" className="btn-link small" onClick={() => { setDone(null); onReady(null); }}><X size={14} /> {t("composer.removeMedia")}</button>
       </div>
     );
@@ -234,7 +235,7 @@ function FeedbackView({ r }: { r: ReviewRequest }) {
         {r.fluency != null && <ScoreBar label={t("eval.fluency")} value={r.fluency} max={10} />}
       </div>
       {r.feedbackText && <p className="pre feedback-text" dir="auto">{r.feedbackText}</p>}
-      {r.feedbackAudioUrl && <div><span className="small muted">{t("rv.audioFeedback")}</span><audio controls preload="none" src={mediaUrl(r.feedbackAudioUrl)} className="w-full" /></div>}
+      {r.feedbackAudioUrl && <div><span className="small muted">{t("rv.audioFeedback")}</span><AudioPlayer src={mediaUrl(r.feedbackAudioUrl)} /></div>}
       {!!r.mistakes?.length && (
         <div>
           <strong className="small">{t("rv.mistakes")} ({fmtNum(r.mistakes.length)})</strong>
@@ -294,7 +295,7 @@ function ReviewerFeedbackForm({ r }: { r: ReviewRequest }) {
     <div className="review-action stack">
       <div>
         <strong>{t("rv.listen")}</strong>
-        {r.recordingKind === "VIDEO" ? <video controls src={mediaUrl(r.recordingUrl)} className="w-full" /> : <audio controls src={mediaUrl(r.recordingUrl)} className="w-full" />}
+        {r.recordingKind === "VIDEO" ? <video controls src={mediaUrl(r.recordingUrl)} className="w-full" /> : <AudioPlayer src={mediaUrl(r.recordingUrl)} />}
         {r.memberNote && <p className="small muted" dir="auto">“{r.memberNote}”</p>}
       </div>
       <div className="grid-4">

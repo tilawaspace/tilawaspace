@@ -11,6 +11,7 @@ import { Avatar, ErrorBox, useToast } from "./ui";
 import { ProgressBar, useUploads, fmtBytes } from "./Uploads";
 import { Recorder } from "./Recorder";
 import { track } from "../lib/firebase";
+import { AudioPlayer } from "./AudioPlayer";
 
 const TYPES: PostType[] = ["TEXT", "RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "VIDEO", "IMAGE", "AUDIO"];
 
@@ -142,7 +143,7 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
                 <span className="small"><strong>{tx("upload.kind", media.kind)}</strong> · {media.name} {task && <span className="muted">({fmtBytes(task.size)})</span>}</span>
                 <button type="button" className="btn-icon" onClick={removeMedia} aria-label={t("composer.removeMedia")} title={t("composer.removeMedia")}><X size={18} /></button>
               </div>
-              {media.kind === "AUDIO" && <audio controls src={media.preview} />}
+              {media.kind === "AUDIO" && <AudioPlayer src={media.preview} preload="auto" />}
               {media.kind === "VIDEO" && <video controls src={media.preview} playsInline />}
               {media.kind === "IMAGE" && <img src={media.preview} alt="" />}
               {task && <ProgressBar task={task} />}

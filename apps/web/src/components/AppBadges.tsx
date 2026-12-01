@@ -13,11 +13,28 @@ const STORES = [
  * App download buttons. Links come from the admin dashboard; a store without a link is
  * hidden, and if no store is available yet a "coming soon" note is shown instead.
  */
-export function AppBadges({ variant = "row", title = true }: { variant?: "row" | "card" | "compact"; title?: boolean }) {
+export function AppBadges({ variant = "row", title = true }: { variant?: "row" | "card" | "compact" | "links"; title?: boolean }) {
   const { t } = useI18n();
   const { links, isLoading } = useSiteSettings();
   if (isLoading || !links) return null;
   const available = STORES.filter((s) => links.apps[s.key]);
+  // Footer: plain store names (the full buttons already appear elsewhere on the page).
+  if (variant === "links") {
+    if (!available.length) return null;
+    return (
+      <div className="app-section">
+        {title && <h4>{t("store.title")}</h4>}
+        <p className="store-links">
+          {available.map((s, i) => (
+            <span key={s.key}>
+              {i > 0 && <span className="sep" aria-hidden> · </span>}
+              <a href={links.apps[s.key]} target="_blank" rel="noreferrer noopener">{s.name}</a>
+            </span>
+          ))}
+        </p>
+      </div>
+    );
+  }
   const body = available.length ? (
     <div className={`store-badges variant-${variant}`}>
       {available.map((s) => (

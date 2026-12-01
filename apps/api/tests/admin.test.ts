@@ -256,3 +256,35 @@ describe("site links", () => {
     expect((await api().get("/api/v1/settings/public")).body.links.apps.ios).toBe("");
   });
 });
+
+describe("smart app link (/app)", () => {
+  const apps = { android: "https://play.google.com/x", ios: "https://apps.apple.com/x", huawei: "https://appgallery.huawei.com/x" };
+  const UA = {
+    pixel: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
+    huaweiBrowser: "Mozilla/5.0 (Linux; Android 10; HarmonyOS; ELS-NX9; HMSCore 6.13.0.302) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99.0 HuaweiBrowser/14.0.4.300 Mobile Safari/537.36",
+    iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+    ipad: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+    mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15",
+    windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+  };
+  it("picks the store for each device", async () => {
+    const { storeForUserAgent } = await import("../src/modules/settings.js");
+    expect(storeForUserAgent(UA.pixel, apps)).toBe(apps.android);
+    expect(storeForUserAgent(UA.huaweiBrowser, apps)).toBe(apps.huawei);
+    expect(storeForUserAgent(UA.huaweiBrowser, { ...apps, huawei: "" })).toBe(apps.android); // no AppGallery listing yet
+    expect(storeForUserAgent(UA.iphone, apps)).toBe(apps.ios);
+    expect(storeForUserAgent(UA.ipad, apps)).toBe(apps.ios);
+    expect(storeForUserAgent(UA.iphone, { ...apps, ios: "" })).toBeNull();
+    expect(storeForUserAgent(UA.mac, apps)).toBeNull();
+    expect(storeForUserAgent(UA.windows, apps)).toBeNull();
+  });
+  it("redirects phones and lets computers through", async () => {
+    const { DEFAULT_LINKS } = await import("../src/modules/settings.js");
+    const value = { ...DEFAULT_LINKS, apps };
+    await prisma.siteSetting.upsert({ where: { key: "links" }, create: { key: "links", value }, update: { value } });
+    const r = await api().get("/app").set("User-Agent", UA.iphone);
+    expect(r.status).toBe(302);
+    expect(r.headers.location).toMatch(/^https:\/\/apps\.apple\.com\//);
+    expect((await api().get("/app").set("User-Agent", UA.windows)).status).toBe(404); // test app has no website build
+  });
+});

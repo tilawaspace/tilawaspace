@@ -11,6 +11,7 @@ import { Navigate } from "react-router-dom";
 import { kidsMode } from "../pages/kids/shared";
 import { SuspendedScreen } from "../pages/Suspended";
 import { AppBadges } from "./AppBadges";
+import { BottomSheet } from "./BottomSheet";
 import { ThemeMenu, ThemeSegmented } from "./ThemeMenu";
 import { trackPage } from "../lib/firebase";
 import { usePushMessages } from "./PushPrompt";
@@ -205,9 +206,7 @@ export function Layout() {
         </Link>
       )}
       {more && (
-        <div className="sheet-backdrop" onClick={() => setMore(false)}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label={t("nav.more")} onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-grip" aria-hidden />
+        <BottomSheet onClose={() => setMore(false)} label={t("nav.more")}>
             <div className="sheet-grid">
               {extra.map((i) => (
                 <NavLink key={i.to} to={i.to} className="sheet-link">
@@ -233,8 +232,7 @@ export function Layout() {
               </button>
             </div>
             <div className="sheet-apps"><AppBadges variant="compact" /></div>
-          </div>
-        </div>
+        </BottomSheet>
       )}
       <nav className="bottomnav" aria-label="Mobile">
         {primary.map((i) => (
