@@ -48,6 +48,15 @@ describe("geo", () => {
     expect((await api().get("/api/v1/geo/countries/XX/cities")).status).toBe(404);
   });
 
+  it("does not offer excluded countries", async () => {
+    const c = await api().get("/api/v1/geo/countries");
+    expect(c.body.countries.find((x: { code: string }) => x.code === "IL")).toBeUndefined();
+    expect(c.body.countries.find((x: { code: string }) => x.code === "PS")).toBeTruthy();
+    expect((await api().get("/api/v1/geo/countries/IL/cities")).status).toBe(404);
+    const r = await api().post("/api/v1/auth/register").send({ email: "geo2@test.com", username: "geo_user2", password: "password123", displayName: "Geo", country: "IL" });
+    expect(r.body.user.country).toBeNull();
+  });
+
   it("stores the canonical English country name from a code", async () => {
     const r = await api().post("/api/v1/auth/register").send({ email: "geo@test.com", username: "geo_user", password: "password123", displayName: "Geo", country: "EG", city: "Cairo" });
     expect(r.body.user.country).toBe("Egypt");
@@ -67,5 +76,42 @@ describe("contact", () => {
     expect(done.body.message.handled).toBe(true);
     const user = await register();
     expect((await api().get("/api/v1/admin/messages").set(auth(user.token))).status).toBe(403);
+  });
+});
+
+describe("password management", () => {
+  it("resets a forgotten password with an emailed code and signs out old sessions", async () => {
+    const u = await register({ email: `reset${Date.now()}@test.com` }, { verified: false });
+    const email = (await api().get("/api/v1/auth/me").set(auth(u.token))).body.user.email;
+    // Unknown emails get the same answer (no account enumeration) and no code.
+    const unknown = await api().post("/api/v1/auth/forgot-password").send({ email: "nobody@nowhere.test" });
+    expect(unknown.status).toBe(200);
+    expect(unknown.body.devCode).toBeUndefined();
+    const f = await api().post("/api/v1/auth/forgot-password").send({ email });
+    expect(f.body.devCode).toMatch(/^\d{6}$/);
+    // A cooldown resend still answers OK
+    expect((await api().post("/api/v1/auth/forgot-password").send({ email })).status).toBe(200);
+    const bad = f.body.devCode === "000000" ? "111111" : "000000";
+    expect((await api().post("/api/v1/auth/reset-password").send({ email, code: bad, newPassword: "newpassword1" })).status).toBe(400);
+    expect((await api().post("/api/v1/auth/reset-password").send({ email, code: f.body.devCode, newPassword: "short" })).status).toBe(400);
+    // The email-verification code cannot be used to reset a password.
+    expect((await api().post("/api/v1/auth/reset-password").send({ email, code: u.devCode, newPassword: "newpassword1" })).status).toBe(400);
+    expect((await api().post("/api/v1/auth/reset-password").send({ email, code: f.body.devCode, newPassword: "newpassword1" })).status).toBe(200);
+    // Code is single-use
+    expect((await api().post("/api/v1/auth/reset-password").send({ email, code: f.body.devCode, newPassword: "another123" })).status).toBe(400);
+    expect((await api().get("/api/v1/auth/me").set(auth(u.token))).status).toBe(401); // old session revoked
+    expect((await api().post("/api/v1/auth/login").send({ login: email, password: "password123" })).status).toBe(401);
+    const login = await api().post("/api/v1/auth/login").send({ login: email, password: "newpassword1" });
+    expect(login.status).toBe(200);
+    expect(login.body.user.emailVerified).toBe(true); // proving the code verifies the email
+  });
+
+  it("changing the password revokes other sessions but keeps the current one", async () => {
+    const u = await register();
+    const res = await api().post("/api/v1/auth/change-password").set(auth(u.token)).send({ currentPassword: "password123", newPassword: "changed123" });
+    expect(res.status).toBe(200);
+    expect((await api().get("/api/v1/auth/me").set(auth(u.token))).status).toBe(401);
+    expect((await api().get("/api/v1/auth/me").set(auth(res.body.token))).status).toBe(200);
+    expect((await api().post("/api/v1/auth/change-password").set(auth(res.body.token)).send({ currentPassword: "wrong", newPassword: "x12345678" })).status).toBe(400);
   });
 });

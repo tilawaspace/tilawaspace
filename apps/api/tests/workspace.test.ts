@@ -116,6 +116,6 @@ describe("moderation", () => {
     await api().post(`/api/v1/admin/reports/${report.id}/resolve`).set(auth(admin.token)).send({ action: "HIDE" });
     expect((await api().get(`/api/v1/posts/${p.body.post.id}`)).status).toBe(404);
     const stats = await api().get("/api/v1/admin/stats").set(auth(admin.token));
-    expect(stats.body.users).toBeGreaterThan(0);
+    expect(stats.body.users.total).toBeGreaterThan(0);
   });
 });

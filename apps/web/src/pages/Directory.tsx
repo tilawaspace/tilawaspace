@@ -6,7 +6,7 @@ import type { InstitutionProfile, TeacherProfile, UserSummary } from "../lib/typ
 import { Avatar, Badges, Chips, EnumSelect, InfiniteList, PageHeader, Stars } from "../components/ui";
 import { CitySelect, CountrySelect } from "../components/Combobox";
 import { useCountryName } from "../lib/geo";
-import { PaymentDisclaimer } from "./Legal";
+import { PaymentDisclaimer } from "../components/PaymentDisclaimer";
 
 type Rated = UserSummary & { city: string | null; bio: string | null; rating: { average: number | null; count: number } };
 

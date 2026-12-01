@@ -7,7 +7,7 @@ import { isTeacherish, useAuth } from "../lib/auth";
 import type { Post, Profile, Review } from "../lib/types";
 import { PostCard } from "../components/PostCard";
 import { useCountryName } from "../lib/geo";
-import { PaymentDisclaimer } from "./Legal";
+import { PaymentDisclaimer } from "../components/PaymentDisclaimer";
 import { ReportButton } from "../components/ReportButton";
 import { Avatar, Badges, Chips, ErrorBox, InfiniteList, ScoreBar, Spinner, StarInput, Stars, Tabs, UserLink } from "../components/ui";
 

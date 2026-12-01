@@ -1,12 +1,14 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { useI18n, type TKey } from "../lib/i18n";
 import { isTeacherish, useAuth } from "../lib/auth";
-import { Avatar } from "./ui";
+import { Avatar, Spinner } from "./ui";
 import { LogoMark } from "./Logo";
 import { Footer } from "./Footer";
+import { SuspendedScreen } from "../pages/Suspended";
+import { AppBadges } from "./AppBadges";
 import {
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
   GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, type Icon,
@@ -31,9 +33,10 @@ const NavIcon = ({ icon: I, active, size = 24 }: { icon: Icon; active: boolean; 
 
 export function Layout() {
   const { t, lang, setLang } = useI18n();
-  const { user, logout } = useAuth();
+  const { user, logout, suspended } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
+  const showSuspended = !!suspended && !["/terms", "/privacy", "/contact"].includes(loc.pathname);
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState(false);
   const [more, setMore] = useState(false);
@@ -48,6 +51,8 @@ export function Layout() {
     setMore(false);
     setMenu(false);
     window.scrollTo(0, 0);
+    // Anonymous, cookie-less visit counting (staff pages excluded).
+    if (!loc.pathname.startsWith("/admin")) api("/analytics/visit", { body: { path: loc.pathname } }).catch(() => {});
   }, [loc.pathname]);
 
   const items: Item[] = [
@@ -139,7 +144,7 @@ export function Layout() {
           <p className="sidenav-foot muted small">{t("footer.mission")}</p>
         </nav>
         <main className="main">
-          <Outlet />
+          {showSuspended ? <SuspendedScreen info={suspended!} /> : <Suspense fallback={<Spinner />}><Outlet /></Suspense>}
         </main>
       </div>
       <Footer />
@@ -165,6 +170,7 @@ export function Layout() {
                 </NavLink>
               )}
             </div>
+            <div className="sheet-apps"><AppBadges variant="compact" /></div>
           </div>
         </div>
       )}

@@ -35,7 +35,12 @@ function cityIndex() {
   return byCountry;
 }
 
+/** Country codes deliberately not offered on the platform. */
+const EXCLUDED_COUNTRIES = new Set(["IL"]);
+export const isOfferedCountry = (code: string) => countries.isValid(code) && !EXCLUDED_COUNTRIES.has(code.toUpperCase());
+
 const COUNTRY_LIST = Object.keys(countries.getAlpha2Codes())
+  .filter((code) => !EXCLUDED_COUNTRIES.has(code))
   .map((code) => ({ code, en: countries.getName(code, "en") ?? code, ar: countries.getName(code, "ar") ?? code }))
   .sort((a, b) => a.en.localeCompare(b.en));
 
@@ -46,7 +51,7 @@ geoRouter.get("/countries", (_req, res) => {
 
 geoRouter.get("/countries/:code/cities", (req, res) => {
   const code = String(req.params.code).toUpperCase();
-  if (!countries.isValid(code)) throw notFound("Country");
+  if (!isOfferedCountry(code)) throw notFound("Country");
   const { q, limit } = z
     .object({ q: z.string().max(80).optional(), limit: z.coerce.number().int().min(1).max(500).default(60) })
     .parse(req.query);
@@ -62,6 +67,8 @@ geoRouter.get("/countries/:code/cities", (req, res) => {
 export function normalizeCountry(input?: string | null): string | null | undefined {
   if (input == null || input === "") return input === "" ? null : input;
   const t = input.trim();
+  const excluded = [...EXCLUDED_COUNTRIES].flatMap((c) => [c, countries.getName(c, "en"), countries.getName(c, "ar")]).filter(Boolean) as string[];
+  if (excluded.some((x) => x.toLowerCase() === t.toLowerCase())) return null;
   const byCode = COUNTRY_LIST.find((c) => c.code === t.toUpperCase());
   if (byCode) return byCode.en;
   const byName = COUNTRY_LIST.find((c) => c.en.toLowerCase() === t.toLowerCase() || c.ar === t);

@@ -15,7 +15,7 @@
 > - **`apps/web`**: responsive React website in Arabic and English with full RTL support.
 >
 > Quick start (needs PostgreSQL): `npm install && cp apps/api/.env.example apps/api/.env && npm run db:migrate && npm run db:seed`, then run `npm run dev:api` and `npm run dev:web`.
-> See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for setup and **[docs/API.md](docs/API.md)** for the API reference used by the future mobile apps.
+> See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for setup, **[docs/API.md](docs/API.md)** for the API reference used by the future mobile apps, and **[docs/LAUNCH.md](docs/LAUNCH.md)** for the go-live checklist.
 
 ---
 

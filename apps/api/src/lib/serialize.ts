@@ -14,7 +14,10 @@ export const userSummarySelect = {
 
 /** Public profile — strips secrets and privacy-controlled contact details. */
 export function publicUser(u: User, viewerId?: string) {
-  const { passwordHash: _ph, contactEmail, contactPhone, email, isBanned: _b, emailVerifiedAt, ...rest } = u;
+  const {
+    passwordHash: _ph, contactEmail, contactPhone, email, isBanned: _b, emailVerifiedAt,
+    tokenVersion: _tv, bannedAt: _ba, banReason: _br, lastSeenAt: _ls, ...rest
+  } = u;
   const isSelf = viewerId === u.id;
   return {
     ...rest,

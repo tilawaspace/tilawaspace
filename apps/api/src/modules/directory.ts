@@ -72,7 +72,7 @@ async function withRatings<T extends { id: string }>(users: T[]) {
   if (!users.length) return [];
   const agg = await prisma.review.groupBy({
     by: ["targetId"],
-    where: { targetId: { in: users.map((u) => u.id) }, isHidden: false },
+    where: { targetId: { in: users.map((u) => u.id) }, isHidden: false, author: { isBanned: false } },
     _avg: { rating: true },
     _count: true,
   });
@@ -183,7 +183,7 @@ directoryRouter.get("/institutions", optionalAuth, async (req, res) => {
 directoryRouter.get("/users/:id/reviews", async (req, res) => {
   const { limit, cursor } = pageParams(req);
   const reviews = await prisma.review.findMany({
-    where: { targetId: String(req.params.id), isHidden: false },
+    where: { targetId: String(req.params.id), isHidden: false, author: { isBanned: false } },
     include: { author: { select: userSummarySelect } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,

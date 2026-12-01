@@ -9,6 +9,7 @@ import { Composer } from "../components/Composer";
 import { PostCard, QuranRef } from "../components/PostCard";
 import { InfiniteList, Tabs, UserLink } from "../components/ui";
 import { TwoCol } from "../components/Layout";
+import { AppBadges } from "../components/AppBadges";
 
 export function DailyCard() {
   const { t, lang } = useI18n();
@@ -61,6 +62,7 @@ function Sidebar() {
           ))}
         </div>
       </div>
+      <AppBadges variant="card" />
       <p className="muted small">{t("footer.guidelinesText")}</p>
     </>
   );

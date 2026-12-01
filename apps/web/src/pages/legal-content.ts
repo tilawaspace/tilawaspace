@@ -158,7 +158,8 @@ export const PRIVACY: Record<"ar" | "en", LegalDoc> = {
           "بيانات الملف الشخصي التي تختار إضافتها: الصورة، النبذة، الدولة والمدينة، اللغات، الجنس، ومعلومات التواصل والتدريس.",
           "المحتوى: التلاوات والمنشورات والتعليقات والتقييمات والمراجعات والملفات التي ترفعها.",
           "سجلات مساحة المعلم: بيانات الطلاب والحضور والتقييمات والتقدّم والشهادات التي يسجّلها المعلم.",
-          "بيانات تقنية محدودة لازمة لتشغيل الخدمة وحمايتها (مثل سجلات الخادم وعنوان IP)، ورسائل «تواصل معنا».",
+          "بيانات تقنية محدودة لازمة لتشغيل الخدمة وحمايتها (مثل سجلات الخادم المؤقتة)، ورسائل «تواصل معنا».",
+          "إحصاءات زيارات مجهولة الهوية: نحسب عدد الزوار يوميًا عبر رمز مشفّر يتغير كل يوم ولا يمكن عكسه، دون ملفات تعريف ارتباط ودون تخزين عنوان IP.",
         ],
       },
       {
@@ -191,14 +192,14 @@ export const PRIVACY: Record<"ar" | "en", LegalDoc> = {
       {
         h: "٦. الحماية والاحتفاظ والحذف",
         p: [
-          "نستخدم اتصالًا مشفّرًا وتشفيرًا لكلمات المرور وصلاحيات صارمة للوصول إلى بيانات الطلاب.",
+          "نستخدم اتصالًا مشفّرًا وتشفيرًا لكلمات المرور وصلاحيات صارمة للوصول إلى بيانات الطلاب. يتم فحص كل ملف مرفوع للتأكد من نوعه الحقيقي، ولا يمكن إرفاق ملف إلا بواسطة صاحبه.",
           "نحتفظ ببياناتك ما دام حسابك قائمًا. يمكنك طلب نسخة من بياناتك أو حذف حسابك وبياناتك عبر صفحة «تواصل معنا».",
         ],
       },
       {
         h: "٧. ملفات تعريف الارتباط والتخزين المحلي",
         p: [
-          "نستخدم التخزين المحلي في متصفحك فقط لحفظ تسجيل الدخول وتفضيلاتك (مثل اللغة والمدينة). لا نستخدم ملفات تتبع إعلانية أو أدوات تحليل تابعة لجهات خارجية.",
+          "نستخدم التخزين المحلي في متصفحك فقط لحفظ تسجيل الدخول وتفضيلاتك (مثل اللغة والمدينة). لا نستخدم ملفات تتبع إعلانية أو أدوات تحليل تابعة لجهات خارجية. يمكنك إيقاف إحصاء زيارتك بتفعيل خيار «عدم التتبع» (Do Not Track) في متصفحك.",
         ],
       },
       {
@@ -219,7 +220,8 @@ export const PRIVACY: Record<"ar" | "en", LegalDoc> = {
           "Profile data you choose to add: photo, bio, country and city, languages, gender, and contact and teaching details.",
           "Content: recitations, posts, comments, evaluations, reviews and the files you upload.",
           "Teacher workspace records: student details, attendance, assessments, progress and certificates entered by a teacher.",
-          "Limited technical data needed to run and protect the service (such as server logs and IP address), and Contact us messages.",
+          "Limited technical data needed to run and protect the service (such as temporary server logs), and Contact us messages.",
+          "Anonymous visit statistics: we count daily visitors using a one-way hashed token that changes every day — no cookies, and IP addresses are not stored.",
         ],
       },
       {
@@ -252,14 +254,14 @@ export const PRIVACY: Record<"ar" | "en", LegalDoc> = {
       {
         h: "6. Security, retention and deletion",
         p: [
-          "We use encrypted connections, password hashing and strict access controls on student records.",
+          "We use encrypted connections, password hashing and strict access controls on student records. Every uploaded file is checked for its real type, and files can only be attached by the person who uploaded them.",
           "We keep your data while your account exists. You can request a copy of your data or deletion of your account and data via the Contact us page.",
         ],
       },
       {
         h: "7. Cookies and local storage",
         p: [
-          "We use your browser's local storage only to keep you signed in and remember preferences (such as language and city). We use no advertising trackers or third-party analytics.",
+          "We use your browser's local storage only to keep you signed in and remember preferences (such as language and city). We use no advertising trackers or third-party analytics. Turning on your browser's Do Not Track setting excludes your visits from our statistics.",
         ],
       },
       {

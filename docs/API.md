@@ -20,6 +20,8 @@ Legend: 🔓 public · 🔑 signed in · 👳 teacher or institution · 🛡 mod
 | GET | `/auth/me` | 🔑 | Current user, including teacher, institution and notification preferences |
 | POST | `/auth/change-password` | 🔑 | `{ currentPassword, newPassword }` |
 | POST | `/auth/verify-email` | 🔑 | `{ code }` (6 digits, valid 30 min, 5 attempts). Registration emails the code. Until verified, every write request except `/auth/*`, `/users/me` and `/contact` returns `403 EMAIL_NOT_VERIFIED` |
+| POST | `/auth/forgot-password` | 🔓 | `{ email }` → always `{ ok: true }` (no account enumeration); emails a 6-digit reset code |
+| POST | `/auth/reset-password` | 🔓 | `{ email, code, newPassword }`; signs out all existing sessions and marks the email verified |
 | POST | `/auth/resend-verification` | 🔑 | New code (60s cooldown). In dev mode (`EMAIL_DEV_SHOW_CODE`), responses include `devCode` |
 
 ## Users & social graph
@@ -93,18 +95,33 @@ Legend: 🔓 public · 🔑 signed in · 👳 teacher or institution · 🛡 mod
 
 Types: `FOLLOW, LIKE, COMMENT, REPLY, EVALUATION, REVIEW, INVITATION, INVITATION_ACCEPTED, INVITATION_DECLINED, LESSON_SCHEDULED, LESSON_UPDATED, LESSON_CANCELLED, LESSON_REMINDER, ABSENCE, ASSESSMENT, CERTIFICATE, STUDENT_OF_MONTH`.
 
+Suspended accounts: every authenticated request returns `403 ACCOUNT_SUSPENDED` with `details: { reason, bannedAt }` (login too, but only after a correct password). Changing or resetting the password revokes all other sessions.
+
 ## Moderation & admin
 | Method | Path | | Description |
 |---|---|---|---|
 | POST | `/reports` | 🔑 | `{ targetType: POST\|COMMENT\|USER\|REVIEW\|OPPORTUNITY, targetId, reason, details? }` |
-| GET | `/admin/stats` | 🛡 | Platform counts |
+| GET | `/admin/stats` | 🛡 | Visitors (today/7/30 days, page views), members by category/status/country/gender, new & active members, content and teaching totals, moderation queues, 30-day daily series |
+| GET | `/admin/users` | 🛡 | `?category=ALL\|PERSONAL\|TEACHER\|INSTITUTION\|VERIFIED\|BANNED\|UNVERIFIED_EMAIL\|STAFF&q=` |
+| POST | `/admin/users/:id/ban` · `/unban` | 🛡 | `{ reason }` (shown to the member). Role hierarchy: never yourself, only strictly lower roles |
+| GET / DELETE | `/admin/posts[/:id]` | 🛡 | List with `q, type, hidden, author`; permanent delete closes open reports |
+| GET | `/admin/verifications?status=` · POST `/admin/verifications/:id/review` | 🛡 | `{ approve, note }` — a note is required to reject; you cannot review your own request |
+| GET | `/admin/audit` | 🛡 | Moderation/administration activity log |
+| PUT | `/admin/settings/links` | 👑 admin | App store + social links (`https://` only, empty = hidden) |
 | GET | `/admin/reports` | 🛡 | `?status=OPEN\|RESOLVED\|DISMISSED`, with a preview of each target |
 | POST | `/admin/reports/:id/resolve` | 🛡 | `{ action: HIDE\|DISMISS }`. HIDE hides the content (or suspends a user) and closes duplicate reports |
 | POST | `/admin/content/:type/:id/visibility` | 🛡 | `{ hidden }` |
-| GET / PATCH | `/admin/users[/:id]` | 🛡 | `{ isBanned?, isVerified?, teacherVerified?, role? (admins only) }` |
+| PATCH | `/admin/users/:id` | 🛡 | `{ isVerified?, teacherVerified?, role? (admins only; never your own; at least one admin always remains) }` |
 
 ## Quran & utilities (🔓)
 `GET /quran/surahs` · `GET /quran/surahs/:n` · `GET /utilities/cities` · `GET /utilities/prayer-times?city=|lat=&lng=&tz=&method=&madhab=&date=` (includes the Hijri date and Qibla bearing) · `GET /utilities/qibla?lat=&lng=` · `GET /utilities/hijri` · `GET /utilities/daily` (verse-of-the-day reference and azkar).
+
+## Verification requests, analytics & site settings
+`GET /verification-requests/me` 🔑 · `POST /verification-requests` 🔑 `{ kind: INDIVIDUAL|TEACHER|INSTITUTION, details (≥20 chars), links?, documentUrl? (own image upload) }` — one pending request at a time.
+
+`POST /analytics/visit` 🔓 `{ path }` — anonymous daily-unique counting (keyed hash of day+IP+UA, IPs never stored; bots and Do-Not-Track ignored).
+
+`GET /settings/public` 🔓 → `{ links: { social, apps }, uploadLimitsMb }`.
 
 ## Locations & contact
 `GET /geo/countries` 🔓 → `[{ code, en, ar }]` (all ISO 3166 countries) · `GET /geo/countries/:code/cities?q=&limit=` 🔓 → city names (GeoNames places with population ≥ 1,000), sorted by population. Countries are stored by English name; the API also accepts ISO codes on register/profile update.
@@ -113,4 +130,4 @@ Types: `FOLLOW, LIKE, COMMENT, REPLY, EVALUATION, REVIEW, INVITATION, INVITATION
 
 ## Search & uploads
 `GET /search?q=` 🔓 returns people, posts, opportunities and surahs.
-`POST /uploads` 🔑 takes `multipart/form-data` with a `file` field (audio, video or image; size limit set by `MAX_UPLOAD_MB`) and returns `{ url, kind, size, mimeType }`. Pass the returned `url` and `kind` as `mediaUrl` and `mediaKind` when creating a post.
+`POST /uploads` 🔑 (verified email) takes `multipart/form-data` with a `file` field and returns `{ id, url, kind, size, mimeType }`. The real type is detected from the file's bytes (JPEG/PNG/WEBP/GIF, MP3/WAV/OGG/AAC/M4A/WEBM, MP4/WEBM/MOV); anything else — including SVG/HTML or disguised files — is rejected. Limits: images 10 MB, audio 60 MB, video `MAX_UPLOAD_MB`; 60 uploads/hour per user. `mediaUrl` (posts), `avatarUrl`/`coverUrl` and verification documents must be the caller's own uploads of the right kind. Files are served with `nosniff` and a sandboxed CSP.

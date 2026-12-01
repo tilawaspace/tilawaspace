@@ -33,6 +33,11 @@ model User {
   username     String      @unique
   passwordHash String
   emailVerifiedAt DateTime?
+  // Incremented to revoke all existing login tokens (password change/reset).
+  tokenVersion    Int       @default(0)
+  bannedAt        DateTime?
+  banReason       String?
+  lastSeenAt      DateTime?
   displayName  String
   accountType  AccountType @default(PERSONAL)
   role         Role        @default(USER)
@@ -60,6 +65,9 @@ model User {
   institutionProfile InstitutionProfile?
   notificationPrefs  NotificationPreference?
   emailVerifications EmailVerification[]
+  verificationRequests VerificationRequest[] @relation("verificationRequester")
+  auditActions       AuditLog[]
+  uploads            Upload[]
   contactMessages    ContactMessage[]
 
   posts         Post[]
@@ -93,12 +101,94 @@ model EmailVerification {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // VERIFY_EMAIL | RESET_PASSWORD
+  purpose   String   @default("VERIFY_EMAIL")
   codeHash  String
   attempts  Int      @default(0)
   expiresAt DateTime
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+enum VerificationKind {
+  INDIVIDUAL
+  TEACHER
+  INSTITUTION
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A request for the "Verified" badge, reviewed by moderators.
+model VerificationRequest {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation("verificationRequester", fields: [userId], references: [id], onDelete: Cascade)
+  kind       VerificationKind
+  details    String
+  links      String?
+  documentUrl String?
+  status     RequestStatus    @default(PENDING)
+  reviewerId String?
+  reviewNote String?
+  reviewedAt DateTime?
+  createdAt  DateTime         @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+/// Anonymous daily unique visitors: a salted hash that changes every day (no IPs stored).
+model DailyVisitor {
+  day         DateTime @db.Date
+  visitorHash String
+
+  @@id([day, visitorHash])
+}
+
+model DailyStat {
+  day       DateTime @id @db.Date
+  pageViews Int      @default(0)
+}
+
+/// Moderation and administration actions, for accountability.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Every stored media file and its owner. Posts/profiles may only reference their owner's uploads.
+model Upload {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url       String    @unique
+  kind      MediaKind
+  mimeType  String
+  size      Int
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Admin-editable site configuration (JSON values), e.g. app store and social links.
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
 }
 
 /// Messages sent through the public "Contact us" page.

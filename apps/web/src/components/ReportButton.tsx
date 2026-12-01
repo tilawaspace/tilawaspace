@@ -5,7 +5,7 @@ import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { ErrorBox, Field, Modal } from "./ui";
 
-const REASONS = ["SPAM", "INAPPROPRIATE", "HARASSMENT", "MISINFORMATION", "FAKE_ACCOUNT", "CHILD_SAFETY", "OTHER"] as const;
+const REASONS = ["SPAM", "FRAUD", "INAPPROPRIATE", "HARASSMENT", "MISINFORMATION", "FAKE_ACCOUNT", "CHILD_SAFETY", "OTHER"] as const;
 
 export function ReportButton({ targetType, targetId, className = "btn-link small" }: { targetType: string; targetId: string; className?: string }) {
   const { t, tx } = useI18n();

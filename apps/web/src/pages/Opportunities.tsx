@@ -9,7 +9,7 @@ import { EnumSelect, ErrorBox, Field, InfiniteList, Modal, PageHeader, Spinner, 
 import { ReportButton } from "../components/ReportButton";
 import { CitySelect, CountrySelect } from "../components/Combobox";
 import { useCountryName } from "../lib/geo";
-import { PaymentDisclaimer } from "./Legal";
+import { PaymentDisclaimer } from "../components/PaymentDisclaimer";
 
 export const OPP_TYPES = ["FREE_CLASS", "PAID_LESSONS", "VOLUNTEER", "ONLINE_COURSE", "HOME_TEACHING", "REGISTRATION", "MEMORIZATION_GROUP"] as const;
 

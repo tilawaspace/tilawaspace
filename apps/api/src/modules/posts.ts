@@ -9,6 +9,8 @@ import { notify } from "../lib/notify.js";
 import { blockedIds, isBlockedBetween } from "../lib/blocks.js";
 import { page, pageParams } from "../lib/http.js";
 import { validateReference } from "../data/surahs.js";
+import { assertOwnUpload } from "./uploads.js";
+import { audit } from "../lib/audit.js";
 
 export const postsRouter = Router();
 
@@ -136,6 +138,10 @@ postsRouter.get("/saved", requireAuth, async (req, res) => {
 
 postsRouter.post("/", requireAuth, async (req, res) => {
   const input = postSchema.parse(req.body);
+  if (input.mediaUrl) {
+    const rec = await assertOwnUpload(me(req).id, input.mediaUrl, [input.mediaKind!]);
+    input.mediaKind = rec.kind;
+  }
   const post = await prisma.post.create({
     data: {
       ...input,
@@ -176,6 +182,7 @@ postsRouter.delete("/:id", requireAuth, async (req, res) => {
   const user = me(req);
   if (post.authorId !== user.id && user.role === "USER") throw forbidden();
   await prisma.post.delete({ where: { id: post.id } });
+  if (post.authorId !== user.id) await audit(user.id, "POST_DELETED", "POST", post.id, post.content.slice(0, 200));
   res.status(204).end();
 });
 
@@ -228,7 +235,7 @@ postsRouter.get("/:id/comments", optionalAuth, async (req, res) => {
   const post = await loadVisiblePost(String(req.params.id), req.user?.id);
   const blocked = await blockedIds(req.user?.id);
   const comments = await prisma.comment.findMany({
-    where: { postId: post.id, isHidden: false, authorId: { notIn: blocked } },
+    where: { postId: post.id, isHidden: false, authorId: { notIn: blocked }, author: { isBanned: false } },
     include: { author: { select: userSummarySelect } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit + 1,
@@ -299,7 +306,7 @@ const CRITERIA = ["pronunciation", "tajweed", "makharij", "fluency", "memorizati
 postsRouter.get("/:id/evaluations", optionalAuth, async (req, res) => {
   const post = await loadVisiblePost(String(req.params.id), req.user?.id);
   const evaluations = await prisma.recitationEvaluation.findMany({
-    where: { postId: post.id },
+    where: { postId: post.id, evaluator: { isBanned: false } },
     include: { evaluator: { select: userSummarySelect } },
     orderBy: [{ isTeacherReview: "desc" }, { createdAt: "desc" }],
   });

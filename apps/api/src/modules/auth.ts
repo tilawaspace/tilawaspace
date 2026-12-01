@@ -5,10 +5,10 @@ import { prisma } from "../lib/prisma.js";
 import { hashPassword, signToken, verifyPassword } from "../lib/auth.js";
 import { conflict, unauthorized, badRequest } from "../lib/errors.js";
 import { publicUser } from "../lib/serialize.js";
-import { me, requireAuth } from "../middleware/auth.js";
+import { me, requireAuth, suspendedError } from "../middleware/auth.js";
 import { config } from "../config.js";
 import { normalizeCountry } from "./geo.js";
-import { issueVerificationCode, verifyCode } from "../lib/verification.js";
+import { consumeCode, issueCode, issueVerificationCode, verifyCode } from "../lib/verification.js";
 
 export const authRouter = Router();
 
@@ -80,7 +80,8 @@ authRouter.post("/login", limiter, async (req, res) => {
   const key = login.trim().toLowerCase();
   const user = await prisma.user.findFirst({ where: { OR: [{ email: key }, { username: key }] } });
   if (!user || !(await verifyPassword(password, user.passwordHash))) throw unauthorized("Invalid credentials");
-  if (user.isBanned) throw unauthorized("This account has been suspended");
+  // Only someone who knows the password learns that the account is suspended.
+  if (user.isBanned) throw suspendedError(user);
   res.json({ token: signToken(user), user: publicUser(user, user.id) });
 });
 
@@ -99,6 +100,52 @@ authRouter.post("/change-password", requireAuth, async (req, res) => {
     .parse(req.body);
   const user = me(req);
   if (!(await verifyPassword(currentPassword, user.passwordHash))) throw badRequest("Current password is incorrect");
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(newPassword) } });
+  // Bumping the token version signs out every other device.
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await hashPassword(newPassword), tokenVersion: { increment: 1 } },
+  });
+  res.json({ ok: true, token: signToken(updated) });
+});
+
+/**
+ * Forgot password: always answers the same way so it cannot be used to discover
+ * which emails are registered. A 6-digit code is emailed if the account exists.
+ */
+authRouter.post("/forgot-password", limiter, async (req, res) => {
+  const { email } = z.object({ email: z.email().transform((s) => s.toLowerCase()) }).parse(req.body);
+  const user = await prisma.user.findUnique({ where: { email } });
+  let devCode: string | undefined;
+  if (user && !user.isBanned) {
+    try {
+      devCode = (await issueCode(user, "RESET_PASSWORD", { enforceCooldown: true })).devCode;
+    } catch {
+      /* cooldown — respond identically */
+    }
+  }
+  res.json({ ok: true, ...(config.emailDevShowCode && devCode ? { devCode } : {}) });
+});
+
+authRouter.post("/reset-password", limiter, async (req, res) => {
+  const { email, code, newPassword } = z
+    .object({
+      email: z.email().transform((s) => s.toLowerCase()),
+      code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code"),
+      newPassword: z.string().min(8, "Password must be at least 8 characters").max(200),
+    })
+    .parse(req.body);
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw badRequest("The code has expired. Request a new one.");
+  if (user.isBanned) throw suspendedError(user);
+  await consumeCode(user, "RESET_PASSWORD", code);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash: await hashPassword(newPassword),
+      tokenVersion: { increment: 1 },
+      // Receiving the code proves ownership of the email address.
+      emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+    },
+  });
   res.json({ ok: true });
 });

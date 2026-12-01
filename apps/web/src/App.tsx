@@ -1,4 +1,6 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
+import { Spinner } from "./components/ui";
 import { Layout, RequireAuth } from "./components/Layout";
 import { HomePage } from "./pages/Home";
 import { LoginPage, RegisterPage } from "./pages/Auth";
@@ -12,23 +14,29 @@ import { SavedPage } from "./pages/Saved";
 import { SearchPage } from "./pages/Search";
 import { SettingsPage } from "./pages/Settings";
 import { UtilitiesPage } from "./pages/Utilities";
-import { LearningPage, EnrollmentPage } from "./pages/Learning";
-import { CertificatePage } from "./pages/Certificate";
-import { WorkspaceLayout } from "./pages/workspace/WorkspaceLayout";
-import { WorkspaceDashboard } from "./pages/workspace/Dashboard";
-import { StudentsPage } from "./pages/workspace/Students";
-import { StudentDetailPage } from "./pages/workspace/StudentDetail";
-import { LessonsPage } from "./pages/workspace/Lessons";
-import { CertificatesPage } from "./pages/workspace/Certificates";
-import { ReportPage } from "./pages/workspace/Report";
-import { AdminPage } from "./pages/admin/Admin";
-import { Empty } from "./components/ui";
 import { VerifyEmailPage } from "./pages/VerifyEmail";
 import { ContactPage } from "./pages/Contact";
-import { PrivacyPage, TermsPage } from "./pages/Legal";
+import { ForgotPasswordPage } from "./pages/ForgotPassword";
+import { NotFoundPage } from "./pages/NotFound";
+
+// Rarely-visited sections load on demand to keep the first page load small.
+const WorkspaceLayout = lazy(() => import("./pages/workspace/WorkspaceLayout").then((m) => ({ default: m.WorkspaceLayout })));
+const WorkspaceDashboard = lazy(() => import("./pages/workspace/Dashboard").then((m) => ({ default: m.WorkspaceDashboard })));
+const StudentsPage = lazy(() => import("./pages/workspace/Students").then((m) => ({ default: m.StudentsPage })));
+const StudentDetailPage = lazy(() => import("./pages/workspace/StudentDetail").then((m) => ({ default: m.StudentDetailPage })));
+const LessonsPage = lazy(() => import("./pages/workspace/Lessons").then((m) => ({ default: m.LessonsPage })));
+const CertificatesPage = lazy(() => import("./pages/workspace/Certificates").then((m) => ({ default: m.CertificatesPage })));
+const ReportPage = lazy(() => import("./pages/workspace/Report").then((m) => ({ default: m.ReportPage })));
+const AdminPage = lazy(() => import("./pages/admin/Admin").then((m) => ({ default: m.AdminPage })));
+const CertificatePage = lazy(() => import("./pages/Certificate").then((m) => ({ default: m.CertificatePage })));
+const LearningPage = lazy(() => import("./pages/Learning").then((m) => ({ default: m.LearningPage })));
+const EnrollmentPage = lazy(() => import("./pages/Learning").then((m) => ({ default: m.EnrollmentPage })));
+const TermsPage = lazy(() => import("./pages/Legal").then((m) => ({ default: m.TermsPage })));
+const PrivacyPage = lazy(() => import("./pages/Legal").then((m) => ({ default: m.PrivacyPage })));
 
 export function App() {
   return (
+    <Suspense fallback={<Spinner />}>
     <Routes>
       <Route path="/certificates/:ref" element={<CertificatePage />} />
       <Route path="/report/:scope/:id/:month" element={<RequireAuth><ReportPage /></RequireAuth>} />
@@ -36,6 +44,7 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="explore" element={<ExplorePage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="p/:id" element={<PostPage />} />
@@ -62,8 +71,9 @@ export function App() {
           <Route path="lessons" element={<LessonsPage />} />
           <Route path="certificates" element={<CertificatesPage />} />
         </Route>
-        <Route path="*" element={<Empty>404</Empty>} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

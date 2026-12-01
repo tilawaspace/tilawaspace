@@ -11,6 +11,8 @@ const CATEGORY: Record<string, Category> = {
   REVIEW: "reviews",
 };
 
+const SYSTEM = new Set(["VERIFICATION_APPROVED", "VERIFICATION_REJECTED"]);
+
 /**
  * Create an in-app notification, honouring the recipient's preferences.
  * Never notifies a user about their own actions.
@@ -23,9 +25,12 @@ export async function notify(opts: {
   data?: Record<string, unknown>;
 }) {
   if (opts.actorId && opts.actorId === opts.userId) return;
-  const category = CATEGORY[opts.type] ?? "teaching";
-  const prefs = await prisma.notificationPreference.findUnique({ where: { userId: opts.userId } });
-  if (prefs && prefs[category] === false) return;
+  // Account/system notices (e.g. verification decisions) are always delivered.
+  if (!SYSTEM.has(opts.type)) {
+    const category = CATEGORY[opts.type] ?? "teaching";
+    const prefs = await prisma.notificationPreference.findUnique({ where: { userId: opts.userId } });
+    if (prefs && prefs[category] === false) return;
+  }
   await prisma.notification.create({
     data: {
       userId: opts.userId,

@@ -14,7 +14,8 @@ export function ContactPage() {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const initialSubject = SUBJECTS.find((s) => s === params.get("subject")) ?? "GENERAL";
-  const blank = { name: user?.displayName ?? "", email: user?.email ?? "", subject: initialSubject as string, message: "" };
+  const isAppeal = params.get("appeal") === "1";
+  const blank = { name: user?.displayName ?? "", email: user?.email ?? "", subject: initialSubject as string, message: isAppeal ? t("contact.appealTemplate") : "" };
   const [f, setF] = useState(blank);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({ mutationFn: () => api("/contact", { body: f }) });

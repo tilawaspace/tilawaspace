@@ -2,8 +2,11 @@
   "name": "tilawaspace",
   "private": true,
   "version": "0.1.0",
-  "description": "TilawaSpace – Quran community & social platform (monorepo)",
-  "workspaces": ["apps/api", "apps/web"],
+  "description": "TilawaSpace \u2013 Quran community & social platform (monorepo)",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
   "scripts": {
     "dev:api": "npm run dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",
@@ -12,5 +15,9 @@
     "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
     "db:migrate": "npm run db:migrate -w apps/api",
     "db:seed": "npm run db:seed -w apps/api"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "deepmerge-ts": "^8.0.2"
   }
 }

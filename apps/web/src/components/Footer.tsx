@@ -2,23 +2,29 @@ import { Link } from "react-router-dom";
 import { siFacebook, siInstagram, siTelegram, siTiktok, siWhatsapp, siX, siYoutube } from "simple-icons";
 import { useI18n } from "../lib/i18n";
 import { LogoMark } from "./Logo";
+import { AppBadges } from "./AppBadges";
+import { useSiteSettings } from "../lib/site";
 
-/** Placeholder accounts — replace the hrefs with the real TilawaSpace profiles once created. */
 const SOCIAL = [
-  { icon: siX, href: "#", label: "X (Twitter)" },
-  { icon: siFacebook, href: "#", label: "Facebook" },
-  { icon: siInstagram, href: "#", label: "Instagram" },
-  { icon: siYoutube, href: "#", label: "YouTube" },
-  { icon: siTiktok, href: "#", label: "TikTok" },
-  { icon: siTelegram, href: "#", label: "Telegram" },
-  { icon: siWhatsapp, href: "#", label: "WhatsApp" },
-];
+  { key: "x", icon: siX, label: "X (Twitter)" },
+  { key: "facebook", icon: siFacebook, label: "Facebook" },
+  { key: "instagram", icon: siInstagram, label: "Instagram" },
+  { key: "youtube", icon: siYoutube, label: "YouTube" },
+  { key: "tiktok", icon: siTiktok, label: "TikTok" },
+  { key: "telegram", icon: siTelegram, label: "Telegram" },
+  { key: "whatsapp", icon: siWhatsapp, label: "WhatsApp" },
+] as const;
 
+/** Social links managed from the admin dashboard; accounts without a link are hidden. */
 export function SocialLinks() {
+  const { links } = useSiteSettings();
+  if (!links) return null;
+  const available = SOCIAL.filter((s) => links.social[s.key]);
+  if (!available.length) return null;
   return (
     <div className="social">
-      {SOCIAL.map((s) => (
-        <a key={s.label} href={s.href} aria-label={s.label} title={s.label} target="_blank" rel="noreferrer noopener" onClick={(e) => s.href === "#" && e.preventDefault()}>
+      {available.map((s) => (
+        <a key={s.key} href={links.social[s.key]} aria-label={s.label} title={s.label} target="_blank" rel="noreferrer noopener">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d={s.icon.path} fill="currentColor" /></svg>
         </a>
       ))}
@@ -36,6 +42,7 @@ export function Footer() {
           <p className="footer-tagline">{t("tagline")}</p>
           <p className="footer-free">✨ {t("footer.free")}</p>
           <p className="dua">{t("footer.dua")}</p>
+          <AppBadges />
         </div>
         <nav className="footer-col" aria-label={t("footer.platform")}>
           <h4>{t("footer.platform")}</h4>

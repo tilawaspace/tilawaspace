@@ -45,6 +45,7 @@ export function LoginPage() {
         <Field label={t("auth.password")}>
           <input type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </Field>
+        <div className="row between small"><span /><Link to="/forgot-password">{t("forgot.link")}</Link></div>
         <ErrorBox error={m.error} />
         <button className="btn btn-primary" disabled={m.isPending}>{t("auth.login")}</button>
         <p className="small">{t("auth.noAccount")} <Link to="/register">{t("auth.register")}</Link></p>
