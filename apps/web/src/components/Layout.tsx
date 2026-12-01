@@ -11,10 +11,10 @@ import { Navigate } from "react-router-dom";
 import { kidsMode } from "../pages/kids/shared";
 import { SuspendedScreen } from "../pages/Suspended";
 import { AppBadges } from "./AppBadges";
-import { ThemeMenu } from "./ThemeMenu";
+import { ThemeMenu, ThemeSegmented } from "./ThemeMenu";
 import {
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
-  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, type Icon,
+  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, MagnifyingGlass, X, Translate, type Icon,
 } from "@phosphor-icons/react";
 
 function Logo() {
@@ -43,6 +43,7 @@ export function Layout() {
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState(false);
   const [more, setMore] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const chatCounts = useQuery({
     queryKey: ["messages", "unread"],
     queryFn: () => api<{ inbox: number; requests: number }>("/conversations/unread-count"),
@@ -60,6 +61,7 @@ export function Layout() {
   useEffect(() => {
     setMore(false);
     setMenu(false);
+    setSearchOpen(false);
     window.scrollTo(0, 0);
     // Anonymous, cookie-less visit counting (staff pages excluded).
     if (!loc.pathname.startsWith("/admin")) api("/analytics/visit", { body: { path: loc.pathname } }).catch(() => {});
@@ -102,8 +104,12 @@ export function Layout() {
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("nav.search")} aria-label={t("common.search")} />
           </form>
           <div className="topbar-actions">
-            <ThemeMenu />
-            <button className="btn-icon lang" onClick={() => setLang(lang === "ar" ? "en" : "ar")} title={t("settings.uiLanguage")}>
+            {/* Mobile: search opens a full-width bar; theme & language live in the "More" sheet. */}
+            <button className="btn-icon topbar-search-btn" onClick={() => setSearchOpen(!searchOpen)} aria-label={t("common.search")} aria-expanded={searchOpen}>
+              {searchOpen ? <X size={22} /> : <MagnifyingGlass size={22} />}
+            </button>
+            <span className="desktop-only"><ThemeMenu /></span>
+            <button className="btn-icon lang desktop-only" onClick={() => setLang(lang === "ar" ? "en" : "ar")} title={t("settings.uiLanguage")}>
               {lang === "ar" ? "EN" : "ع"}
             </button>
             {user ? (
@@ -136,6 +142,13 @@ export function Layout() {
             )}
           </div>
         </div>
+        {searchOpen && (
+          <form className="mobile-search" role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) { nav(`/search?q=${encodeURIComponent(q.trim())}`); setSearchOpen(false); } }}>
+            <MagnifyingGlass size={18} className="muted" aria-hidden />
+            <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("nav.search")} aria-label={t("common.search")} />
+            <button className="btn btn-primary btn-sm" disabled={!q.trim()}>{t("common.search")}</button>
+          </form>
+        )}
       </header>
       {user && !user.emailVerified && loc.pathname !== "/verify-email" && (
         <div className="verify-banner">
@@ -191,6 +204,12 @@ export function Layout() {
                   <span>{t("nav.register")}</span>
                 </NavLink>
               )}
+            </div>
+            <div className="sheet-prefs">
+              <ThemeSegmented />
+              <button className="btn btn-ghost btn-sm" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
+                <Translate size={16} /> {lang === "ar" ? "English" : "العربية"}
+              </button>
             </div>
             <div className="sheet-apps"><AppBadges variant="compact" /></div>
           </div>
