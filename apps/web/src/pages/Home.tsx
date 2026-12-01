@@ -10,6 +10,7 @@ import { PostCard, QuranRef } from "../components/PostCard";
 import { InfiniteList, Tabs, UserLink } from "../components/ui";
 import { TwoCol } from "../components/Layout";
 import { AppBadges } from "../components/AppBadges";
+import { PushPrompt } from "../components/PushPrompt";
 
 export function DailyCard() {
   const { t, lang } = useI18n();
@@ -84,6 +85,7 @@ export function HomePage() {
           </div>
         </section>
       )}
+      {user && <PushPrompt />}
       <Composer />
       {user && (
         <Tabs value={scope} onChange={setScope} items={[{ value: "all", label: t("feed.forYou") }, { value: "following", label: t("feed.following") }]} />

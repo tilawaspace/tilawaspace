@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChartLineUp, Flag, SealCheck, Users as UsersIcon, Article, EnvelopeSimple, ClockCounterClockwise, LinkSimple,
-  Eye, UserPlus, Pulse, Prohibit, ArrowCounterClockwise, Trash, EyeSlash,
+  Eye, UserPlus, Pulse, Prohibit, ArrowCounterClockwise, Trash, EyeSlash, BellRinging,
 } from "@phosphor-icons/react";
 import { api, mediaUrl, qs } from "../../lib/api";
 import { useI18n, useTimeAgo } from "../../lib/i18n";
@@ -13,6 +13,7 @@ import type { Page, UserSummary } from "../../lib/types";
 import type { SiteLinks } from "../../lib/site";
 import { Avatar, Badges, Empty, ErrorBox, Field, InfiniteList, Modal, PageHeader, Spinner, UserLink, useToast } from "../../components/ui";
 import { BarList, ColumnChart } from "./Charts";
+import { PushConsole } from "./PushConsole";
 
 // ───────────── Overview ─────────────
 
@@ -534,7 +535,7 @@ function LinksSettings() {
 
 // ───────────── Page ─────────────
 
-type Tab = "overview" | "reports" | "verifications" | "users" | "content" | "messages" | "activity" | "links";
+type Tab = "overview" | "reports" | "verifications" | "users" | "content" | "messages" | "push" | "activity" | "links";
 
 export function AdminPage() {
   const { t } = useI18n();
@@ -552,6 +553,7 @@ export function AdminPage() {
     { value: "users", label: t("admin.users"), icon: <UsersIcon size={18} /> },
     { value: "content", label: t("adm.content"), icon: <Article size={18} /> },
     { value: "messages", label: t("admin.messages"), icon: <EnvelopeSimple size={18} />, count: qd?.unreadMessages },
+    { value: "push", label: t("pc.tab"), icon: <BellRinging size={18} />, adminOnly: true },
     { value: "activity", label: t("adm.activity"), icon: <ClockCounterClockwise size={18} /> },
     { value: "links", label: t("adm.links"), icon: <LinkSimple size={18} />, adminOnly: true },
   ];
@@ -571,6 +573,7 @@ export function AdminPage() {
       {tab === "users" && <Users key={params.get("category") ?? "ALL"} initialCategory={params.get("category") ?? undefined} />}
       {tab === "content" && <Content />}
       {tab === "messages" && <Messages />}
+      {tab === "push" && user.role === "ADMIN" && <PushConsole />}
       {tab === "activity" && <Activity />}
       {tab === "links" && user.role === "ADMIN" && <LinksSettings />}
     </div>

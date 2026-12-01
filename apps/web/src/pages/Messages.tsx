@@ -11,6 +11,7 @@ import type { UserSummary } from "../lib/types";
 import { Avatar, Badges, Empty, ErrorBox, Spinner, useToast } from "../components/ui";
 import { Recorder } from "../components/Recorder";
 import { ReportButton } from "../components/ReportButton";
+import { track } from "../lib/firebase";
 
 interface Msg { id: string; senderId: string; body: string | null; mediaUrl: string | null; mediaKind: "AUDIO" | "IMAGE" | "VIDEO" | null; deleted: boolean; createdAt: string }
 interface ConvItem { id: string; other: UserSummary & { lastSeenAt: string | null }; lastMessage: Msg | null; lastMessageAt: string; unread: number }
@@ -180,6 +181,7 @@ function Thread({ id }: { id: string }) {
   const send = useMutation({
     mutationFn: (payload: { body?: string; mediaUrl?: string; mediaKind?: string }) => api<{ message: Msg }>(`/conversations/${id}/messages`, { body: payload }),
     onSuccess: ({ message }) => {
+      track("message_send", { media: message.mediaKind ?? "none" });
       stick.current = true;
       setLive((l) => [...l, message]);
       setText("");

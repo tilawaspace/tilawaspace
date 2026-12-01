@@ -182,3 +182,31 @@ Teachers: `POST /workspace/students` accepts `guardianUsername` for an offline s
 ## Search & uploads
 `GET /search?q=` 🔓 returns people, posts, opportunities and surahs.
 `POST /uploads` 🔑 (verified email) takes `multipart/form-data` with a `file` field and returns `{ id, url, kind, size, mimeType }`. The real type is detected from the file's bytes (JPEG/PNG/WEBP/GIF, MP3/WAV/OGG/AAC/M4A/WEBM, MP4/WEBM/MOV); anything else — including SVG/HTML or disguised files — is rejected. Limits: images 10 MB, audio 60 MB, video `MAX_UPLOAD_MB`; 60 uploads/hour per user. `mediaUrl` (posts), `avatarUrl`/`coverUrl` and verification documents must be the caller's own uploads of the right kind. Files are served with `nosniff` and a sandboxed CSP.
+
+## Sign in with Google (Firebase Authentication)
+
+The client signs in with Firebase (`signInWithPopup` + `GoogleAuthProvider`) and sends the Firebase **ID token**; the API verifies it against Google's public keys (issuer `https://securetoken.google.com/<projectId>`, provider `google.com`).
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/auth/google` `{ idToken }` | Linked account → `{ token, user }`. Same **Google-verified** email → links Google and signs in. Otherwise `{ needsProfile: true, signupToken, profile }` (token valid 30 min). Suspended → 403 `ACCOUNT_SUSPENDED`. |
+| POST | `/auth/google/complete` | `{ signupToken, username, displayName, accountType?, gender?, country?, city?, locale? }` → 201 `{ token, user }`. Email is verified, no password yet (`user.hasPassword=false`). |
+| POST | `/auth/google/link` 🔑 | `{ idToken }` link Google to the signed-in account (409 if linked elsewhere). |
+| POST | `/auth/google/unlink` 🔑 | Requires a password to be set first. |
+| POST | `/auth/change-password` 🔑 | `currentPassword` is not needed while `hasPassword=false`. |
+
+## Push notifications (all platforms)
+
+Devices register a token; the server sends through **FCM HTTP v1** (web, Android, iOS via APNs) or **Huawei Push Kit** (`provider: "HMS"`). Dead tokens are removed automatically. Every in-app notification and every new private message is also pushed (respecting the member's preferences), in the device's language.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/push/config` | `{ web: { enabled, vapidKey } }` for the website. |
+| POST | `/push/devices` 🔑 | `{ token, platform: WEB\|ANDROID\|IOS\|HUAWEI, provider?: FCM\|HMS, locale?, appVersion? }`. Upsert; a token belongs to whoever registered it last. Max 20 devices per member. Call on every app start / sign-in (tokens rotate). |
+| DELETE | `/push/devices` 🔑 | `{ token }` — call on sign-out. |
+| GET / DELETE | `/push/devices[/:id]` 🔑 | List / remove own devices. |
+| PUT | `/users/me/notification-preferences` 🔑 | adds `push` (master), `messages`, `announcements`. |
+
+Push payload (`data`, all strings): `title`, `body`, `link` (site path such as `/review/abc`), `type` (`FOLLOW`, `MESSAGE`, `ANNOUNCEMENT`…), optional `image`, `tag`, `notificationId`/`conversationId`/`campaignId`. Mobile apps should open `link` in the matching screen; Huawei notifications open `tilawaspace://open?link=…`.
+
+Admin (🔑 ADMIN): `GET /admin/push/overview`, `POST /admin/push/audience` (count), `GET|POST /admin/push/campaigns` (`titleAr`, `bodyAr`, `titleEn?`, `bodyEn?`, `link?`, `imageUrl?`, `inApp`, `scheduledAt?`, `audience: { kind: all|filtered|users, platforms, roles, accountTypes, genders, countries, locales, teachersOnly, reviewersOnly, parentsOnly, verifiedOnly, activeWithinDays, usernames }`), `POST /admin/push/campaigns/:id/cancel`, `POST /admin/push/test` (own devices only). Scheduled campaigns are sent by the server every 30 s; banned members are never targeted.

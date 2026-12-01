@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, getToken, setToken } from "./api";
 import type { Me } from "./types";
 import { useI18n } from "./i18n";
+import { setAnalyticsUser, track } from "./firebase";
+import { detachPushOnLogout, syncPush } from "./push";
 
 export interface Suspension { reason: string | null; bannedAt: string | null }
 
@@ -51,6 +53,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("tilawa:suspended", onSuspended);
   }, [qc]);
 
+  // Analytics identity (internal id only) and keeping this browser's push token attached.
+  const uid = q.data?.id ?? null;
+  useEffect(() => {
+    const u = q.data;
+    if (q.isLoading) return;
+    setAnalyticsUser(u ? { id: u.id, role: u.role, accountType: u.accountType, isTeacher: u.isTeacher, locale: u.locale } : null);
+    if (u) syncPush(u.locale);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, q.isLoading]);
+
   const login = useCallback(
     async (token: string) => {
       setToken(token);
@@ -65,6 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    // Runs synchronously up to the request, so it still carries the session token.
+    detachPushOnLogout();
+    track("logout");
     setToken(null);
     setSuspended(null);
     qc.setQueryData(["me"], null);

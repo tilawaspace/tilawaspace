@@ -4,7 +4,10 @@ Everything below the line "already done" is handled in the code. Items in the fi
 
 ## Before opening to the public
 
-- [ ] **Email provider** — set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (Brevo, Resend, Zoho or Namecheap Private Email) and set `EMAIL_DEV_SHOW_CODE=false`. Without this, nobody can verify their email or reset a password in production.
+- [ ] **Mailgun** — set `MAILGUN_API_KEY`, `MAILGUN_DOMAIN`, `MAILGUN_REGION` (`us`/`eu`) and `MAIL_FROM` (an address on the Mailgun domain), add Mailgun's SPF/DKIM/MX DNS records at Namecheap, then set `EMAIL_DEV_SHOW_CODE=false`. Without this, nobody can verify their email or reset a password in production. (SMTP variables still work as a fallback.)
+- [ ] **Google sign-in** — Firebase console › Authentication › Sign-in method › enable **Google**; Authentication › Settings › **Authorized domains**: add `tilawaspace-dev.onrender.com` and `tilawaspace.com`.
+- [ ] **Push notifications** — Firebase console › Project settings › Service accounts › *Generate new private key* → put the JSON (or its base64) in `FIREBASE_SERVICE_ACCOUNT`. Cloud Messaging › Web configuration › *Generate key pair* → `FIREBASE_VAPID_KEY`. Optional Huawei: `HMS_APP_ID`, `HMS_CLIENT_SECRET` from AppGallery Connect.
+- [ ] **Analytics** — runs automatically in production builds (Firebase Analytics / GA4, measurement id `G-0N8D0ZGWFB`). View visitors and events in Firebase console › Analytics (or Admin › Push notifications › *Open Firebase Analytics*). Mark `sign_up`, `post_create`, `review_request` as key events if useful.
 - [ ] **Persistent media storage** — uploaded recordings/images live in `UPLOAD_DIR`. On a VPS mount a Docker volume (`-v tilawa-uploads:/app/apps/api/uploads`) and back it up. Render's free plan has no persistent disk (files vanish on redeploy). For growth, move to object storage + CDN.
 - [ ] **Database backups** — enable daily PostgreSQL backups (managed DB, or `pg_dump` cron on the VPS).
 - [ ] **Strong `JWT_SECRET`** — a long random value, never shared. Changing it signs everyone out.

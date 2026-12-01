@@ -12,6 +12,9 @@ import { kidsMode } from "../pages/kids/shared";
 import { SuspendedScreen } from "../pages/Suspended";
 import { AppBadges } from "./AppBadges";
 import { ThemeMenu, ThemeSegmented } from "./ThemeMenu";
+import { trackPage } from "../lib/firebase";
+import { usePushMessages } from "./PushPrompt";
+import { useCallback } from "react";
 import {
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
   GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, MagnifyingGlass, X, Translate, type Icon,
@@ -65,7 +68,19 @@ export function Layout() {
     window.scrollTo(0, 0);
     // Anonymous, cookie-less visit counting (staff pages excluded).
     if (!loc.pathname.startsWith("/admin")) api("/analytics/visit", { body: { path: loc.pathname } }).catch(() => {});
+    // Firebase Analytics page view (after the page has set its title).
+    const id = setTimeout(() => trackPage(loc.pathname), 300);
+    return () => clearTimeout(id);
   }, [loc.pathname]);
+
+  // A push that arrives while the site is open is shown as an in-page toast.
+  const [pushToast, setPushToast] = useState<{ title: string; body: string; link: string } | null>(null);
+  usePushMessages(useCallback((title: string, body: string, link: string) => setPushToast({ title, body, link }), []));
+  useEffect(() => {
+    if (!pushToast) return;
+    const id = setTimeout(() => setPushToast(null), 6000);
+    return () => clearTimeout(id);
+  }, [pushToast]);
 
   const items: Item[] = [
     { to: "/", icon: House, label: "nav.home", end: true },
@@ -183,6 +198,12 @@ export function Layout() {
         </main>
       </div>
       {!loc.pathname.startsWith("/messages") && <Footer />}
+      {pushToast && (
+        <Link to={pushToast.link.startsWith("/") ? pushToast.link : "/notifications"} className="push-toast" role="status" onClick={() => setPushToast(null)}>
+          <Bell size={20} weight="fill" aria-hidden />
+          <span><strong>{pushToast.title}</strong><span className="small">{pushToast.body}</span></span>
+        </Link>
+      )}
       {more && (
         <div className="sheet-backdrop" onClick={() => setMore(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label={t("nav.more")} onClick={(e) => e.stopPropagation()}>

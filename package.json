@@ -18,6 +18,7 @@
   },
   "overrides": {
     "effect": "^3.22.1",
-    "deepmerge-ts": "^8.0.2"
+    "deepmerge-ts": "^8.0.2",
+    "@grpc/grpc-js": "^1.14.7"
   }
 }

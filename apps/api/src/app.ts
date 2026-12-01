@@ -24,7 +24,10 @@ import { settingsRouter } from "./modules/settings.js";
 import { messagesRouter } from "./modules/messages.js";
 import { reviewRouter } from "./modules/review.js";
 import { kidsRouter } from "./modules/kids.js";
+import { pushRouter } from "./modules/push.js";
 import { requireVerifiedForWrites } from "./middleware/auth.js";
+
+const FIREBASE_AUTH_DOMAIN = process.env.FIREBASE_AUTH_DOMAIN ?? `${config.firebase.projectId}.firebaseapp.com`;
 
 export function createApp() {
   const app = express();
@@ -36,19 +39,33 @@ export function createApp() {
         useDefaults: true,
         directives: {
           "default-src": ["'self'"],
-          "script-src": ["'self'"],
+          // Firebase: Analytics (gtag) and the Google sign-in helper.
+          "script-src": ["'self'", "https://www.googletagmanager.com", "https://apis.google.com"],
           "style-src": ["'self'", "'unsafe-inline'"],
-          // blob: is needed to preview a recording or selected file before it is uploaded.
-          "img-src": ["'self'", "data:", "blob:"],
+          // blob: is needed to preview a recording or selected file before it is uploaded;
+          // https: lets admins preview push images hosted elsewhere.
+          "img-src": ["'self'", "data:", "blob:", "https:"],
           "media-src": ["'self'", "blob:"],
           "font-src": ["'self'", "data:"],
-          "connect-src": ["'self'"],
+          "connect-src": [
+            "'self'",
+            "https://*.googleapis.com",
+            "https://*.google-analytics.com",
+            "https://*.analytics.google.com",
+            "https://*.googletagmanager.com",
+          ],
+          // Google sign-in runs in a popup/iframe on the Firebase auth domain.
+          "frame-src": [`https://${FIREBASE_AUTH_DOMAIN}`, "https://accounts.google.com"],
+          "worker-src": ["'self'"],
+          "manifest-src": ["'self'"],
           "object-src": ["'none'"],
           "frame-ancestors": ["'none'"],
           "base-uri": ["'self'"],
           "form-action": ["'self'"],
         },
       },
+      // The Google sign-in popup must be able to report back to this window.
+      crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
       referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     }),
   );
@@ -93,6 +110,7 @@ export function createApp() {
   api.use("/conversations", messagesRouter);
   api.use("/review", reviewRouter);
   api.use("/kids", kidsRouter);
+  api.use("/", pushRouter);
   api.use("/workspace", workspaceRouter);
   api.use("/learning", learningRouter);
   api.use("/certificates", certificatesPublicRouter);
@@ -110,6 +128,11 @@ export function createApp() {
   if (config.isProd && fs.existsSync(path.join(webDist, "index.html"))) {
     // Hashed build assets can be cached forever; index.html must always be revalidated.
     app.use("/assets", express.static(path.join(webDist, "assets"), { maxAge: "1y", immutable: true, index: false }));
+    // The service worker must always be revalidated so updates reach every browser.
+    app.get("/sw.js", (_req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(path.join(webDist, "sw.js"));
+    });
     app.use(express.static(webDist, { maxAge: "1h", index: false }));
     app.get(/^\/(?!api\/|uploads\/).*/, (_req, res) => {
       res.setHeader("Cache-Control", "no-cache");

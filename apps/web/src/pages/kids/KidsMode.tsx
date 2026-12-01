@@ -8,6 +8,7 @@ import { useSurahs } from "../../lib/quran";
 import { ErrorBox, Modal, Spinner } from "../../components/ui";
 import { BADGE_ICONS, ChildAvatar, kidsMode, type Child, type Rewards } from "./shared";
 import { GAME_LIST, type GameId } from "./Games";
+import { track } from "../../lib/firebase";
 
 function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => void; childId: string }) {
   const { t } = useI18n();
@@ -45,7 +46,7 @@ export function KidsModePage() {
   const board = useQuery({ queryKey: ["kids", "surahs", childId], queryFn: () => api<{ surahs: Array<{ surahNumber: number; status: string }> }>(`/kids/children/${childId}/surahs`) });
   const save = useMutation({
     mutationFn: ({ score, total }: { score: number; total: number }) => api<{ stars: number; rewards: Rewards; newBadges: string[] }>(`/kids/children/${childId}/games`, { body: { game, score, total } }),
-    onSuccess: (r, v) => { setResult({ stars: r.stars, newBadges: r.newBadges, ...v }); qc.invalidateQueries({ queryKey: ["kids"] }); },
+    onSuccess: (r, v) => { track("kids_game_complete", { game: game ?? undefined, stars: r.stars }); setResult({ stars: r.stars, newBadges: r.newBadges, ...v }); qc.invalidateQueries({ queryKey: ["kids"] }); },
   });
   if (q.isLoading || !surahs) return <div className="kids-app"><Spinner /></div>;
   if (q.isError) { kidsMode.exit(); return <div className="kids-app"><ErrorBox error={q.error} /></div>; }

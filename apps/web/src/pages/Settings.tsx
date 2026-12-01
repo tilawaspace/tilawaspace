@@ -4,7 +4,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, kindOf, uploadWithProgress } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
-import type { Me } from "../lib/types";
+import type { Me, NotificationPrefs } from "../lib/types";
+import { disablePush, enablePush, pushState, type PushState } from "../lib/push";
+import { googleIdToken, isPopupCancel } from "../lib/firebase";
+import { BellRinging } from "@phosphor-icons/react";
 import { Avatar, ErrorBox, Field, PageHeader, Tabs } from "../components/ui";
 import { CitySelect, CountrySelect } from "../components/Combobox";
 import { VerificationTab } from "./VerificationTab";
@@ -220,36 +223,128 @@ function InstitutionForm({ me }: { me: Me }) {
   );
 }
 
-function NotificationsForm({ me }: { me: Me }) {
-  const { t } = useI18n();
-  const qc = useQueryClient();
-  const [f, setF] = useState(me.notificationPrefs ?? { social: true, reviews: true, teaching: true, email: false });
-  const m = useMutation({ mutationFn: () => api("/users/me/notification-preferences", { method: "PUT", body: f }), onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }) });
-  const items = [["social", "settings.notifSocial"], ["reviews", "settings.notifReviews"], ["teaching", "settings.notifTeaching"], ["email", "settings.notifEmail"]] as const;
+/** Enable/disable web push for this particular browser. */
+function PushDeviceCard() {
+  const { t, lang } = useI18n();
+  const [state, setState] = useState<PushState | "loading">("loading");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => { pushState().then(setState); }, []);
+  const toggle = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (state === "on") { await disablePush(); setState("off"); }
+      else setState(await enablePush(lang));
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const hint: Record<PushState | "loading", string> = {
+    loading: "…",
+    on: t("push.deviceOn"),
+    off: t("push.deviceOff"),
+    denied: t("push.denied"),
+    unsupported: t("push.unsupported"),
+    unavailable: t("push.unavailable"),
+  };
+  const can = state === "on" || state === "off";
   return (
-    <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
-      {items.map(([k, label]) => (
-        <label key={k} className="row gap-sm"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} /> {t(label)}</label>
-      ))}
-      <SaveBar m={m} />
-    </form>
+    <div className="card push-device">
+      <div className="push-device-ico"><BellRinging size={26} weight="duotone" /></div>
+      <div className="grow">
+        <strong>{t("push.thisDevice")}</strong>
+        <p className="small muted">{hint[state]}</p>
+        <ErrorBox error={error} />
+      </div>
+      {can && (
+        <button type="button" role="switch" aria-checked={state === "on"} aria-label={t("push.thisDevice")} className={`switch ${state === "on" ? "on" : ""}`} onClick={toggle} disabled={busy}><span /></button>
+      )}
+    </div>
   );
 }
 
-function SecurityForm() {
+function PrefRow({ label, hint, on, onChange, disabled }: { label: string; hint?: string; on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <div className={`pref-row ${disabled ? "disabled" : ""}`}>
+      <div className="grow">
+        <div>{label}</div>
+        {hint && <div className="small muted">{hint}</div>}
+      </div>
+      <button type="button" role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? "on" : ""}`} onClick={() => onChange(!on)} disabled={disabled}><span /></button>
+    </div>
+  );
+}
+
+function NotificationsForm({ me }: { me: Me }) {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const [f, setF] = useState<NotificationPrefs>({
+    social: true, reviews: true, teaching: true, email: false, push: true, messages: true, announcements: true,
+    ...(me.notificationPrefs ?? {}),
+  });
+  const m = useMutation({ mutationFn: () => api("/users/me/notification-preferences", { method: "PUT", body: f }), onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }) });
+  const set = (k: keyof NotificationPrefs) => (v: boolean) => setF({ ...f, [k]: v });
+  return (
+    <div className="stack">
+      <PushDeviceCard />
+      <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+        <PrefRow label={t("push.master")} hint={t("push.masterHint")} on={f.push} onChange={set("push")} />
+        <div className="pref-group">
+          <div className="small muted pref-group-title">{t("push.categories")}</div>
+          <PrefRow label={t("push.catMessages")} on={f.messages} onChange={set("messages")} disabled={!f.push} />
+          <PrefRow label={t("settings.notifSocial")} on={f.social} onChange={set("social")} />
+          <PrefRow label={t("settings.notifReviews")} on={f.reviews} onChange={set("reviews")} />
+          <PrefRow label={t("settings.notifTeaching")} on={f.teaching} onChange={set("teaching")} />
+          <PrefRow label={t("push.catAnnouncements")} on={f.announcements} onChange={set("announcements")} disabled={!f.push} />
+          <PrefRow label={t("settings.notifEmail")} on={f.email} onChange={set("email")} />
+        </div>
+        <SaveBar m={m} />
+      </form>
+    </div>
+  );
+}
+
+function SecurityForm({ me }: { me: Me }) {
   const { t } = useI18n();
   const [f, setF] = useState({ currentPassword: "", newPassword: "" });
-  const { setTokenAndRefresh } = useAuth();
+  const { setTokenAndRefresh, refresh } = useAuth();
   const m = useMutation({
     mutationFn: () => api<{ token: string }>("/auth/change-password", { body: f }),
     onSuccess: (r) => { setTokenAndRefresh(r.token); setF({ currentPassword: "", newPassword: "" }); },
   });
+  const link = useMutation({
+    mutationFn: async () => api("/auth/google/link", { body: { idToken: await googleIdToken() } }),
+    onSuccess: () => refresh(),
+  });
+  const unlink = useMutation({ mutationFn: () => api("/auth/google/unlink", { body: {} }), onSuccess: () => refresh() });
+  const linkError = link.error && !isPopupCancel(link.error) ? link.error : unlink.error;
   return (
-    <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
-      <Field label={t("settings.currentPassword")}><input type="password" required autoComplete="current-password" value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} /></Field>
-      <Field label={t("settings.newPassword")}><input type="password" required minLength={8} autoComplete="new-password" value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} /></Field>
-      <SaveBar m={m} />
-    </form>
+    <div className="stack">
+      <div className="card google-link">
+        <div className="grow">
+          <strong>{t("google.account")}</strong>
+          <p className="small muted">{me.googleLinked ? t("google.linked") : t("google.notLinked")}</p>
+          <ErrorBox error={linkError} />
+        </div>
+        {me.googleLinked ? (
+          <button type="button" className="btn btn-ghost" disabled={unlink.isPending || !me.hasPassword} title={!me.hasPassword ? t("google.setPasswordFirst") : undefined} onClick={() => unlink.mutate()}>{t("google.unlink")}</button>
+        ) : (
+          <button type="button" className="btn btn-google" disabled={link.isPending} onClick={() => link.mutate()}>{t("google.link")}</button>
+        )}
+      </div>
+      <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+        <strong>{me.hasPassword ? t("settings.changePassword") : t("settings.setPassword")}</strong>
+        {!me.hasPassword && <p className="small muted">{t("settings.setPasswordHint")}</p>}
+        {me.hasPassword && (
+          <Field label={t("settings.currentPassword")}><input type="password" required autoComplete="current-password" value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} /></Field>
+        )}
+        <Field label={t("settings.newPassword")}><input type="password" required minLength={8} autoComplete="new-password" value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} /></Field>
+        <SaveBar m={m} />
+      </form>
+    </div>
   );
 }
 
@@ -281,7 +376,7 @@ export function SettingsPage() {
       {tab === "institution" && <InstitutionForm me={user} key={user.id} />}
       {tab === "notifications" && <NotificationsForm me={user} key={user.id} />}
       {tab === "verification" && <VerificationTab me={user} />}
-      {tab === "security" && <SecurityForm />}
+      {tab === "security" && <SecurityForm me={user} key={user.id} />}
     </div>
   );
 }
