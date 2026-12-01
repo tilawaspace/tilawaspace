@@ -1,7 +1,7 @@
 # TilawaSpace – Quran Community & Social Platform
 
 **Website:** https://tilawa.com  
-**Project Name:** Tilawa (تلاوة)  
+**Project Name:** TilawaSpace – مجتمع تلاوة
 **Tagline:** Recite. Share. Learn. Connect.  
 **Project Type:** Quran-focused Social Network & Educational Community  
 **Platforms:** Web, Android, iOS, Huawei  
