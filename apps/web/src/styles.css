@@ -902,7 +902,8 @@ a.list-row:hover { background: var(--surface-2); }
 .switch.on span { inset-inline-start: 25px; }
 
 /* ── Kids: parent area ── */
-.kid-avatar { display: inline-grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #fff4d6, #e3f5ee); border: 2px solid var(--gold); flex-shrink: 0; line-height: 1; }
+.kid-avatar { display: inline-grid; place-items: center; border-radius: 50%; background: #fff; border: 2px solid var(--gold); flex-shrink: 0; line-height: 1; overflow: hidden; }
+.kid-avatar-art { display: block; }
 .gold { color: #e3a81b; }
 .flame { color: #f06a2b; }
 .brand { color: var(--brand); }
@@ -918,7 +919,9 @@ a.list-row:hover { background: var(--surface-2); }
 .kids-invites h3 { display: flex; align-items: center; gap: 6px; }
 .kids-safety { text-align: center; }
 .avatar-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-.avatar-option { font-size: 1.6rem; aspect-ratio: 1; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); }
+.avatar-option { aspect-ratio: 1; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); display: grid; place-items: center; padding: 4px; cursor: pointer; transition: transform 0.12s, border-color 0.12s; }
+.avatar-option svg { width: 100%; height: auto; max-width: 56px; }
+.avatar-option:hover { border-color: var(--brand-100); }
 .avatar-option.active { border-color: var(--brand); background: var(--brand-50); transform: scale(1.05); }
 .choice { padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
 .child-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: linear-gradient(135deg, var(--gold-50), var(--brand-50)); }
@@ -1017,7 +1020,7 @@ details > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; paddin
   .kids-hello strong { font-size: 0.95rem; }
   .kids-hello .hello-full { display: none; }
   .kids-hello .hello-short { display: inline; }
-  .avatar-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .avatar-picker { gap: 5px; }
   .memory-card .num { font-size: 1.3rem; }
 }
 

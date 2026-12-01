@@ -5,14 +5,15 @@ import { Plus, Play, Star, Fire, BookOpenText, ChalkboardTeacher, LockKey } from
 import { api } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { ErrorBox, Field, Modal, PageHeader, Spinner, UserLink } from "../../components/ui";
-import { AVATARS, ChildAvatar, kidsMode, useChildren, type Child, type GuardianInvitation } from "./shared";
+import { ChildAvatar, kidsMode, useChildren, type Child, type GuardianInvitation } from "./shared";
+import { AVATAR_CHOICES, KidAvatarArt } from "./KidAvatars";
 
 export function ChildForm({ initial, onDone, submitLabel }: { initial?: Partial<Child>; onDone: (c: Child) => void; submitLabel?: string }) {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const qc = useQueryClient();
   const year = new Date().getFullYear();
   const [f, setF] = useState({
-    name: initial?.name ?? "", birthYear: initial?.birthYear ? String(initial.birthYear) : "", gender: initial?.gender ?? "", avatar: initial?.avatar ?? "star", goal: initial?.goal ?? "",
+    name: initial?.name ?? "", birthYear: initial?.birthYear ? String(initial.birthYear) : "", gender: initial?.gender ?? "", avatar: initial?.avatar ?? "mosque", goal: initial?.goal ?? "",
   });
   const body = { name: f.name, birthYear: f.birthYear ? Number(f.birthYear) : null, gender: f.gender || null, avatar: f.avatar, goal: f.goal || null };
   const m = useMutation({
@@ -26,8 +27,10 @@ export function ChildForm({ initial, onDone, submitLabel }: { initial?: Partial<
     <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
       <Field label={t("kids.avatar")}>
         <div className="avatar-picker">
-          {Object.entries(AVATARS).map(([k, v]) => (
-            <button type="button" key={k} className={`avatar-option ${f.avatar === k ? "active" : ""}`} onClick={() => setF({ ...f, avatar: k })} aria-label={k}>{v}</button>
+          {AVATAR_CHOICES.map((k) => (
+            <button type="button" key={k} className={`avatar-option ${f.avatar === k ? "active" : ""}`} onClick={() => setF({ ...f, avatar: k })} aria-label={tx("kids.av", k)} aria-pressed={f.avatar === k} title={tx("kids.av", k)}>
+              <KidAvatarArt avatar={k} size={48} />
+            </button>
           ))}
         </div>
       </Field>

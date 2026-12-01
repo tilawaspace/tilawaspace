@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import type { UserSummary } from "../../lib/types";
+import { KidAvatarArt } from "./KidAvatars";
 
-export const AVATARS: Record<string, string> = {
-  star: "⭐", moon: "🌙", sun: "☀️", flower: "🌸", tree: "🌳", bird: "🐦", fish: "🐟", cat: "🐱", rocket: "🚀", book: "📖", rainbow: "🌈", lantern: "🏮",
-};
 export const BADGE_ICONS: Record<string, string> = {
   FIRST_GAME: "🎈", ALL_GAMES: "🧩", BRIGHT_MIND: "💡", PERFECT_5: "🏆", STREAK_3: "🔥", STREAK_7: "🌟", SURAH_1: "📗", SURAH_10: "📚", JUZ_AMMA: "👑", HAFIZ: "💎",
 };
@@ -14,7 +12,7 @@ export interface Child { id: string; name: string; birthYear: number | null; age
 export interface ChildWithStats extends Child { rewards: Rewards; activeTeachers: number }
 
 export function ChildAvatar({ child, size = 56 }: { child: Pick<Child, "avatar">; size?: number }) {
-  return <span className="kid-avatar" style={{ width: size, height: size, fontSize: size * 0.55 }} aria-hidden>{AVATARS[child.avatar] ?? "⭐"}</span>;
+  return <span className="kid-avatar" style={{ width: size, height: size }} aria-hidden><KidAvatarArt avatar={child.avatar} size={size - 4} /></span>;
 }
 
 export function useChildren() {

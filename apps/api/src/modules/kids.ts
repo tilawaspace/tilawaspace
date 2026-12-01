@@ -30,7 +30,12 @@ export const QURAN_GAMES = ["SURAH_ORDER", "AYAH_COUNT", "NEXT_SURAH", "MEMORY_M
 /** Fun & learning games: Arabic letters, numbers, patterns, categories, visual memory, good manners. */
 export const FUN_GAMES = ["LETTERS", "COUNTING", "PATTERNS", "ODD_ONE_OUT", "SEQUENCE", "MANNERS"] as const;
 export const GAMES = [...QURAN_GAMES, ...FUN_GAMES] as const;
-const AVATARS = ["star", "moon", "sun", "flower", "tree", "bird", "fish", "cat", "rocket", "book", "rainbow", "lantern"] as const;
+// Picture ids (illustrations drawn by the client). The last four are legacy ids kept valid for existing profiles.
+const AVATARS = [
+  "mosque", "kaaba", "aqsa", "mushaf", "moon", "lantern", "minaret", "tasbih", "prayermat", "palm", "dates", "qalam",
+  "star", "flower", "sun", "tree", "rainbow", "rocket",
+  "book", "bird", "fish", "cat",
+] as const;
 const thisYear = () => new Date().getUTCFullYear();
 
 const childSchema = z.object({
