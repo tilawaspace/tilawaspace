@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { ErrorBox, Field } from "../components/ui";
+import { CitySelect, CountrySelect } from "../components/Combobox";
 
 function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
   const { t } = useI18n();
@@ -31,8 +32,8 @@ export function LoginPage() {
   const m = useMutation({
     mutationFn: () => api<{ token: string }>("/auth/login", { body: form }),
     onSuccess: async ({ token }) => {
-      await login(token);
-      nav("/");
+      const u = await login(token);
+      nav(u.emailVerified ? "/" : "/verify-email");
     },
   });
   return (
@@ -61,15 +62,16 @@ export function RegisterPage() {
     displayName: "", username: "", email: "", password: "",
     accountType: "PERSONAL" as "PERSONAL" | "INSTITUTION", gender: "" as "" | "MALE" | "FEMALE", country: "", city: "",
   });
+  const [agree, setAgree] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
   const m = useMutation({
     mutationFn: () =>
-      api<{ token: string }>("/auth/register", {
+      api<{ token: string; verification?: { devCode?: string } }>("/auth/register", {
         body: { ...form, gender: form.gender || undefined, country: form.country || undefined, city: form.city || undefined, locale: lang },
       }),
-    onSuccess: async ({ token }) => {
+    onSuccess: async ({ token, verification }) => {
       await login(token);
-      nav("/settings");
+      nav("/verify-email", { state: { devCode: verification?.devCode } });
     },
   });
   return (
@@ -95,11 +97,23 @@ export function RegisterPage() {
               </select>
             </Field>
           )}
-          <Field label={t("common.country")}><input value={form.country} onChange={set("country")} /></Field>
-          <Field label={t("common.city")}><input value={form.city} onChange={set("city")} /></Field>
         </div>
+        <div className="grid-2">
+          <Field label={t("common.country")}>
+            <CountrySelect value={form.country} onChange={(country) => setForm({ ...form, country, city: "" })} />
+          </Field>
+          <Field label={t("common.city")}>
+            <CitySelect country={form.country} value={form.city} onChange={(city) => setForm({ ...form, city })} />
+          </Field>
+        </div>
+        <label className="row gap-sm small agree">
+          <input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+          <span>
+            {t("legal.agree")} <Link to="/terms" target="_blank">{t("legal.terms")}</Link> {t("legal.and")} <Link to="/privacy" target="_blank">{t("legal.privacy")}</Link>
+          </span>
+        </label>
         <ErrorBox error={m.error} />
-        <button className="btn btn-primary" disabled={m.isPending}>{t("auth.register")}</button>
+        <button className="btn btn-primary" disabled={m.isPending || !agree}>{t("auth.register")}</button>
         <p className="small">{t("auth.haveAccount")} <Link to="/login">{t("auth.login")}</Link></p>
       </form>
     </AuthShell>

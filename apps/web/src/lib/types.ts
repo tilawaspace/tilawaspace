@@ -36,6 +36,7 @@ export interface InstitutionProfile {
 
 export interface Me extends UserSummary {
   email: string;
+  emailVerified: boolean;
   role: "USER" | "MODERATOR" | "ADMIN";
   bio: string | null;
   coverUrl: string | null;
@@ -61,7 +62,7 @@ export interface Reputation {
   reviews: { average: number | null; count: number };
 }
 
-export interface Profile extends Omit<Me, "notificationPrefs" | "email"> {
+export interface Profile extends Omit<Me, "notificationPrefs" | "email" | "emailVerified"> {
   createdAt: string;
   stats: { followers: number; following: number; posts: number };
   isFollowing: boolean;

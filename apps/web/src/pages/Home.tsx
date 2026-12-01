@@ -61,7 +61,7 @@ function Sidebar() {
           ))}
         </div>
       </div>
-      <p className="muted small">{t("footer.guidelines")}</p>
+      <p className="muted small">{t("footer.guidelinesText")}</p>
     </>
   );
 }
@@ -76,7 +76,7 @@ export function HomePage() {
         <section className="hero card">
           <h1>{t("auth.welcome")}</h1>
           <p>{t("auth.welcomeText")}</p>
-          <div className="row gap-sm">
+          <div className="row wrap gap-sm">
             <Link to="/register" className="btn btn-primary">{t("nav.register")}</Link>
             <Link to="/teachers" className="btn btn-ghost">{t("teachers.title")}</Link>
           </div>

@@ -5,6 +5,7 @@ import { useSurahs } from "../lib/quran";
 import type { Post } from "../lib/types";
 import { PostCard } from "../components/PostCard";
 import { EnumSelect, InfiniteList, PageHeader, Tabs } from "../components/ui";
+import { CountrySelect } from "../components/Combobox";
 
 const TYPES = ["RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "VIDEO", "IMAGE", "AUDIO", "TEXT"] as const;
 
@@ -36,7 +37,7 @@ export function ExplorePage() {
           <option value="">{t("composer.surah")}: {t("common.all")}</option>
           {surahs?.map((s) => <option key={s.number} value={s.number}>{s.number}. {lang === "ar" ? s.nameAr : s.nameTranslit}</option>)}
         </select>
-        <input placeholder={t("common.country")} defaultValue={filters.country} onBlur={(e) => set("country", e.target.value.trim())} onKeyDown={(e) => e.key === "Enter" && set("country", (e.target as HTMLInputElement).value.trim())} />
+        <div className="filter-combo"><CountrySelect value={filters.country} onChange={(v) => set("country", v)} placeholder={`${t("common.country")}: ${t("common.all")}`} /></div>
         <label className="row gap-sm small">
           <input type="checkbox" checked={filters.teachersOnly === "true"} onChange={(e) => set("teachersOnly", e.target.checked ? "true" : "")} />
           {t("explore.teachersOnly")}

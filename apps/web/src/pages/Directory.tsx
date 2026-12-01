@@ -4,6 +4,9 @@ import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import type { InstitutionProfile, TeacherProfile, UserSummary } from "../lib/types";
 import { Avatar, Badges, Chips, EnumSelect, InfiniteList, PageHeader, Stars } from "../components/ui";
+import { CitySelect, CountrySelect } from "../components/Combobox";
+import { useCountryName } from "../lib/geo";
+import { PaymentDisclaimer } from "./Legal";
 
 type Rated = UserSummary & { city: string | null; bio: string | null; rating: { average: number | null; count: number } };
 
@@ -16,7 +19,12 @@ function useFilters() {
     else p.delete(k);
     setParams(p, { replace: true });
   };
-  return { params, get, set };
+  const setMany = (vals: Record<string, string>) => {
+    const p = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(vals)) v ? p.set(k, v) : p.delete(k);
+    setParams(p, { replace: true });
+  };
+  return { params, get, set, setMany };
 }
 
 function TextFilter({ value, onCommit, placeholder }: { value: string; onCommit: (v: string) => void; placeholder: string }) {
@@ -33,7 +41,8 @@ function TextFilter({ value, onCommit, placeholder }: { value: string; onCommit:
 export function TeachersPage() {
   const { t, tx } = useI18n();
   const { user } = useAuth();
-  const { get, set } = useFilters();
+  const { get, set, setMany } = useFilters();
+  const countryName = useCountryName();
   const f = {
     q: get("q"), country: get("country"), city: get("city"), specialization: get("specialization"), mode: get("mode"),
     gender: get("gender"), ageGroup: get("ageGroup"), free: get("free"), verified: get("verified"), language: get("language"),
@@ -47,8 +56,8 @@ export function TeachersPage() {
       />
       <div className="card filters">
         <TextFilter value={f.q} onCommit={(v) => set("q", v)} placeholder={t("common.search")} />
-        <TextFilter value={f.country} onCommit={(v) => set("country", v)} placeholder={t("common.country")} />
-        <TextFilter value={f.city} onCommit={(v) => set("city", v)} placeholder={t("common.city")} />
+        <div className="filter-combo"><CountrySelect value={f.country} onChange={(v) => setMany({ country: v, city: "" })} placeholder={`${t("common.country")}: ${t("common.all")}`} /></div>
+        {f.country && <div className="filter-combo"><CitySelect country={f.country} value={f.city} onChange={(v) => set("city", v)} /></div>}
         <EnumSelect prefix="spec" values={["HIFZ", "TAJWEED", "RECITATION", "BEGINNERS", "CHILDREN", "IJAZAH"]} value={f.specialization} onChange={(v) => set("specialization", v)} allLabel={`${t("teachers.specialization")}: ${t("common.all")}`} />
         <EnumSelect prefix="mode" values={["ONLINE", "IN_PERSON", "HOME_VISIT", "CENTER"]} value={f.mode} onChange={(v) => set("mode", v)} allLabel={`${t("teachers.mode")}: ${t("common.all")}`} />
         <EnumSelect prefix="age" values={["CHILDREN", "TEENS", "ADULTS"]} value={f.ageGroup} onChange={(v) => set("ageGroup", v)} allLabel={`${t("teachers.ageGroup")}: ${t("common.all")}`} />
@@ -67,6 +76,7 @@ export function TeachersPage() {
           {t("teachers.verifiedOnly")}
         </label>
       </div>
+      <PaymentDisclaimer />
       <InfiniteList<Rated & { teacherProfile: TeacherProfile }>
         queryKey={["teachers", f]}
         path={`/teachers${qs(f)}`}
@@ -78,7 +88,7 @@ export function TeachersPage() {
               <Avatar user={u} size={56} />
               <div className="grow">
                 <strong>{u.displayName} <Badges user={u} /></strong>
-                <div className="muted small">{[u.city, u.country].filter(Boolean).join("، ")}</div>
+                <div className="muted small">{[u.city, countryName(u.country)].filter(Boolean).join("، ")}</div>
                 <Stars value={u.rating.average} count={u.rating.count} />
               </div>
             </div>
@@ -99,15 +109,16 @@ export function TeachersPage() {
 
 export function InstitutionsPage() {
   const { t } = useI18n();
-  const { get, set } = useFilters();
+  const { get, set, setMany } = useFilters();
+  const countryName = useCountryName();
   const f = { q: get("q"), country: get("country"), city: get("city") };
   return (
     <div>
       <PageHeader title={t("institutions.title")} subtitle={t("institutions.subtitle")} />
       <div className="card filters">
         <TextFilter value={f.q} onCommit={(v) => set("q", v)} placeholder={t("common.search")} />
-        <TextFilter value={f.country} onCommit={(v) => set("country", v)} placeholder={t("common.country")} />
-        <TextFilter value={f.city} onCommit={(v) => set("city", v)} placeholder={t("common.city")} />
+        <div className="filter-combo"><CountrySelect value={f.country} onChange={(v) => setMany({ country: v, city: "" })} placeholder={`${t("common.country")}: ${t("common.all")}`} /></div>
+        {f.country && <div className="filter-combo"><CitySelect country={f.country} value={f.city} onChange={(v) => set("city", v)} /></div>}
       </div>
       <InfiniteList<Rated & { institutionProfile: InstitutionProfile | null }>
         queryKey={["institutions", f]}
@@ -119,7 +130,7 @@ export function InstitutionsPage() {
               <Avatar user={u} size={56} />
               <div className="grow">
                 <strong>{u.displayName} <Badges user={u} /></strong>
-                <div className="muted small">{[u.city, u.country].filter(Boolean).join("، ")}</div>
+                <div className="muted small">{[u.city, countryName(u.country)].filter(Boolean).join("، ")}</div>
                 <Stars value={u.rating.average} count={u.rating.count} />
               </div>
             </div>

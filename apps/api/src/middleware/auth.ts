@@ -2,7 +2,7 @@ import type { Request, RequestHandler } from "express";
 import type { User } from "@prisma/client";
 import { verifyToken } from "../lib/auth.js";
 import { prisma } from "../lib/prisma.js";
-import { forbidden, unauthorized } from "../lib/errors.js";
+import { forbidden, HttpError, unauthorized } from "../lib/errors.js";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -58,4 +58,17 @@ export const requireTeacher: RequestHandler = (req, _res, next) => {
 export const me = (req: Request): User => {
   if (!req.user) throw unauthorized();
   return req.user;
+};
+
+/**
+ * Unverified accounts may browse, edit their own settings and verify their email,
+ * but cannot publish or interact (posts, comments, follows, reviews, workspace…).
+ */
+const VERIFY_EXEMPT = [/^\/auth\//, /^\/contact$/, /^\/users\/me(\/|$)/];
+export const requireVerifiedForWrites: RequestHandler = async (req, _res, next) => {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
+  if (VERIFY_EXEMPT.some((r) => r.test(req.path))) return next();
+  const user = await loadUser(req);
+  if (user && !user.emailVerifiedAt) return next(new HttpError(403, "Please verify your email address first", "EMAIL_NOT_VERIFIED"));
+  next();
 };

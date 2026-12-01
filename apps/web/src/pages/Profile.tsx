@@ -6,6 +6,8 @@ import { useI18n, useTimeAgo } from "../lib/i18n";
 import { isTeacherish, useAuth } from "../lib/auth";
 import type { Post, Profile, Review } from "../lib/types";
 import { PostCard } from "../components/PostCard";
+import { useCountryName } from "../lib/geo";
+import { PaymentDisclaimer } from "./Legal";
 import { ReportButton } from "../components/ReportButton";
 import { Avatar, Badges, Chips, ErrorBox, InfiniteList, ScoreBar, Spinner, StarInput, Stars, Tabs, UserLink } from "../components/ui";
 
@@ -52,6 +54,7 @@ function About({ p }: { p: Profile }) {
             {tp.availability && <><dt>{t("profile.availability")}</dt><dd className="pre">{tp.availability}</dd></>}
             {tp.qualifications && <><dt>{t("profile.qualifications")}</dt><dd className="pre">{tp.qualifications}</dd></>}
           </dl>
+          {!tp.isFree && <PaymentDisclaimer />}
         </div>
       )}
       {p.accountType === "INSTITUTION" && ip && (
@@ -130,6 +133,7 @@ function Reviews({ p }: { p: Profile }) {
 export function ProfilePage() {
   const { username } = useParams();
   const { t, fmtNum } = useI18n();
+  const countryName = useCountryName();
   const { user } = useAuth();
   const qc = useQueryClient();
   const [tab, setTab] = useState<"posts" | "reviews" | "about">("posts");
@@ -158,7 +162,7 @@ export function ProfilePage() {
         <Avatar user={p} size={96} />
         <div className="grow">
           <h1>{p.displayName} <Badges user={p} /></h1>
-          <div className="muted">@{p.username}{p.city || p.country ? ` · ${[p.city, p.country].filter(Boolean).join("، ")}` : ""}</div>
+          <div className="muted">@{p.username}{p.city || p.country ? ` · ${[p.city, countryName(p.country)].filter(Boolean).join("، ")}` : ""}</div>
           {p.isTeacher && p.teacherProfile?.headline && <div className="mt-sm"><strong>{p.teacherProfile.headline}</strong></div>}
           {p.bio && <p className="pre">{p.bio}</p>}
           <div className="row gap stats">
