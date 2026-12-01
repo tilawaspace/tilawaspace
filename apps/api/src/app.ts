@@ -21,6 +21,8 @@ import { geoRouter } from "./modules/geo.js";
 import { contactRouter } from "./modules/contact.js";
 import { analyticsRouter } from "./modules/analytics.js";
 import { settingsRouter } from "./modules/settings.js";
+import { messagesRouter } from "./modules/messages.js";
+import { reviewRouter } from "./modules/review.js";
 import { requireVerifiedForWrites } from "./middleware/auth.js";
 
 export function createApp() {
@@ -87,6 +89,8 @@ export function createApp() {
   api.use("/users", usersRouter);
   api.use("/posts", postsRouter);
   api.use("/notifications", notificationsRouter);
+  api.use("/conversations", messagesRouter);
+  api.use("/review", reviewRouter);
   api.use("/workspace", workspaceRouter);
   api.use("/learning", learningRouter);
   api.use("/certificates", certificatesPublicRouter);

@@ -11,7 +11,7 @@ import { SuspendedScreen } from "../pages/Suspended";
 import { AppBadges } from "./AppBadges";
 import {
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
-  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, type Icon,
+  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, type Icon,
 } from "@phosphor-icons/react";
 
 function Logo() {
@@ -40,6 +40,13 @@ export function Layout() {
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState(false);
   const [more, setMore] = useState(false);
+  const chatCounts = useQuery({
+    queryKey: ["messages", "unread"],
+    queryFn: () => api<{ inbox: number; requests: number }>("/conversations/unread-count"),
+    enabled: !!user,
+    refetchInterval: 20_000,
+  });
+  const chatUnread = (chatCounts.data?.inbox ?? 0) + (chatCounts.data?.requests ?? 0);
   const unread = useQuery({
     queryKey: ["unread"],
     queryFn: () => api<{ count: number }>("/notifications/unread-count"),
@@ -62,6 +69,8 @@ export function Layout() {
     { to: "/utilities", icon: Mosque, label: "nav.utilities", short: "nav.prayerShort" },
     { to: "/institutions", icon: Buildings, label: "nav.institutions" },
     { to: "/opportunities", icon: Lightbulb, label: "nav.opportunities" },
+    { to: "/review", icon: Headphones, label: "nav.review", show: !!user },
+    { to: "/messages", icon: ChatsCircle, label: "nav.messages", show: !!user },
     { to: "/workspace", icon: Briefcase, label: "nav.workspace", show: isTeacherish(user) },
     { to: "/learning", icon: GraduationCap, label: "nav.learning", show: !!user },
     { to: "/saved", icon: BookmarkSimple, label: "nav.saved", show: !!user },
@@ -90,6 +99,10 @@ export function Layout() {
             </button>
             {user ? (
               <>
+                <Link to="/messages" className="btn-icon bell" aria-label={t("nav.messages")} title={t("nav.messages")}>
+                  <ChatsCircle size={22} weight={loc.pathname.startsWith("/messages") ? "fill" : "regular"} aria-hidden />
+                  {chatUnread ? <span className="dot">{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
+                </Link>
                 <Link to="/notifications" className="btn-icon bell" aria-label={t("nav.notifications")}>
                   <Bell size={22} weight={loc.pathname === "/notifications" ? "fill" : "regular"} aria-hidden />{unread.data?.count ? <span className="dot">{unread.data.count > 99 ? "99+" : unread.data.count}</span> : null}
                 </Link>
@@ -147,7 +160,7 @@ export function Layout() {
           {showSuspended ? <SuspendedScreen info={suspended!} /> : <Suspense fallback={<Spinner />}><Outlet /></Suspense>}
         </main>
       </div>
-      <Footer />
+      {!loc.pathname.startsWith("/messages") && <Footer />}
       {more && (
         <div className="sheet-backdrop" onClick={() => setMore(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label={t("nav.more")} onClick={(e) => e.stopPropagation()}>

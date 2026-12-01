@@ -38,6 +38,8 @@ model User {
   bannedAt        DateTime?
   banReason       String?
   lastSeenAt      DateTime?
+  // Who may start a private conversation with this member.
+  messagePrivacy  MessagePrivacy @default(EVERYONE)
   displayName  String
   accountType  AccountType @default(PERSONAL)
   role         Role        @default(USER)
@@ -68,6 +70,11 @@ model User {
   verificationRequests VerificationRequest[] @relation("verificationRequester")
   auditActions       AuditLog[]
   uploads            Upload[]
+  conversations      ConversationParticipant[]
+  messagesSent       Message[]
+  reviewerProfile    ReviewerProfile?
+  reviewRequestsMade RecitationRequest[] @relation("reviewMember")
+  reviewRequestsRecv RecitationRequest[] @relation("reviewReviewer")
   contactMessages    ContactMessage[]
 
   posts         Post[]
@@ -462,6 +469,7 @@ enum ReportTarget {
   USER
   REVIEW
   OPPORTUNITY
+  MESSAGE
 }
 
 enum ReportStatus {
@@ -674,4 +682,129 @@ model StudentOfMonth {
   createdAt    DateTime   @default(now())
 
   @@unique([teacherId, month])
+}
+
+// ───────────────────────────── Private messaging ─────────────────────────────
+
+enum MessagePrivacy {
+  EVERYONE
+  FOLLOWING
+  NOBODY
+}
+
+/// A one-to-one conversation. `pairKey` (sorted user ids) guarantees one conversation per pair.
+model Conversation {
+  id            String                    @id @default(cuid())
+  pairKey       String                    @unique
+  lastMessageAt DateTime?
+  createdAt     DateTime                  @default(now())
+  participants  ConversationParticipant[]
+  messages      Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationParticipant {
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // false = the conversation sits in this member's "message requests" until accepted.
+  accepted       Boolean      @default(true)
+  lastReadAt     DateTime?
+  // Messages before this moment are hidden for this member ("delete conversation").
+  clearedAt      DateTime?
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String?
+  mediaUrl       String?
+  mediaKind      MediaKind?
+  deletedAt      DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+// ───────────────────────── Recitation review (تسميع ومراجعة) ─────────────────────────
+
+enum ReviewService {
+  HIFZ_TEST
+  REVISION
+  CORRECTION
+}
+
+enum ReviewAudience {
+  ALL
+  MALE
+  FEMALE
+}
+
+/// A teacher or verified volunteer who listens to members' recitations.
+model ReviewerProfile {
+  userId      String          @id
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isAvailable Boolean         @default(false)
+  services    ReviewService[] @default([])
+  audience    ReviewAudience  @default(ALL)
+  languages   String[]        @default([])
+  maxOpen     Int             @default(5)
+  note        String?
+  updatedAt   DateTime        @updatedAt
+}
+
+enum ReviewRequestStatus {
+  PENDING
+  ACCEPTED
+  SUBMITTED
+  COMPLETED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+model RecitationRequest {
+  id               String              @id @default(cuid())
+  memberId         String
+  member           User                @relation("reviewMember", fields: [memberId], references: [id], onDelete: Cascade)
+  reviewerId       String
+  reviewer         User                @relation("reviewReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  service          ReviewService
+  surahNumber      Int
+  ayahFrom         Int?
+  ayahTo           Int?
+  message          String?
+  status           ReviewRequestStatus @default(PENDING)
+  declineReason    String?
+  attempt          Int                 @default(1)
+  recordingUrl     String?
+  recordingKind    MediaKind?
+  memberNote       String?
+  resubmitNote     String?
+  feedbackText     String?
+  feedbackAudioUrl String?
+  memorization     Int?
+  tajweed          Int?
+  fluency          Int?
+  overall          Int?
+  /// [{ ayah: number, type: string, note: string }]
+  mistakes         Json?
+  memberRating     Int?
+  memberThanks     String?
+  acceptedAt       DateTime?
+  submittedAt      DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([reviewerId, status])
+  @@index([memberId, status])
 }

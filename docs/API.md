@@ -123,6 +123,39 @@ Suspended accounts: every authenticated request returns `403 ACCOUNT_SUSPENDED` 
 
 `GET /settings/public` 🔓 → `{ links: { social, apps }, uploadLimitsMb }`.
 
+## Private messages (`/conversations`, 🔑)
+| Method | Path | Description |
+|---|---|---|
+| POST | `/conversations` | `{ userId }` → `{ id }` — opens the one conversation for that pair (creates it if allowed) |
+| GET | `/conversations?folder=inbox\|requests` | List with the other member, last visible message, unread count |
+| GET | `/conversations/unread-count` | `{ inbox, requests }` (conversations with unread messages) |
+| GET | `/conversations/:id` | Meta: other member, `accepted`, `otherAccepted`, `otherLastReadAt` (read receipts), `canSend` + `reason` |
+| GET | `/conversations/:id/messages?before=&after=&limit=` | Newest-first pages (`before` cursor), or messages newer than `after` (polling) |
+| POST | `/conversations/:id/messages` | `{ body?, mediaUrl?, mediaKind? }` — text and/or own upload (image/audio/video). 40/min |
+| POST | `/conversations/:id/read` · `/accept` | Mark read · accept a message request |
+| DELETE | `/conversations/:id` | Delete for me (history hidden; new messages bring it back) |
+| DELETE | `/conversations/messages/:messageId` | Unsend my message (shown as "deleted" to both) |
+
+Rules: never yourself, suspended accounts or across a block. The recipient's `messagePrivacy` (`EVERYONE`/`FOLLOWING`/`NOBODY`, set via `PATCH /users/me`) controls who may start a conversation; teacher–student and recitation-review pairs are always allowed. Conversations from people the recipient does not follow arrive as **requests**; the sender may send at most 3 messages until accepted (replying accepts). Messages can be reported (`targetType: "MESSAGE"`) only by the other participant; moderators see only the reported message. Profiles include `canMessage`.
+
+## Recitation review — تسميع ومراجعة (`/review`, 🔑)
+| Method | Path | Description |
+|---|---|---|
+| GET / PUT | `/review/reviewers/me` | Reviewer settings: `{ isAvailable, services: [HIFZ_TEST, REVISION, CORRECTION], audience: ALL\|MALE\|FEMALE, languages, maxOpen (1–30), note }`. Teachers and verified members only |
+| GET | `/review/reviewers?service=&language=&q=` | Available reviewers compatible with the viewer's gender, with `completed`, `rating`, `isFull` |
+| POST | `/review/requests` | `{ reviewerId, service, surahNumber, ayahFrom?, ayahTo?, message? }` |
+| GET | `/review/requests?as=member\|reviewer&status=open\|closed\|all` | My requests (only the two parties can ever see a request) |
+| GET | `/review/requests/:id` | One request |
+| POST | `/review/requests/:id/accept` · `/decline {reason?}` | Reviewer |
+| POST | `/review/requests/:id/cancel` | Member (before submitting) |
+| POST | `/review/requests/:id/submit` | Member: `{ recordingUrl, recordingKind: AUDIO\|VIDEO, note? }` (own upload) |
+| POST | `/review/requests/:id/feedback` | Reviewer: `{ overall 0–10, memorization?, tajweed?, fluency?, feedbackText?, feedbackAudioUrl?, mistakes: [{ ayah, type, note? }] }` — text or audio required; mistakes must be inside the requested ayah range |
+| POST | `/review/requests/:id/resubmit` | Reviewer asks for a new recording `{ note }` (max 3 attempts) |
+| POST | `/review/requests/:id/rate` | Member rates once `{ rating 1–5, thanks? }` |
+| GET | `/review/summary` | Counts needing action (badges) |
+
+Lifecycle `PENDING → ACCEPTED → SUBMITTED → COMPLETED` (+ `DECLINED`, `CANCELLED`, `EXPIRED`: unanswered after 7 days, or no recording 14 days after acceptance). Limits: 3 open requests per member, one open request per reviewer pair, reviewer capacity `maxOpen`, audience (brothers/sisters only) enforced. Every transition notifies the other party (`REVIEW_*` notifications).
+
 ## Locations & contact
 `GET /geo/countries` 🔓 → `[{ code, en, ar }]` (all ISO 3166 countries) · `GET /geo/countries/:code/cities?q=&limit=` 🔓 → city names (GeoNames places with population ≥ 1,000), sorted by population. Countries are stored by English name; the API also accepts ISO codes on register/profile update.
 

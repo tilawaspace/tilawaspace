@@ -27,6 +27,8 @@ const StudentDetailPage = lazy(() => import("./pages/workspace/StudentDetail").t
 const LessonsPage = lazy(() => import("./pages/workspace/Lessons").then((m) => ({ default: m.LessonsPage })));
 const CertificatesPage = lazy(() => import("./pages/workspace/Certificates").then((m) => ({ default: m.CertificatesPage })));
 const ReportPage = lazy(() => import("./pages/workspace/Report").then((m) => ({ default: m.ReportPage })));
+const MessagesPage = lazy(() => import("./pages/Messages").then((m) => ({ default: m.MessagesPage })));
+const ReviewPage = lazy(() => import("./pages/Review").then((m) => ({ default: m.ReviewPage })));
 const AdminPage = lazy(() => import("./pages/admin/Admin").then((m) => ({ default: m.AdminPage })));
 const CertificatePage = lazy(() => import("./pages/Certificate").then((m) => ({ default: m.CertificatePage })));
 const LearningPage = lazy(() => import("./pages/Learning").then((m) => ({ default: m.LearningPage })));
@@ -60,6 +62,10 @@ export function App() {
         <Route path="verify-email" element={<RequireAuth><VerifyEmailPage /></RequireAuth>} />
         <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="saved" element={<RequireAuth><SavedPage /></RequireAuth>} />
+        <Route path="messages" element={<RequireAuth><MessagesPage /></RequireAuth>} />
+        <Route path="messages/:id" element={<RequireAuth><MessagesPage /></RequireAuth>} />
+        <Route path="review" element={<RequireAuth><ReviewPage /></RequireAuth>} />
+        <Route path="review/:id" element={<RequireAuth><ReviewPage /></RequireAuth>} />
         <Route path="settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
         <Route path="learning" element={<RequireAuth><LearningPage /></RequireAuth>} />
         <Route path="learning/:id" element={<RequireAuth><EnrollmentPage /></RequireAuth>} />

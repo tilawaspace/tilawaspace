@@ -57,7 +57,7 @@ function ProfileForm({ me }: { me: Me }) {
   const [f, setF] = useState({
     displayName: me.displayName, bio: me.bio ?? "", avatarUrl: me.avatarUrl, coverUrl: me.coverUrl, country: me.country ?? "", city: me.city ?? "",
     gender: me.gender ?? "", languages: me.languages.join(", "), interests: me.interests.join(", "), locale: me.locale,
-    isPrivate: me.isPrivate, contactEmail: me.contactEmail ?? "", contactPhone: me.contactPhone ?? "", showContact: me.showContact,
+    isPrivate: me.isPrivate, messagePrivacy: me.messagePrivacy ?? "EVERYONE", contactEmail: me.contactEmail ?? "", contactPhone: me.contactPhone ?? "", showContact: me.showContact,
   });
   const m = useMutation({
     mutationFn: () =>
@@ -107,6 +107,13 @@ function ProfileForm({ me }: { me: Me }) {
       </div>
       <label className="row gap-sm"><input type="checkbox" checked={f.showContact} onChange={set("showContact")} /> {t("settings.showContact")}</label>
       <label className="row gap-sm"><input type="checkbox" checked={f.isPrivate} onChange={set("isPrivate")} /> {t("settings.privateAccount")}</label>
+      <Field label={t("chat.whoCanMessage")}>
+        <select value={f.messagePrivacy} onChange={set("messagePrivacy")}>
+          <option value="EVERYONE">{t("chat.privacy.EVERYONE")}</option>
+          <option value="FOLLOWING">{t("chat.privacy.FOLLOWING")}</option>
+          <option value="NOBODY">{t("chat.privacy.NOBODY")}</option>
+        </select>
+      </Field>
       <SaveBar m={m} />
     </form>
   );

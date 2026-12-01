@@ -10,6 +10,7 @@ import { page, pageParams } from "../lib/http.js";
 import { computeReputation } from "./reputation.js";
 import { normalizeCountry } from "./geo.js";
 import { assertOwnUpload } from "./uploads.js";
+import { canMessage } from "./messages.js";
 
 export const usersRouter = Router();
 
@@ -28,6 +29,7 @@ const profileSchema = z.object({
   contactEmail: z.string().max(200).nullable(),
   contactPhone: z.string().max(50).nullable(),
   showContact: z.boolean(),
+  messagePrivacy: z.enum(["EVERYONE", "FOLLOWING", "NOBODY"]),
 }).partial();
 
 usersRouter.patch("/me", requireAuth, async (req, res) => {
@@ -74,11 +76,12 @@ usersRouter.get("/:username", optionalAuth, async (req, res) => {
   const viewerId = req.user?.id;
   if (viewerId && (await isBlockedBetween(viewerId, user.id))) throw notFound("User");
 
-  const [isFollowing, reputation] = await Promise.all([
+  const [isFollowing, reputation, messaging] = await Promise.all([
     viewerId
       ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: user.id } } })
       : null,
     computeReputation(user.id),
+    canMessage(req.user, user),
   ]);
   const { teacherProfile, institutionProfile, _count, ...u } = user;
   res.json({
@@ -89,6 +92,8 @@ usersRouter.get("/:username", optionalAuth, async (req, res) => {
       stats: { followers: _count.followers, following: _count.following, posts: _count.posts },
       isFollowing: !!isFollowing,
       reputation,
+      canMessage: messaging.canMessage,
+      messageBlockedReason: messaging.reason,
     },
   });
 });

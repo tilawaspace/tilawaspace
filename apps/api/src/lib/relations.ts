@@ -1,0 +1,25 @@
+import { prisma } from "./prisma.js";
+
+/**
+ * A "trusted relation" exists when two members already work together:
+ * an active teacher–student enrollment, or an accepted/ongoing/completed recitation review.
+ * Trusted pairs may always message each other and skip the message-requests folder.
+ */
+export async function hasTrustedRelation(a: string, b: string) {
+  const [enrollment, review] = await Promise.all([
+    prisma.enrollment.count({
+      where: { status: "ACTIVE", OR: [{ teacherId: a, studentId: b }, { teacherId: b, studentId: a }] },
+    }),
+    prisma.recitationRequest.count({
+      where: {
+        status: { in: ["ACCEPTED", "SUBMITTED", "COMPLETED"] },
+        OR: [{ memberId: a, reviewerId: b }, { memberId: b, reviewerId: a }],
+      },
+    }),
+  ]);
+  return enrollment + review > 0;
+}
+
+export async function follows(followerId: string, followingId: string) {
+  return (await prisma.follow.count({ where: { followerId, followingId } })) > 0;
+}

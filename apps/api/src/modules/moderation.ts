@@ -15,7 +15,7 @@ import { normalizeCountry } from "./geo.js";
 /** Reporting (any user), verification requests, and the admin/moderation dashboard. */
 export const moderationRouter = Router();
 
-const TARGETS = ["POST", "COMMENT", "USER", "REVIEW", "OPPORTUNITY"] as const;
+const TARGETS = ["POST", "COMMENT", "USER", "REVIEW", "OPPORTUNITY", "MESSAGE"] as const;
 type Target = (typeof TARGETS)[number];
 const REASONS = ["SPAM", "INAPPROPRIATE", "HARASSMENT", "MISINFORMATION", "FAKE_ACCOUNT", "CHILD_SAFETY", "FRAUD", "OTHER"] as const;
 
@@ -25,6 +25,11 @@ moderationRouter.post("/reports", requireAuth, async (req, res) => {
     .parse(req.body);
   if (input.targetType === "USER" && input.targetId === me(req).id) throw badRequest("You cannot report yourself");
   if (!(await targetExists(input.targetType, input.targetId))) throw notFound("Reported item");
+  // Private messages can only be reported by someone who is part of that conversation.
+  if (input.targetType === "MESSAGE") {
+    const msg = await prisma.message.findUniqueOrThrow({ where: { id: input.targetId }, include: { conversation: { include: { participants: true } } } });
+    if (!msg.conversation.participants.some((p) => p.userId === me(req).id) || msg.senderId === me(req).id) throw notFound("Reported item");
+  }
   // One open report per person per item.
   const dup = await prisma.report.findFirst({ where: { reporterId: me(req).id, targetType: input.targetType, targetId: input.targetId, status: "OPEN" } });
   if (dup) {
@@ -42,6 +47,7 @@ async function targetExists(type: Target, id: string) {
     case "USER": return !!(await prisma.user.findUnique({ where: { id } }));
     case "REVIEW": return !!(await prisma.review.findUnique({ where: { id } }));
     case "OPPORTUNITY": return !!(await prisma.opportunity.findUnique({ where: { id } }));
+    case "MESSAGE": return !!(await prisma.message.findUnique({ where: { id } }));
   }
 }
 
@@ -51,6 +57,8 @@ async function setHidden(type: Exclude<Target, "USER">, id: string, hidden: bool
     case "COMMENT": return (await prisma.comment.updateMany({ where: { id }, data: { isHidden: hidden } })).count;
     case "REVIEW": return (await prisma.review.updateMany({ where: { id }, data: { isHidden: hidden } })).count;
     case "OPPORTUNITY": return (await prisma.opportunity.updateMany({ where: { id }, data: { isHidden: hidden } })).count;
+    // Hidden messages are removed for both participants (cannot be restored).
+    case "MESSAGE": return (await prisma.message.updateMany({ where: { id }, data: hidden ? { deletedAt: new Date(), body: null } : {} })).count;
   }
 }
 
@@ -206,6 +214,11 @@ adminRouter.get("/reports", async (req, res) => {
       if (r.targetType === "USER") target = await prisma.user.findUnique({ where: { id: r.targetId }, select: { ...userSummarySelect, role: true, isBanned: true } });
       if (r.targetType === "REVIEW") target = await prisma.review.findUnique({ where: { id: r.targetId }, include: { author: { select: userSummarySelect } } });
       if (r.targetType === "OPPORTUNITY") target = await prisma.opportunity.findUnique({ where: { id: r.targetId }, include: { author: { select: userSummarySelect } } });
+      // Only the single reported message is shown to moderators — never the rest of the conversation.
+      if (r.targetType === "MESSAGE") {
+        const m = await prisma.message.findUnique({ where: { id: r.targetId }, include: { sender: { select: userSummarySelect } } });
+        target = m ? { id: m.id, content: m.deletedAt ? null : m.body, mediaUrl: m.deletedAt ? null : m.mediaUrl, mediaKind: m.mediaKind, author: m.sender } : null;
+      }
       return { ...r, target };
     }),
   );

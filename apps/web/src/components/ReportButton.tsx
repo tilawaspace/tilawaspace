@@ -7,7 +7,7 @@ import { ErrorBox, Field, Modal } from "./ui";
 
 const REASONS = ["SPAM", "FRAUD", "INAPPROPRIATE", "HARASSMENT", "MISINFORMATION", "FAKE_ACCOUNT", "CHILD_SAFETY", "OTHER"] as const;
 
-export function ReportButton({ targetType, targetId, className = "btn-link small" }: { targetType: string; targetId: string; className?: string }) {
+export function ReportButton({ targetType, targetId, className = "btn-link small", label }: { targetType: string; targetId: string; className?: string; label?: React.ReactNode }) {
   const { t, tx } = useI18n();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -19,8 +19,8 @@ export function ReportButton({ targetType, targetId, className = "btn-link small
   if (!user) return null;
   return (
     <>
-      <button className={className} onClick={() => setOpen(true)}>
-        {t("common.report")}
+      <button className={className} onClick={() => setOpen(true)} title={t("common.report")} aria-label={t("common.report")}>
+        {label ?? t("common.report")}
       </button>
       <Modal open={open} onClose={() => { setOpen(false); m.reset(); }} title={t("common.report")}>
         {m.isSuccess ? (

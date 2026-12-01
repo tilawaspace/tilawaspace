@@ -16,6 +16,8 @@ function target(n: Notification): string {
     case "INVITATION_ACCEPTED": case "INVITATION_DECLINED": return `/workspace/students/${n.entityId}`;
     case "CERTIFICATE": return `/certificates/${n.entityId}`;
     case "VERIFICATION_APPROVED": case "VERIFICATION_REJECTED": return "/settings?tab=verification";
+    case "REVIEW_REQUESTED": case "REVIEW_ACCEPTED": case "REVIEW_DECLINED": case "REVIEW_CANCELLED": case "REVIEW_SUBMITTED":
+    case "REVIEW_COMPLETED": case "REVIEW_RESUBMIT": case "REVIEW_RATED": return `/review/${n.entityId}`;
     default: return "#";
   }
 }

@@ -11,7 +11,7 @@
 >
 > **Phase 1 (website and backend foundation) has started.** This repository contains a working MVP:
 >
-> - **`apps/api`**: REST API with PostgreSQL, Prisma, Express and TypeScript. It covers authentication, personal, teacher and institution profiles, the social feed, recitation upload and evaluation, comments, likes, follows, blocks, the teacher, institution and opportunity directories, reviews, notifications, reporting and moderation, prayer times, Qibla and Hijri date, and the full teacher workspace (students, invitations, groups, lessons, attendance, assessments, memorization progress, monthly reports, Student of the Month, and certificates with public verification).
+> - **`apps/api`**: REST API with PostgreSQL, Prisma, Express and TypeScript. It covers authentication, personal, teacher and institution profiles, the social feed, recitation upload and evaluation, comments, likes, follows, blocks, the teacher, institution and opportunity directories, reviews, notifications, reporting and moderation, prayer times, Qibla and Hijri date, and the full teacher workspace (students, invitations, groups, lessons, attendance, assessments, memorization progress, monthly reports, Student of the Month, and certificates with public verification), private messaging with message requests, and recitation review (تسميع ومراجعة) by teachers and volunteers.
 > - **`apps/web`**: responsive React website in Arabic and English with full RTL support.
 >
 > Quick start (needs PostgreSQL): `npm install && cp apps/api/.env.example apps/api/.env && npm run db:migrate && npm run db:seed`, then run `npm run dev:api` and `npm run dev:web`.
