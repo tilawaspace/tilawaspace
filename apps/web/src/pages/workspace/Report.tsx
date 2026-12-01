@@ -17,7 +17,11 @@ const LABELS: Record<string, TKey> = {
 export function ReportPage() {
   const { scope, id, month } = useParams();
   const { t, tx, fmtDate, fmtNum, lang, back } = useI18n();
-  const base = scope === "workspace" ? `/workspace/students/${id}` : `/learning/enrollments/${id}`;
+  const [childId, kidEnrollment] = (id ?? "").split("~");
+  const base =
+    scope === "workspace" ? `/workspace/students/${id}`
+    : scope === "kids" ? `/kids/children/${childId}/enrollments/${kidEnrollment}`
+    : `/learning/enrollments/${id}`;
   const q = useQuery({ queryKey: ["report", scope, id, month], queryFn: () => api<{ report: MonthlyReport }>(`${base}/reports/${month}`) });
   if (q.isLoading) return <Spinner />;
   if (q.isError) return <div className="narrow"><ErrorBox error={q.error} /></div>;
@@ -27,7 +31,7 @@ export function ReportPage() {
   return (
     <div className="report-page">
       <div className="cert-toolbar no-print">
-        <Link to={scope === "workspace" ? `/workspace/students/${id}` : `/learning/${id}`} className="btn btn-ghost">{back} {t("common.back")}</Link>
+        <Link to={scope === "workspace" ? `/workspace/students/${id}` : scope === "kids" ? `/kids/${childId}` : `/learning/${id}`} className="btn btn-ghost">{back} {t("common.back")}</Link>
         <button className="btn btn-primary" onClick={() => window.print()}>{t("common.print")}</button>
       </div>
       <article className="report card">

@@ -7,7 +7,9 @@ import { isTeacherish, useAuth } from "../lib/auth";
 import type { Post, Profile, Review } from "../lib/types";
 import { PostCard } from "../components/PostCard";
 import { useCountryName } from "../lib/geo";
-import { PaymentDisclaimer } from "./Legal";
+import { PaymentDisclaimer } from "../components/PaymentDisclaimer";
+import { ChatCircleText } from "@phosphor-icons/react";
+import { useStartConversation } from "./Messages";
 import { ReportButton } from "../components/ReportButton";
 import { Avatar, Badges, Chips, ErrorBox, InfiniteList, ScoreBar, Spinner, StarInput, Stars, Tabs, UserLink } from "../components/ui";
 
@@ -146,6 +148,7 @@ export function ProfilePage() {
     mutationFn: () => api(`/users/${q.data!.user.id}/block`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries(),
   });
+  const startChat = useStartConversation();
   const invite = useMutation({
     mutationFn: () => api("/workspace/students", { body: { username } }),
   });
@@ -180,6 +183,11 @@ export function ProfilePage() {
               <button className={`btn ${p.isFollowing ? "btn-ghost" : "btn-primary"}`} onClick={() => follow.mutate(!p.isFollowing)} disabled={follow.isPending}>
                 {p.isFollowing ? t("profile.unfollow") : t("profile.follow")}
               </button>
+              {p.canMessage && (
+                <button className="btn btn-ghost" onClick={() => startChat.mutate(p.id)} disabled={startChat.isPending}>
+                  <ChatCircleText size={18} /> {t("chat.message")}
+                </button>
+              )}
               {isTeacherish(user) && (
                 <button className="btn btn-ghost" onClick={() => invite.mutate()} disabled={invite.isPending || invite.isSuccess}>
                   {invite.isSuccess ? "✓" : t("profile.inviteStudent")}
@@ -193,7 +201,7 @@ export function ProfilePage() {
           ) : (
             <Link to="/login" className="btn btn-primary">{t("profile.follow")}</Link>
           )}
-          <ErrorBox error={invite.error} />
+          <ErrorBox error={invite.error || startChat.error} />
         </div>
       </div>
       <div className="twocol">

@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { Prisma } from "@prisma/client";
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string, public code?: string) {
+  constructor(public status: number, message: string, public code?: string, public details?: Record<string, unknown>) {
     super(message);
   }
 }
@@ -26,7 +26,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
   if (err instanceof HttpError) {
-    res.status(err.status).json({ error: { code: err.code ?? "ERROR", message: err.message } });
+    res.status(err.status).json({ error: { code: err.code ?? "ERROR", message: err.message, ...(err.details ? { details: err.details } : {}) } });
     return;
   }
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
@@ -40,7 +40,14 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     }
   }
   if (err?.name === "MulterError") {
-    res.status(400).json({ error: { code: "UPLOAD_ERROR", message: err.message } });
+    const tooLarge = err.code === "LIMIT_FILE_SIZE";
+    res.status(tooLarge ? 413 : 400).json({ error: { code: tooLarge ? "FILE_TOO_LARGE" : "UPLOAD_ERROR", message: err.message } });
+    return;
+  }
+  // Client errors raised by libraries (e.g. static file server, body parser): keep their 4xx status.
+  const status = Number(err?.status ?? err?.statusCode);
+  if (status >= 400 && status < 500) {
+    res.status(status).json({ error: { code: status === 404 ? "NOT_FOUND" : "BAD_REQUEST", message: status === 413 ? "Request too large" : "Bad request" } });
     return;
   }
   console.error(err);

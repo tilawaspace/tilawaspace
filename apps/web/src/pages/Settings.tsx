@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, uploadFile } from "../lib/api";
+import { api, kindOf, uploadWithProgress } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import type { Me } from "../lib/types";
 import { Avatar, ErrorBox, Field, PageHeader, Tabs } from "../components/ui";
 import { CitySelect, CountrySelect } from "../components/Combobox";
+import { VerificationTab } from "./VerificationTab";
+import { ThemeSegmented } from "../components/ThemeMenu";
 
 const list = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
 
@@ -24,13 +26,27 @@ function SaveBar({ m }: { m: { isPending: boolean; isSuccess: boolean; error: un
 }
 
 function ImageField({ label, value, onChange }: { label: string; value: string | null; onChange: (url: string | null) => void }) {
-  const up = useMutation({ mutationFn: (f: File) => uploadFile(f, f.name), onSuccess: (r) => onChange(r.url) });
+  const { t } = useI18n();
+  const [pct, setPct] = useState<number | null>(null);
+  const up = useMutation({
+    mutationFn: (f: File) => {
+      if (kindOf(f.type) !== "IMAGE") throw new Error(t("upload.badType"));
+      if (f.size > 10 * 1024 * 1024) throw new Error(t("upload.tooBig", { max: 10, kind: t("upload.kind.IMAGE") }));
+      setPct(0);
+      return uploadWithProgress(f, f.name, (l, total) => setPct(Math.round((l / total) * 100))).promise;
+    },
+    onSuccess: (r) => onChange(r.url),
+    onSettled: () => setPct(null),
+  });
   return (
     <Field label={label}>
       <div className="row gap-sm">
-        <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && up.mutate(e.target.files[0])} />
-        {value && <button type="button" className="btn-link small" onClick={() => onChange(null)}>✕</button>}
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={up.isPending} onChange={(e) => { const f = e.target.files?.[0]; if (f) up.mutate(f); e.target.value = ""; }} />
+        {value && !up.isPending && <button type="button" className="btn-link small" onClick={() => onChange(null)}>✕</button>}
       </div>
+      {pct != null && (
+        <div className="progress-track mt-sm" role="progressbar" aria-valuenow={pct}><div className="progress-fill uploading" style={{ width: `${pct}%` }} /></div>
+      )}
       <ErrorBox error={up.error} />
     </Field>
   );
@@ -42,7 +58,7 @@ function ProfileForm({ me }: { me: Me }) {
   const [f, setF] = useState({
     displayName: me.displayName, bio: me.bio ?? "", avatarUrl: me.avatarUrl, coverUrl: me.coverUrl, country: me.country ?? "", city: me.city ?? "",
     gender: me.gender ?? "", languages: me.languages.join(", "), interests: me.interests.join(", "), locale: me.locale,
-    isPrivate: me.isPrivate, contactEmail: me.contactEmail ?? "", contactPhone: me.contactPhone ?? "", showContact: me.showContact,
+    isPrivate: me.isPrivate, messagePrivacy: me.messagePrivacy ?? "EVERYONE", contactEmail: me.contactEmail ?? "", contactPhone: me.contactPhone ?? "", showContact: me.showContact,
   });
   const m = useMutation({
     mutationFn: () =>
@@ -80,6 +96,7 @@ function ProfileForm({ me }: { me: Me }) {
             </select>
           </Field>
         )}
+        <Field label={t("theme.title")}><ThemeSegmented /></Field>
         <Field label={t("settings.uiLanguage")}>
           <select value={f.locale} onChange={set("locale")}><option value="ar">العربية</option><option value="en">English</option></select>
         </Field>
@@ -92,6 +109,13 @@ function ProfileForm({ me }: { me: Me }) {
       </div>
       <label className="row gap-sm"><input type="checkbox" checked={f.showContact} onChange={set("showContact")} /> {t("settings.showContact")}</label>
       <label className="row gap-sm"><input type="checkbox" checked={f.isPrivate} onChange={set("isPrivate")} /> {t("settings.privateAccount")}</label>
+      <Field label={t("chat.whoCanMessage")}>
+        <select value={f.messagePrivacy} onChange={set("messagePrivacy")}>
+          <option value="EVERYONE">{t("chat.privacy.EVERYONE")}</option>
+          <option value="FOLLOWING">{t("chat.privacy.FOLLOWING")}</option>
+          <option value="NOBODY">{t("chat.privacy.NOBODY")}</option>
+        </select>
+      </Field>
       <SaveBar m={m} />
     </form>
   );
@@ -215,7 +239,11 @@ function NotificationsForm({ me }: { me: Me }) {
 function SecurityForm() {
   const { t } = useI18n();
   const [f, setF] = useState({ currentPassword: "", newPassword: "" });
-  const m = useMutation({ mutationFn: () => api("/auth/change-password", { body: f }), onSuccess: () => setF({ currentPassword: "", newPassword: "" }) });
+  const { setTokenAndRefresh } = useAuth();
+  const m = useMutation({
+    mutationFn: () => api<{ token: string }>("/auth/change-password", { body: f }),
+    onSuccess: (r) => { setTokenAndRefresh(r.token); setF({ currentPassword: "", newPassword: "" }); },
+  });
   return (
     <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
       <Field label={t("settings.currentPassword")}><input type="password" required autoComplete="current-password" value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} /></Field>
@@ -225,7 +253,7 @@ function SecurityForm() {
   );
 }
 
-type Tab = "profile" | "teacher" | "institution" | "notifications" | "security";
+type Tab = "profile" | "teacher" | "institution" | "verification" | "notifications" | "security";
 
 export function SettingsPage() {
   const { t } = useI18n();
@@ -243,6 +271,7 @@ export function SettingsPage() {
         items={[
           { value: "profile", label: t("settings.profile") },
           user.accountType === "INSTITUTION" ? { value: "institution", label: t("settings.institution") } : { value: "teacher", label: t("settings.teacher") },
+          { value: "verification", label: t("vr.tab") },
           { value: "notifications", label: t("settings.notifications") },
           { value: "security", label: t("settings.security") },
         ]}
@@ -251,6 +280,7 @@ export function SettingsPage() {
       {tab === "teacher" && <TeacherForm me={user} key={user.id} />}
       {tab === "institution" && <InstitutionForm me={user} key={user.id} />}
       {tab === "notifications" && <NotificationsForm me={user} key={user.id} />}
+      {tab === "verification" && <VerificationTab me={user} />}
       {tab === "security" && <SecurityForm />}
     </div>
   );

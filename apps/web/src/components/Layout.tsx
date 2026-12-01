@@ -1,15 +1,20 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { useI18n, type TKey } from "../lib/i18n";
 import { isTeacherish, useAuth } from "../lib/auth";
-import { Avatar } from "./ui";
+import { Avatar, Spinner } from "./ui";
 import { LogoMark } from "./Logo";
 import { Footer } from "./Footer";
+import { Navigate } from "react-router-dom";
+import { kidsMode } from "../pages/kids/shared";
+import { SuspendedScreen } from "../pages/Suspended";
+import { AppBadges } from "./AppBadges";
+import { ThemeMenu } from "./ThemeMenu";
 import {
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
-  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, type Icon,
+  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, type Icon,
 } from "@phosphor-icons/react";
 
 function Logo() {
@@ -31,12 +36,20 @@ const NavIcon = ({ icon: I, active, size = 24 }: { icon: Icon; active: boolean; 
 
 export function Layout() {
   const { t, lang, setLang } = useI18n();
-  const { user, logout } = useAuth();
+  const { user, logout, suspended } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
+  const showSuspended = !!suspended && !["/terms", "/privacy", "/contact"].includes(loc.pathname);
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState(false);
   const [more, setMore] = useState(false);
+  const chatCounts = useQuery({
+    queryKey: ["messages", "unread"],
+    queryFn: () => api<{ inbox: number; requests: number }>("/conversations/unread-count"),
+    enabled: !!user,
+    refetchInterval: 20_000,
+  });
+  const chatUnread = (chatCounts.data?.inbox ?? 0) + (chatCounts.data?.requests ?? 0);
   const unread = useQuery({
     queryKey: ["unread"],
     queryFn: () => api<{ count: number }>("/notifications/unread-count"),
@@ -48,6 +61,8 @@ export function Layout() {
     setMore(false);
     setMenu(false);
     window.scrollTo(0, 0);
+    // Anonymous, cookie-less visit counting (staff pages excluded).
+    if (!loc.pathname.startsWith("/admin")) api("/analytics/visit", { body: { path: loc.pathname } }).catch(() => {});
   }, [loc.pathname]);
 
   const items: Item[] = [
@@ -57,6 +72,9 @@ export function Layout() {
     { to: "/utilities", icon: Mosque, label: "nav.utilities", short: "nav.prayerShort" },
     { to: "/institutions", icon: Buildings, label: "nav.institutions" },
     { to: "/opportunities", icon: Lightbulb, label: "nav.opportunities" },
+    { to: "/review", icon: Headphones, label: "nav.review", show: !!user },
+    { to: "/messages", icon: ChatsCircle, label: "nav.messages", show: !!user },
+    { to: "/kids", icon: Baby, label: "nav.kids", show: !!user && user.accountType === "PERSONAL" },
     { to: "/workspace", icon: Briefcase, label: "nav.workspace", show: isTeacherish(user) },
     { to: "/learning", icon: GraduationCap, label: "nav.learning", show: !!user },
     { to: "/saved", icon: BookmarkSimple, label: "nav.saved", show: !!user },
@@ -71,6 +89,10 @@ export function Layout() {
     { to: "/contact", icon: Envelope, label: "nav.contact" },
   ];
 
+  // Kids mode lock: while a child is using the device, keep them inside the kids area.
+  const lockedChild = user ? kidsMode.get() : null;
+  if (lockedChild) return <Navigate to={`/kids/play/${lockedChild}`} replace />;
+
   return (
     <div className="app">
       <header className="topbar">
@@ -80,11 +102,16 @@ export function Layout() {
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("nav.search")} aria-label={t("common.search")} />
           </form>
           <div className="topbar-actions">
+            <ThemeMenu />
             <button className="btn-icon lang" onClick={() => setLang(lang === "ar" ? "en" : "ar")} title={t("settings.uiLanguage")}>
               {lang === "ar" ? "EN" : "ع"}
             </button>
             {user ? (
               <>
+                <Link to="/messages" className="btn-icon bell" aria-label={t("nav.messages")} title={t("nav.messages")}>
+                  <ChatsCircle size={22} weight={loc.pathname.startsWith("/messages") ? "fill" : "regular"} aria-hidden />
+                  {chatUnread ? <span className="dot">{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
+                </Link>
                 <Link to="/notifications" className="btn-icon bell" aria-label={t("nav.notifications")}>
                   <Bell size={22} weight={loc.pathname === "/notifications" ? "fill" : "regular"} aria-hidden />{unread.data?.count ? <span className="dot">{unread.data.count > 99 ? "99+" : unread.data.count}</span> : null}
                 </Link>
@@ -139,10 +166,10 @@ export function Layout() {
           <p className="sidenav-foot muted small">{t("footer.mission")}</p>
         </nav>
         <main className="main">
-          <Outlet />
+          {showSuspended ? <SuspendedScreen info={suspended!} /> : <Suspense fallback={<Spinner />}><Outlet /></Suspense>}
         </main>
       </div>
-      <Footer />
+      {!loc.pathname.startsWith("/messages") && <Footer />}
       {more && (
         <div className="sheet-backdrop" onClick={() => setMore(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label={t("nav.more")} onClick={(e) => e.stopPropagation()}>
@@ -165,6 +192,7 @@ export function Layout() {
                 </NavLink>
               )}
             </div>
+            <div className="sheet-apps"><AppBadges variant="compact" /></div>
           </div>
         </div>
       )}

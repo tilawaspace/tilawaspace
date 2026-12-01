@@ -1,96 +1,112 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, mediaUrl, uploadFile } from "../lib/api";
+import { Microphone, Paperclip, X } from "@phosphor-icons/react";
+import { api, kindOf, type UploadResult } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
+import { useSiteSettings } from "../lib/site";
 import type { Post, PostType } from "../lib/types";
 import { SurahPicker, type Ref } from "./SurahPicker";
-import { Avatar, ErrorBox } from "./ui";
+import { Avatar, ErrorBox, useToast } from "./ui";
+import { ProgressBar, useUploads, fmtBytes } from "./Uploads";
+import { Recorder } from "./Recorder";
 
 const TYPES: PostType[] = ["TEXT", "RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "VIDEO", "IMAGE", "AUDIO"];
 
-/** In-browser audio recorder using MediaRecorder. */
-function useRecorder(onDone: (blob: Blob) => void) {
-  const [recording, setRecording] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const rec = useRef<MediaRecorder | null>(null);
-  useEffect(() => {
-    if (!recording) return;
-    const id = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [recording]);
-  const start = async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const mime = ["audio/webm", "audio/mp4", "audio/ogg"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
-    const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-    const chunks: Blob[] = [];
-    r.ondataavailable = (e) => chunks.push(e.data);
-    r.onstop = () => {
-      stream.getTracks().forEach((tr) => tr.stop());
-      onDone(new Blob(chunks, { type: (r.mimeType || "audio/webm").split(";")[0] }));
-    };
-    r.start();
-    rec.current = r;
-    setSeconds(0);
-    setRecording(true);
-  };
-  const stop = () => {
-    rec.current?.stop();
-    setRecording(false);
-  };
-  return { recording, seconds, start, stop, supported: typeof window !== "undefined" && "MediaRecorder" in window };
-}
+interface Media { taskId: string; kind: "AUDIO" | "VIDEO" | "IMAGE"; preview: string; name: string }
 
 export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Post) => void; defaultType?: PostType }) {
   const { t, tx } = useI18n();
   const { user } = useAuth();
+  const { limits } = useSiteSettings();
+  const uploads = useUploads();
   const qc = useQueryClient();
+  const toast = useToast();
   const [type, setType] = useState<PostType>(defaultType);
   const [content, setContent] = useState("");
   const [ref, setRef] = useState<Ref>({ surahNumber: null, ayahFrom: null, ayahTo: null });
-  const [media, setMedia] = useState<{ url: string; kind: "AUDIO" | "VIDEO" | "IMAGE" } | null>(null);
+  const [media, setMedia] = useState<Media | null>(null);
+  const [recording, setRecording] = useState(false);
   const [visibility, setVisibility] = useState<"PUBLIC" | "FOLLOWERS" | "PRIVATE">("PUBLIC");
   const [allowEval, setAllowEval] = useState(true);
   const [expanded, setExpanded] = useState(defaultType !== "TEXT");
+  const [fileError, setFileError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const task = uploads.get(media?.taskId);
 
-  const upload = useMutation({
-    mutationFn: ({ blob, name }: { blob: Blob; name: string }) => uploadFile(blob, name),
-    onSuccess: (r) => {
-      setMedia({ url: r.url, kind: r.kind });
-      if (r.kind === "AUDIO" && type === "TEXT") setType("RECITATION");
-      if (r.kind === "VIDEO" && type === "TEXT") setType("VIDEO");
-      if (r.kind === "IMAGE" && type === "TEXT") setType("IMAGE");
-    },
+  useEffect(() => () => { if (media) URL.revokeObjectURL(media.preview); }, [media]);
+
+  const attach = (blob: Blob, name: string) => {
+    setFileError(null);
+    const kind = kindOf(blob.type);
+    if (!kind) return setFileError(t("upload.badType"));
+    if (blob.size > limits[kind] * 1024 * 1024) return setFileError(t("upload.tooBig", { max: limits[kind], kind: tx("upload.kind", kind) }));
+    if (blob.size === 0) return setFileError(t("upload.empty"));
+    const taskId = uploads.start(blob, name, kind);
+    setMedia({ taskId, kind, preview: URL.createObjectURL(blob), name });
+    if (type === "TEXT") setType(kind === "AUDIO" ? "RECITATION" : kind === "VIDEO" ? "VIDEO" : "IMAGE");
+    setRecording(false);
+    setExpanded(true);
+  };
+
+  const removeMedia = () => {
+    if (media) uploads.dismiss(media.taskId);
+    setMedia(null);
+  };
+
+  const reset = () => {
+    setContent("");
+    setMedia(null);
+    setRef({ surahNumber: null, ayahFrom: null, ayahTo: null });
+    setType("TEXT");
+    setExpanded(false);
+    setRecording(false);
+  };
+
+  const body = (m?: UploadResult) => ({
+    type,
+    content,
+    mediaUrl: m?.url,
+    mediaKind: m?.kind,
+    ...ref,
+    visibility,
+    evaluationEnabled: type === "RECITATION" ? allowEval : undefined,
   });
-  const recorder = useRecorder((blob) => upload.mutate({ blob, name: `recitation.${blob.type.split("/")[1] || "webm"}` }));
+
+  // Client-side checks mirror the server so problems show before the upload completes.
+  const validationError = (() => {
+    if (type === "RECITATION") {
+      if (!media || media.kind === "IMAGE") return t("upload.needAudio");
+      if (!ref.surahNumber) return t("upload.needSurah");
+    }
+    if (!content.trim() && !media) return null;
+    return null;
+  })();
 
   const publish = useMutation({
-    mutationFn: () =>
-      api<{ post: Post }>("/posts", {
-        body: {
-          type,
-          content,
-          mediaUrl: media?.url,
-          mediaKind: media?.kind,
-          ...ref,
-          visibility,
-          evaluationEnabled: type === "RECITATION" ? allowEval : undefined,
-        },
-      }),
-    onSuccess: ({ post }) => {
-      setContent("");
-      setMedia(null);
-      setRef({ surahNumber: null, ayahFrom: null, ayahTo: null });
-      setType("TEXT");
-      setExpanded(false);
-      qc.invalidateQueries({ queryKey: ["posts"] });
-      onPosted?.(post);
+    mutationFn: async () => {
+      if (!media) return (await api<{ post: Post }>("/posts", { body: body() })).post;
+      const payload = body;
+      const send = async (m: UploadResult) => (await api<{ post: Post }>("/posts", { body: payload(m) })).post;
+      if (task?.status === "uploaded" && task.result) return send(task.result);
+      // Still uploading: hand over to the background manager and let the user keep browsing.
+      uploads.publishWhenReady(media.taskId, send);
+      return null;
+    },
+    onSuccess: (post) => {
+      reset();
+      if (post) {
+        qc.invalidateQueries({ queryKey: ["posts"] });
+        if (media) uploads.dismiss(media.taskId);
+        onPosted?.(post);
+        toast.show(t("upload.published"));
+      } else toast.show(t("upload.willPublish"));
     },
   });
 
   if (!user) return null;
   const isRecitation = type === "RECITATION";
+  const uploadFailed = task?.status === "error" || task?.status === "canceled";
 
   return (
     <form className="card composer" onSubmit={(e) => { e.preventDefault(); publish.mutate(); }}>
@@ -104,6 +120,7 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
           onFocus={() => setExpanded(true)}
           onChange={(e) => setContent(e.target.value)}
           maxLength={5000}
+          dir="auto"
         />
       </div>
       {expanded && (
@@ -116,42 +133,45 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
             ))}
           </div>
           <SurahPicker value={ref} onChange={setRef} required={isRecitation} />
+
           {media ? (
-            <div className="media-preview">
-              {media.kind === "AUDIO" && <audio controls src={mediaUrl(media.url)} />}
-              {media.kind === "VIDEO" && <video controls src={mediaUrl(media.url)} />}
-              {media.kind === "IMAGE" && <img src={mediaUrl(media.url)} alt="" />}
-              <button type="button" className="btn-link small" onClick={() => setMedia(null)}>{t("composer.removeMedia")}</button>
+            <div className="media-preview card-inset">
+              <div className="row between gap-sm">
+                <span className="small"><strong>{tx("upload.kind", media.kind)}</strong> · {media.name} {task && <span className="muted">({fmtBytes(task.size)})</span>}</span>
+                <button type="button" className="btn-icon" onClick={removeMedia} aria-label={t("composer.removeMedia")} title={t("composer.removeMedia")}><X size={18} /></button>
+              </div>
+              {media.kind === "AUDIO" && <audio controls src={media.preview} />}
+              {media.kind === "VIDEO" && <video controls src={media.preview} playsInline />}
+              {media.kind === "IMAGE" && <img src={media.preview} alt="" />}
+              {task && <ProgressBar task={task} />}
+              {uploadFailed && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const m = media; removeMedia(); fileRef.current?.click(); void m; }}>{t("upload.chooseAgain")}</button>}
             </div>
+          ) : recording ? (
+            <Recorder onUse={attach} onCancel={() => setRecording(false)} />
           ) : (
             <div className="row wrap gap-sm">
               <input
                 ref={fileRef}
                 type="file"
                 hidden
-                accept="audio/*,video/*,image/*"
+                accept="audio/*,video/*,image/jpeg,image/png,image/webp,image/gif"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) upload.mutate({ blob: f, name: f.name });
+                  if (f) attach(f, f.name);
                   e.target.value = "";
                 }}
               />
-              <button type="button" className="btn btn-ghost" onClick={() => fileRef.current?.click()} disabled={upload.isPending || recorder.recording}>
-                📎 {t("composer.attach")}
+              <button type="button" className="btn btn-ghost" onClick={() => fileRef.current?.click()}>
+                <Paperclip size={18} /> {t("composer.attach")}
               </button>
-              {recorder.supported &&
-                (recorder.recording ? (
-                  <button type="button" className="btn btn-danger" onClick={recorder.stop}>
-                    ⏹ {t("composer.stop")} · {Math.floor(recorder.seconds / 60)}:{String(recorder.seconds % 60).padStart(2, "0")}
-                  </button>
-                ) : (
-                  <button type="button" className="btn btn-ghost" onClick={() => recorder.start().catch((e) => alert(e.message))} disabled={upload.isPending}>
-                    🎙 {t("composer.record")}
-                  </button>
-                ))}
-              {upload.isPending && <span className="muted small">{t("composer.uploading")}</span>}
+              <button type="button" className="btn btn-ghost" onClick={() => setRecording(true)}>
+                <Microphone size={18} /> {t("composer.record")}
+              </button>
+              <span className="muted small">{t("upload.limits", { img: limits.IMAGE, audio: limits.AUDIO, video: limits.VIDEO })}</span>
             </div>
           )}
+          {fileError && <p className="alert alert-error small">{fileError}</p>}
+
           <div className="row wrap gap between">
             <div className="row wrap gap-sm">
               <label className="row gap-sm small">
@@ -167,13 +187,19 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
                 </label>
               )}
             </div>
-            <button className="btn btn-primary" disabled={publish.isPending || upload.isPending || recorder.recording || (!content.trim() && !media)}>
-              {t("composer.publish")}
+            <button
+              className="btn btn-primary"
+              disabled={publish.isPending || recording || uploadFailed || !!validationError || (!content.trim() && !media)}
+              title={validationError ?? undefined}
+            >
+              {task?.status === "uploading" ? t("upload.publishWhenDone") : t("composer.publish")}
             </button>
           </div>
-          <ErrorBox error={upload.error || publish.error} />
+          {validationError && (content.trim() || media) && <p className="small muted">{validationError}</p>}
+          <ErrorBox error={publish.error} />
         </div>
       )}
+      {toast.node}
     </form>
   );
 }

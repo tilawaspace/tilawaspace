@@ -9,6 +9,8 @@ import { blockedIds, isBlockedBetween } from "../lib/blocks.js";
 import { page, pageParams } from "../lib/http.js";
 import { computeReputation } from "./reputation.js";
 import { normalizeCountry } from "./geo.js";
+import { assertOwnUpload } from "./uploads.js";
+import { canMessage } from "./messages.js";
 
 export const usersRouter = Router();
 
@@ -27,11 +29,17 @@ const profileSchema = z.object({
   contactEmail: z.string().max(200).nullable(),
   contactPhone: z.string().max(50).nullable(),
   showContact: z.boolean(),
+  messagePrivacy: z.enum(["EVERYONE", "FOLLOWING", "NOBODY"]),
 }).partial();
 
 usersRouter.patch("/me", requireAuth, async (req, res) => {
   const data = profileSchema.parse(req.body);
   if (data.country !== undefined) data.country = normalizeCountry(data.country) ?? null;
+  // Profile images must be the user's own uploaded images (unchanged values are allowed).
+  for (const k of ["avatarUrl", "coverUrl"] as const) {
+    const v = data[k];
+    if (v && v !== me(req)[k]) await assertOwnUpload(me(req).id, v, ["IMAGE"]);
+  }
   const user = await prisma.user.update({ where: { id: me(req).id }, data });
   res.json({ user: publicUser(user, user.id) });
 });
@@ -55,18 +63,25 @@ usersRouter.get("/:username", optionalAuth, async (req, res) => {
     include: {
       teacherProfile: true,
       institutionProfile: true,
-      _count: { select: { followers: true, following: true, posts: { where: { isHidden: false } } } },
+      _count: {
+        select: {
+          followers: { where: { follower: { isBanned: false } } },
+          following: { where: { following: { isBanned: false } } },
+          posts: { where: { isHidden: false } },
+        },
+      },
     },
   });
   if (!user || user.isBanned) throw notFound("User");
   const viewerId = req.user?.id;
   if (viewerId && (await isBlockedBetween(viewerId, user.id))) throw notFound("User");
 
-  const [isFollowing, reputation] = await Promise.all([
+  const [isFollowing, reputation, messaging] = await Promise.all([
     viewerId
       ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: user.id } } })
       : null,
     computeReputation(user.id),
+    canMessage(req.user, user),
   ]);
   const { teacherProfile, institutionProfile, _count, ...u } = user;
   res.json({
@@ -77,6 +92,8 @@ usersRouter.get("/:username", optionalAuth, async (req, res) => {
       stats: { followers: _count.followers, following: _count.following, posts: _count.posts },
       isFollowing: !!isFollowing,
       reputation,
+      canMessage: messaging.canMessage,
+      messageBlockedReason: messaging.reason,
     },
   });
 });
@@ -86,7 +103,7 @@ usersRouter.post("/:id/follow", requireAuth, async (req, res) => {
   const viewer = me(req);
   if (target === viewer.id) throw badRequest("You cannot follow yourself");
   const exists = await prisma.user.findUnique({ where: { id: target } });
-  if (!exists) throw notFound("User");
+  if (!exists || exists.isBanned) throw notFound("User");
   if (await isBlockedBetween(viewer.id, target)) throw badRequest("Cannot follow this user");
   const already = await prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewer.id, followingId: target } } });
   if (!already) {
@@ -126,9 +143,9 @@ usersRouter.delete("/:id/block", requireAuth, async (req, res) => {
 async function followList(req: Parameters<Parameters<typeof usersRouter.get>[1]>[0], kind: "followers" | "following") {
   const { limit, cursor } = pageParams(req);
   const user = await prisma.user.findUnique({ where: { username: String(req.params.username).toLowerCase() } });
-  if (!user) throw notFound("User");
+  if (!user || user.isBanned) throw notFound("User");
   const rows = await prisma.follow.findMany({
-    where: kind === "followers" ? { followingId: user.id } : { followerId: user.id },
+    where: kind === "followers" ? { followingId: user.id, follower: { isBanned: false } } : { followerId: user.id, following: { isBanned: false } },
     include: { follower: { select: userSummarySelect }, following: { select: userSummarySelect } },
     orderBy: { createdAt: "desc" },
     take: limit + 1,

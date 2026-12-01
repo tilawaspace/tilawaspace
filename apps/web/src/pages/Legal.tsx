@@ -31,13 +31,3 @@ export function PrivacyPage() {
   const { lang, t } = useI18n();
   return <div className="narrow"><LegalDocView doc={PRIVACY[lang]} other={{ to: "/terms", label: t("legal.terms") }} /></div>;
 }
-
-/** Short reminder shown wherever prices or paid offers appear. */
-export function PaymentDisclaimer() {
-  const { t } = useI18n();
-  return (
-    <p className="disclaimer">
-      ⚠️ {t("legal.paymentNotice")} <Link to="/terms">{t("legal.terms")}</Link>
-    </p>
-  );
-}

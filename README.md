@@ -11,11 +11,11 @@
 >
 > **Phase 1 (website and backend foundation) has started.** This repository contains a working MVP:
 >
-> - **`apps/api`**: REST API with PostgreSQL, Prisma, Express and TypeScript. It covers authentication, personal, teacher and institution profiles, the social feed, recitation upload and evaluation, comments, likes, follows, blocks, the teacher, institution and opportunity directories, reviews, notifications, reporting and moderation, prayer times, Qibla and Hijri date, and the full teacher workspace (students, invitations, groups, lessons, attendance, assessments, memorization progress, monthly reports, Student of the Month, and certificates with public verification).
+> - **`apps/api`**: REST API with PostgreSQL, Prisma, Express and TypeScript. It covers authentication, personal, teacher and institution profiles, the social feed, recitation upload and evaluation, comments, likes, follows, blocks, the teacher, institution and opportunity directories, reviews, notifications, reporting and moderation, prayer times, Qibla and Hijri date, and the full teacher workspace (students, invitations, groups, lessons, attendance, assessments, memorization progress, monthly reports, Student of the Month, and certificates with public verification), private messaging with message requests, recitation review (تسميع ومراجعة) by teachers and volunteers, and a Kids section (أطفالي) where parents follow their children's teachers and progress, with memorization games in a PIN-locked kids mode.
 > - **`apps/web`**: responsive React website in Arabic and English with full RTL support.
 >
 > Quick start (needs PostgreSQL): `npm install && cp apps/api/.env.example apps/api/.env && npm run db:migrate && npm run db:seed`, then run `npm run dev:api` and `npm run dev:web`.
-> See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for setup and **[docs/API.md](docs/API.md)** for the API reference used by the future mobile apps.
+> See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for setup, **[docs/API.md](docs/API.md)** for the API reference used by the future mobile apps, and **[docs/LAUNCH.md](docs/LAUNCH.md)** for the go-live checklist.
 
 ---
 

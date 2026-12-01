@@ -11,16 +11,16 @@ export async function computeReputation(userId: string) {
   const [user, community, teacher, reviews, likesReceived, posts] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: userId } }),
     prisma.recitationEvaluation.aggregate({
-      where: { post: { authorId: userId }, isTeacherReview: false },
+      where: { post: { authorId: userId }, isTeacherReview: false, evaluator: { isBanned: false } },
       _avg: { overall: true },
       _count: true,
     }),
     prisma.recitationEvaluation.aggregate({
-      where: { post: { authorId: userId }, isTeacherReview: true },
+      where: { post: { authorId: userId }, isTeacherReview: true, evaluator: { isBanned: false } },
       _avg: { overall: true },
       _count: true,
     }),
-    prisma.review.aggregate({ where: { targetId: userId, isHidden: false }, _avg: { rating: true }, _count: true }),
+    prisma.review.aggregate({ where: { targetId: userId, isHidden: false, author: { isBanned: false } }, _avg: { rating: true }, _count: true }),
     prisma.like.count({ where: { post: { authorId: userId } } }),
     prisma.post.count({ where: { authorId: userId, isHidden: false } }),
   ]);

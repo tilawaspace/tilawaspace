@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { api, auth, makeTeacher, register } from "./helpers.js";
+import { api, auth, makeTeacher, register, uploadAs, wavBuffer } from "./helpers.js";
 
 describe("auth", () => {
   it("registers, logs in and rejects bad credentials", async () => {
@@ -49,10 +49,13 @@ describe("posts, recitations and evaluations", () => {
     const teacher = await register();
     await makeTeacher(teacher.token, true);
 
+    const up = await uploadAs(reciter.token, wavBuffer(), "ikhlas.wav", "audio/wav");
+    expect(up.status).toBe(201);
+    expect(up.body.kind).toBe("AUDIO");
     const created = await api()
       .post("/api/v1/posts")
       .set(auth(reciter.token))
-      .send({ type: "RECITATION", content: "Surah Al-Ikhlas", mediaUrl: "/uploads/x.mp3", mediaKind: "AUDIO", surahNumber: 112, ayahFrom: 1, ayahTo: 4 });
+      .send({ type: "RECITATION", content: "Surah Al-Ikhlas", mediaUrl: up.body.url, mediaKind: "AUDIO", surahNumber: 112, ayahFrom: 1, ayahTo: 4 });
     expect(created.status).toBe(201);
     const postId = created.body.post.id;
     expect(created.body.post.evaluationEnabled).toBe(true);

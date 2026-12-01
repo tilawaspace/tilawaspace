@@ -37,6 +37,7 @@ export interface InstitutionProfile {
 export interface Me extends UserSummary {
   email: string;
   emailVerified: boolean;
+  messagePrivacy: "EVERYONE" | "FOLLOWING" | "NOBODY";
   role: "USER" | "MODERATOR" | "ADMIN";
   bio: string | null;
   coverUrl: string | null;
@@ -62,11 +63,13 @@ export interface Reputation {
   reviews: { average: number | null; count: number };
 }
 
-export interface Profile extends Omit<Me, "notificationPrefs" | "email" | "emailVerified"> {
+export interface Profile extends Omit<Me, "notificationPrefs" | "email" | "emailVerified" | "messagePrivacy"> {
   createdAt: string;
   stats: { followers: number; following: number; posts: number };
   isFollowing: boolean;
   reputation: Reputation;
+  canMessage: boolean;
+  messageBlockedReason: string | null;
 }
 
 export type PostType = "TEXT" | "RECITATION" | "AUDIO" | "VIDEO" | "IMAGE" | "ACHIEVEMENT" | "ANNOUNCEMENT" | "TEACHING_AD";
@@ -182,6 +185,8 @@ export interface Enrollment {
   memorizationTarget: string | null;
   privateNotes?: string | null;
   joinedAt: string | null;
+  guardianUser?: UserSummary | null;
+  guardianStatus?: "NONE" | "INVITED" | "LINKED" | "DECLINED";
 }
 
 export interface Lesson {

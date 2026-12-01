@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /workspace
+Disallow: /settings
+Disallow: /notifications
+Disallow: /saved
+Disallow: /learning
+Disallow: /verify-email
+Disallow: /forgot-password
+Disallow: /report/
