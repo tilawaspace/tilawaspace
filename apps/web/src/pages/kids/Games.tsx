@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "../../lib/i18n";
 import type { Surah } from "../../lib/types";
+import { CountingGame, LettersGame, MannersGame, OddOneOutGame, PatternsGame, SequenceGame } from "./FunGames";
 
 /**
  * Memorization-friendly games that use only surah names, order, numbers and ayah counts —
  * never Quran text — so there is no risk of showing a wrong word of the Quran.
  */
-export type GameId = "SURAH_ORDER" | "AYAH_COUNT" | "NEXT_SURAH" | "MEMORY_MATCH";
+export type GameId =
+  | "SURAH_ORDER" | "AYAH_COUNT" | "NEXT_SURAH" | "MEMORY_MATCH"
+  | "LETTERS" | "COUNTING" | "PATTERNS" | "ODD_ONE_OUT" | "SEQUENCE" | "MANNERS";
 export interface GameProps { surahs: Surah[]; onFinish: (score: number, total: number) => void }
 
-const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-const pick = <T,>(a: T[], n: number) => shuffle(a).slice(0, n);
+export const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+export const pick = <T,>(a: T[], n: number) => shuffle(a).slice(0, n);
 
 function SurahName({ s, big }: { s: Surah; big?: boolean }) {
   const { lang } = useI18n();
@@ -62,7 +65,7 @@ export function SurahOrderGame({ surahs, onFinish }: GameProps) {
 }
 
 /** Shared multiple-choice runner for quiz-style games. */
-function Quiz({ questions, onFinish }: { questions: Array<{ prompt: React.ReactNode; options: Array<{ key: string; label: React.ReactNode }>; answer: string }>; onFinish: (s: number, t: number) => void }) {
+export function Quiz({ questions, onFinish }: { questions: Array<{ prompt: React.ReactNode; options: Array<{ key: string; label: React.ReactNode }>; answer: string }>; onFinish: (s: number, t: number) => void }) {
   const { t } = useI18n();
   const [i, setI] = useState(0);
   const [score, setScore] = useState(0);
@@ -171,9 +174,16 @@ export function MemoryMatchGame({ surahs, onFinish }: GameProps) {
   );
 }
 
-export const GAME_LIST: Array<{ id: GameId; icon: string; color: string; Comp: (p: GameProps) => React.ReactElement }> = [
-  { id: "SURAH_ORDER", icon: "🧩", color: "#3fae8a", Comp: SurahOrderGame },
-  { id: "AYAH_COUNT", icon: "🔢", color: "#e6a23c", Comp: AyahCountGame },
-  { id: "NEXT_SURAH", icon: "➡️", color: "#5b8def", Comp: NextSurahGame },
-  { id: "MEMORY_MATCH", icon: "🃏", color: "#c46bd6", Comp: MemoryMatchGame },
+export type GameGroup = "quran" | "fun";
+export const GAME_LIST: Array<{ id: GameId; group: GameGroup; icon: string; color: string; Comp: (p: GameProps) => React.ReactElement }> = [
+  { id: "SURAH_ORDER", group: "quran", icon: "🧩", color: "#3fae8a", Comp: SurahOrderGame },
+  { id: "AYAH_COUNT", group: "quran", icon: "🔢", color: "#e6a23c", Comp: AyahCountGame },
+  { id: "NEXT_SURAH", group: "quran", icon: "➡️", color: "#5b8def", Comp: NextSurahGame },
+  { id: "MEMORY_MATCH", group: "quran", icon: "🃏", color: "#c46bd6", Comp: MemoryMatchGame },
+  { id: "LETTERS", group: "fun", icon: "🔤", color: "#ef6b4a", Comp: LettersGame },
+  { id: "COUNTING", group: "fun", icon: "🍎", color: "#2fb3a0", Comp: CountingGame },
+  { id: "PATTERNS", group: "fun", icon: "🔴", color: "#7a6cf0", Comp: PatternsGame },
+  { id: "ODD_ONE_OUT", group: "fun", icon: "🔍", color: "#e08a2e", Comp: OddOneOutGame },
+  { id: "SEQUENCE", group: "fun", icon: "💡", color: "#d4567a", Comp: SequenceGame },
+  { id: "MANNERS", group: "fun", icon: "🤲", color: "#3d8fd1", Comp: MannersGame },
 ];

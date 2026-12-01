@@ -89,15 +89,20 @@ export function KidsModePage() {
         </section>
       ) : (
         <>
-          <section className="kids-games">
-            {GAME_LIST.map((g) => (
-              <button key={g.id} className="kids-tile" style={{ ["--tile" as string]: g.color }} onClick={() => { setGame(g.id); setRound((r) => r + 1); }}>
-                <span className="tile-icon">{g.icon}</span>
-                <strong>{tx("game.name", g.id)}</strong>
-                <small>{tx("game.desc", g.id)}</small>
-              </button>
-            ))}
-          </section>
+          {(["quran", "fun"] as const).map((group) => (
+            <div key={group} className="kids-group">
+              <h2 className="kids-group-title">{t(group === "quran" ? "fun.groupQuran" : "fun.groupFun")}</h2>
+              <section className="kids-games">
+                {GAME_LIST.filter((g) => g.group === group).map((g) => (
+                  <button key={g.id} className="kids-tile" style={{ ["--tile" as string]: g.color }} onClick={() => { setGame(g.id); setRound((r) => r + 1); }}>
+                    <span className="tile-icon">{g.icon}</span>
+                    <strong>{tx("game.name", g.id)}</strong>
+                    <small>{tx("game.desc", g.id)}</small>
+                  </button>
+                ))}
+              </section>
+            </div>
+          ))}
           <section className="kids-panel">
             <h2>⭐ {t("kids.myBoard")}</h2>
             <div className="kids-board">

@@ -12,8 +12,8 @@ export function useCountries() {
   });
 }
 
-export const flag = (code: string) =>
-  String.fromCodePoint(...code.toUpperCase().split("").map((c) => 127397 + c.charCodeAt(0)));
+/** Round flag artwork (HatScripts circle-flags, MIT) from a pinned CDN version. */
+export const flagUrl = (code: string) => `https://cdn.jsdelivr.net/npm/circle-flags@2.8.3/flags/${code.toLowerCase()}.svg`;
 
 /** Countries are stored by English name; show them in the interface language. */
 export function useCountryName() {

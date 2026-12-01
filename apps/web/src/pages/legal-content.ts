@@ -17,8 +17,8 @@ export const TERMS: Record<"ar" | "en", LegalDoc> = {
       {
         h: "١. طبيعة المنصة",
         p: [
-          "مجتمع تلاوة منصة مجانية بالكامل وغير ربحية، تهدف إلى خدمة أهل القرآن: مشاركة التلاوات والتعلّم والتعليم والتواصل.",
-          "لا تهدف المنصة إلى الربح، ولا تعرض إعلانات، ولا تبيع بيانات المستخدمين، ولا توجد بها مشتريات داخلية أو ترويج مدفوع، ولا تأخذ أي عمولة من أي طرف.",
+          "مجتمع تلاوة منصة مجتمعية تهدف إلى خدمة أهل القرآن: مشاركة التلاوات والتعلّم والتعليم والتواصل.",
+          "لا تبيع المنصة بيانات المستخدمين، ولا تأخذ أي عمولة على التعاملات بين الأعضاء. قد تُضاف مستقبلًا مزايا أو خدمات اختيارية مدفوعة، وسيُعلن عنها بوضوح مع شروطها قبل تفعيلها، ولن يُحصَّل أي مبلغ دون موافقتك.",
         ],
       },
       {
@@ -84,8 +84,8 @@ export const TERMS: Record<"ar" | "en", LegalDoc> = {
       {
         h: "1. What TilawaSpace is",
         p: [
-          "TilawaSpace is a completely free, non-profit community platform serving the people of the Quran: sharing recitations, learning, teaching and connecting.",
-          "The platform does not seek profit, shows no advertising, does not sell user data, has no in-app purchases or paid promotion, and takes no commission from anyone.",
+          "TilawaSpace is a community platform serving the people of the Quran: sharing recitations, learning, teaching and connecting.",
+          "TilawaSpace does not sell user data and takes no commission on dealings between members. Optional paid features or services may be added in the future; they will be clearly announced with their terms before they go live, and you will never be charged without your consent.",
         ],
       },
       {

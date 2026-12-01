@@ -6,7 +6,7 @@ export const AVATARS: Record<string, string> = {
   star: "⭐", moon: "🌙", sun: "☀️", flower: "🌸", tree: "🌳", bird: "🐦", fish: "🐟", cat: "🐱", rocket: "🚀", book: "📖", rainbow: "🌈", lantern: "🏮",
 };
 export const BADGE_ICONS: Record<string, string> = {
-  FIRST_GAME: "🎈", ALL_GAMES: "🧩", PERFECT_5: "🏆", STREAK_3: "🔥", STREAK_7: "🌟", SURAH_1: "📗", SURAH_10: "📚", JUZ_AMMA: "👑",
+  FIRST_GAME: "🎈", ALL_GAMES: "🧩", BRIGHT_MIND: "💡", PERFECT_5: "🏆", STREAK_3: "🔥", STREAK_7: "🌟", SURAH_1: "📗", SURAH_10: "📚", JUZ_AMMA: "👑",
 };
 
 export interface Rewards { totalStars: number; streak: number; gamesPlayed: number; memorized: number; badges: Array<{ id: string; earned: boolean }> }
