@@ -852,7 +852,6 @@ const en = {
   "kids.confirmUnlink": "Stop following this teacher's record? The teacher keeps their record.",
   "kids.surahsHelp": "Tap a surah to mark it as learning (🌱), then memorized (⭐). Each memorized surah gives your child 5 stars.",
   "kids.memorizedCount": "{n} surahs memorized",
-  "kids.showAllSurahs": "Show the whole Quran",
   "kids.st.NONE": "Not started",
   "kids.st.LEARNING": "Learning",
   "kids.st.MEMORIZED": "Memorized",
@@ -1058,6 +1057,13 @@ const en = {
   "fun.mannersHint": "Good manners make Allah and people love us 🌷",
   "kids.badge.BRIGHT_MIND": "Bright mind",
   "kids.badgeHint.BRIGHT_MIND": "Play all six fun & learning games",
+  "kids.rangeAll": "Whole Quran",
+  "kids.rangeMine": "My surahs",
+  "kids.juzN": "Juz {n}",
+  "kids.playFrom": "Play with surahs from:",
+  "kids.memorizedOf": "{n} of {total} memorized",
+  "kids.badge.HAFIZ": "Hafiz of the Quran",
+  "kids.badgeHint.HAFIZ": "Memorize all 114 surahs",
 };
 
 type Dict = typeof en;
@@ -1913,7 +1919,6 @@ const ar: Dict = {
   "kids.confirmUnlink": "إيقاف متابعة سجل هذا المعلم؟ يبقى السجل لدى المعلم.",
   "kids.surahsHelp": "اضغط على السورة لتحديدها «قيد الحفظ» (🌱) ثم «محفوظة» (⭐). كل سورة محفوظة تمنح طفلك ٥ نجوم.",
   "kids.memorizedCount": "{n} سورة محفوظة",
-  "kids.showAllSurahs": "عرض المصحف كاملًا",
   "kids.st.NONE": "لم يبدأ",
   "kids.st.LEARNING": "قيد الحفظ",
   "kids.st.MEMORIZED": "محفوظة",
@@ -2119,6 +2124,13 @@ const ar: Dict = {
   "fun.mannersHint": "الأخلاق الحسنة تجعلنا أحبّ إلى الله والناس 🌷",
   "kids.badge.BRIGHT_MIND": "العقل المضيء",
   "kids.badgeHint.BRIGHT_MIND": "العب ألعاب «تعلّم واستمتع» الستّ كلها",
+  "kids.rangeAll": "القرآن كله",
+  "kids.rangeMine": "سوري",
+  "kids.juzN": "الجزء {n}",
+  "kids.playFrom": "العب بسور من:",
+  "kids.memorizedOf": "{n} من {total} محفوظة",
+  "kids.badge.HAFIZ": "حافظ القرآن",
+  "kids.badgeHint.HAFIZ": "احفظ السور الـ١١٤ كلها",
 };
 
 const DICTS: Record<Lang, Dict> = { en, ar };

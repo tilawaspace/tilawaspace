@@ -75,6 +75,7 @@ export async function rewardsFor(childId: string) {
     { id: "SURAH_1", earned: memorized >= 1 },
     { id: "SURAH_10", earned: memorized >= 10 },
     { id: "JUZ_AMMA", earned: (await prisma.childSurah.count({ where: { childId, status: "MEMORIZED", surahNumber: { gte: 78 } } })) >= 37 },
+    { id: "HAFIZ", earned: memorized >= 114 },
   ];
   return { totalStars, streak, gamesPlayed: games.length, memorized, badges };
 }

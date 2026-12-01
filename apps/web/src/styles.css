@@ -1219,3 +1219,22 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .seq-pad.wrong { animation: shake 0.4s; outline: 4px solid #e5484d; }
 .seq-pad:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .seq-pad, .seq-pad span { transition: none; } .seq-pad.wrong { animation: none; } }
+
+/* ── Surah ranges (kids) ── */
+.range-picker { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.range-picker button {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; font: inherit; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 14px; padding: 0.45em 0.9em; white-space: nowrap;
+}
+.range-picker button small { font-size: 0.72rem; color: var(--muted); }
+.range-picker button.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.range-picker button.active small { color: rgba(255, 255, 255, 0.85); }
+.kids-app .range-picker button { background: #fff; color: #2b2b2b; border: 2px solid #eee; border-radius: 16px; }
+.kids-app .range-picker button small { color: #888; }
+.kids-app .range-picker button.active { background: #0f5f4a; border-color: #0f5f4a; color: #fff; }
+.kids-app .range-picker button.active small { color: rgba(255, 255, 255, 0.85); }
+.kids-scope { display: flex; flex-direction: column; gap: 4px; margin: 0 2px 4px; }
+.kids-scope-label { font-size: 0.85rem; color: #666; font-weight: 600; }
+.kids-board-count { font-size: 0.8rem; color: #888; font-weight: 600; margin-inline-start: 6px; }
+.progress-bar { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--gold)); border-radius: inherit; transition: width 0.3s; }

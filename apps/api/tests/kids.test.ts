@@ -194,6 +194,14 @@ describe("memorization checklist, games and rewards", () => {
     for (const game of fun) funRes = await play({ game, score: 5, total: 5 });
     expect(funRes!.status).toBe(201);
     expect(funRes!.body.newBadges).toEqual(["BRIGHT_MIND"]);
+    // Any surah of the mushaf can be tracked; memorizing all 114 earns "Hafiz of the Quran"
+    expect((await set(2, "LEARNING")).status).toBe(200);
+    expect((await set(115, "LEARNING")).status).toBe(400);
+    await prisma.childSurah.createMany({ data: Array.from({ length: 114 }, (_, i) => ({ childId: id, surahNumber: i + 1, status: "MEMORIZED" as const })), skipDuplicates: true });
+    await prisma.childSurah.updateMany({ where: { childId: id }, data: { status: "MEMORIZED" } });
+    const hafiz = (await api().get(`${K}/children/${id}`).set(auth(p.token))).body.rewards;
+    expect(hafiz.memorized).toBe(114);
+    expect(hafiz.badges.find((b: { id: string }) => b.id === "HAFIZ").earned).toBe(true);
     // Another parent cannot play for or read this child
     const other = await register();
     expect((await api().post(`${K}/children/${id}/games`).set(auth(other.token)).send({ game: "SURAH_ORDER", score: 1, total: 1 })).status).toBe(404);

@@ -9,7 +9,7 @@ import type { Assessment, Certificate as Cert, Lesson, Progress, UserSummary } f
 import { Empty, ErrorBox, Spinner, Tabs, UserLink } from "../../components/ui";
 import { AssessmentTable, ProgressList } from "../workspace/StudentDetail";
 import { useStartConversation } from "../Messages";
-import { BADGE_ICONS, ChildAvatar, kidsMode, type Child, type Rewards } from "./shared";
+import { BADGE_ICONS, ChildAvatar, inRange, kidsMode, orderForBoard, RangePicker, SURAH_RANGES, type Child, type RangeId, type Rewards } from "./shared";
 import { ChildForm } from "./KidsHome";
 
 interface KidEnrollment {
@@ -77,12 +77,12 @@ function TeachersTab({ child, enrollments }: { child: Child; enrollments: KidEnr
   );
 }
 
-/** Juz 'Amma first (where most children start), then the rest of the Quran. */
+/** All 114 surahs, grouped by part of the Quran (from Juz ʿAmma, where most children start). */
 function SurahsTab({ child }: { child: Child }) {
-  const { t, lang } = useI18n();
+  const { t, lang, fmtNum } = useI18n();
   const qc = useQueryClient();
   const { data: surahs } = useSurahs();
-  const [showAll, setShowAll] = useState(false);
+  const [range, setRange] = useState<RangeId | null>(null);
   const q = useQuery({ queryKey: ["kids", "surahs", child.id], queryFn: () => api<{ surahs: Array<{ surahNumber: number; status: "LEARNING" | "MEMORIZED" }> }>(`/kids/children/${child.id}/surahs`) });
   const status = new Map(q.data?.surahs.map((s) => [s.surahNumber, s.status]));
   const m = useMutation({
@@ -90,15 +90,24 @@ function SurahsTab({ child }: { child: Child }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["kids"] }),
   });
   const next = (cur?: string) => (cur === undefined ? "LEARNING" : cur === "LEARNING" ? "MEMORIZED" : null);
-  const list = (surahs ?? []).filter((s) => showAll || s.number >= 78).sort((a, b) => (showAll ? a.number - b.number : b.number - a.number));
   const memorized = [...status.values()].filter((s) => s === "MEMORIZED").length;
+  const working = SURAH_RANGES.find((r) => [...status.keys()].some((n) => n >= r.from && n <= r.to))?.id ?? "j30";
+  const shown: RangeId = range ?? working;
+  const list = orderForBoard(inRange(surahs ?? [], shown), shown);
+  const doneIn = (from: number, to: number) => [...status.entries()].filter(([n, st]) => st === "MEMORIZED" && n >= from && n <= to).length;
+  const options = [
+    ...SURAH_RANGES.map((r) => ({ id: r.id as RangeId, label: lang === "ar" ? r.ar : r.en, sub: `${fmtNum(doneIn(r.from, r.to))}/${fmtNum(r.to - r.from + 1)}` })),
+    { id: "all" as RangeId, label: t("kids.rangeAll"), sub: `${fmtNum(memorized)}/${fmtNum(114)}` },
+  ];
   return (
     <div className="stack">
       <p className="muted small">{t("kids.surahsHelp")}</p>
       <div className="row between wrap gap-sm">
         <strong>{t("kids.memorizedCount", { n: memorized })}</strong>
-        <label className="row gap-sm small"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> {t("kids.showAllSurahs")}</label>
+        <span className="small muted">{t("kids.memorizedOf", { n: fmtNum(memorized), total: fmtNum(114) })}</span>
       </div>
+      <div className="progress-bar" aria-hidden><span style={{ width: `${(memorized / 114) * 100}%` }} /></div>
+      <RangePicker value={shown} onChange={setRange} options={options} />
       <div className="surah-board">
         {list.map((s) => {
           const st = status.get(s.number);

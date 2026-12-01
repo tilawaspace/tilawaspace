@@ -10,7 +10,8 @@ import { CountingGame, LettersGame, MannersGame, OddOneOutGame, PatternsGame, Se
 export type GameId =
   | "SURAH_ORDER" | "AYAH_COUNT" | "NEXT_SURAH" | "MEMORY_MATCH"
   | "LETTERS" | "COUNTING" | "PATTERNS" | "ODD_ONE_OUT" | "SEQUENCE" | "MANNERS";
-export interface GameProps { surahs: Surah[]; onFinish: (score: number, total: number) => void }
+/** `surahs` is the part of the Quran the child chose (at least 6 surahs, mushaf order); `all` is the whole mushaf. */
+export interface GameProps { surahs: Surah[]; all: Surah[]; onFinish: (score: number, total: number) => void }
 
 export const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 export const pick = <T,>(a: T[], n: number) => shuffle(a).slice(0, n);
@@ -29,7 +30,7 @@ function SurahName({ s, big }: { s: Surah; big?: boolean }) {
 export function SurahOrderGame({ surahs, onFinish }: GameProps) {
   const { t } = useI18n();
   const round = useMemo(() => {
-    const start = Math.floor(Math.random() * (surahs.length - 5));
+    const start = Math.floor(Math.random() * (surahs.length - 4));
     const seq = surahs.slice(start, start + 5);
     return { seq, cards: shuffle(seq) };
   }, [surahs]);
@@ -115,17 +116,19 @@ export function AyahCountGame({ surahs, onFinish }: GameProps) {
 }
 
 /** 3) Which surah comes next? */
-export function NextSurahGame({ surahs, onFinish }: GameProps) {
+export function NextSurahGame({ surahs, all, onFinish }: GameProps) {
   const { t } = useI18n();
-  const questions = useMemo(() => pick(surahs.slice(0, -1), 5).map((s) => {
-    const next = surahs.find((x) => x.number === s.number + 1)!;
-    const others = pick(surahs.filter((x) => x.number !== next.number && x.number !== s.number), 3);
+  const questions = useMemo(() => pick(surahs.filter((s) => s.number < 114), 5).map((s) => {
+    const next = all.find((x) => x.number === s.number + 1)!;
+    // Distractors come from the same part of the Quran when possible, so the choice stays meaningful.
+    const pool = surahs.filter((x) => x.number !== next.number && x.number !== s.number);
+    const others = pick(pool.length >= 3 ? pool : all.filter((x) => x.number !== next.number && x.number !== s.number), 3);
     return {
       prompt: <>{t("game.nextQ")}<br /><SurahName s={s} big /></>,
       options: shuffle([next, ...others]).map((x) => ({ key: String(x.number), label: <SurahName s={x} /> })),
       answer: String(next.number),
     };
-  }), [surahs, t]);
+  }), [surahs, all, t]);
   return <Quiz questions={questions} onFinish={onFinish} />;
 }
 
