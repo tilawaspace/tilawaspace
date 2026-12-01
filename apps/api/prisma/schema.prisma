@@ -40,6 +40,8 @@ model User {
   lastSeenAt      DateTime?
   // Who may start a private conversation with this member.
   messagePrivacy  MessagePrivacy @default(EVERYONE)
+  // Parent PIN that locks "kids mode" (hashed).
+  kidsPinHash     String?
   displayName  String
   accountType  AccountType @default(PERSONAL)
   role         Role        @default(USER)
@@ -75,6 +77,8 @@ model User {
   reviewerProfile    ReviewerProfile?
   reviewRequestsMade RecitationRequest[] @relation("reviewMember")
   reviewRequestsRecv RecitationRequest[] @relation("reviewReviewer")
+  children           ChildProfile[]
+  guardianOf         Enrollment[]        @relation("guardianEnrollments")
   contactMessages    ContactMessage[]
 
   posts         Post[]
@@ -526,6 +530,13 @@ model Enrollment {
   studentName        String
   guardianName       String?
   guardianContact    String?
+  // Kids section: the parent account following this student, and the child profile it maps to.
+  childId            String?
+  child              ChildProfile?    @relation(fields: [childId], references: [id], onDelete: SetNull)
+  guardianUserId     String?
+  guardianUser       User?            @relation("guardianEnrollments", fields: [guardianUserId], references: [id], onDelete: SetNull)
+  guardianStatus     GuardianStatus   @default(NONE)
+  guardianInvitedAt  DateTime?
   groupId            String?
   group              StudentGroup?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
   status             EnrollmentStatus @default(ACTIVE)
@@ -545,6 +556,14 @@ model Enrollment {
 
   @@index([teacherId, status])
   @@index([studentId])
+  @@index([guardianUserId, guardianStatus])
+}
+
+enum GuardianStatus {
+  NONE
+  INVITED
+  LINKED
+  DECLINED
 }
 
 enum LessonStatus {
@@ -807,4 +826,54 @@ model RecitationRequest {
 
   @@index([reviewerId, status])
   @@index([memberId, status])
+}
+
+// ───────────────────────────── Kids (أطفالي) ─────────────────────────────
+
+/// A child managed by a parent account. Children never have their own login,
+/// public profile or messaging — the parent is always in control.
+model ChildProfile {
+  id          String       @id @default(cuid())
+  parentId    String
+  parent      User         @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  name        String
+  birthYear   Int?
+  gender      Gender?
+  avatar      String       @default("star")
+  goal        String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  enrollments Enrollment[]
+  surahs      ChildSurah[]
+  games       GameResult[]
+
+  @@index([parentId])
+}
+
+enum ChildSurahStatus {
+  LEARNING
+  MEMORIZED
+}
+
+model ChildSurah {
+  childId     String
+  child       ChildProfile     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  surahNumber Int
+  status      ChildSurahStatus
+  updatedAt   DateTime         @updatedAt
+
+  @@id([childId, surahNumber])
+}
+
+model GameResult {
+  id        String       @id @default(cuid())
+  childId   String
+  child     ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  game      String
+  score     Int
+  total     Int
+  stars     Int
+  createdAt DateTime     @default(now())
+
+  @@index([childId, createdAt])
 }

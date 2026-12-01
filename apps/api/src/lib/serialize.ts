@@ -16,7 +16,7 @@ export const userSummarySelect = {
 export function publicUser(u: User, viewerId?: string) {
   const {
     passwordHash: _ph, contactEmail, contactPhone, email, isBanned: _b, emailVerifiedAt,
-    tokenVersion: _tv, bannedAt: _ba, banReason: _br, lastSeenAt: _ls, messagePrivacy, ...rest
+    tokenVersion: _tv, bannedAt: _ba, banReason: _br, lastSeenAt: _ls, messagePrivacy, kidsPinHash: _kp, ...rest
   } = u;
   const isSelf = viewerId === u.id;
   return {

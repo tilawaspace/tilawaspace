@@ -23,6 +23,7 @@ import { analyticsRouter } from "./modules/analytics.js";
 import { settingsRouter } from "./modules/settings.js";
 import { messagesRouter } from "./modules/messages.js";
 import { reviewRouter } from "./modules/review.js";
+import { kidsRouter } from "./modules/kids.js";
 import { requireVerifiedForWrites } from "./middleware/auth.js";
 
 export function createApp() {
@@ -91,6 +92,7 @@ export function createApp() {
   api.use("/notifications", notificationsRouter);
   api.use("/conversations", messagesRouter);
   api.use("/review", reviewRouter);
+  api.use("/kids", kidsRouter);
   api.use("/workspace", workspaceRouter);
   api.use("/learning", learningRouter);
   api.use("/certificates", certificatesPublicRouter);

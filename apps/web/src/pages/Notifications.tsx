@@ -6,7 +6,12 @@ import type { Notification } from "../lib/types";
 import { Avatar, InfiniteList, PageHeader } from "../components/ui";
 
 function target(n: Notification): string {
+  // Updates about a parent's child open the child's page in the Kids section.
+  const childId = typeof n.data?.childId === "string" ? n.data.childId : null;
+  if (childId && n.type !== "CERTIFICATE") return `/kids/${childId}`;
   switch (n.type) {
+    case "GUARDIAN_INVITATION": return "/kids";
+    case "GUARDIAN_LINKED": case "GUARDIAN_DECLINED": case "GUARDIAN_UNLINKED": return `/workspace/students/${n.entityId}`;
     case "FOLLOW": return n.actor ? `/u/${n.actor.username}` : "#";
     case "LIKE": case "COMMENT": case "REPLY": case "EVALUATION": return `/p/${n.entityId}`;
     case "REVIEW": return "/settings";
@@ -45,6 +50,7 @@ export function NotificationsPage() {
             {n.actor ? <Avatar user={n.actor} size={38} /> : <span className="avatar avatar-fallback">🔔</span>}
             <span className="grow">
               <strong>{n.actor?.displayName}</strong> {tx("notif", n.type)}
+              {typeof n.data?.studentName === "string" && <> · <strong>{n.data.studentName}</strong></>}
               {typeof n.data?.title === "string" && <> — “{n.data.title}”</>}
               {typeof n.data?.startsAt === "string" && <span className="muted"> · {fmtDate(n.data.startsAt, { dateStyle: "medium", timeStyle: "short" })}</span>}
               <span className="muted small d-block">{timeAgo(n.createdAt)}</span>

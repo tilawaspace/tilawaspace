@@ -181,6 +181,7 @@ export const PRIVACY: Record<"ar" | "en", LegalDoc> = {
         h: "٤. الأطفال",
         p: [
           "إذا كان المستخدم دون ١٣ سنة فيجب أن يكون التسجيل والاستخدام بإشراف ولي الأمر وموافقته. يمكن لولي الأمر طلب حذف بيانات طفله في أي وقت من صفحة «تواصل معنا».",
+          "قسم «أطفالي»: الطفل ملف يديره ولي الأمر من حسابه، بلا حساب مستقل ولا ملف عام ولا رسائل. نخزّن الاسم الأول وسنة الميلاد (اختياريًا) ونتائج الألعاب وقائمة السور فقط، ويراها ولي الأمر وحده. يمكنه حذف ملف الطفل وبياناته في أي وقت من صفحة الطفل.",
         ],
       },
       {
@@ -243,6 +244,7 @@ export const PRIVACY: Record<"ar" | "en", LegalDoc> = {
         h: "4. Children",
         p: [
           "Users under 13 must register and use the platform with a parent's or guardian's supervision and consent. A parent may ask us to delete their child's data at any time via the Contact us page.",
+          "“My children”: a child is a profile managed from the parent's account — no separate login, public profile or messages. We store only a first name, optional birth year, game results and the surah checklist, visible to the parent alone, who can delete the child's profile and data at any time from the child's page.",
         ],
       },
       {

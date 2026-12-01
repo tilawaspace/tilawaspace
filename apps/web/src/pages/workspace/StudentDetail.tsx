@@ -173,6 +173,45 @@ function EditStudent({ s, onDone }: { s: Enrollment; onDone: () => void }) {
   );
 }
 
+/** Parent / guardian following this student from their Kids section. */
+function GuardianCard({ s }: { s: Enrollment }) {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const [username, setUsername] = useState("");
+  const invite = useMutation({
+    mutationFn: () => api(`/workspace/students/${s.id}/guardian`, { body: { username } }),
+    onSuccess: () => { setUsername(""); qc.invalidateQueries({ queryKey: ["ws"] }); },
+  });
+  const remove = useMutation({
+    mutationFn: () => api(`/workspace/students/${s.id}/guardian`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["ws"] }),
+  });
+  const status = s.guardianStatus ?? "NONE";
+  return (
+    <section className="card stack-sm">
+      <h3>👨‍👩‍👧 {t("kids.guardianTitle")}</h3>
+      {status === "LINKED" && s.guardianUser ? (
+        <div className="row between wrap gap-sm">
+          <span className="row gap-sm"><Avatar user={s.guardianUser} size={36} /> <span><strong>{s.guardianUser.displayName}</strong> <span className="muted small">@{s.guardianUser.username} · {t("kids.linked")}</span></span></span>
+          <button className="btn-link small danger" onClick={() => confirm(t("kids.confirmRemoveGuardian")) && remove.mutate()}>{t("common.delete")}</button>
+        </div>
+      ) : status === "INVITED" && s.guardianUser ? (
+        <div className="row between wrap gap-sm">
+          <span className="small">⏳ {t("kids.guardianPending", { user: `@${s.guardianUser.username}` })}</span>
+          <button className="btn-link small danger" onClick={() => remove.mutate()}>{t("common.cancel")}</button>
+        </div>
+      ) : (
+        <form className="row wrap gap-sm" onSubmit={(e) => { e.preventDefault(); invite.mutate(); }}>
+          <p className="small muted" style={{ flexBasis: "100%" }}>{status === "DECLINED" ? t("kids.guardianDeclined") : t("kids.guardianHelp")}</p>
+          <input className="grow" dir="ltr" required placeholder={t("kids.parentUsername")} value={username} onChange={(e) => setUsername(e.target.value)} />
+          <button className="btn btn-ghost btn-sm" disabled={invite.isPending}>{t("kids.inviteParent")}</button>
+        </form>
+      )}
+      <ErrorBox error={invite.error || remove.error} />
+    </section>
+  );
+}
+
 type Detail = Enrollment & {
   assessments: Assessment[];
   progress: Progress[];
@@ -222,6 +261,8 @@ export function StudentDetailPage() {
           <button className="btn-link small danger" onClick={() => confirm(t("common.confirmDelete")) && remove.mutate()}>{t("ws.remove")}</button>
         </div>
       </div>
+
+      {s.status !== "REMOVED" && <GuardianCard s={s} />}
 
       <section className="card">
         <div className="row between wrap gap-sm">

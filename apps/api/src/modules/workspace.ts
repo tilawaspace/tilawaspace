@@ -6,8 +6,9 @@ import { prisma } from "../lib/prisma.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import { userSummarySelect } from "../lib/serialize.js";
 import { me, requireAuth, requireTeacher } from "../middleware/auth.js";
-import { notify, notifyMany } from "../lib/notify.js";
+import { notify } from "../lib/notify.js";
 import { getSurah, validateReference } from "../data/surahs.js";
+import { isBlockedBetween } from "../lib/blocks.js";
 
 /**
  * Teacher workspace (README §5). Every route is scoped to the authenticated teacher:
@@ -15,6 +16,22 @@ import { getSurah, validateReference } from "../data/surahs.js";
  */
 export const workspaceRouter = Router();
 workspaceRouter.use(requireAuth, requireTeacher);
+
+type StudentSideRow = { studentId: string | null; guardianUserId: string | null; guardianStatus: string; childId: string | null; studentName: string };
+
+/**
+ * Notify everyone on the student's side: the student's own account and/or a linked parent.
+ * Parent notifications carry the childId so they open the child's page in the Kids section.
+ */
+export async function notifyStudentSide(rows: StudentSideRow[], opts: { actorId: string; type: string; entityId: string; data?: Record<string, unknown> }) {
+  const jobs: Promise<unknown>[] = [];
+  for (const e of rows) {
+    if (e.studentId) jobs.push(notify({ ...opts, userId: e.studentId }));
+    if (e.guardianStatus === "LINKED" && e.guardianUserId)
+      jobs.push(notify({ ...opts, userId: e.guardianUserId, data: { ...opts.data, childId: e.childId, studentName: e.studentName } }));
+  }
+  await Promise.all(jobs);
+}
 
 async function ownEnrollment(teacherId: string, id: string) {
   const e = await prisma.enrollment.findFirst({ where: { id, teacherId } });
@@ -131,7 +148,7 @@ workspaceRouter.get("/students", async (req, res) => {
   if (f.q) where.studentName = { contains: f.q, mode: "insensitive" };
   const students = await prisma.enrollment.findMany({
     where,
-    include: { student: { select: userSummarySelect }, group: true },
+    include: { student: { select: userSummarySelect }, guardianUser: { select: userSummarySelect }, group: true },
     orderBy: { studentName: "asc" },
   });
   res.json({ students });
@@ -153,8 +170,9 @@ const studentSchema = z.object({
 workspaceRouter.post("/students", async (req, res) => {
   const teacherId = me(req).id;
   const input = studentSchema
-    .extend({ username: z.string().optional(), studentName: z.string().trim().max(120).optional() })
+    .extend({ username: z.string().optional(), studentName: z.string().trim().max(120).optional(), guardianUsername: z.string().optional() })
     .parse(req.body);
+  if (input.username && input.guardianUsername) throw badRequest("Invite either the student's own account or their parent, not both");
   if (input.groupId) await ownGroup(teacherId, input.groupId);
 
   if (input.username) {
@@ -168,18 +186,23 @@ workspaceRouter.post("/students", async (req, res) => {
     const { username: _u, ...rest } = input;
     const enrollment = await prisma.enrollment.create({
       data: { ...rest, studentName: input.studentName || student.displayName, teacherId, studentId: student.id, status: "INVITED" },
-      include: { student: { select: userSummarySelect }, group: true },
+      include: { student: { select: userSummarySelect }, guardianUser: { select: userSummarySelect }, group: true },
     });
     await notify({ userId: student.id, actorId: teacherId, type: "INVITATION", entityId: enrollment.id });
     res.status(201).json({ student: enrollment });
     return;
   }
   if (!input.studentName) throw badRequest("studentName is required for an offline student");
-  const { username: _u, ...rest } = input;
+  const guardian = input.guardianUsername ? await resolveGuardian(teacherId, input.guardianUsername, null) : null;
+  const { username: _u, guardianUsername: _g, ...rest } = input;
   const enrollment = await prisma.enrollment.create({
-    data: { ...rest, studentName: input.studentName, teacherId, status: "ACTIVE", joinedAt: new Date() },
-    include: { group: true },
+    data: {
+      ...rest, studentName: input.studentName, teacherId, status: "ACTIVE", joinedAt: new Date(),
+      ...(guardian ? { guardianUserId: guardian.id, guardianStatus: "INVITED", guardianInvitedAt: new Date() } : {}),
+    },
+    include: { group: true, guardianUser: { select: userSummarySelect } },
   });
+  if (guardian) await notify({ userId: guardian.id, actorId: teacherId, type: "GUARDIAN_INVITATION", entityId: enrollment.id, data: { studentName: enrollment.studentName } });
   res.status(201).json({ student: enrollment });
 });
 
@@ -188,7 +211,7 @@ workspaceRouter.get("/students/:id", async (req, res) => {
   const student = await prisma.enrollment.findUniqueOrThrow({
     where: { id: e.id },
     include: {
-      student: { select: userSummarySelect },
+      student: { select: userSummarySelect }, guardianUser: { select: userSummarySelect },
       group: true,
       assessments: { orderBy: { date: "desc" }, take: 50 },
       progress: { orderBy: { date: "desc" }, take: 100 },
@@ -207,8 +230,42 @@ workspaceRouter.patch("/students/:id", async (req, res) => {
   if (data.groupId) await ownGroup(teacherId, data.groupId);
   if (data.status === "ACTIVE" && e.studentId && e.status !== "ACTIVE")
     throw badRequest("A member must accept the invitation themselves");
-  const student = await prisma.enrollment.update({ where: { id: e.id }, data, include: { group: true, student: { select: userSummarySelect } } });
+  const student = await prisma.enrollment.update({ where: { id: e.id }, data, include: { group: true, student: { select: userSummarySelect }, guardianUser: { select: userSummarySelect } } });
   res.json({ student });
+});
+
+/** Validate a parent account a teacher wants to invite to follow a student. */
+async function resolveGuardian(teacherId: string, username: string, studentId: string | null) {
+  const g = await prisma.user.findUnique({ where: { username: username.trim().toLowerCase().replace(/^@/, "") } });
+  if (!g || g.isBanned) throw notFound("Member");
+  if (g.id === teacherId) throw badRequest("You cannot invite yourself as the parent");
+  if (studentId && g.id === studentId) throw badRequest("The student cannot be their own parent");
+  if (g.accountType === "INSTITUTION") throw badRequest("Invite a personal (parent) account");
+  if (await isBlockedBetween(teacherId, g.id)) throw notFound("Member");
+  return g;
+}
+
+/** Invite a parent to follow this student's progress from their Kids section. */
+workspaceRouter.post("/students/:id/guardian", async (req, res) => {
+  const teacherId = me(req).id;
+  const e = await ownEnrollment(teacherId, String(req.params.id));
+  const { username } = z.object({ username: z.string().trim().min(1) }).parse(req.body);
+  if (e.status === "REMOVED" || e.status === "DECLINED") throw badRequest("This student is no longer active");
+  if (e.guardianStatus === "LINKED") throw badRequest("A parent is already following this student. Remove them first.");
+  const g = await resolveGuardian(teacherId, username, e.studentId);
+  const student = await prisma.enrollment.update({
+    where: { id: e.id },
+    data: { guardianUserId: g.id, guardianStatus: "INVITED", guardianInvitedAt: new Date(), childId: null },
+    include: { group: true, student: { select: userSummarySelect }, guardianUser: { select: userSummarySelect } },
+  });
+  await notify({ userId: g.id, actorId: teacherId, type: "GUARDIAN_INVITATION", entityId: e.id, data: { studentName: e.studentName } });
+  res.json({ student });
+});
+
+workspaceRouter.delete("/students/:id/guardian", async (req, res) => {
+  const e = await ownEnrollment(me(req).id, String(req.params.id));
+  await prisma.enrollment.update({ where: { id: e.id }, data: { guardianUserId: null, guardianStatus: "NONE", childId: null, guardianInvitedAt: null } });
+  res.status(204).end();
 });
 
 workspaceRouter.delete("/students/:id", async (req, res) => {
@@ -261,7 +318,7 @@ workspaceRouter.post("/students/:id/assessments", async (req, res) => {
   const teacherId = me(req).id;
   const e = await ownEnrollment(teacherId, String(req.params.id));
   const assessment = await prisma.assessment.create({ data: { ...assessmentSchema.parse(req.body), enrollmentId: e.id } });
-  if (e.studentId) await notify({ userId: e.studentId, actorId: teacherId, type: "ASSESSMENT", entityId: e.id });
+  await notifyStudentSide([e], { actorId: teacherId, type: "ASSESSMENT", entityId: e.id });
   res.status(201).json({ assessment });
 });
 
@@ -290,11 +347,10 @@ const lessonSchema = z
 
 /** Who receives lesson notifications: the linked member(s) of the student or group. */
 async function lessonRecipients(teacherId: string, lesson: { groupId: string | null; enrollmentId: string | null }) {
-  const where: Prisma.EnrollmentWhereInput = { teacherId, status: "ACTIVE", studentId: { not: null } };
+  const where: Prisma.EnrollmentWhereInput = { teacherId, status: "ACTIVE" };
   if (lesson.enrollmentId) where.id = lesson.enrollmentId;
   else if (lesson.groupId) where.groupId = lesson.groupId;
-  const rows = await prisma.enrollment.findMany({ where, select: { studentId: true } });
-  return rows.map((r) => r.studentId!);
+  return prisma.enrollment.findMany({ where, select: { studentId: true, guardianUserId: true, guardianStatus: true, childId: true, studentName: true } });
 }
 
 async function lessonStudents(teacherId: string, lesson: { groupId: string | null; enrollmentId: string | null }) {
@@ -334,7 +390,7 @@ workspaceRouter.post("/lessons", async (req, res) => {
       }),
     ),
   );
-  await notifyMany(await lessonRecipients(teacherId, lessons[0]), {
+  await notifyStudentSide(await lessonRecipients(teacherId, lessons[0]), {
     actorId: teacherId,
     type: "LESSON_SCHEDULED",
     entityId: lessons[0].id,
@@ -376,7 +432,7 @@ workspaceRouter.patch("/lessons/:id", async (req, res) => {
         ? "LESSON_UPDATED"
         : null;
   if (type)
-    await notifyMany(await lessonRecipients(teacherId, lesson), {
+    await notifyStudentSide(await lessonRecipients(teacherId, lesson), {
       actorId: teacherId,
       type,
       entityId: lesson.id,
@@ -396,13 +452,14 @@ workspaceRouter.post("/lessons/:id/remind", async (req, res) => {
   const teacherId = me(req).id;
   const lesson = await ownLesson(teacherId, String(req.params.id));
   const recipients = await lessonRecipients(teacherId, lesson);
-  await notifyMany(recipients, {
+  await notifyStudentSide(recipients, {
     actorId: teacherId,
     type: "LESSON_REMINDER",
     entityId: lesson.id,
     data: { title: lesson.title, startsAt: lesson.startsAt },
   });
-  res.json({ sent: recipients.length });
+  const sent = recipients.reduce((n, r) => n + (r.studentId ? 1 : 0) + (r.guardianStatus === "LINKED" && r.guardianUserId ? 1 : 0), 0);
+  res.json({ sent });
 });
 
 workspaceRouter.put("/lessons/:id/attendance", async (req, res) => {
@@ -432,8 +489,8 @@ workspaceRouter.put("/lessons/:id/attendance", async (req, res) => {
   );
   if (lesson.status === "SCHEDULED" && lesson.startsAt <= new Date())
     await prisma.lesson.update({ where: { id: lesson.id }, data: { status: "DONE" } });
-  const absent = records.filter((r) => r.status === "ABSENT").map((r) => byId.get(r.enrollmentId)?.studentId).filter(Boolean) as string[];
-  await notifyMany(absent, { actorId: teacherId, type: "ABSENCE", entityId: lesson.id, data: { title: lesson.title, startsAt: lesson.startsAt } });
+  const absent = records.filter((r) => r.status === "ABSENT").map((r) => byId.get(r.enrollmentId)!);
+  await notifyStudentSide(absent, { actorId: teacherId, type: "ABSENCE", entityId: lesson.id, data: { title: lesson.title, startsAt: lesson.startsAt } });
   res.json({ attendance: saved });
 });
 
@@ -517,7 +574,7 @@ workspaceRouter.put("/student-of-month/:month", async (req, res) => {
     update: { enrollmentId: e.id, reason },
     include: { enrollment: { select: { id: true, studentName: true } } },
   });
-  if (e.studentId) await notify({ userId: e.studentId, actorId: teacherId, type: "STUDENT_OF_MONTH", entityId: item.id, data: { month } });
+  await notifyStudentSide([e], { actorId: teacherId, type: "STUDENT_OF_MONTH", entityId: item.id, data: { month } });
   res.json({ item });
 });
 
@@ -546,7 +603,7 @@ workspaceRouter.post("/certificates", async (req, res) => {
   const certificate = await prisma.certificate.create({
     data: { ...input, refNumber, issuerId: teacherId, recipientName: e.studentName, recipientId: e.studentId },
   });
-  if (e.studentId) await notify({ userId: e.studentId, actorId: teacherId, type: "CERTIFICATE", entityId: certificate.refNumber });
+  await notifyStudentSide([e], { actorId: teacherId, type: "CERTIFICATE", entityId: certificate.refNumber });
   res.status(201).json({ certificate });
 });
 

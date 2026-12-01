@@ -7,11 +7,13 @@ import { isTeacherish, useAuth } from "../lib/auth";
 import { Avatar, Spinner } from "./ui";
 import { LogoMark } from "./Logo";
 import { Footer } from "./Footer";
+import { Navigate } from "react-router-dom";
+import { kidsMode } from "../pages/kids/shared";
 import { SuspendedScreen } from "../pages/Suspended";
 import { AppBadges } from "./AppBadges";
 import {
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
-  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, type Icon,
+  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, type Icon,
 } from "@phosphor-icons/react";
 
 function Logo() {
@@ -71,6 +73,7 @@ export function Layout() {
     { to: "/opportunities", icon: Lightbulb, label: "nav.opportunities" },
     { to: "/review", icon: Headphones, label: "nav.review", show: !!user },
     { to: "/messages", icon: ChatsCircle, label: "nav.messages", show: !!user },
+    { to: "/kids", icon: Baby, label: "nav.kids", show: !!user && user.accountType === "PERSONAL" },
     { to: "/workspace", icon: Briefcase, label: "nav.workspace", show: isTeacherish(user) },
     { to: "/learning", icon: GraduationCap, label: "nav.learning", show: !!user },
     { to: "/saved", icon: BookmarkSimple, label: "nav.saved", show: !!user },
@@ -84,6 +87,10 @@ export function Layout() {
     ...(user ? [{ to: "/notifications", icon: Bell, label: "nav.notifications" as TKey }, { to: "/settings", icon: Gear, label: "nav.settings" as TKey }] : []),
     { to: "/contact", icon: Envelope, label: "nav.contact" },
   ];
+
+  // Kids mode lock: while a child is using the device, keep them inside the kids area.
+  const lockedChild = user ? kidsMode.get() : null;
+  if (lockedChild) return <Navigate to={`/kids/play/${lockedChild}`} replace />;
 
   return (
     <div className="app">

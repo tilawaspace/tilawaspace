@@ -29,6 +29,9 @@ const CertificatesPage = lazy(() => import("./pages/workspace/Certificates").the
 const ReportPage = lazy(() => import("./pages/workspace/Report").then((m) => ({ default: m.ReportPage })));
 const MessagesPage = lazy(() => import("./pages/Messages").then((m) => ({ default: m.MessagesPage })));
 const ReviewPage = lazy(() => import("./pages/Review").then((m) => ({ default: m.ReviewPage })));
+const KidsHomePage = lazy(() => import("./pages/kids/KidsHome").then((m) => ({ default: m.KidsHomePage })));
+const ChildPage = lazy(() => import("./pages/kids/ChildPage").then((m) => ({ default: m.ChildPage })));
+const KidsModePage = lazy(() => import("./pages/kids/KidsMode").then((m) => ({ default: m.KidsModePage })));
 const AdminPage = lazy(() => import("./pages/admin/Admin").then((m) => ({ default: m.AdminPage })));
 const CertificatePage = lazy(() => import("./pages/Certificate").then((m) => ({ default: m.CertificatePage })));
 const LearningPage = lazy(() => import("./pages/Learning").then((m) => ({ default: m.LearningPage })));
@@ -42,6 +45,7 @@ export function App() {
     <Routes>
       <Route path="/certificates/:ref" element={<CertificatePage />} />
       <Route path="/report/:scope/:id/:month" element={<RequireAuth><ReportPage /></RequireAuth>} />
+      <Route path="/kids/play/:childId" element={<RequireAuth><KidsModePage /></RequireAuth>} />
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />
@@ -65,6 +69,8 @@ export function App() {
         <Route path="messages" element={<RequireAuth><MessagesPage /></RequireAuth>} />
         <Route path="messages/:id" element={<RequireAuth><MessagesPage /></RequireAuth>} />
         <Route path="review" element={<RequireAuth><ReviewPage /></RequireAuth>} />
+        <Route path="kids" element={<RequireAuth><KidsHomePage /></RequireAuth>} />
+        <Route path="kids/:childId" element={<RequireAuth><ChildPage /></RequireAuth>} />
         <Route path="review/:id" element={<RequireAuth><ReviewPage /></RequireAuth>} />
         <Route path="settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
         <Route path="learning" element={<RequireAuth><LearningPage /></RequireAuth>} />

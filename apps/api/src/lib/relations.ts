@@ -8,7 +8,16 @@ import { prisma } from "./prisma.js";
 export async function hasTrustedRelation(a: string, b: string) {
   const [enrollment, review] = await Promise.all([
     prisma.enrollment.count({
-      where: { status: "ACTIVE", OR: [{ teacherId: a, studentId: b }, { teacherId: b, studentId: a }] },
+      where: {
+        status: "ACTIVE",
+        OR: [
+          { teacherId: a, studentId: b },
+          { teacherId: b, studentId: a },
+          // A parent following their child's teacher.
+          { teacherId: a, guardianUserId: b, guardianStatus: "LINKED" },
+          { teacherId: b, guardianUserId: a, guardianStatus: "LINKED" },
+        ],
+      },
     }),
     prisma.recitationRequest.count({
       where: {

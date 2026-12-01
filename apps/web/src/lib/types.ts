@@ -185,6 +185,8 @@ export interface Enrollment {
   memorizationTarget: string | null;
   privateNotes?: string | null;
   joinedAt: string | null;
+  guardianUser?: UserSummary | null;
+  guardianStatus?: "NONE" | "INVITED" | "LINKED" | "DECLINED";
 }
 
 export interface Lesson {

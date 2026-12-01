@@ -876,6 +876,125 @@ a.list-row:hover { background: var(--surface-2); }
 .switch.on { background: var(--ok); }
 .switch.on span { inset-inline-start: 25px; }
 
+/* ── Kids: parent area ── */
+.kid-avatar { display: inline-grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #fff4d6, #e3f5ee); border: 2px solid var(--gold); flex-shrink: 0; line-height: 1; }
+.gold { color: #e3a81b; }
+.flame { color: #f06a2b; }
+.brand { color: var(--brand); }
+.child-card { display: flex; flex-direction: column; gap: 12px; }
+.child-card h3 { margin: 0; }
+.child-stats { display: flex; flex-wrap: wrap; gap: 14px; font-weight: 600; }
+.child-stats span { display: inline-flex; align-items: center; gap: 4px; }
+.kids-play-btn { background: linear-gradient(135deg, #f5a623, #f06a2b); border-color: transparent; }
+.kids-play-btn:hover:not(:disabled) { background: linear-gradient(135deg, #f06a2b, #e0531b); }
+.kids-empty { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 18px; }
+.kids-empty-art { font-size: 2.6rem; letter-spacing: 6px; }
+.kids-invites { border-color: var(--gold); background: var(--gold-50); }
+.kids-invites h3 { display: flex; align-items: center; gap: 6px; }
+.kids-safety { text-align: center; }
+.avatar-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.avatar-option { font-size: 1.6rem; aspect-ratio: 1; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); }
+.avatar-option.active { border-color: var(--brand); background: var(--brand-50); transform: scale(1.05); }
+.choice { padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.child-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: linear-gradient(135deg, var(--gold-50), var(--brand-50)); }
+.child-hero h1 { margin: 0; }
+.surah-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.surah-sticker { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 14px; border: 2px dashed var(--border); background: var(--surface); color: var(--text); font: inherit; }
+.surah-sticker .sticker-icon { font-size: 1.3rem; color: var(--muted); }
+.surah-sticker.learning { border-style: solid; border-color: #8cc8a5; background: #eef9f2; }
+.surah-sticker.memorized { border-style: solid; border-color: var(--gold); background: linear-gradient(180deg, #fff7dc, #ffeeb8); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .surah-sticker.learning { background: #173528; } :root:not([data-theme="light"]) .surah-sticker.memorized { background: #3a3017; } }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kid-badge { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 14px 8px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); filter: grayscale(1); opacity: 0.55; }
+.kid-badge.earned { filter: none; opacity: 1; border-color: var(--gold); background: var(--gold-50); }
+.kid-badge-icon { font-size: 2rem; }
+details > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; padding: 4px 0; }
+
+/* ── Kids mode (full screen) ── */
+.kids-app {
+  min-height: 100vh; padding: 14px 14px 40px;
+  background: radial-gradient(circle at 10% 10%, #fff3c4 0, transparent 40%), radial-gradient(circle at 90% 20%, #d4f1e6 0, transparent 40%), radial-gradient(circle at 50% 100%, #e7e1ff 0, transparent 50%), #fffaf0;
+  color: #2b2b2b; font-size: 17px;
+}
+.kids-top { display: flex; align-items: center; gap: 10px; max-width: 960px; margin: 0 auto 18px; background: rgba(255, 255, 255, 0.85); border-radius: 22px; padding: 8px 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06); }
+.kids-hello { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.kids-hello strong { font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kids-hello .hello-short { display: none; }
+.kids-stars { font-weight: 800; font-size: 1.15rem; background: #fff1c2; border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.kids-icon-btn { width: 46px; height: 46px; border-radius: 16px; border: none; background: #fff; color: #0f5f4a; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); font-weight: 800; flex-shrink: 0; }
+.kids-icon-btn.small { width: 40px; height: 40px; font-size: 0.85rem; }
+.kids-games { max-width: 960px; margin: 0 auto 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.kids-tile { --tile: #3fae8a; border: none; border-radius: 26px; padding: 20px 14px; color: #fff; background: var(--tile); box-shadow: 0 6px 0 color-mix(in srgb, var(--tile) 70%, black); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font: inherit; transition: transform 0.12s; }
+.kids-tile:hover { transform: translateY(-3px); }
+.kids-tile:active { transform: translateY(3px); box-shadow: 0 2px 0 color-mix(in srgb, var(--tile) 70%, black); }
+.tile-icon { font-size: 2.6rem; }
+.kids-tile strong { font-size: 1.2rem; }
+.kids-tile small { opacity: 0.9; }
+.kids-panel { max-width: 960px; margin: 0 auto 18px; background: rgba(255, 255, 255, 0.9); border-radius: 24px; padding: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05); }
+.kids-panel h2 { margin: 0 0 10px; font-size: 1.2rem; }
+.kids-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.board-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; border-radius: 16px; background: #f4f1ea; border: 2px dashed #d9d2c2; font-size: 0.85rem; text-align: center; padding: 4px; }
+.board-cell .cell-icon { font-size: 1.2rem; min-height: 1.3em; }
+.board-cell.learning { background: #e6f7ee; border: 2px solid #8cc8a5; }
+.board-cell.memorized { background: linear-gradient(180deg, #fff3c4, #ffe28a); border: 2px solid #e3a81b; }
+.kids-badges { display: flex; flex-wrap: wrap; gap: 10px; }
+.kids-badge { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 86px; font-size: 1.9rem; filter: grayscale(1); opacity: 0.4; }
+.kids-badge small { font-size: 0.72rem; text-align: center; }
+.kids-badge.earned { filter: none; opacity: 1; animation: pop 0.4s ease-out; }
+.kids-streak { font-weight: 700; margin: 10px 0 0; }
+.kids-game { --game: #3fae8a; max-width: 760px; margin: 0 auto; background: #fff; border-radius: 28px; padding: 18px; border-top: 8px solid var(--game); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08); }
+.kids-game h2 { text-align: center; margin: 0 0 12px; color: var(--game); }
+.game { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+.game-q { text-align: center; font-size: 1.15rem; font-weight: 700; margin: 0; }
+.game-hint { text-align: center; color: #888; margin: 0; }
+.kid-surah-name { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.3; }
+.kid-surah-name .arabic { font-size: 1.35rem; }
+.kid-surah-name.big .arabic { font-size: 2rem; color: var(--game); }
+.kid-surah-name small { font-size: 0.75rem; color: #777; }
+.order-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.slot { min-width: 64px; padding: 6px 8px; border-radius: 12px; border: 2px dashed #ddd; text-align: center; color: #aaa; font-family: var(--font-quran); }
+.slot.filled { border: 2px solid var(--game); background: color-mix(in srgb, var(--game) 12%, white); color: #2b2b2b; }
+.game-cards, .quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.game-card, .quiz-option { min-height: 70px; border-radius: 18px; border: 3px solid #eee; background: #fafafa; font: inherit; color: #2b2b2b; display: grid; place-items: center; padding: 8px; transition: transform 0.1s, border-color 0.15s; }
+.game-card:hover:not(:disabled), .quiz-option:hover { border-color: var(--game); transform: translateY(-2px); }
+.game-card.used { opacity: 0.25; }
+.quiz-option .num, .memory-card .num { font-size: 1.8rem; font-weight: 800; }
+.quiz-option.right { border-color: #2fb36b; background: #e3f8ec; animation: pop 0.3s; }
+.quiz-option.wrong { border-color: #e5484d; background: #fdecec; }
+.shake { animation: shake 0.4s; border-color: #e5484d !important; }
+.quiz-progress { display: flex; justify-content: center; gap: 6px; }
+.quiz-progress span { width: 28px; height: 8px; border-radius: 999px; background: #eee; }
+.quiz-progress span.done { background: var(--game); }
+.quiz-progress span.now { background: color-mix(in srgb, var(--game) 45%, white); }
+.memory-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.memory-card { aspect-ratio: 1; border-radius: 16px; border: none; background: var(--game); color: #fff; font-size: 1.6rem; font: inherit; display: grid; place-items: center; padding: 4px; box-shadow: 0 4px 0 color-mix(in srgb, var(--game) 70%, black); }
+.memory-card.shown { background: #fff; color: #2b2b2b; border: 3px solid var(--game); box-shadow: none; }
+.memory-card.shown .arabic { font-size: 1.1rem; }
+.memory-card.matched { background: #e3f8ec; border-color: #2fb36b; }
+.kids-result { max-width: 560px; margin: 30px auto; background: #fff; border-radius: 28px; padding: 26px 18px; text-align: center; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.result-stars { font-size: 3.6rem; letter-spacing: 6px; }
+.result-stars span { color: #e6e1d4; display: inline-block; }
+.result-stars span.on { color: #f5b301; animation: pop 0.5s both; }
+.new-badge { background: #fff3c4; border-radius: 999px; padding: 6px 14px; font-weight: 600; }
+.kids-btn { border: none; border-radius: 999px; padding: 12px 26px; font: inherit; font-weight: 800; font-size: 1.05rem; color: #fff; background: #0f5f4a; box-shadow: 0 4px 0 #0a3f31; }
+.kids-btn.secondary { background: #fff; color: #0f5f4a; border: 2px solid #0f5f4a; box-shadow: none; }
+@keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .kids-tile, .quiz-option, .game-card { transition: none; } .result-stars span.on, .kid-badge.earned, .quiz-option.right, .shake { animation: none; } }
+@media (max-width: 600px) {
+  .kids-app { padding: 10px 10px 30px; font-size: 16px; }
+  .kids-games { gap: 10px; }
+  .kids-tile { padding: 16px 8px; border-radius: 22px; }
+  .tile-icon { font-size: 2.1rem; }
+  .kids-tile strong { font-size: 1.02rem; }
+  .kids-stars { font-size: 1rem; padding: 4px 8px; }
+  .kids-hello strong { font-size: 0.95rem; }
+  .kids-hello .hello-full { display: none; }
+  .kids-hello .hello-short { display: inline; }
+  .avatar-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .memory-card .num { font-size: 1.3rem; }
+}
+
 /* ── Responsive ── */
 @media (max-width: 1100px) {
   .twocol { grid-template-columns: minmax(0, 1fr); }

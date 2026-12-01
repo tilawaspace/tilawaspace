@@ -15,12 +15,12 @@ function AddStudent({ onDone }: { onDone: () => void }) {
   const qc = useQueryClient();
   const groups = useGroups();
   const [mode, setMode] = useState<"member" | "offline">("member");
-  const [f, setF] = useState({ username: "", studentName: "", guardianName: "", guardianContact: "", groupId: "", memorizationTarget: "", privateNotes: "" });
+  const [f, setF] = useState({ username: "", studentName: "", guardianName: "", guardianContact: "", groupId: "", memorizationTarget: "", privateNotes: "", guardianUsername: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({
     mutationFn: () => {
       const clean = Object.fromEntries(Object.entries(f).filter(([, v]) => v));
-      if (mode === "member") delete clean.studentName;
+      if (mode === "member") { delete clean.studentName; delete clean.guardianUsername; }
       else delete clean.username;
       return api("/workspace/students", { body: clean });
     },
@@ -35,7 +35,12 @@ function AddStudent({ onDone }: { onDone: () => void }) {
       {mode === "member" ? (
         <Field label={t("ws.memberUsername")}><input required dir="ltr" value={f.username} onChange={set("username")} placeholder="username" /></Field>
       ) : (
-        <Field label={t("ws.studentName")}><input required value={f.studentName} onChange={set("studentName")} /></Field>
+        <>
+          <Field label={t("ws.studentName")}><input required value={f.studentName} onChange={set("studentName")} /></Field>
+          <Field label={`${t("kids.parentUsername")} (${t("common.optional")})`} hint={t("kids.parentUsernameHint")}>
+            <input dir="ltr" value={f.guardianUsername} onChange={set("guardianUsername")} placeholder="username" />
+          </Field>
+        </>
       )}
       <div className="grid-2">
         <Field label={t("ws.guardian")}><input value={f.guardianName} onChange={set("guardianName")} /></Field>
@@ -117,6 +122,7 @@ export function StudentsPage() {
                     {s.student ? `@${s.student.username}` : t("ws.offlineStudent")}
                     {s.group && ` · ${s.group.name}`}
                     {s.memorizationTarget && ` · ${s.memorizationTarget}`}
+                    {s.guardianStatus === "LINKED" && ` · 👨‍👩‍👧 ${s.guardianUser?.displayName ?? ""}`}
                   </span>
                 </span>
                 <span className={`tag status-${s.status.toLowerCase()}`}>{tx("ws.status", s.status)}</span>

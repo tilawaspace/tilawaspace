@@ -156,6 +156,24 @@ Rules: never yourself, suspended accounts or across a block. The recipient's `me
 
 Lifecycle `PENDING → ACCEPTED → SUBMITTED → COMPLETED` (+ `DECLINED`, `CANCELLED`, `EXPIRED`: unanswered after 7 days, or no recording 14 days after acceptance). Limits: 3 open requests per member, one open request per reviewer pair, reviewer capacity `maxOpen`, audience (brothers/sisters only) enforced. Every transition notifies the other party (`REVIEW_*` notifications).
 
+## Kids — أطفالي (`/kids`, 🔑 parent account)
+Children are profiles owned by a parent: no login, no public profile, no messaging. Every route checks the child belongs to the caller (otherwise 404).
+
+| Method | Path | Description |
+|---|---|---|
+| GET / POST | `/kids/children` | List (with stars, streak, memorized, linked teachers) / create `{ name, birthYear?, gender?, avatar?, goal? }` — under 18, max 10 per parent |
+| GET / PATCH / DELETE | `/kids/children/:id` | Delete unlinks (never deletes) teachers' records |
+| GET | `/kids/children/:id/overview` | Linked teachers with progress, assessments, attendance this month, upcoming lessons, certificates (teachers' private notes are never included) |
+| GET | `/kids/children/:id/enrollments/:eid/reports/:YYYY-MM` | Monthly report |
+| DELETE | `/kids/children/:id/enrollments/:eid` | Stop following a teacher's record |
+| GET / PUT | `/kids/children/:id/surahs[/:n]` | Memorized-surah checklist `{ status: LEARNING\|MEMORIZED\|null }` (5 stars per memorized surah) |
+| GET / POST | `/kids/children/:id/games` | Record `{ game: SURAH_ORDER\|AYAH_COUNT\|NEXT_SURAH\|MEMORY_MATCH, score, total }` — stars computed by the server; returns rewards and newly earned badges |
+| GET | `/kids/invitations` · POST `/kids/invitations/:enrollmentId/respond` | Teacher invitations: `{ accept, childId? \| newChild? }` |
+| GET / PUT | `/kids/pin` | Kids-mode PIN (4–6 digits; changing it requires the account password) |
+| POST | `/kids/pin/verify` | `{ pin }` — 5 wrong attempts lock it for 15 minutes |
+
+Teachers: `POST /workspace/students` accepts `guardianUsername` for an offline student; `POST /workspace/students/:id/guardian { username }` invites a parent; `DELETE /workspace/students/:id/guardian` stops sharing. Linked parents receive the student's lesson, assessment, absence, Student-of-the-Month and certificate notifications (with `data.childId`), and teacher ↔ parent may message each other.
+
 ## Locations & contact
 `GET /geo/countries` 🔓 → `[{ code, en, ar }]` (all ISO 3166 countries) · `GET /geo/countries/:code/cities?q=&limit=` 🔓 → city names (GeoNames places with population ≥ 1,000), sorted by population. Countries are stored by English name; the API also accepts ISO codes on register/profile update.
 
