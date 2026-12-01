@@ -11,6 +11,7 @@ import { Navigate } from "react-router-dom";
 import { kidsMode } from "../pages/kids/shared";
 import { SuspendedScreen } from "../pages/Suspended";
 import { AppBadges } from "./AppBadges";
+import { ThemeMenu } from "./ThemeMenu";
 import {
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
   GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, type Icon,
@@ -101,6 +102,7 @@ export function Layout() {
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("nav.search")} aria-label={t("common.search")} />
           </form>
           <div className="topbar-actions">
+            <ThemeMenu />
             <button className="btn-icon lang" onClick={() => setLang(lang === "ar" ? "en" : "ar")} title={t("settings.uiLanguage")}>
               {lang === "ar" ? "EN" : "ع"}
             </button>

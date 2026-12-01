@@ -920,6 +920,10 @@ const en = {
   "notif.GUARDIAN_LINKED": "is now following this student as their parent",
   "notif.GUARDIAN_DECLINED": "declined to follow the student",
   "notif.GUARDIAN_UNLINKED": "stopped following the student",
+  "theme.title": "Appearance",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "theme.system": "Automatic (device setting)",
 };
 
 type Dict = typeof en;
@@ -1843,6 +1847,10 @@ const ar: Dict = {
   "notif.GUARDIAN_LINKED": "أصبح يتابع هذا الطالب كولي أمر",
   "notif.GUARDIAN_DECLINED": "اعتذر عن متابعة الطالب",
   "notif.GUARDIAN_UNLINKED": "أوقف متابعة الطالب",
+  "theme.title": "المظهر",
+  "theme.light": "فاتح",
+  "theme.dark": "داكن",
+  "theme.system": "تلقائي (حسب إعداد الجهاز)",
 };
 
 const DICTS: Record<Lang, Dict> = { en, ar };

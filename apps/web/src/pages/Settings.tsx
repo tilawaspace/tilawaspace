@@ -8,6 +8,7 @@ import type { Me } from "../lib/types";
 import { Avatar, ErrorBox, Field, PageHeader, Tabs } from "../components/ui";
 import { CitySelect, CountrySelect } from "../components/Combobox";
 import { VerificationTab } from "./VerificationTab";
+import { ThemeSegmented } from "../components/ThemeMenu";
 
 const list = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
 
@@ -95,6 +96,7 @@ function ProfileForm({ me }: { me: Me }) {
             </select>
           </Field>
         )}
+        <Field label={t("theme.title")}><ThemeSegmented /></Field>
         <Field label={t("settings.uiLanguage")}>
           <select value={f.locale} onChange={set("locale")}><option value="ar">العربية</option><option value="en">English</option></select>
         </Field>
