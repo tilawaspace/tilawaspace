@@ -20,7 +20,7 @@ import { searchRouter } from "./modules/search.js";
 import { geoRouter } from "./modules/geo.js";
 import { contactRouter } from "./modules/contact.js";
 import { analyticsRouter } from "./modules/analytics.js";
-import { settingsRouter } from "./modules/settings.js";
+import { appRedirect, settingsRouter } from "./modules/settings.js";
 import { messagesRouter } from "./modules/messages.js";
 import { reviewRouter } from "./modules/review.js";
 import { kidsRouter } from "./modules/kids.js";
@@ -45,7 +45,8 @@ export function createApp() {
           // blob: is needed to preview a recording or selected file before it is uploaded;
           // https: lets admins preview push images hosted elsewhere.
           "img-src": ["'self'", "data:", "blob:", "https:"],
-          "media-src": ["'self'", "blob:"],
+          // Quran recitation audio (verse by verse) is streamed from these recitation CDNs.
+          "media-src": ["'self'", "blob:", "https://everyayah.com", "https://cdn.islamic.network"],
           "font-src": ["'self'", "data:"],
           "connect-src": [
             "'self'",
@@ -122,6 +123,7 @@ export function createApp() {
   api.use("/", utilitiesRouter);
   api.use(notFoundHandler);
   app.use("/api/v1", api);
+  app.get("/app", appRedirect);
 
   // Serve the built website from the same origin when available (single-server deployment).
   const webDist = path.resolve(process.env.WEB_DIST ?? path.join(process.cwd(), "../web/dist"));

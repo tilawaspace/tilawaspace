@@ -12,6 +12,7 @@ import { Avatar, Badges, Empty, ErrorBox, Spinner, useToast } from "../component
 import { Recorder } from "../components/Recorder";
 import { ReportButton } from "../components/ReportButton";
 import { track } from "../lib/firebase";
+import { AudioPlayer } from "../components/AudioPlayer";
 
 interface Msg { id: string; senderId: string; body: string | null; mediaUrl: string | null; mediaKind: "AUDIO" | "IMAGE" | "VIDEO" | null; deleted: boolean; createdAt: string }
 interface ConvItem { id: string; other: UserSummary & { lastSeenAt: string | null }; lastMessage: Msg | null; lastMessageAt: string; unread: number }
@@ -285,7 +286,7 @@ function Thread({ id }: { id: string }) {
                   ) : (
                     <>
                       {m.mediaKind === "IMAGE" && m.mediaUrl && <a href={mediaUrl(m.mediaUrl)} target="_blank" rel="noreferrer"><img src={mediaUrl(m.mediaUrl)} alt="" loading="lazy" /></a>}
-                      {m.mediaKind === "AUDIO" && m.mediaUrl && <audio controls preload="metadata" src={mediaUrl(m.mediaUrl)} />}
+                      {m.mediaKind === "AUDIO" && m.mediaUrl && <AudioPlayer src={mediaUrl(m.mediaUrl)} className="aplayer-compact" />}
                       {m.mediaKind === "VIDEO" && m.mediaUrl && <video controls preload="metadata" src={mediaUrl(m.mediaUrl)} />}
                       {m.body && <p dir="auto">{m.body}</p>}
                     </>

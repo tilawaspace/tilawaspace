@@ -4,19 +4,20 @@ import { useState } from "react";
 import { api, mediaUrl } from "../lib/api";
 import { useI18n, useTimeAgo } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
-import { quranComUrl, useSurahName } from "../lib/quran";
+import { quranUrl, useSurahName } from "../lib/quran";
 import type { Post } from "../lib/types";
 import { UserLink, useToast } from "./ui";
-import { ReportButton } from "./ReportButton";
+import { PostMenu } from "./PostMenu";
+import { AudioPlayer } from "./AudioPlayer";
 
 export function QuranRef({ surah, from, to }: { surah: number; from: number | null; to: number | null }) {
   const { t } = useI18n();
   const surahName = useSurahName();
   return (
-    <a className="quran-ref" href={quranComUrl(surah, from, to)} target="_blank" rel="noreferrer">
+    <Link className="quran-ref" to={quranUrl(surah, from, to)}>
       📖 {surahName(surah)}
       {from ? ` · ${to && to !== from ? t("post.ayahs", { from, to }) : t("post.ayah", { from })}` : ""}
-    </a>
+    </Link>
   );
 }
 
@@ -70,13 +71,16 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
     <article className={`card post post-${post.type.toLowerCase()}`}>
       <header className="post-head">
         <UserLink user={post.author} sub={<Link to={`/p/${post.id}`}>{timeAgo(post.createdAt)}</Link>} />
-        <span className={`type-tag type-${post.type.toLowerCase()}`}>{tx("postType", post.type)}</span>
+        <div className="post-head-end">
+          <span className={`type-tag type-${post.type.toLowerCase()}`}>{tx("postType", post.type)}</span>
+          <PostMenu postId={post.id} authorId={post.author.id} onCopied={() => toast.show(t("post.copied"))} onDelete={() => del.mutate()} deleting={del.isPending} deleteError={del.error} />
+        </div>
       </header>
       {post.surahNumber && <QuranRef surah={post.surahNumber} from={post.ayahFrom} to={post.ayahTo} />}
       {post.content && <p className="post-content" dir="auto">{post.content}</p>}
       {post.mediaUrl && (
         <div className="post-media">
-          {post.mediaKind === "AUDIO" && <audio controls preload="none" src={mediaUrl(post.mediaUrl)} />}
+          {post.mediaKind === "AUDIO" && <AudioPlayer src={mediaUrl(post.mediaUrl)} />}
           {post.mediaKind === "VIDEO" && <video controls preload="metadata" src={mediaUrl(post.mediaUrl)} />}
           {post.mediaKind === "IMAGE" && <img src={mediaUrl(post.mediaUrl)} alt="" loading="lazy" />}
         </div>
@@ -98,14 +102,6 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
         <button className={`act ${saved ? "on" : ""}`} onClick={requireLogin(() => bookmark.mutate())} aria-pressed={saved}>
           {saved ? "🔖" : "🏷"} {t("post.bookmark")}
         </button>
-        <span className="grow" />
-        {user && (user.id === post.author.id || user.role !== "USER") ? (
-          <button className="btn-link small danger" onClick={() => confirm(t("common.confirmDelete")) && del.mutate()}>
-            {t("common.delete")}
-          </button>
-        ) : (
-          <ReportButton targetType="POST" targetId={post.id} />
-        )}
       </footer>
       {toast.node}
     </article>

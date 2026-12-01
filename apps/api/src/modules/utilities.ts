@@ -86,6 +86,11 @@ utilitiesRouter.get("/utilities/prayer-times", (req, res) => {
     method: methodName,
     madhab: q.madhab,
     times: Object.fromEntries(names.map((n) => [n, { iso: times[n].toISOString(), local: fmt(times[n]) }])),
+    // After Isha the next prayer is tomorrow's Fajr.
+    tomorrowFajr: (() => {
+      const f = new PrayerTimes(coords, new Date(y, m - 1, d + 1), params).fajr;
+      return { iso: f.toISOString(), local: fmt(f) };
+    })(),
     qibla: Math.round(Qibla(coords) * 10) / 10,
   });
 });

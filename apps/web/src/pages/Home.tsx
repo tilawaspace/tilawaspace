@@ -11,6 +11,15 @@ import { InfiniteList, Tabs, UserLink } from "../components/ui";
 import { TwoCol } from "../components/Layout";
 import { AppBadges } from "../components/AppBadges";
 import { PushPrompt } from "../components/PushPrompt";
+import { arabicDigits, useSurahText } from "../lib/quran";
+import "@fontsource/amiri-quran/400.css";
+
+function DailyAyahText({ surah, ayah }: { surah: number; ayah: number }) {
+  const text = useSurahText(surah);
+  const a = text.data?.ayahs[ayah - 1];
+  if (!a) return null;
+  return <p className="daily-ayah quran-font" dir="rtl" lang="ar">{a} <span className="ayah-num">﴿{arabicDigits(ayah)}﴾</span></p>;
+}
 
 export function DailyCard() {
   const { t, lang } = useI18n();
@@ -29,6 +38,7 @@ export function DailyCard() {
     <div className="card daily">
       <div className="muted small">{hijri.data?.hijri.formatted}</div>
       <h3>{t("util.dailyAyah")}</h3>
+      <DailyAyahText surah={q.data.ayah.surah.number} ayah={q.data.ayah.ayah} />
       <QuranRef surah={q.data.ayah.surah.number} from={q.data.ayah.ayah} to={null} />
       <h3 className="mt">{t("util.azkar")}</h3>
       <p className="zikr">{q.data.zikr.ar}</p>
