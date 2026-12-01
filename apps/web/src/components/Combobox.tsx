@@ -2,7 +2,14 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
-import { flag, useCountries } from "../lib/geo";
+import { flagUrl, useCountries } from "../lib/geo";
+import { CaretDown } from "@phosphor-icons/react";
+
+export function Flag({ code, size = 20 }: { code: string; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="flag flag-fallback" style={{ width: size, height: size }} aria-hidden />;
+  return <img className="flag" src={flagUrl(code)} width={size} height={size} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+}
 
 interface Option { value: string; label: string; icon?: ReactNode; search?: string }
 
@@ -68,7 +75,7 @@ export function Combobox({
           ) : (
             <span className="combo-placeholder">{placeholder}</span>
           )}
-          <span className="combo-caret" aria-hidden>▾</span>
+          <CaretDown className="combo-caret" size={16} weight="bold" aria-hidden />
         </button>
       ) : (
         <input
@@ -120,7 +127,7 @@ export function CountrySelect({ value, onChange, placeholder }: { value: string;
   const options = useMemo(
     () =>
       (data ?? [])
-        .map((c) => ({ value: c.en, label: lang === "ar" ? c.ar : c.en, icon: <span className="flag">{flag(c.code)}</span>, search: `${c.ar} ${c.en} ${c.code}` }))
+        .map((c) => ({ value: c.en, label: lang === "ar" ? c.ar : c.en, icon: <Flag code={c.code} />, search: `${c.ar} ${c.en} ${c.code}` }))
         .sort((a, b) => a.label.localeCompare(b.label, lang)),
     [data, lang],
   );

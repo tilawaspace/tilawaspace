@@ -28,9 +28,21 @@ services:
       - key: MAX_UPLOAD_MB
         value: "50"
       # No email provider yet on the dev site: show verification codes on screen.
-      # Set SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS/MAIL_FROM (e.g. Brevo, Resend, Zoho)
-      # in the Render dashboard and change this to "false" to send real emails.
+      # Once MAILGUN_API_KEY/MAILGUN_DOMAIN are set, change this to "false".
       - key: EMAIL_DEV_SHOW_CODE
         value: "true"
       - key: APP_URL
         value: https://tilawaspace-dev.onrender.com
+      # Secrets: fill these in the Render dashboard (never commit them).
+      - key: MAILGUN_API_KEY
+        sync: false
+      - key: MAILGUN_DOMAIN
+        sync: false
+      - key: MAILGUN_REGION
+        value: us
+      - key: MAIL_FROM
+        value: "TilawaSpace <no-reply@tilawaspace.com>"
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: FIREBASE_VAPID_KEY
+        sync: false

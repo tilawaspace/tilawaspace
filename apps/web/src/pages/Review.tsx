@@ -14,6 +14,7 @@ import { SurahPicker, type Ref } from "../components/SurahPicker";
 import { Recorder } from "../components/Recorder";
 import { QuranRef } from "../components/PostCard";
 import { useStartConversation } from "./Messages";
+import { track } from "../lib/firebase";
 
 type Service = "HIFZ_TEST" | "REVISION" | "CORRECTION";
 const SERVICES: Service[] = ["HIFZ_TEST", "REVISION", "CORRECTION"];
@@ -48,7 +49,7 @@ function RequestModal({ r, onClose }: { r: ReviewerCard | null; onClose: () => v
   useEffect(() => { if (r) { setService(r.services[0]); setRef({ surahNumber: null, ayahFrom: null, ayahTo: null }); setMessage(""); } }, [r]);
   const m = useMutation({
     mutationFn: () => api<{ request: ReviewRequest }>("/review/requests", { body: { reviewerId: r!.user.id, service, ...ref, message: message || undefined } }),
-    onSuccess: () => { invalidate(qc); onClose(); },
+    onSuccess: () => { track("review_request", { service }); invalidate(qc); onClose(); },
   });
   return (
     <Modal open={!!r} onClose={onClose} title={t("rv.requestTitle")}>

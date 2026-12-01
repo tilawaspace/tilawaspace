@@ -81,7 +81,7 @@ export const me = (req: Request): User => {
  * Unverified accounts may browse, edit their own settings and verify their email,
  * but cannot publish or interact (posts, comments, follows, reviews, workspace…).
  */
-const VERIFY_EXEMPT = [/^\/auth\//, /^\/contact$/, /^\/users\/me(\/|$)/, /^\/analytics\//];
+const VERIFY_EXEMPT = [/^\/auth\//, /^\/push\/devices$/, /^\/contact$/, /^\/users\/me(\/|$)/, /^\/analytics\//];
 export const requireVerifiedForWrites: RequestHandler = async (req, _res, next) => {
   if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
   if (VERIFY_EXEMPT.some((r) => r.test(req.path))) return next();

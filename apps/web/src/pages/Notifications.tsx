@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { useI18n, useTimeAgo } from "../lib/i18n";
 import type { Notification } from "../lib/types";
 import { Avatar, InfiniteList, PageHeader } from "../components/ui";
+import { LogoMark } from "../components/Logo";
 
 function target(n: Notification): string {
   // Updates about a parent's child open the child's page in the Kids section.
@@ -28,7 +29,7 @@ function target(n: Notification): string {
 }
 
 export function NotificationsPage() {
-  const { t, tx, fmtDate } = useI18n();
+  const { t, tx, fmtDate, lang } = useI18n();
   const timeAgo = useTimeAgo();
   const qc = useQueryClient();
   const markAll = useMutation({
@@ -45,7 +46,28 @@ export function NotificationsPage() {
         queryKey={["notifications"]}
         path="/notifications"
         className="card list"
-        render={(n) => (
+        render={(n) => {
+          if (n.type === "ANNOUNCEMENT") {
+            const d = (n.data ?? {}) as Record<string, string | null | undefined>;
+            const title = (lang === "en" && d.titleEn) || d.titleAr;
+            const body = (lang === "en" && d.bodyEn) || d.bodyAr;
+            const inner = (
+              <>
+                <span className="avatar announce-avatar"><LogoMark size={26} /></span>
+                <span className="grow">
+                  <span className="announce-tag small">{t("push.announcement")}</span>
+                  <strong className="d-block">{title}</strong>
+                  <span className="d-block">{body}</span>
+                  <span className="muted small d-block">{timeAgo(n.createdAt)}</span>
+                </span>
+              </>
+            );
+            const link = d.link ?? "";
+            return /^https:\/\//.test(link)
+              ? <a href={link} target="_blank" rel="noopener noreferrer" className={`notif ${n.readAt ? "" : "unread"}`}>{inner}</a>
+              : <Link to={link.startsWith("/") ? link : "/notifications"} className={`notif ${n.readAt ? "" : "unread"}`}>{inner}</Link>;
+          }
+          return (
           <Link to={target(n)} className={`notif ${n.readAt ? "" : "unread"}`}>
             {n.actor ? <Avatar user={n.actor} size={38} /> : <span className="avatar avatar-fallback">🔔</span>}
             <span className="grow">
@@ -56,7 +78,8 @@ export function NotificationsPage() {
               <span className="muted small d-block">{timeAgo(n.createdAt)}</span>
             </span>
           </Link>
-        )}
+          );
+        }}
       />
     </div>
   );

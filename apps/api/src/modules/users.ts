@@ -46,7 +46,7 @@ usersRouter.patch("/me", requireAuth, async (req, res) => {
 
 usersRouter.put("/me/notification-preferences", requireAuth, async (req, res) => {
   const data = z
-    .object({ social: z.boolean(), reviews: z.boolean(), teaching: z.boolean(), email: z.boolean() })
+    .object({ social: z.boolean(), reviews: z.boolean(), teaching: z.boolean(), email: z.boolean(), push: z.boolean(), messages: z.boolean(), announcements: z.boolean() })
     .partial()
     .parse(req.body);
   const prefs = await prisma.notificationPreference.upsert({

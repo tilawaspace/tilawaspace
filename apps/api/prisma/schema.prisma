@@ -32,6 +32,10 @@ model User {
   email        String      @unique
   username     String      @unique
   passwordHash String
+  // False for accounts created with Google until the member sets a password.
+  passwordSet  Boolean     @default(true)
+  // Firebase Authentication uid of the linked Google account.
+  googleUid    String?     @unique
   emailVerifiedAt DateTime?
   // Incremented to revoke all existing login tokens (password change/reset).
   tokenVersion    Int       @default(0)
@@ -80,6 +84,8 @@ model User {
   children           ChildProfile[]
   guardianOf         Enrollment[]        @relation("guardianEnrollments")
   contactMessages    ContactMessage[]
+  deviceTokens       DeviceToken[]
+  pushCampaigns      PushCampaign[]
 
   posts         Post[]
   comments      Comment[]
@@ -262,6 +268,10 @@ model NotificationPreference {
   reviews  Boolean @default(true)
   teaching Boolean @default(true) // invitations, lessons, assessments
   email    Boolean @default(false)
+  // Push notifications (all devices) and their categories.
+  push          Boolean @default(true)
+  messages      Boolean @default(true) // new private messages
+  announcements Boolean @default(true) // broadcasts from the TilawaSpace team
 }
 
 model Follow {
@@ -876,4 +886,73 @@ model GameResult {
   createdAt DateTime     @default(now())
 
   @@index([childId, createdAt])
+}
+
+// ─── Push notifications ─────────────────────────────────────────────
+
+enum DevicePlatform {
+  WEB
+  ANDROID
+  IOS
+  HUAWEI
+}
+
+enum PushProvider {
+  FCM // Firebase Cloud Messaging: web, Android, iOS (via APNs)
+  HMS // Huawei Push Kit: Huawei devices without Google services
+}
+
+/// One registered device/browser. A token belongs to one account at a time.
+model DeviceToken {
+  id         String         @id @default(cuid())
+  userId     String
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String         @unique
+  platform   DevicePlatform
+  provider   PushProvider   @default(FCM)
+  locale     String?
+  appVersion String?
+  userAgent  String?
+  failures   Int            @default(0)
+  createdAt  DateTime       @default(now())
+  lastSeenAt DateTime       @default(now())
+
+  @@index([userId])
+  @@index([platform])
+}
+
+enum PushCampaignStatus {
+  SCHEDULED
+  SENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+/// A push broadcast written by an admin.
+model PushCampaign {
+  id           String             @id @default(cuid())
+  createdById  String?
+  createdBy    User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  titleAr      String
+  bodyAr       String
+  titleEn      String?
+  bodyEn       String?
+  link         String?
+  imageUrl     String?
+  /// { kind, roles?, accountTypes?, countries?, platforms?, locales?, usernames?, verifiedOnly?, teachersOnly?, activeWithinDays? }
+  audience     Json
+  inApp        Boolean            @default(true)
+  status       PushCampaignStatus @default(SCHEDULED)
+  scheduledAt  DateTime           @default(now())
+  startedAt    DateTime?
+  sentAt       DateTime?
+  targetUsers  Int                @default(0)
+  targetDevices Int               @default(0)
+  successCount Int                @default(0)
+  failureCount Int                @default(0)
+  error        String?
+  createdAt    DateTime           @default(now())
+
+  @@index([status, scheduledAt])
 }

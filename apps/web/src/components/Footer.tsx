@@ -40,7 +40,6 @@ export function Footer() {
         <div className="footer-brand">
           <Link to="/" className="logo"><LogoMark size={40} /><span>{t("appName")}</span></Link>
           <p className="footer-tagline">{t("tagline")}</p>
-          <p className="footer-free">✨ {t("footer.free")}</p>
           <p className="dua">{t("footer.dua")}</p>
           <AppBadges />
         </div>

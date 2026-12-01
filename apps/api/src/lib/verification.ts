@@ -50,7 +50,7 @@ export async function issueCode(user: User, purpose: CodePurpose, opts: { enforc
 <p style="color:#666">${valid}</p><p style="color:#666;font-size:13px">${c.ignore}</p></div>`;
   let sent = false;
   try {
-    sent = await sendMail(user.email, `${c.subject}: ${code}`, text, html);
+    sent = await sendMail(user.email, `${c.subject}: ${code}`, text, html, [purpose.toLowerCase()]);
   } catch (e) {
     console.error("Failed to send email", e);
   }

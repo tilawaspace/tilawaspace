@@ -25,7 +25,11 @@ export const kidsRouter = Router();
 kidsRouter.use(requireAuth);
 
 export const MAX_CHILDREN = 10;
-export const GAMES = ["SURAH_ORDER", "AYAH_COUNT", "NEXT_SURAH", "MEMORY_MATCH"] as const;
+/** Quran games use surah names, order, numbers and ayah counts only — never Quran text. */
+export const QURAN_GAMES = ["SURAH_ORDER", "AYAH_COUNT", "NEXT_SURAH", "MEMORY_MATCH"] as const;
+/** Fun & learning games: Arabic letters, numbers, patterns, categories, visual memory, good manners. */
+export const FUN_GAMES = ["LETTERS", "COUNTING", "PATTERNS", "ODD_ONE_OUT", "SEQUENCE", "MANNERS"] as const;
+export const GAMES = [...QURAN_GAMES, ...FUN_GAMES] as const;
 const AVATARS = ["star", "moon", "sun", "flower", "tree", "bird", "fish", "cat", "rocket", "book", "rainbow", "lantern"] as const;
 const thisYear = () => new Date().getUTCFullYear();
 
@@ -60,16 +64,18 @@ export async function rewardsFor(childId: string) {
     d.setUTCDate(d.getUTCDate() - 1);
   }
   const perfect = games.filter((g) => g.stars === 3).length;
-  const kinds = new Set(games.map((g) => g.game)).size;
+  const kinds = new Set(games.map((g) => g.game));
   const badges = [
     { id: "FIRST_GAME", earned: games.length >= 1 },
-    { id: "ALL_GAMES", earned: kinds >= GAMES.length },
+    { id: "ALL_GAMES", earned: QURAN_GAMES.every((g) => kinds.has(g)) },
+    { id: "BRIGHT_MIND", earned: FUN_GAMES.every((g) => kinds.has(g)) },
     { id: "PERFECT_5", earned: perfect >= 5 },
     { id: "STREAK_3", earned: streak >= 3 },
     { id: "STREAK_7", earned: streak >= 7 },
     { id: "SURAH_1", earned: memorized >= 1 },
     { id: "SURAH_10", earned: memorized >= 10 },
     { id: "JUZ_AMMA", earned: (await prisma.childSurah.count({ where: { childId, status: "MEMORIZED", surahNumber: { gte: 78 } } })) >= 37 },
+    { id: "HAFIZ", earned: memorized >= 114 },
   ];
   return { totalStars, streak, gamesPlayed: games.length, memorized, badges };
 }

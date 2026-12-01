@@ -10,6 +10,7 @@ import { isBlockedBetween } from "../lib/blocks.js";
 import { follows, hasTrustedRelation } from "../lib/relations.js";
 import { assertOwnUpload } from "./uploads.js";
 import { config } from "../config.js";
+import { pushInBackground } from "../lib/push.js";
 
 /**
  * Private one-to-one messaging.
@@ -296,6 +297,21 @@ messagesRouter.post("/:id/messages", sendLimiter, async (req, res) => {
       data: { lastReadAt: now, accepted: true },
     }),
   ]);
+  const prefs = await prisma.notificationPreference.findUnique({ where: { userId: other.userId } });
+  if (prefs?.push !== false && prefs?.messages !== false) {
+    const MEDIA = { ar: { IMAGE: "📷 صورة", VIDEO: "🎬 فيديو", AUDIO: "🎙️ تسجيل صوتي" }, en: { IMAGE: "📷 Photo", VIDEO: "🎬 Video", AUDIO: "🎙️ Voice recording" } };
+    const request = { ar: "طلب مراسلة جديد", en: "New message request" };
+    pushInBackground([other.userId], (lang) => {
+      const preview = input.body ? input.body.slice(0, 140) : MEDIA[lang][input.mediaKind as "IMAGE"] ?? "📎";
+      return {
+        title: meUser.displayName,
+        body: other.accepted ? preview : `${request[lang]}: ${preview}`,
+        link: `/messages/${conv.id}`,
+        tag: `conv-${conv.id}`,
+        data: { type: "MESSAGE", conversationId: conv.id },
+      };
+    });
+  }
   res.status(201).json({ message: serializeMessage(message) });
 });
 

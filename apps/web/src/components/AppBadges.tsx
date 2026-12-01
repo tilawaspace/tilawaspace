@@ -19,10 +19,10 @@ export function AppBadges({ variant = "row", title = true }: { variant?: "row" |
   if (isLoading || !links) return null;
   const available = STORES.filter((s) => links.apps[s.key]);
   const body = available.length ? (
-    <div className={`store-badges ${variant}`}>
+    <div className={`store-badges variant-${variant}`}>
       {available.map((s) => (
         <a key={s.key} className="store-badge" href={links.apps[s.key]} target="_blank" rel="noreferrer noopener" aria-label={`${t(s.small)} ${s.name}`}>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden><path d={s.icon.path} fill="currentColor" /></svg>
+          <span className={`store-ico ${s.key}`}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d={s.icon.path} fill="currentColor" /></svg></span>
           <span className="store-text">
             <small>{t(s.small)}</small>
             <strong>{s.name}</strong>

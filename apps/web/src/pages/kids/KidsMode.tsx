@@ -6,8 +6,9 @@ import { api } from "../../lib/api";
 import { useI18n, type TKey } from "../../lib/i18n";
 import { useSurahs } from "../../lib/quran";
 import { ErrorBox, Modal, Spinner } from "../../components/ui";
-import { BADGE_ICONS, ChildAvatar, kidsMode, type Child, type Rewards } from "./shared";
+import { BADGE_ICONS, ChildAvatar, inRange, kidsMode, orderForBoard, RangePicker, SURAH_RANGES, type Child, type RangeId, type Rewards } from "./shared";
 import { GAME_LIST, type GameId } from "./Games";
+import { track } from "../../lib/firebase";
 
 function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => void; childId: string }) {
   const { t } = useI18n();
@@ -41,18 +42,41 @@ export function KidsModePage() {
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<{ stars: number; score: number; total: number; newBadges: string[] } | null>(null);
   const [exit, setExit] = useState(false);
+  // Which part of the Quran the Quran games use, and which part the board shows (remembered per child).
+  const scopeKey = `tilawa.kidsScope.${childId}`;
+  const [scopeChoice, setScopeChoice] = useState<RangeId | null>(() => { try { return localStorage.getItem(scopeKey) as RangeId | null; } catch { return null; } });
+  const [boardRange, setBoardRange] = useState<RangeId | null>(null);
   const q = useQuery({ queryKey: ["kids", "child", childId], queryFn: () => api<{ child: Child; rewards: Rewards }>(`/kids/children/${childId}`) });
   const board = useQuery({ queryKey: ["kids", "surahs", childId], queryFn: () => api<{ surahs: Array<{ surahNumber: number; status: string }> }>(`/kids/children/${childId}/surahs`) });
   const save = useMutation({
     mutationFn: ({ score, total }: { score: number; total: number }) => api<{ stars: number; rewards: Rewards; newBadges: string[] }>(`/kids/children/${childId}/games`, { body: { game, score, total } }),
-    onSuccess: (r, v) => { setResult({ stars: r.stars, newBadges: r.newBadges, ...v }); qc.invalidateQueries({ queryKey: ["kids"] }); },
+    onSuccess: (r, v) => { track("kids_game_complete", { game: game ?? undefined, stars: r.stars }); setResult({ stars: r.stars, newBadges: r.newBadges, ...v }); qc.invalidateQueries({ queryKey: ["kids"] }); },
   });
   if (q.isLoading || !surahs) return <div className="kids-app"><Spinner /></div>;
   if (q.isError) { kidsMode.exit(); return <div className="kids-app"><ErrorBox error={q.error} /></div>; }
   const { child, rewards } = q.data!;
-  const juzAmma = surahs.filter((s) => s.number >= 78);
   const memorized = new Set(board.data?.surahs.filter((s) => s.status === "MEMORIZED").map((s) => s.surahNumber));
   const learning = new Set(board.data?.surahs.filter((s) => s.status === "LEARNING").map((s) => s.surahNumber));
+  const mine = new Set([...memorized, ...learning]);
+  const name = (r: (typeof SURAH_RANGES)[number]) => (lang === "ar" ? r.ar : r.en);
+  // Games need at least 6 surahs; "My surahs" appears once the child has that many.
+  const scopeOptions: Array<{ id: RangeId; label: string; sub?: string }> = [
+    ...(mine.size >= 6 ? [{ id: "mine" as RangeId, label: t("kids.rangeMine"), sub: fmtNum(mine.size) }] : []),
+    ...SURAH_RANGES.map((r) => ({ id: r.id as RangeId, label: name(r), sub: t("kids.juzN", { n: r.juz }) })),
+    { id: "all", label: t("kids.rangeAll"), sub: fmtNum(114) },
+  ];
+  const scope: RangeId = scopeChoice && scopeOptions.some((o) => o.id === scopeChoice) ? scopeChoice : mine.size >= 6 ? "mine" : "j30";
+  const setScope = (v: RangeId) => { setScopeChoice(v); try { localStorage.setItem(scopeKey, v); } catch { /* ignore */ } };
+  const gameSurahs = inRange(surahs, scope, mine);
+  // Board: start on the part where the child is working, else Juz ʿAmma.
+  const working = SURAH_RANGES.find((r) => [...mine].some((n) => n >= r.from && n <= r.to))?.id ?? "j30";
+  const shownRange: RangeId = boardRange ?? working;
+  const boardSurahs = orderForBoard(inRange(surahs, shownRange), shownRange);
+  const doneIn = (r: (typeof SURAH_RANGES)[number]) => [...memorized].filter((n) => n >= r.from && n <= r.to).length;
+  const boardOptions = [
+    ...SURAH_RANGES.map((r) => ({ id: r.id as RangeId, label: name(r), sub: `${fmtNum(doneIn(r))}/${fmtNum(r.to - r.from + 1)} ⭐` })),
+    { id: "all" as RangeId, label: t("kids.rangeAll"), sub: `${fmtNum(memorized.size)}/${fmtNum(114)} ⭐` },
+  ];
   const active = GAME_LIST.find((g) => g.id === game);
 
   return (
@@ -83,24 +107,36 @@ export function KidsModePage() {
       ) : active ? (
         <section className="kids-game" style={{ ["--game" as string]: active.color }}>
           <h2>{active.icon} {tx("game.name", active.id)}</h2>
-          {save.isPending ? <Spinner /> : <active.Comp key={`${active.id}-${round}`} surahs={juzAmma} onFinish={(score, total) => save.mutate({ score, total })} />}
+          {save.isPending ? <Spinner /> : <active.Comp key={`${active.id}-${round}-${scope}`} surahs={gameSurahs} all={surahs} onFinish={(score, total) => save.mutate({ score, total })} />}
           <ErrorBox error={save.error} />
         </section>
       ) : (
         <>
-          <section className="kids-games">
-            {GAME_LIST.map((g) => (
-              <button key={g.id} className="kids-tile" style={{ ["--tile" as string]: g.color }} onClick={() => { setGame(g.id); setRound((r) => r + 1); }}>
-                <span className="tile-icon">{g.icon}</span>
-                <strong>{tx("game.name", g.id)}</strong>
-                <small>{tx("game.desc", g.id)}</small>
-              </button>
-            ))}
-          </section>
+          {(["quran", "fun"] as const).map((group) => (
+            <div key={group} className="kids-group">
+              <h2 className="kids-group-title">{t(group === "quran" ? "fun.groupQuran" : "fun.groupFun")}</h2>
+              {group === "quran" && (
+                <div className="kids-scope">
+                  <span className="kids-scope-label">{t("kids.playFrom")}</span>
+                  <RangePicker value={scope} onChange={setScope} options={scopeOptions} />
+                </div>
+              )}
+              <section className="kids-games">
+                {GAME_LIST.filter((g) => g.group === group).map((g) => (
+                  <button key={g.id} className="kids-tile" style={{ ["--tile" as string]: g.color }} onClick={() => { setGame(g.id); setRound((r) => r + 1); }}>
+                    <span className="tile-icon">{g.icon}</span>
+                    <strong>{tx("game.name", g.id)}</strong>
+                    <small>{tx("game.desc", g.id)}</small>
+                  </button>
+                ))}
+              </section>
+            </div>
+          ))}
           <section className="kids-panel">
-            <h2>⭐ {t("kids.myBoard")}</h2>
+            <h2>⭐ {t("kids.myBoard")} <small className="kids-board-count">{t("kids.memorizedOf", { n: fmtNum(memorized.size), total: fmtNum(114) })}</small></h2>
+            <RangePicker value={shownRange} onChange={setBoardRange} options={boardOptions} />
             <div className="kids-board">
-              {juzAmma.slice().reverse().map((s) => (
+              {boardSurahs.map((s) => (
                 <span key={s.number} className={`board-cell ${memorized.has(s.number) ? "memorized" : learning.has(s.number) ? "learning" : ""}`} title={s.nameAr}>
                   <span className="cell-icon">{memorized.has(s.number) ? "⭐" : learning.has(s.number) ? "🌱" : ""}</span>
                   <span className="arabic">{s.nameAr}</span>

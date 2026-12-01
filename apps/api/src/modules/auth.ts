@@ -9,6 +9,9 @@ import { me, requireAuth, suspendedError } from "../middleware/auth.js";
 import { config } from "../config.js";
 import { normalizeCountry } from "./geo.js";
 import { consumeCode, issueCode, issueVerificationCode, verifyCode } from "../lib/verification.js";
+import jwt from "jsonwebtoken";
+import crypto from "node:crypto";
+import { verifyGoogleIdToken, type GoogleIdentity } from "../lib/google.js";
 
 export const authRouter = Router();
 
@@ -96,14 +99,15 @@ authRouter.get("/me", requireAuth, async (req, res) => {
 
 authRouter.post("/change-password", requireAuth, async (req, res) => {
   const { currentPassword, newPassword } = z
-    .object({ currentPassword: z.string(), newPassword: z.string().min(8).max(200) })
+    .object({ currentPassword: z.string().default(""), newPassword: z.string().min(8).max(200) })
     .parse(req.body);
   const user = me(req);
-  if (!(await verifyPassword(currentPassword, user.passwordHash))) throw badRequest("Current password is incorrect");
+  // Accounts created with Google set their first password without a current one.
+  if (user.passwordSet && !(await verifyPassword(currentPassword, user.passwordHash))) throw badRequest("Current password is incorrect");
   // Bumping the token version signs out every other device.
   const updated = await prisma.user.update({
     where: { id: user.id },
-    data: { passwordHash: await hashPassword(newPassword), tokenVersion: { increment: 1 } },
+    data: { passwordHash: await hashPassword(newPassword), passwordSet: true, tokenVersion: { increment: 1 } },
   });
   res.json({ ok: true, token: signToken(updated) });
 });
@@ -142,10 +146,115 @@ authRouter.post("/reset-password", limiter, async (req, res) => {
     where: { id: user.id },
     data: {
       passwordHash: await hashPassword(newPassword),
+      passwordSet: true,
       tokenVersion: { increment: 1 },
       // Receiving the code proves ownership of the email address.
       emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
     },
   });
   res.json({ ok: true });
+});
+
+// ─── Sign in with Google (Firebase Authentication) ──────────────────
+
+const SIGNUP_PURPOSE = "google-signup";
+
+function signupToken(g: GoogleIdentity) {
+  return jwt.sign({ purpose: SIGNUP_PURPOSE, uid: g.uid, email: g.email, ev: g.emailVerified, name: g.name }, config.jwtSecret, { expiresIn: "30m" });
+}
+
+function readSignupToken(token: string): GoogleIdentity {
+  try {
+    const p = jwt.verify(token, config.jwtSecret) as { purpose?: string; uid: string; email: string; ev: boolean; name?: string };
+    if (p.purpose !== SIGNUP_PURPOSE) throw new Error();
+    return { uid: p.uid, email: p.email, emailVerified: p.ev, name: p.name };
+  } catch {
+    throw badRequest("Your Google sign-in expired. Please continue with Google again.");
+  }
+}
+
+async function suggestUsername(email: string) {
+  const base = (email.split("@")[0].toLowerCase().replace(/[^a-z0-9_.]/g, "").replace(/^\.+|\.+$/g, "") || "member").slice(0, 24).padEnd(3, "0");
+  for (let i = 0; i < 20; i++) {
+    const candidate = i === 0 ? base : `${base}${crypto.randomInt(10, 9999)}`;
+    if (!(await prisma.user.findUnique({ where: { username: candidate } }))) return candidate;
+  }
+  return `${base}${Date.now() % 100000}`;
+}
+
+/**
+ * Exchange a Firebase ID token for a TilawaSpace session.
+ *  1. A member already linked to this Google account signs in.
+ *  2. A member with the same (Google-verified) email gets Google linked and signs in.
+ *  3. Otherwise the client is asked to complete a short profile (username, country…).
+ */
+authRouter.post("/google", limiter, async (req, res) => {
+  const { idToken } = z.object({ idToken: z.string().min(20).max(5000) }).parse(req.body);
+  const g = await verifyGoogleIdToken(idToken);
+  let user = await prisma.user.findUnique({ where: { googleUid: g.uid } });
+  if (!user && g.emailVerified) {
+    const byEmail = await prisma.user.findUnique({ where: { email: g.email } });
+    if (byEmail) {
+      if (byEmail.isBanned) throw suspendedError(byEmail);
+      user = await prisma.user.update({
+        where: { id: byEmail.id },
+        data: { googleUid: g.uid, emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date() },
+      });
+    }
+  }
+  if (user) {
+    if (user.isBanned) throw suspendedError(user);
+    res.json({ token: signToken(user), user: publicUser(user, user.id) });
+    return;
+  }
+  if (!g.emailVerified && (await prisma.user.findUnique({ where: { email: g.email } }))) {
+    throw conflict("This email is already registered. Sign in with your password, then link Google from Settings.");
+  }
+  res.json({
+    needsProfile: true,
+    signupToken: signupToken(g),
+    profile: { email: g.email, displayName: g.name ?? "", username: await suggestUsername(g.email) },
+  });
+});
+
+const googleCompleteSchema = registerSchema.omit({ email: true, password: true }).extend({ signupToken: z.string().min(10) });
+
+authRouter.post("/google/complete", limiter, async (req, res) => {
+  const { signupToken: st, ...input } = googleCompleteSchema.parse(req.body);
+  const g = readSignupToken(st);
+  if (await prisma.user.findUnique({ where: { googleUid: g.uid } })) throw conflict("This Google account is already registered. Sign in instead.");
+  const exists = await prisma.user.findFirst({ where: { OR: [{ email: g.email }, { username: input.username }] } });
+  if (exists) throw conflict(exists.email === g.email ? "Email is already registered" : "Username is taken");
+  const user = await prisma.user.create({
+    data: {
+      ...input,
+      country: normalizeCountry(input.country) ?? undefined,
+      email: g.email,
+      googleUid: g.uid,
+      // Unusable random password until the member chooses one in Settings.
+      passwordHash: await hashPassword(crypto.randomBytes(32).toString("hex")),
+      passwordSet: false,
+      emailVerifiedAt: g.emailVerified ? new Date() : null,
+      notificationPrefs: { create: {} },
+      ...(input.accountType === "INSTITUTION" ? { institutionProfile: { create: {} } } : {}),
+    },
+  });
+  const verification = user.emailVerifiedAt ? undefined : await issueVerificationCode(user);
+  res.status(201).json({ token: signToken(user), user: publicUser(user, user.id), verification });
+});
+
+/** Link Google to the signed-in account (Settings › Security). */
+authRouter.post("/google/link", limiter, requireAuth, async (req, res) => {
+  const { idToken } = z.object({ idToken: z.string().min(20).max(5000) }).parse(req.body);
+  const g = await verifyGoogleIdToken(idToken);
+  const owner = await prisma.user.findUnique({ where: { googleUid: g.uid } });
+  if (owner && owner.id !== me(req).id) throw conflict("This Google account is linked to another TilawaSpace account");
+  await prisma.user.update({ where: { id: me(req).id }, data: { googleUid: g.uid } });
+  res.json({ googleLinked: true });
+});
+
+authRouter.post("/google/unlink", requireAuth, async (req, res) => {
+  if (!me(req).passwordSet) throw badRequest("Set a password first so you can still sign in after unlinking Google");
+  await prisma.user.update({ where: { id: me(req).id }, data: { googleUid: null } });
+  res.json({ googleLinked: false });
 });

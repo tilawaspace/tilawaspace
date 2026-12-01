@@ -52,7 +52,15 @@ export interface Me extends UserSummary {
   showContact: boolean;
   teacherProfile: TeacherProfile | null;
   institutionProfile: InstitutionProfile | null;
-  notificationPrefs: { social: boolean; reviews: boolean; teaching: boolean; email: boolean } | null;
+  notificationPrefs: NotificationPrefs | null;
+  /** False for accounts created with Google that never chose a password. */
+  hasPassword: boolean;
+  googleLinked: boolean;
+}
+
+export interface NotificationPrefs {
+  social: boolean; reviews: boolean; teaching: boolean; email: boolean;
+  push: boolean; messages: boolean; announcements: boolean;
 }
 
 export interface Reputation {
@@ -63,7 +71,7 @@ export interface Reputation {
   reviews: { average: number | null; count: number };
 }
 
-export interface Profile extends Omit<Me, "notificationPrefs" | "email" | "emailVerified" | "messagePrivacy"> {
+export interface Profile extends Omit<Me, "notificationPrefs" | "email" | "emailVerified" | "messagePrivacy" | "hasPassword" | "googleLinked"> {
   createdAt: string;
   stats: { followers: number; following: number; posts: number };
   isFollowing: boolean;

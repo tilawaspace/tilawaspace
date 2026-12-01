@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
@@ -6,11 +7,13 @@ import { quranComUrl } from "../lib/quran";
 import type { Opportunity, Post, Surah, UserSummary } from "../lib/types";
 import { PostCard } from "../components/PostCard";
 import { Empty, PageHeader, Spinner, UserLink } from "../components/ui";
+import { track } from "../lib/firebase";
 
 export function SearchPage() {
   const { t, lang } = useI18n();
   const [params] = useSearchParams();
   const q = params.get("q") ?? "";
+  useEffect(() => { if (q) track("search", { search_term: q.slice(0, 100) }); }, [q]);
   const res = useQuery({
     queryKey: ["search", q],
     queryFn: () => api<{ users: UserSummary[]; posts: Post[]; opportunities: Opportunity[]; surahs: Surah[] }>(`/search?q=${encodeURIComponent(q)}`),

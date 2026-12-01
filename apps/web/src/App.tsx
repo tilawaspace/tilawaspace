@@ -3,7 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { Spinner } from "./components/ui";
 import { Layout, RequireAuth } from "./components/Layout";
 import { HomePage } from "./pages/Home";
-import { LoginPage, RegisterPage } from "./pages/Auth";
+import { GoogleCompletePage, LoginPage, RegisterPage } from "./pages/Auth";
 import { ExplorePage } from "./pages/Explore";
 import { PostPage } from "./pages/PostPage";
 import { ProfilePage } from "./pages/Profile";
@@ -50,6 +50,7 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="register/google" element={<GoogleCompletePage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="explore" element={<ExplorePage />} />
         <Route path="search" element={<SearchPage />} />

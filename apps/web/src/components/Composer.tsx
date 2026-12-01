@@ -10,6 +10,7 @@ import { SurahPicker, type Ref } from "./SurahPicker";
 import { Avatar, ErrorBox, useToast } from "./ui";
 import { ProgressBar, useUploads, fmtBytes } from "./Uploads";
 import { Recorder } from "./Recorder";
+import { track } from "../lib/firebase";
 
 const TYPES: PostType[] = ["TEXT", "RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "VIDEO", "IMAGE", "AUDIO"];
 
@@ -94,6 +95,7 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
       return null;
     },
     onSuccess: (post) => {
+      if (post) track("post_create", { post_type: post.type, has_media: !!post.mediaUrl });
       reset();
       if (post) {
         qc.invalidateQueries({ queryKey: ["posts"] });

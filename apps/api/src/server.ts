@@ -15,3 +15,10 @@ const shutdown = async () => {
 };
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+
+// Scheduled push campaigns.
+import("./modules/push.js").then(({ runDueCampaigns }) => {
+  const tick = () => runDueCampaigns().catch((e) => console.error("push scheduler", e));
+  setInterval(tick, 30_000).unref();
+  setTimeout(tick, 5_000).unref();
+});
