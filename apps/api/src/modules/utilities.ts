@@ -40,7 +40,7 @@ utilitiesRouter.get("/utilities/cities", (_req, res) => {
 });
 
 export function hijriDate(date: Date, locale = "en") {
-  const fmt = new Intl.DateTimeFormat(`${locale === "ar" ? "ar-SA" : "en-US"}-u-ca-islamic-umalqura`, {
+  const fmt = new Intl.DateTimeFormat(`${locale === "ar" ? "ar-SA" : "en-US"}-u-ca-islamic-umalqura-nu-latn`, {
     day: "numeric",
     month: "long",
     year: "numeric",

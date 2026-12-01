@@ -1,0 +1,256 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, uploadFile } from "../lib/api";
+import { useI18n } from "../lib/i18n";
+import { useAuth } from "../lib/auth";
+import type { Me } from "../lib/types";
+import { Avatar, ErrorBox, Field, PageHeader, Tabs } from "../components/ui";
+
+const list = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
+
+function SaveBar({ m }: { m: { isPending: boolean; isSuccess: boolean; error: unknown } }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <ErrorBox error={m.error} />
+      <div className="row gap-sm">
+        <button className="btn btn-primary" disabled={m.isPending}>{t("common.save")}</button>
+        {m.isSuccess && <span className="muted small">✓ {t("common.saved")}</span>}
+      </div>
+    </>
+  );
+}
+
+function ImageField({ label, value, onChange }: { label: string; value: string | null; onChange: (url: string | null) => void }) {
+  const up = useMutation({ mutationFn: (f: File) => uploadFile(f, f.name), onSuccess: (r) => onChange(r.url) });
+  return (
+    <Field label={label}>
+      <div className="row gap-sm">
+        <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && up.mutate(e.target.files[0])} />
+        {value && <button type="button" className="btn-link small" onClick={() => onChange(null)}>✕</button>}
+      </div>
+      <ErrorBox error={up.error} />
+    </Field>
+  );
+}
+
+function ProfileForm({ me }: { me: Me }) {
+  const { t, setLang } = useI18n();
+  const qc = useQueryClient();
+  const [f, setF] = useState({
+    displayName: me.displayName, bio: me.bio ?? "", avatarUrl: me.avatarUrl, coverUrl: me.coverUrl, country: me.country ?? "", city: me.city ?? "",
+    gender: me.gender ?? "", languages: me.languages.join(", "), interests: me.interests.join(", "), locale: me.locale,
+    isPrivate: me.isPrivate, contactEmail: me.contactEmail ?? "", contactPhone: me.contactPhone ?? "", showContact: me.showContact,
+  });
+  const m = useMutation({
+    mutationFn: () =>
+      api("/users/me", {
+        method: "PATCH",
+        body: {
+          ...f, bio: f.bio || null, country: f.country || null, city: f.city || null, gender: f.gender || null,
+          languages: list(f.languages), interests: list(f.interests), contactEmail: f.contactEmail || null, contactPhone: f.contactPhone || null,
+        },
+      }),
+    onSuccess: () => {
+      setLang(f.locale);
+      qc.invalidateQueries({ queryKey: ["me"] });
+      qc.invalidateQueries({ queryKey: ["profile", me.username] });
+    },
+  });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
+  return (
+    <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+      <div className="row gap"><Avatar user={{ ...me, avatarUrl: f.avatarUrl }} size={72} /></div>
+      <div className="grid-2">
+        <ImageField label={t("settings.avatar")} value={f.avatarUrl} onChange={(v) => setF({ ...f, avatarUrl: v })} />
+        <ImageField label={t("settings.cover")} value={f.coverUrl} onChange={(v) => setF({ ...f, coverUrl: v })} />
+      </div>
+      <Field label={t("auth.displayName")}><input required maxLength={80} value={f.displayName} onChange={set("displayName")} /></Field>
+      <Field label={t("settings.bio")}><textarea rows={3} maxLength={1000} value={f.bio} onChange={set("bio")} /></Field>
+      <div className="grid-2">
+        <Field label={t("common.country")}><input value={f.country} onChange={set("country")} /></Field>
+        <Field label={t("common.city")}><input value={f.city} onChange={set("city")} /></Field>
+        {me.accountType === "PERSONAL" && (
+          <Field label={t("auth.gender")}>
+            <select value={f.gender} onChange={set("gender")}>
+              <option value="">—</option><option value="MALE">{t("auth.male")}</option><option value="FEMALE">{t("auth.female")}</option>
+            </select>
+          </Field>
+        )}
+        <Field label={t("settings.uiLanguage")}>
+          <select value={f.locale} onChange={set("locale")}><option value="ar">العربية</option><option value="en">English</option></select>
+        </Field>
+      </div>
+      <Field label={t("settings.languages")}><input value={f.languages} onChange={set("languages")} /></Field>
+      <Field label={t("settings.interests")}><input value={f.interests} onChange={set("interests")} /></Field>
+      <div className="grid-2">
+        <Field label={t("settings.contactEmail")}><input type="email" dir="ltr" value={f.contactEmail} onChange={set("contactEmail")} /></Field>
+        <Field label={t("settings.contactPhone")}><input dir="ltr" value={f.contactPhone} onChange={set("contactPhone")} /></Field>
+      </div>
+      <label className="row gap-sm"><input type="checkbox" checked={f.showContact} onChange={set("showContact")} /> {t("settings.showContact")}</label>
+      <label className="row gap-sm"><input type="checkbox" checked={f.isPrivate} onChange={set("isPrivate")} /> {t("settings.privateAccount")}</label>
+      <SaveBar m={m} />
+    </form>
+  );
+}
+
+const SPECS = ["HIFZ", "TAJWEED", "RECITATION", "BEGINNERS", "CHILDREN", "IJAZAH"];
+const MODES = ["ONLINE", "IN_PERSON", "HOME_VISIT", "CENTER"];
+const AGES = ["CHILDREN", "TEENS", "ADULTS"];
+
+function MultiCheck({ prefix, options, value, onChange }: { prefix: string; options: string[]; value: string[]; onChange: (v: string[]) => void }) {
+  const { tx } = useI18n();
+  return (
+    <div className="row wrap gap-sm">
+      {options.map((o) => (
+        <button type="button" key={o} className={`pill ${value.includes(o) ? "active" : ""}`} onClick={() => onChange(value.includes(o) ? value.filter((x) => x !== o) : [...value, o])}>
+          {tx(prefix, o)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TeacherForm({ me }: { me: Me }) {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const tp = me.teacherProfile;
+  const [f, setF] = useState({
+    headline: tp?.headline ?? "", specializations: tp?.specializations ?? [], teachingModes: tp?.teachingModes ?? [], ageGroups: tp?.ageGroups ?? [],
+    teachingLanguages: (tp?.teachingLanguages ?? []).join(", "), isFree: tp?.isFree ?? true, priceMin: tp?.priceMin?.toString() ?? "", priceMax: tp?.priceMax?.toString() ?? "",
+    currency: tp?.currency ?? "", experienceYears: tp?.experienceYears?.toString() ?? "", qualifications: tp?.qualifications ?? "", availability: tp?.availability ?? "",
+  });
+  const num = (s: string) => (s === "" ? null : Number(s));
+  const m = useMutation({
+    mutationFn: () =>
+      api("/teachers/me", {
+        method: "PUT",
+        body: {
+          ...f, headline: f.headline || null, teachingLanguages: list(f.teachingLanguages), priceMin: f.isFree ? null : num(f.priceMin),
+          priceMax: f.isFree ? null : num(f.priceMax), currency: f.currency || null, experienceYears: num(f.experienceYears),
+          qualifications: f.qualifications || null, availability: f.availability || null,
+        },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+  });
+  const disable = useMutation({ mutationFn: () => api("/teachers/me", { method: "DELETE" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }) });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
+  return (
+    <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+      {!me.isTeacher && <p className="alert alert-info">{t("settings.becomeTeacher")}</p>}
+      <Field label={t("settings.headline")}><input maxLength={160} value={f.headline} onChange={set("headline")} /></Field>
+      <Field label={t("teachers.specialization")}><MultiCheck prefix="spec" options={SPECS} value={f.specializations} onChange={(v) => setF({ ...f, specializations: v })} /></Field>
+      <Field label={t("teachers.mode")}><MultiCheck prefix="mode" options={MODES} value={f.teachingModes} onChange={(v) => setF({ ...f, teachingModes: v })} /></Field>
+      <Field label={t("teachers.ageGroup")}><MultiCheck prefix="age" options={AGES} value={f.ageGroups} onChange={(v) => setF({ ...f, ageGroups: v })} /></Field>
+      <Field label={t("settings.teachingLanguages")}><input value={f.teachingLanguages} onChange={set("teachingLanguages")} /></Field>
+      <label className="row gap-sm"><input type="checkbox" checked={f.isFree} onChange={set("isFree")} /> {t("settings.isFree")}</label>
+      {!f.isFree && (
+        <div className="row gap-sm wrap">
+          <Field label={t("settings.priceMin")}><input type="number" min={0} value={f.priceMin} onChange={set("priceMin")} /></Field>
+          <Field label={t("settings.priceMax")}><input type="number" min={0} value={f.priceMax} onChange={set("priceMax")} /></Field>
+          <Field label={t("settings.currency")}><input maxLength={10} value={f.currency} onChange={set("currency")} placeholder="USD" /></Field>
+        </div>
+      )}
+      <Field label={t("settings.experience")}><input type="number" min={0} max={80} value={f.experienceYears} onChange={set("experienceYears")} /></Field>
+      <Field label={t("profile.qualifications")}><textarea rows={3} value={f.qualifications} onChange={set("qualifications")} /></Field>
+      <Field label={t("profile.availability")}><textarea rows={2} value={f.availability} onChange={set("availability")} /></Field>
+      <SaveBar m={m} />
+      {me.isTeacher && <button type="button" className="btn-link small danger" onClick={() => disable.mutate()}>{t("settings.disableTeacher")}</button>}
+    </form>
+  );
+}
+
+function InstitutionForm({ me }: { me: Me }) {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const ip = me.institutionProfile;
+  const [f, setF] = useState({
+    address: ip?.address ?? "", website: ip?.website ?? "", programs: ip?.programs ?? "", registrationInfo: ip?.registrationInfo ?? "",
+    socialLinks: Object.entries(ip?.socialLinks ?? {}).map(([k, v]) => `${k}=${v}`).join("\n"),
+  });
+  const m = useMutation({
+    mutationFn: () =>
+      api("/institutions/me", {
+        method: "PUT",
+        body: {
+          address: f.address || null, website: f.website || null, programs: f.programs || null, registrationInfo: f.registrationInfo || null,
+          socialLinks: Object.fromEntries(f.socialLinks.split("\n").map((l) => l.split("=")).filter((p) => p.length >= 2).map(([k, ...v]) => [k.trim(), v.join("=").trim()])),
+        },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+  });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+      <Field label={t("profile.address")}><input value={f.address} onChange={set("address")} /></Field>
+      <Field label={t("profile.website")}><input dir="ltr" value={f.website} onChange={set("website")} /></Field>
+      <Field label={t("profile.programs")}><textarea rows={4} value={f.programs} onChange={set("programs")} /></Field>
+      <Field label={t("profile.registration")}><textarea rows={3} value={f.registrationInfo} onChange={set("registrationInfo")} /></Field>
+      <Field label={t("settings.socialLinks")}><textarea rows={3} dir="ltr" value={f.socialLinks} onChange={set("socialLinks")} /></Field>
+      <SaveBar m={m} />
+    </form>
+  );
+}
+
+function NotificationsForm({ me }: { me: Me }) {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const [f, setF] = useState(me.notificationPrefs ?? { social: true, reviews: true, teaching: true, email: false });
+  const m = useMutation({ mutationFn: () => api("/users/me/notification-preferences", { method: "PUT", body: f }), onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }) });
+  const items = [["social", "settings.notifSocial"], ["reviews", "settings.notifReviews"], ["teaching", "settings.notifTeaching"], ["email", "settings.notifEmail"]] as const;
+  return (
+    <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+      {items.map(([k, label]) => (
+        <label key={k} className="row gap-sm"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} /> {t(label)}</label>
+      ))}
+      <SaveBar m={m} />
+    </form>
+  );
+}
+
+function SecurityForm() {
+  const { t } = useI18n();
+  const [f, setF] = useState({ currentPassword: "", newPassword: "" });
+  const m = useMutation({ mutationFn: () => api("/auth/change-password", { body: f }), onSuccess: () => setF({ currentPassword: "", newPassword: "" }) });
+  return (
+    <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+      <Field label={t("settings.currentPassword")}><input type="password" required autoComplete="current-password" value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} /></Field>
+      <Field label={t("settings.newPassword")}><input type="password" required minLength={8} autoComplete="new-password" value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} /></Field>
+      <SaveBar m={m} />
+    </form>
+  );
+}
+
+type Tab = "profile" | "teacher" | "institution" | "notifications" | "security";
+
+export function SettingsPage() {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) || "profile");
+  useEffect(() => setParams(tab === "profile" ? {} : { tab }, { replace: true }), [tab, setParams]);
+  if (!user) return null;
+  return (
+    <div className="narrow">
+      <PageHeader title={t("settings.title")} />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "profile", label: t("settings.profile") },
+          user.accountType === "INSTITUTION" ? { value: "institution", label: t("settings.institution") } : { value: "teacher", label: t("settings.teacher") },
+          { value: "notifications", label: t("settings.notifications") },
+          { value: "security", label: t("settings.security") },
+        ]}
+      />
+      {tab === "profile" && <ProfileForm me={user} key={user.id} />}
+      {tab === "teacher" && <TeacherForm me={user} key={user.id} />}
+      {tab === "institution" && <InstitutionForm me={user} key={user.id} />}
+      {tab === "notifications" && <NotificationsForm me={user} key={user.id} />}
+      {tab === "security" && <SecurityForm />}
+    </div>
+  );
+}
