@@ -39,7 +39,7 @@ export function Evaluations({ post }: { post: Post }) {
     }
     setEditing(true);
   };
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Spinner kind="row" count={2} />;
   const { community, teachers } = q.data!.summary;
   const complete = CRITERIA.every((c) => scores[c] > 0);
   const isOwn = user?.id === post.author.id;

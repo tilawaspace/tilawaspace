@@ -1161,6 +1161,15 @@ const en = {
   "reader.pageN": "Page {n} of {total}",
   "reader.swipeHint": "Swipe or use the arrow keys to turn pages",
   "reader.follow": "Back to the current ayah",
+  "listen.title": "Listen & repeat with Sheikh al-Husary",
+  "listen.tileText": "The Teaching Mushaf: the sheikh recites and children repeat — all 114 surahs",
+  "listen.subtitle": "The sheikh recites each ayah, then children repeat it. Repeat after them!",
+  "listen.basmala": "Bismillah",
+  "listen.ayahOf": "Ayah {n} of {total}",
+  "listen.loopSurah": "Repeat the surah",
+  "listen.repeatAyah": "Each ayah ×{n}",
+  "listen.rounds": "You listened to the whole surah {n} times — MashaAllah!",
+  "listen.otherSurah": "Choose another surah",
 };
 
 type Dict = typeof en;
@@ -2325,6 +2334,15 @@ const ar: Dict = {
   "reader.pageN": "صفحة {n} من {total}",
   "reader.swipeHint": "اسحب أو استخدم الأسهم لتقليب الصفحات",
   "reader.follow": "العودة للآية الحالية",
+  "listen.title": "استمع وردّد مع الشيخ الحصري",
+  "listen.tileText": "المصحف المعلّم: الشيخ يقرأ والأطفال يردّدون خلفه — كل سور القرآن",
+  "listen.subtitle": "يقرأ الشيخ كل آية ثم يردّدها الأطفال خلفه. ردّد معهم!",
+  "listen.basmala": "البسملة",
+  "listen.ayahOf": "الآية {n} من {total}",
+  "listen.loopSurah": "تكرار السورة",
+  "listen.repeatAyah": "كل آية ×{n}",
+  "listen.rounds": "استمعت إلى السورة كاملة {n} مرة — ما شاء الله!",
+  "listen.otherSurah": "اختر سورة أخرى",
 };
 
 const DICTS: Record<Lang, Dict> = { en, ar };

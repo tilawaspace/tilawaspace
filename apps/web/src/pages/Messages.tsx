@@ -75,7 +75,7 @@ function ConversationList({ activeId }: { activeId?: string }) {
           </button>
         </div>
       </div>
-      {q.isLoading ? <Spinner /> : !q.data?.data.length ? (
+      {q.isLoading ? <Spinner kind="row" /> : !q.data?.data.length ? (
         <div className="chat-empty-list muted small">{folder === "inbox" ? t("chat.emptyInbox") : t("chat.emptyRequests")}</div>
       ) : (
         <div className="chat-items">
@@ -224,7 +224,7 @@ function Thread({ id }: { id: string }) {
     },
   });
 
-  if (meta.isLoading || history.isLoading) return <div className="chat-thread"><Spinner /></div>;
+  if (meta.isLoading || history.isLoading) return <div className="chat-thread"><Spinner kind="row" count={4} /></div>;
   if (meta.isError) return <div className="chat-thread"><ErrorBox error={meta.error} /></div>;
   const c = meta.data!.conversation;
   const Back = dir === "rtl" ? ArrowRight : ArrowLeft;

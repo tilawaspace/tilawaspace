@@ -299,7 +299,7 @@ export function QuranReaderPage() {
     else if (current) document.getElementById(`ayah-${current.s}-${current.a}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
 
-  if (!meta || !surahs || !starts || segments.length === 0) return pagesQ.isError ? <div className="card"><p className="alert alert-error">{t("reader.loadError")}</p></div> : <Spinner />;
+  if (!meta || !surahs || !starts || segments.length === 0) return pagesQ.isError ? <div className="card"><p className="alert alert-error">{t("reader.loadError")}</p></div> : <Spinner kind="text" />;
   const loadingText = segments.some((sg) => !textOf(sg.s));
   const pageNav = (where: "top" | "bottom") => (
     <div className={`page-nav page-nav-${where}`}>
@@ -334,7 +334,7 @@ export function QuranReaderPage() {
 
       {pageNav("top")}
       <article className="card mushaf mushaf-page" style={{ ["--qsize" as string]: `${size}rem` }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} aria-label={t("reader.pageN", { n: page, total: TOTAL_PAGES })}>
-        {loadingText ? <Spinner /> : segments.map((sg) => {
+        {loadingText ? <Spinner kind="text" /> : segments.map((sg) => {
           const st = textOf(sg.s)!;
           const sm = surahs[sg.s - 1];
           return (

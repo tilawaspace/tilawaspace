@@ -20,7 +20,7 @@ export function SearchPage() {
     enabled: !!q,
   });
   if (!q) return <Empty />;
-  if (res.isLoading) return <Spinner />;
+  if (res.isLoading) return <Spinner kind="row" />;
   const d = res.data;
   const nothing = d && !d.users.length && !d.posts.length && !d.opportunities.length && !d.surahs.length;
   return (

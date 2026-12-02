@@ -55,13 +55,56 @@ export function UserLink({ user, avatar = 40, sub }: { user: UserSummary; avatar
   );
 }
 
-export function Spinner() {
-  const { t } = useI18n();
+/** Shimmer placeholders shown while content loads (instead of a spinner). */
+export type SkeletonKind = "post" | "row" | "card" | "text" | "page";
+const Sk = ({ w, h = 12, r, className = "" }: { w?: string | number; h?: number; r?: number; className?: string }) => (
+  <span className={`sk ${className}`} style={{ width: w, height: h, borderRadius: r }} />
+);
+function SkeletonPost() {
   return (
-    <div className="spinner" role="status">
-      <span className="spinner-dot" /> {t("common.loading")}
+    <div className="card sk-post">
+      <div className="sk-row"><Sk w={40} h={40} r={20} /><div className="sk-lines"><Sk w="42%" /><Sk w="26%" h={10} /></div><Sk w={52} h={20} r={999} /></div>
+      <Sk w="94%" /><Sk w="86%" /><Sk w="60%" />
+      <Sk w="100%" h={44} r={999} className="sk-media" />
+      <div className="sk-actions"><Sk w={36} h={14} /><Sk w={36} h={14} /><Sk w={56} h={14} /><Sk w={48} h={14} /></div>
     </div>
   );
+}
+function SkeletonRow() {
+  return (
+    <div className="sk-row sk-row-item"><Sk w={40} h={40} r={20} /><div className="sk-lines"><Sk w="55%" /><Sk w="35%" h={10} /></div></div>
+  );
+}
+function SkeletonCard() {
+  return (
+    <div className="card sk-card">
+      <Sk w="48%" h={16} /><Sk w="92%" /><Sk w="80%" /><Sk w="64%" />
+    </div>
+  );
+}
+export function Skeleton({ kind = "card", count }: { kind?: SkeletonKind; count?: number }) {
+  const { t } = useI18n();
+  const n = count ?? (kind === "row" ? 5 : kind === "text" || kind === "page" ? 1 : 3);
+  return (
+    <div className={`sk-wrap sk-${kind}`} role="status" aria-busy="true" aria-label={t("common.loading")}>
+      {kind === "page" ? (
+        <>
+          <Sk w="38%" h={26} className="sk-title" />
+          <SkeletonCard />
+          <SkeletonCard />
+        </>
+      ) : kind === "text" ? (
+        <div className="card sk-text">{Array.from({ length: 9 }, (_, i) => <Sk key={i} w={i % 3 === 2 ? "70%" : "100%"} h={22} />)}</div>
+      ) : (
+        Array.from({ length: n }, (_, i) => (kind === "post" ? <SkeletonPost key={i} /> : kind === "row" ? <SkeletonRow key={i} /> : <SkeletonCard key={i} />))
+      )}
+    </div>
+  );
+}
+
+/** Loading state: a shimmer skeleton (kept as "Spinner" so every loading state uses it). */
+export function Spinner({ kind = "card", count }: { kind?: SkeletonKind; count?: number }) {
+  return <Skeleton kind={kind} count={count} />;
 }
 
 export function Empty({ children }: { children?: ReactNode }) {
@@ -220,13 +263,16 @@ export function InfiniteList<T extends { id: string }>({
   render,
   empty,
   className = "stack",
+  skeleton,
 }: {
   queryKey: unknown[];
   path: string;
   render: (item: T) => ReactNode;
   empty?: ReactNode;
   className?: string;
+  skeleton?: SkeletonKind;
 }) {
+  const kind: SkeletonKind = skeleton ?? (/\/posts|\/saved|bookmarks/.test(path) ? "post" : /notifications|\/admin\//.test(path) ? "row" : "card");
   const { t } = useI18n();
   const sep = path.includes("?") ? "&" : "?";
   const q = useInfiniteQuery({
@@ -235,14 +281,15 @@ export function InfiniteList<T extends { id: string }>({
     initialPageParam: "" as string,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Skeleton kind={kind} />;
   if (q.isError) return <ErrorBox error={q.error} />;
   const items = q.data?.pages.flatMap((p) => p.data) ?? [];
   if (!items.length) return <Empty>{empty}</Empty>;
   return (
     <>
       <div className={className}>{items.map((it) => <div key={it.id}>{render(it)}</div>)}</div>
-      {q.hasNextPage && (
+      {q.isFetchingNextPage && <div className="mt"><Skeleton kind={kind} count={kind === "row" ? 3 : 2} /></div>}
+      {q.hasNextPage && !q.isFetchingNextPage && (
         <div className="center mt">
           <button className="btn btn-ghost" onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage}>
             {q.isFetchingNextPage ? t("common.loading") : t("common.loadMore")}

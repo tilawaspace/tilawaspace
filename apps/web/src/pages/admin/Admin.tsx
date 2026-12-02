@@ -245,7 +245,7 @@ function Verifications() {
           <button key={s} className={`pill ${status === s ? "active" : ""}`} onClick={() => setStatus(s)}>{tx("vr.status", s)}</button>
         ))}
       </div>
-      {q.isLoading ? <Spinner /> : !q.data?.data.length ? <Empty>{t("adm.noVerifications")}</Empty> : q.data.data.map((r) => (
+      {q.isLoading ? <Spinner kind="row" /> : !q.data?.data.length ? <Empty>{t("adm.noVerifications")}</Empty> : q.data.data.map((r) => (
         <div key={r.id} className="card stack-sm">
           <div className="row between wrap gap-sm">
             <UserLink user={r.user} sub={`${tx("vr.kind", r.kind)} · ${fmtDate(r.createdAt)}`} />
@@ -446,7 +446,7 @@ function Messages() {
         <button className={`pill ${!handled ? "active" : ""}`} onClick={() => setHandled(false)}>{t("adm.inbox")}</button>
         <button className={`pill ${handled ? "active" : ""}`} onClick={() => setHandled(true)}>{t("adm.handled")}</button>
       </div>
-      {q.isLoading ? <Spinner /> : !q.data?.data.length ? <Empty>{t("admin.noMessages")}</Empty> : q.data.data.map((m) => (
+      {q.isLoading ? <Spinner kind="row" /> : !q.data?.data.length ? <Empty>{t("admin.noMessages")}</Empty> : q.data.data.map((m) => (
         <div key={m.id} className="card">
           <div className="row between wrap gap-sm">
             <span><span className="tag">{tx("contact.subj", m.subject)}</span> <strong>{m.name}</strong> <a href={`mailto:${m.email}`} dir="ltr" className="small">{m.email}</a></span>

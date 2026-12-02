@@ -44,7 +44,7 @@ const PrivacyPage = lazy(() => import("./pages/Legal").then((m) => ({ default: m
 
 export function App() {
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<Spinner kind="page" />}>
     <Routes>
       <Route path="/certificates/:ref" element={<CertificatePage />} />
       <Route path="/report/:scope/:id/:month" element={<RequireAuth><ReportPage /></RequireAuth>} />

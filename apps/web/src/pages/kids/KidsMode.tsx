@@ -8,6 +8,7 @@ import { useSurahs } from "../../lib/quran";
 import { ErrorBox, Modal, Spinner } from "../../components/ui";
 import { BADGE_ICONS, ChildAvatar, inRange, kidsMode, orderForBoard, RangePicker, SURAH_RANGES, type Child, type RangeId, type Rewards } from "./shared";
 import { GAME_LIST, type GameId } from "./Games";
+import { KidsListen } from "./KidsListen";
 import { track } from "../../lib/firebase";
 
 function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => void; childId: string }) {
@@ -39,6 +40,7 @@ export function KidsModePage() {
   const qc = useQueryClient();
   const { data: surahs } = useSurahs();
   const [game, setGame] = useState<GameId | null>(null);
+  const [listen, setListen] = useState(false);
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<{ stars: number; score: number; total: number; newBadges: string[] } | null>(null);
   const [exit, setExit] = useState(false);
@@ -82,7 +84,7 @@ export function KidsModePage() {
   return (
     <div className="kids-app">
       <header className="kids-top">
-        <button className="kids-icon-btn" onClick={() => { setGame(null); setResult(null); }} aria-label={t("nav.home")}><House size={26} weight="fill" /></button>
+        <button className="kids-icon-btn" onClick={() => { setGame(null); setResult(null); setListen(false); }} aria-label={t("nav.home")}><House size={26} weight="fill" /></button>
         <div className="kids-hello">
           <ChildAvatar child={child} size={44} />
           <strong className="hello-full">{t("kids.hello", { name: child.name })}</strong>
@@ -93,7 +95,9 @@ export function KidsModePage() {
         <button className="kids-icon-btn" onClick={() => setExit(true)} aria-label={t("kids.exitTitle")} title={t("kids.exitTitle")}><LockKey size={24} weight="fill" /></button>
       </header>
 
-      {result ? (
+      {listen ? (
+        <KidsListen surahs={surahs} mine={mine} childId={child.id} />
+      ) : result ? (
         <section className="kids-result">
           <div className="result-stars">{[1, 2, 3].map((n) => <span key={n} className={n <= result.stars ? "on" : ""} style={{ animationDelay: `${n * 0.2}s` }}>★</span>)}</div>
           <h1>{t(CHEERS[result.stars])}</h1>
@@ -112,6 +116,13 @@ export function KidsModePage() {
         </section>
       ) : (
         <>
+          <button className="kids-listen-tile" onClick={() => setListen(true)}>
+            <span className="kl-tile-ico">🎧</span>
+            <span>
+              <strong>{t("listen.title")}</strong>
+              <small>{t("listen.tileText")}</small>
+            </span>
+          </button>
           {(["quran", "fun"] as const).map((group) => (
             <div key={group} className="kids-group">
               <h2 className="kids-group-title">{t(group === "quran" ? "fun.groupQuran" : "fun.groupFun")}</h2>

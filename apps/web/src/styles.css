@@ -1491,3 +1491,70 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 }
 .footer-col a { font-weight: 600; }
 .footer-col a:hover, .footer-bottom a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── Kids: listen & repeat (Teaching Mushaf) ── */
+.kids-listen-tile {
+  max-width: 960px; width: 100%; margin: 0 auto 16px; display: flex; align-items: center; gap: 14px; text-align: start;
+  border: none; border-radius: 26px; padding: 18px 20px; color: #fff; font: inherit; cursor: pointer;
+  background: linear-gradient(135deg, #0f5f4a, #1b8c6b); box-shadow: 0 6px 0 #0a4434; transition: transform 0.12s;
+}
+.kids-listen-tile:hover { transform: translateY(-2px); }
+.kids-listen-tile:active { transform: translateY(3px); box-shadow: 0 2px 0 #0a4434; }
+.kl-tile-ico { font-size: 2.6rem; flex-shrink: 0; }
+.kids-listen-tile strong { display: block; font-size: 1.25rem; }
+.kids-listen-tile small { opacity: 0.9; }
+.kids-listen { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.kl-head { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 22px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
+.kl-ico { font-size: 2.2rem; }
+.kl-head h2 { margin: 0; font-size: 1.2rem; color: #0f5f4a; }
+.kl-head p { margin: 2px 0 0; color: #666; font-size: 0.92rem; }
+.kl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.kl-surah-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; border-radius: 18px; border: 3px solid #eee;
+  background: #fff; color: #2b2b2b; font: inherit; cursor: pointer; transition: transform 0.1s, border-color 0.15s;
+}
+.kl-surah-btn:hover { border-color: #1b8c6b; transform: translateY(-2px); }
+.kl-surah-btn.mine { border-color: #f5c344; background: #fff9e6; }
+.kl-surah-btn .arabic { font-size: 1.2rem; font-weight: 700; }
+.kl-num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #e6f4ee; color: #0f5f4a; font-weight: 800; font-size: 0.85rem; }
+.kl-player { background: #fff; border-radius: 26px; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.07); text-align: center; }
+.kl-surah { display: flex; flex-direction: column; gap: 2px; }
+.kl-surah strong { font-size: 1.8rem; color: #0f5f4a; line-height: 1.6; }
+.kl-surah span { color: #777; font-weight: 600; }
+.kl-ayah { font-size: 1.9rem; line-height: 2.2; margin: 0; min-height: 4.4em; display: flex; align-items: center; justify-content: center; color: #1d2723; overflow-wrap: anywhere; }
+.kl-progress { width: 100%; height: 10px; border-radius: 999px; background: #eef3f0; overflow: hidden; }
+.kl-progress span { display: block; height: 100%; background: linear-gradient(90deg, #1b8c6b, #f5c344); border-radius: inherit; transition: width 0.3s; }
+.kl-controls { display: flex; align-items: center; gap: 18px; }
+.kl-play { width: 84px; height: 84px; border-radius: 50%; border: none; background: #0f5f4a; color: #fff; display: grid; place-items: center; box-shadow: 0 6px 0 #0a4434; cursor: pointer; }
+.kl-play:active { transform: translateY(3px); box-shadow: 0 3px 0 #0a4434; }
+.kl-play .spinner-dot { width: 30px; height: 30px; border-color: #fff; border-inline-end-color: transparent; }
+.kl-options { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.kl-toggle { display: inline-flex; align-items: center; gap: 8px; border: 3px solid #eee; background: #fff; color: #444; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer; }
+.kl-toggle.on { border-color: #1b8c6b; background: #e6f4ee; color: #0f5f4a; }
+.kl-rounds { margin: 0; color: #8a6a1c; font-weight: 700; }
+.kl-error { margin: 0; color: #c0392b; font-weight: 600; }
+@media (max-width: 480px) { .kl-ayah { font-size: 1.5rem; } .kl-surah strong { font-size: 1.5rem; } }
+
+/* ── Shimmer skeletons (loading placeholders) ── */
+.sk {
+  display: block; height: 12px; border-radius: 6px; flex-shrink: 0; max-width: 100%;
+  background: linear-gradient(90deg, var(--sk-base) 25%, var(--sk-shine) 37%, var(--sk-base) 63%);
+  background-size: 400% 100%; animation: sk-shimmer 1.3s ease-in-out infinite;
+}
+:root { --sk-base: #ebe8df; --sk-shine: #f7f5ef; }
+:root[data-theme="dark"] { --sk-base: #26302c; --sk-shine: #33403a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sk-base: #26302c; --sk-shine: #33403a; } }
+[dir="rtl"] .sk { animation-direction: reverse; }
+@keyframes sk-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+.sk-wrap { display: flex; flex-direction: column; gap: 12px; width: 100%; align-self: stretch; }
+.sk-row { display: flex; align-items: center; gap: 12px; }
+.sk-lines { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.sk-post, .sk-card, .sk-text { display: flex; flex-direction: column; gap: 10px; }
+.sk-post .sk-media { margin-top: 4px; }
+.sk-actions { display: flex; gap: 18px; padding-top: 10px; border-top: 1px solid var(--border); }
+.sk-row-item { width: 100%; box-sizing: border-box; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.sk-row .sk-lines + .sk { margin-inline-start: auto; }
+.sk-title { margin-bottom: 4px; }
+.sk-text { padding: 22px 20px; gap: 18px; }
+.kids-app .sk-wrap { max-width: 760px; margin: 0 auto; }

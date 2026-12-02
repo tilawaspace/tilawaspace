@@ -69,7 +69,7 @@ export function Comments({ post }: { post: Post }) {
       ) : (
         <p className="muted"><Link to="/login">{t("nav.login")}</Link></p>
       )}
-      {q.isLoading ? <Spinner /> : <div className="stack mt">{roots.map((c) => renderComment(c))}</div>}
+      {q.isLoading ? <Spinner kind="row" count={3} /> : <div className="stack mt">{roots.map((c) => renderComment(c))}</div>}
     </section>
   );
 }
