@@ -2,7 +2,11 @@ import request from "supertest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
 
+import { setDisposableLookup } from "../src/lib/email-guard.js";
+
 export const app = createApp();
+// No network in tests: the disposable-email API answers "not disposable" unless a test overrides it.
+setDisposableLookup(async () => new Response(JSON.stringify({ disposable: false }), { status: 200 }));
 export const api = () => request(app);
 
 let n = 0;

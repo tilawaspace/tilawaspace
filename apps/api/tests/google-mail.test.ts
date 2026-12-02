@@ -3,7 +3,8 @@ import { api, auth, register } from "./helpers.js";
 import { prisma } from "../src/lib/prisma.js";
 import { setGoogleVerifier, type GoogleIdentity } from "../src/lib/google.js";
 import { config } from "../src/config.js";
-import { sendMail, setMailgunFetch } from "../src/lib/mailer.js";
+import { sendMail, setMailgunFetch, setSmtpOverride } from "../src/lib/mailer.js";
+import { renderEmail } from "../src/lib/email-templates.js";
 
 /** Fake Firebase ID tokens: "google:<uid>:<email>:<verified>". */
 beforeAll(() =>
@@ -115,7 +116,7 @@ describe("Mailgun", () => {
       call = { url, init };
       return new Response(JSON.stringify({ id: "<1@mg>", message: "Queued" }), { status: 200 });
     }) as typeof fetch);
-    expect(await sendMail("to@example.com", "Hello", "text body", "<p>html</p>", ["verify_email"])).toBe(true);
+    expect(await sendMail("to@example.com", "Hello", "text body", "<p>html</p>", ["verify_email"])).toBe("mailgun");
     expect(call!.url).toBe("https://api.eu.mailgun.net/v3/mg.example.com/messages");
     expect((call!.init.headers as Record<string, string>).Authorization).toBe("Basic " + Buffer.from("api:key-test").toString("base64"));
     const form = call!.init.body as URLSearchParams;
@@ -129,5 +130,48 @@ describe("Mailgun", () => {
     Object.assign(config.mailgun, { apiKey: "bad", domain: "mg.example.com", region: "us" });
     setMailgunFetch((async () => new Response("Forbidden", { status: 401 })) as typeof fetch);
     await expect(sendMail("to@example.com", "x", "y")).rejects.toThrow(/Mailgun 401/);
+  });
+});
+
+describe("Email fallback and templates", () => {
+  const saved = { ...config.mailgun };
+  afterEach(() => {
+    Object.assign(config.mailgun, saved);
+    setMailgunFetch((...a) => fetch(...a));
+    setSmtpOverride(null);
+  });
+
+  it("falls back to the host's mail server when Mailgun hits its limit, then skips Mailgun for a while", async () => {
+    Object.assign(config.mailgun, { apiKey: "key", domain: "mg.example.com", region: "us" });
+    let mailgunCalls = 0;
+    setMailgunFetch((async () => { mailgunCalls++; return new Response("Domain sending limit reached", { status: 429 }); }) as typeof fetch);
+    const smtpSent: string[] = [];
+    setSmtpOverride(async (m) => { smtpSent.push(m.subject); });
+    expect(await sendMail("a@example.com", "First", "t")).toBe("smtp");
+    expect(await sendMail("b@example.com", "Second", "t")).toBe("smtp");
+    expect(smtpSent).toEqual(["First", "Second"]);
+    expect(mailgunCalls).toBe(1); // paused after the limit error
+  });
+
+  it("falls back on any Mailgun failure, and reports when every provider failed", async () => {
+    Object.assign(config.mailgun, { apiKey: "key", domain: "mg.example.com", region: "us" });
+    setMailgunFetch((async () => { throw new Error("network down"); }) as typeof fetch);
+    setSmtpOverride(async () => {});
+    expect(await sendMail("a@example.com", "x", "y")).toBe("smtp");
+    setSmtpOverride(async () => { throw new Error("smtp refused"); });
+    await expect(sendMail("a@example.com", "x", "y")).rejects.toThrow(/mailgun: network down \| smtp: smtp refused/);
+  });
+
+  it("renders a bilingual, escaped layout with a plain-text twin", () => {
+    const ar = renderEmail({ lang: "ar", subject: "رمز التأكيد", preheader: "رمزك", heading: "تأكيد البريد", paragraphs: ["<script>x</script>"], code: "123456", note: "تجاهل الرسالة" });
+    expect(ar.html).toContain('dir="rtl"');
+    expect(ar.html).toContain("123456");
+    expect(ar.html).not.toContain("<script>");
+    expect(ar.html).toContain("&lt;script&gt;");
+    expect(ar.text).toContain("123456");
+    const en = renderEmail({ lang: "en", subject: "Hi", preheader: "p", heading: "Hello", paragraphs: ["Body"], button: { label: "Open", url: "https://x.test/a" } });
+    expect(en.html).toContain('dir="ltr"');
+    expect(en.html).toContain('href="https://x.test/a"');
+    expect(en.text).toContain("Open: https://x.test/a");
   });
 });

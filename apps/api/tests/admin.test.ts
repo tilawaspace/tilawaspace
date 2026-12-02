@@ -288,3 +288,20 @@ describe("smart app link (/app)", () => {
     expect((await api().get("/app").set("User-Agent", UA.windows)).status).toBe(404); // test app has no website build
   });
 });
+
+describe("server & storage panel", () => {
+  it("is for admins only and reports disk, uploads, database and server", async () => {
+    const u = await register();
+    expect((await api().get("/api/v1/admin/system").set(auth(u.token))).status).toBe(403);
+    await makeAdmin(u.user.id, "MODERATOR");
+    expect((await api().get("/api/v1/admin/system").set(auth(u.token))).status).toBe(403);
+    await makeAdmin(u.user.id, "ADMIN");
+    const r = await api().get("/api/v1/admin/system").set(auth(u.token));
+    expect(r.status).toBe(200);
+    expect(r.body.disk.totalBytes).toBeGreaterThan(0);
+    expect(r.body.database.bytes).toBeGreaterThan(0);
+    expect(r.body.database.tables.length).toBeGreaterThan(0);
+    expect(r.body.server.cpus).toBeGreaterThan(0);
+    expect(r.body.uploads).toHaveProperty("files");
+  });
+});

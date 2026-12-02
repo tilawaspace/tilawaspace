@@ -22,3 +22,6 @@ import("./modules/push.js").then(({ runDueCampaigns }) => {
   setInterval(tick, 30_000).unref();
   setTimeout(tick, 5_000).unref();
 });
+
+// Accounts created before canonical emails existed.
+import("./lib/email-guard.js").then(({ backfillCanonicalEmails }) => backfillCanonicalEmails()).catch((e) => console.error("canonical email backfill", e));

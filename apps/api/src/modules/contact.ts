@@ -7,6 +7,7 @@ import { notFound } from "../lib/errors.js";
 import { page, pageParams } from "../lib/http.js";
 import { config } from "../config.js";
 import { sendMail } from "../lib/mailer.js";
+import { renderEmail } from "../lib/email-templates.js";
 
 export const contactRouter = Router();
 
@@ -25,7 +26,15 @@ contactRouter.post("/contact", limiter, optionalAuth, async (req, res) => {
     .parse(req.body);
   const msg = await prisma.contactMessage.create({ data: { ...input, userId: req.user?.id } });
   if (process.env.CONTACT_INBOX) {
-    sendMail(process.env.CONTACT_INBOX, `[TilawaSpace contact] ${input.subject} — ${input.name}`, `${input.name} <${input.email}>\n\n${input.message}`).catch(() => {});
+    const mail = renderEmail({
+      lang: "ar",
+      subject: `[TilawaSpace] ${input.subject} — ${input.name}`,
+      preheader: input.message.slice(0, 90),
+      heading: `رسالة جديدة من صفحة «تواصل معنا» (${input.subject})`,
+      paragraphs: [`${input.name} <${input.email}>`, input.message],
+      button: { label: "فتح لوحة التحكم", url: `${config.appUrl.replace(/\/$/, "")}/admin?tab=messages` },
+    });
+    sendMail(process.env.CONTACT_INBOX, mail.subject, mail.text, mail.html, ["contact"]).catch(() => {});
   }
   res.status(201).json({ id: msg.id });
 });

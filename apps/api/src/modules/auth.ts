@@ -12,6 +12,7 @@ import { consumeCode, issueCode, issueVerificationCode, verifyCode } from "../li
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import { verifyGoogleIdToken, type GoogleIdentity } from "../lib/google.js";
+import { canonicalEmail, checkDisposable } from "../lib/email-guard.js";
 
 export const authRouter = Router();
 
@@ -38,16 +39,21 @@ const registerSchema = z.object({
 
 authRouter.post("/register", limiter, async (req, res) => {
   const input = registerSchema.parse(req.body);
+  const canonical = canonicalEmail(input.email);
   const exists = await prisma.user.findFirst({
-    where: { OR: [{ email: input.email }, { username: input.username }] },
+    where: { OR: [{ email: input.email }, { emailCanonical: canonical }, { username: input.username }] },
   });
-  if (exists) throw conflict(exists.email === input.email ? "Email is already registered" : "Username is taken");
+  if (exists) throw conflict(exists.username === input.username && exists.email !== input.email && exists.emailCanonical !== canonical ? "Username is taken" : "An account already exists for this email address");
+  if ((await checkDisposable(input.email)).disposable) {
+    throw badRequest("Temporary or disposable email addresses can't be used. Please use your real email address.");
+  }
 
   const { password, ...rest } = input;
   rest.country = normalizeCountry(rest.country) ?? undefined;
   const user = await prisma.user.create({
     data: {
       ...rest,
+      emailCanonical: canonical,
       passwordHash: await hashPassword(password),
       notificationPrefs: { create: {} },
       ...(input.accountType === "INSTITUTION" ? { institutionProfile: { create: {} } } : {}),
@@ -81,7 +87,9 @@ const loginSchema = z.object({
 authRouter.post("/login", limiter, async (req, res) => {
   const { login, password } = loginSchema.parse(req.body);
   const key = login.trim().toLowerCase();
-  const user = await prisma.user.findFirst({ where: { OR: [{ email: key }, { username: key }] } });
+  const user = await prisma.user.findFirst({
+    where: { OR: [{ email: key }, { username: key }, ...(key.includes("@") ? [{ emailCanonical: canonicalEmail(key) }] : [])] },
+  });
   if (!user || !(await verifyPassword(password, user.passwordHash))) throw unauthorized("Invalid credentials");
   // Only someone who knows the password learns that the account is suspended.
   if (user.isBanned) throw suspendedError(user);
@@ -118,7 +126,7 @@ authRouter.post("/change-password", requireAuth, async (req, res) => {
  */
 authRouter.post("/forgot-password", limiter, async (req, res) => {
   const { email } = z.object({ email: z.email().transform((s) => s.toLowerCase()) }).parse(req.body);
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { OR: [{ email }, { emailCanonical: canonicalEmail(email) }] } });
   let devCode: string | undefined;
   if (user && !user.isBanned) {
     try {
@@ -138,7 +146,7 @@ authRouter.post("/reset-password", limiter, async (req, res) => {
       newPassword: z.string().min(8, "Password must be at least 8 characters").max(200),
     })
     .parse(req.body);
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { OR: [{ email }, { emailCanonical: canonicalEmail(email) }] } });
   if (!user) throw badRequest("The code has expired. Request a new one.");
   if (user.isBanned) throw suspendedError(user);
   await consumeCode(user, "RESET_PASSWORD", code);
@@ -193,7 +201,7 @@ authRouter.post("/google", limiter, async (req, res) => {
   const g = await verifyGoogleIdToken(idToken);
   let user = await prisma.user.findUnique({ where: { googleUid: g.uid } });
   if (!user && g.emailVerified) {
-    const byEmail = await prisma.user.findUnique({ where: { email: g.email } });
+    const byEmail = await prisma.user.findFirst({ where: { OR: [{ email: g.email }, { emailCanonical: canonicalEmail(g.email) }] } });
     if (byEmail) {
       if (byEmail.isBanned) throw suspendedError(byEmail);
       user = await prisma.user.update({
@@ -207,7 +215,7 @@ authRouter.post("/google", limiter, async (req, res) => {
     res.json({ token: signToken(user), user: publicUser(user, user.id) });
     return;
   }
-  if (!g.emailVerified && (await prisma.user.findUnique({ where: { email: g.email } }))) {
+  if (!g.emailVerified && (await prisma.user.findFirst({ where: { OR: [{ email: g.email }, { emailCanonical: canonicalEmail(g.email) }] } }))) {
     throw conflict("This email is already registered. Sign in with your password, then link Google from Settings.");
   }
   res.json({
@@ -223,13 +231,15 @@ authRouter.post("/google/complete", limiter, async (req, res) => {
   const { signupToken: st, ...input } = googleCompleteSchema.parse(req.body);
   const g = readSignupToken(st);
   if (await prisma.user.findUnique({ where: { googleUid: g.uid } })) throw conflict("This Google account is already registered. Sign in instead.");
-  const exists = await prisma.user.findFirst({ where: { OR: [{ email: g.email }, { username: input.username }] } });
-  if (exists) throw conflict(exists.email === g.email ? "Email is already registered" : "Username is taken");
+  const canonical = canonicalEmail(g.email);
+  const exists = await prisma.user.findFirst({ where: { OR: [{ email: g.email }, { emailCanonical: canonical }, { username: input.username }] } });
+  if (exists) throw conflict(exists.email === g.email || exists.emailCanonical === canonical ? "An account already exists for this email address" : "Username is taken");
   const user = await prisma.user.create({
     data: {
       ...input,
       country: normalizeCountry(input.country) ?? undefined,
       email: g.email,
+      emailCanonical: canonical,
       googleUid: g.uid,
       // Unusable random password until the member chooses one in Settings.
       passwordHash: await hashPassword(crypto.randomBytes(32).toString("hex")),

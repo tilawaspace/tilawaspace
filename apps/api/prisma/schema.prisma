@@ -30,6 +30,8 @@ enum Gender {
 model User {
   id           String      @id @default(cuid())
   email        String      @unique
+  /// Canonical mailbox (lower-case, no "+tag", Gmail without dots) — one account per real inbox.
+  emailCanonical String?   @unique
   username     String      @unique
   passwordHash String
   // False for accounts created with Google until the member sets a password.

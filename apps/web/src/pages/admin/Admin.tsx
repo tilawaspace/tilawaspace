@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChartLineUp, Flag, SealCheck, Users as UsersIcon, Article, EnvelopeSimple, ClockCounterClockwise, LinkSimple,
-  Eye, UserPlus, Pulse, Prohibit, ArrowCounterClockwise, Trash, EyeSlash, BellRinging,
+  Eye, UserPlus, Pulse, Prohibit, ArrowCounterClockwise, Trash, EyeSlash, BellRinging, HardDrives,
 } from "@phosphor-icons/react";
 import { api, mediaUrl, qs } from "../../lib/api";
 import { useI18n, useTimeAgo } from "../../lib/i18n";
@@ -14,6 +14,7 @@ import type { SiteLinks } from "../../lib/site";
 import { Avatar, Badges, Empty, ErrorBox, Field, InfiniteList, Modal, PageHeader, Spinner, UserLink, useToast } from "../../components/ui";
 import { BarList, ColumnChart } from "./Charts";
 import { PushConsole } from "./PushConsole";
+import { SystemPanel } from "./SystemPanel";
 import { AudioPlayer } from "../../components/AudioPlayer";
 import { Select } from "../../components/Select";
 
@@ -537,7 +538,7 @@ function LinksSettings() {
 
 // ───────────── Page ─────────────
 
-type Tab = "overview" | "reports" | "verifications" | "users" | "content" | "messages" | "push" | "activity" | "links";
+type Tab = "overview" | "reports" | "verifications" | "users" | "content" | "messages" | "push" | "system" | "activity" | "links";
 
 export function AdminPage() {
   const { t } = useI18n();
@@ -556,6 +557,7 @@ export function AdminPage() {
     { value: "content", label: t("adm.content"), icon: <Article size={18} /> },
     { value: "messages", label: t("admin.messages"), icon: <EnvelopeSimple size={18} />, count: qd?.unreadMessages },
     { value: "push", label: t("pc.tab"), icon: <BellRinging size={18} />, adminOnly: true },
+    { value: "system", label: t("sys.tab"), icon: <HardDrives size={18} />, adminOnly: true },
     { value: "activity", label: t("adm.activity"), icon: <ClockCounterClockwise size={18} /> },
     { value: "links", label: t("adm.links"), icon: <LinkSimple size={18} />, adminOnly: true },
   ];
@@ -576,6 +578,7 @@ export function AdminPage() {
       {tab === "content" && <Content />}
       {tab === "messages" && <Messages />}
       {tab === "push" && user.role === "ADMIN" && <PushConsole />}
+      {tab === "system" && user.role === "ADMIN" && <SystemPanel />}
       {tab === "activity" && <Activity />}
       {tab === "links" && user.role === "ADMIN" && <LinksSettings />}
     </div>

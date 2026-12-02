@@ -25,6 +25,7 @@ import { messagesRouter } from "./modules/messages.js";
 import { reviewRouter } from "./modules/review.js";
 import { kidsRouter } from "./modules/kids.js";
 import { pushRouter } from "./modules/push.js";
+import { systemRouter } from "./modules/system.js";
 import { requireVerifiedForWrites } from "./middleware/auth.js";
 
 const FIREBASE_AUTH_DOMAIN = process.env.FIREBASE_AUTH_DOMAIN ?? `${config.firebase.projectId}.firebaseapp.com`;
@@ -112,6 +113,7 @@ export function createApp() {
   api.use("/review", reviewRouter);
   api.use("/kids", kidsRouter);
   api.use("/", pushRouter);
+  api.use("/", systemRouter);
   api.use("/workspace", workspaceRouter);
   api.use("/learning", learningRouter);
   api.use("/certificates", certificatesPublicRouter);

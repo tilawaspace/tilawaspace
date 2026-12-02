@@ -155,7 +155,7 @@ export function ProfilePage() {
   const invite = useMutation({
     mutationFn: () => api("/workspace/students", { body: { username } }),
   });
-  if (q.isLoading) return <Spinner kind="page" />;
+  if (q.isLoading) return <Spinner kind="profile" />;
   if (q.isError) return <ErrorBox error={q.error} />;
   const p = q.data!.user;
   const isMe = user?.id === p.id;

@@ -32,3 +32,9 @@ Everything below the line "already done" is handled in the code. Items in the fi
 - **Recitation audio** streams verse by verse from everyayah.com, with cdn.islamic.network as an automatic fallback (both allowed in the CSP `media-src`).
 - **Smart app link**: share `https://<your-domain>/app`. Phones are redirected to Google Play, App Store or AppGallery (Huawei); computers see all stores. Store links come from Admin › Links.
 - **Uploads on Render's free plan are deleted on every redeploy** (no persistent disk). Players show "This recording is no longer available" for such posts. Use a persistent disk or object storage in production.
+
+## Email delivery and sign-up protection
+
+- **Order of delivery:** Mailgun → the host's SMTP (`SMTP_HOST`…) → the server's `sendmail` (`SENDMAIL_PATH`, or `/usr/sbin/sendmail` when present). If Mailgun answers with a limit/quota error (429/402/403), it is skipped for one hour and mail goes straight to the fallback. On a Namecheap host, set `SMTP_HOST/SMTP_USER/SMTP_PASS` to the hosting mailbox (e.g. `mail.yourdomain.com`, port 465) so the fallback is authenticated and lands in inboxes.
+- **One account per inbox:** `m.waked301@gmail.com`, `mwaked301+1@gmail.com` and `mwaked301@googlemail.com` count as the same address (Gmail ignores dots; every provider ignores `+tags`).
+- **Disposable emails:** blocked by a built-in list of throwaway domains; other unknown domains are checked once with the free Kickbox open API (`open.kickbox.com`, no key) and cached for a day. Big providers (Gmail, Yahoo, iCloud, Outlook/Hotmail, Proton…) are trusted and never sent to the API. If the API errors or hits its limit, the check is skipped for 10 minutes and sign-up continues normally.

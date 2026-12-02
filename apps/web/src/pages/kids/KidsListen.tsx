@@ -18,7 +18,7 @@ const store = {
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } },
 };
 
-export function KidsListen({ surahs, mine, childId }: { surahs: Surah[]; mine: Set<number>; childId: string }) {
+export function KidsListen({ surahs, mine, childId, initialSurah = null }: { surahs: Surah[]; mine: Set<number>; childId: string; initialSurah?: number | null }) {
   const { t, lang, fmtNum } = useI18n();
   const prefKey = `tilawa.kidsListen.${childId}`;
   const [surah, setSurah] = useState<number | null>(null);
@@ -107,6 +107,8 @@ export function KidsListen({ surahs, mine, childId }: { surahs: Surah[]; mine: S
   }, [meta, ayah, t]);
 
   useEffect(() => () => { audio.current?.pause(); }, []);
+  // Opened from a surah on the board: start it right away.
+  useEffect(() => { if (initialSurah) start(initialSurah); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const options: Array<{ id: RangeId; label: string; sub?: string }> = [
     ...(mine.size ? [{ id: "mine" as RangeId, label: t("kids.rangeMine"), sub: fmtNum(mine.size) }] : []),

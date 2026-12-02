@@ -3,6 +3,7 @@ import type { User } from "@prisma/client";
 import { prisma } from "./prisma.js";
 import { config } from "../config.js";
 import { sendMail } from "./mailer.js";
+import { renderEmail } from "./email-templates.js";
 import { badRequest, HttpError } from "./errors.js";
 
 export type CodePurpose = "VERIFY_EMAIL" | "RESET_PASSWORD";
@@ -42,15 +43,20 @@ export async function issueCode(user: User, purpose: CodePurpose, opts: { enforc
   const ar = user.locale === "ar";
   const c = COPY[purpose][ar ? "ar" : "en"];
   const greet = ar ? `السلام عليكم ${user.displayName}،` : `Assalamu alaikum ${user.displayName},`;
-  const valid = ar ? `صالح لمدة ${CODE_TTL_MIN} دقيقة.` : `Valid for ${CODE_TTL_MIN} minutes.`;
-  const text = `${greet}\n\n${c.line} ${code}\n${valid}\n\n${c.ignore}\n\n${config.appUrl}`;
-  const html = `<div style="font-family:sans-serif;direction:${ar ? "rtl" : "ltr"};max-width:480px;margin:auto">
-<h2 style="color:#0f5f4a">${ar ? "مجتمع تلاوة" : "TilawaSpace"}</h2><p>${greet}</p><p>${c.line}</p>
-<p style="font-size:32px;letter-spacing:8px;font-weight:bold;color:#0f5f4a">${code}</p>
-<p style="color:#666">${valid}</p><p style="color:#666;font-size:13px">${c.ignore}</p></div>`;
+  const valid = ar ? `الرمز صالح لمدة ${CODE_TTL_MIN} دقيقة.` : `The code is valid for ${CODE_TTL_MIN} minutes.`;
+  const mail = renderEmail({
+    lang: ar ? "ar" : "en",
+    subject: `${c.subject}: ${code}`,
+    preheader: `${c.line} ${code}`,
+    greeting: greet,
+    heading: c.subject,
+    paragraphs: [c.line],
+    code,
+    note: `${valid} ${c.ignore}`,
+  });
   let sent = false;
   try {
-    sent = await sendMail(user.email, `${c.subject}: ${code}`, text, html, [purpose.toLowerCase()]);
+    sent = !!(await sendMail(user.email, mail.subject, mail.text, mail.html, [purpose.toLowerCase()]));
   } catch (e) {
     console.error("Failed to send email", e);
   }

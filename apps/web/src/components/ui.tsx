@@ -56,7 +56,7 @@ export function UserLink({ user, avatar = 40, sub }: { user: UserSummary; avatar
 }
 
 /** Shimmer placeholders shown while content loads (instead of a spinner). */
-export type SkeletonKind = "post" | "row" | "card" | "text" | "page";
+export type SkeletonKind = "post" | "row" | "card" | "text" | "page" | "profile" | "kids" | "child";
 const Sk = ({ w, h = 12, r, className = "" }: { w?: string | number; h?: number; r?: number; className?: string }) => (
   <span className={`sk ${className}`} style={{ width: w, height: h, borderRadius: r }} />
 );
@@ -84,10 +84,33 @@ function SkeletonCard() {
 }
 export function Skeleton({ kind = "card", count }: { kind?: SkeletonKind; count?: number }) {
   const { t } = useI18n();
-  const n = count ?? (kind === "row" ? 5 : kind === "text" || kind === "page" ? 1 : 3);
+  const n = count ?? (kind === "row" ? 5 : kind === "text" || kind === "page" || kind === "profile" || kind === "kids" || kind === "child" ? 1 : 3);
   return (
     <div className={`sk-wrap sk-${kind}`} role="status" aria-busy="true" aria-label={t("common.loading")}>
-      {kind === "page" ? (
+      {kind === "profile" ? (
+        <>
+          <Sk className="sk-cover" w="100%" h={170} />
+          <div className="card sk-profile-head">
+            <Sk w={96} h={96} r={999} className="sk-avatar-big" />
+            <Sk w="40%" h={20} /><Sk w="26%" h={12} /><Sk w="80%" /><Sk w="55%" h={10} />
+            <div className="sk-stats"><Sk w={64} h={30} r={10} /><Sk w={64} h={30} r={10} /><Sk w={64} h={30} r={10} /></div>
+          </div>
+          <SkeletonPost />
+        </>
+      ) : kind === "kids" ? (
+        <div className="sk-kids stack">
+          <div className="sk-kids-top"><Sk w={44} h={44} r={14} /><Sk w={44} h={44} r={22} /><Sk w="30%" h={18} /><span className="grow" /><Sk w={64} h={30} r={999} /><Sk w={44} h={44} r={14} /></div>
+          <Sk w="100%" h={110} r={22} />
+          <div className="sk-kids-grid">{Array.from({ length: 6 }, (_, i) => <Sk key={i} w="100%" h={120} r={22} />)}</div>
+          <Sk w="100%" h={160} r={22} />
+        </div>
+      ) : kind === "child" ? (
+        <>
+          <div className="card sk-hero"><Sk w={84} h={84} r={999} /><div className="sk-lines"><Sk w="45%" h={22} /><Sk w="70%" /></div><Sk w={130} h={40} r={999} /></div>
+          <div className="sk-row"><Sk w={90} h={34} r={999} /><Sk w={90} h={34} r={999} /><Sk w={90} h={34} r={999} /></div>
+          <SkeletonCard />
+        </>
+      ) : kind === "page" ? (
         <>
           <Sk w="38%" h={26} className="sk-title" />
           <SkeletonCard />

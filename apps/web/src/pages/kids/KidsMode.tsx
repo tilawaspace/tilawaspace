@@ -17,7 +17,8 @@ function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => 
   const [pin, setPin] = useState("");
   const m = useMutation({
     mutationFn: () => api("/kids/pin/verify", { body: { pin } }),
-    onSuccess: () => { kidsMode.exit(); nav(`/kids/${childId}`); },
+    // Replace the kids-mode entry so the browser's Back button can't return into it.
+    onSuccess: () => { kidsMode.exit(); nav(`/kids/${childId}`, { replace: true }); },
     onError: () => setPin(""),
   });
   return (
@@ -41,6 +42,7 @@ export function KidsModePage() {
   const { data: surahs } = useSurahs();
   const [game, setGame] = useState<GameId | null>(null);
   const [listen, setListen] = useState(false);
+  const [listenSurah, setListenSurah] = useState<number | null>(null);
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<{ stars: number; score: number; total: number; newBadges: string[] } | null>(null);
   const [exit, setExit] = useState(false);
@@ -54,7 +56,7 @@ export function KidsModePage() {
     mutationFn: ({ score, total }: { score: number; total: number }) => api<{ stars: number; rewards: Rewards; newBadges: string[] }>(`/kids/children/${childId}/games`, { body: { game, score, total } }),
     onSuccess: (r, v) => { track("kids_game_complete", { game: game ?? undefined, stars: r.stars }); setResult({ stars: r.stars, newBadges: r.newBadges, ...v }); qc.invalidateQueries({ queryKey: ["kids"] }); },
   });
-  if (q.isLoading || !surahs) return <div className="kids-app"><Spinner /></div>;
+  if (q.isLoading || !surahs) return <div className="kids-app"><Spinner kind="kids" /></div>;
   if (q.isError) { kidsMode.exit(); return <div className="kids-app"><ErrorBox error={q.error} /></div>; }
   const { child, rewards } = q.data!;
   const memorized = new Set(board.data?.surahs.filter((s) => s.status === "MEMORIZED").map((s) => s.surahNumber));
@@ -84,19 +86,18 @@ export function KidsModePage() {
   return (
     <div className="kids-app">
       <header className="kids-top">
-        <button className="kids-icon-btn" onClick={() => { setGame(null); setResult(null); setListen(false); }} aria-label={t("nav.home")}><House size={26} weight="fill" /></button>
+        <button className="kids-icon-btn" onClick={() => { setGame(null); setResult(null); setListen(false); setListenSurah(null); }} aria-label={t("nav.home")}><House size={26} weight="fill" /></button>
         <div className="kids-hello">
           <ChildAvatar child={child} size={44} />
           <strong className="hello-full">{t("kids.hello", { name: child.name })}</strong>
           <strong className="hello-short">{child.name}</strong>
         </div>
         <span className="kids-stars">⭐ {fmtNum(rewards.totalStars)}</span>
-        <button className="kids-icon-btn small" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>{lang === "ar" ? "EN" : "ع"}</button>
         <button className="kids-icon-btn" onClick={() => setExit(true)} aria-label={t("kids.exitTitle")} title={t("kids.exitTitle")}><LockKey size={24} weight="fill" /></button>
       </header>
 
       {listen ? (
-        <KidsListen surahs={surahs} mine={mine} childId={child.id} />
+        <KidsListen key={listenSurah ?? 0} surahs={surahs} mine={mine} childId={child.id} initialSurah={listenSurah} />
       ) : result ? (
         <section className="kids-result">
           <div className="result-stars">{[1, 2, 3].map((n) => <span key={n} className={n <= result.stars ? "on" : ""} style={{ animationDelay: `${n * 0.2}s` }}>★</span>)}</div>
@@ -116,7 +117,7 @@ export function KidsModePage() {
         </section>
       ) : (
         <>
-          <button className="kids-listen-tile" onClick={() => setListen(true)}>
+          <button className="kids-listen-tile" onClick={() => { setListenSurah(null); setListen(true); }}>
             <span className="kl-tile-ico">🎧</span>
             <span>
               <strong>{t("listen.title")}</strong>
@@ -146,12 +147,13 @@ export function KidsModePage() {
           <section className="kids-panel">
             <h2>⭐ {t("kids.myBoard")} <small className="kids-board-count">{t("kids.memorizedOf", { n: fmtNum(memorized.size), total: fmtNum(114) })}</small></h2>
             <RangePicker value={shownRange} onChange={setBoardRange} options={boardOptions} />
+            <p className="kids-board-help">{t("kids.boardHelp")}</p>
             <div className="kids-board">
               {boardSurahs.map((s) => (
-                <span key={s.number} className={`board-cell ${memorized.has(s.number) ? "memorized" : learning.has(s.number) ? "learning" : ""}`} title={s.nameAr}>
-                  <span className="cell-icon">{memorized.has(s.number) ? "⭐" : learning.has(s.number) ? "🌱" : ""}</span>
+                <button key={s.number} className={`board-cell ${memorized.has(s.number) ? "memorized" : learning.has(s.number) ? "learning" : ""}`} onClick={() => { setListenSurah(s.number); setListen(true); }} aria-label={`${s.nameAr} — ${t("kids.boardListen")}`}>
+                  <span className="cell-icon">{memorized.has(s.number) ? "⭐" : learning.has(s.number) ? "🌱" : "🎧"}</span>
                   <span className="arabic">{s.nameAr}</span>
-                </span>
+                </button>
               ))}
             </div>
           </section>
@@ -168,6 +170,9 @@ export function KidsModePage() {
           </section>
         </>
       )}
+      <div className="kids-foot">
+        <button className="kids-lang" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>🌐 {lang === "ar" ? "English" : "العربية"}</button>
+      </div>
       <ExitDialog open={exit} onClose={() => setExit(false)} childId={child.id} />
     </div>
   );

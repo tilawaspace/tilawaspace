@@ -166,7 +166,7 @@ export function ChildPage() {
     mutationFn: () => api(`/kids/children/${childId}`, { method: "DELETE" }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["kids"] }); nav("/kids"); },
   });
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Spinner kind="child" />;
   if (q.isError) return <ErrorBox error={q.error} />;
   const { child, enrollments, rewards } = q.data!;
   return (
