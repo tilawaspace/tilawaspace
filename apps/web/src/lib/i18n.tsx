@@ -1203,6 +1203,9 @@ const en = {
   "brand.download": "Download",
   "kids.boardHelp": "⭐ memorized · 🌱 learning — your parent marks these from your page. Tap any surah to listen and repeat with Sheikh al-Husary.",
   "kids.boardListen": "listen and repeat",
+  "store.name.android": "Google Play",
+  "store.name.ios": "App Store",
+  "store.name.huawei": "AppGallery",
 };
 
 type Dict = typeof en;
@@ -1762,7 +1765,7 @@ const ar: Dict = {
   "adm.linksHelp": "تظهر هذه الروابط في التذييل والصفحة الرئيسية وقائمة الجوال. اترك الحقل فارغًا لإخفاء المتجر أو الحساب. يجب أن تبدأ الروابط بـ https://",
   "adm.app.android": "جوجل بلاي (أندرويد)",
   "adm.app.ios": "آب ستور (آيفون)",
-  "adm.app.huawei": "متجر هواوي AppGallery",
+  "adm.app.huawei": "متجر هواوي (آب جاليري)",
   "adm.social.x": "إكس (تويتر)",
   "adm.social.facebook": "فيسبوك",
   "adm.social.instagram": "إنستغرام",
@@ -2409,6 +2412,9 @@ const ar: Dict = {
   "brand.download": "تحميل",
   "kids.boardHelp": "⭐ محفوظة · 🌱 أتعلّمها — يحدّدها والدك أو والدتك من صفحتك. اضغط على أي سورة لتستمع وتردّد مع الشيخ الحصري.",
   "kids.boardListen": "استمع وردّد",
+  "store.name.android": "جوجل بلاي",
+  "store.name.ios": "آب ستور",
+  "store.name.huawei": "متجر هواوي",
 };
 
 const DICTS: Record<Lang, Dict> = { en, ar };

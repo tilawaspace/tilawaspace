@@ -4,9 +4,9 @@ import { useI18n } from "../lib/i18n";
 import { useSiteSettings } from "../lib/site";
 
 const STORES = [
-  { key: "android", icon: siGoogleplay, small: "store.getItOn", name: "Google Play" },
-  { key: "ios", icon: siApple, small: "store.downloadOn", name: "App Store" },
-  { key: "huawei", icon: siHuawei, small: "store.exploreOn", name: "AppGallery" },
+  { key: "android", icon: siGoogleplay, small: "store.getItOn", name: "store.name.android" },
+  { key: "ios", icon: siApple, small: "store.downloadOn", name: "store.name.ios" },
+  { key: "huawei", icon: siHuawei, small: "store.exploreOn", name: "store.name.huawei" },
 ] as const;
 
 /**
@@ -28,7 +28,7 @@ export function AppBadges({ variant = "row", title = true }: { variant?: "row" |
           {available.map((s, i) => (
             <span key={s.key}>
               {i > 0 && <span className="sep" aria-hidden> · </span>}
-              <a href={links.apps[s.key]} target="_blank" rel="noreferrer noopener">{s.name}</a>
+              <a href={links.apps[s.key]} target="_blank" rel="noreferrer noopener">{t(s.name)}</a>
             </span>
           ))}
         </p>
@@ -38,11 +38,11 @@ export function AppBadges({ variant = "row", title = true }: { variant?: "row" |
   const body = available.length ? (
     <div className={`store-badges variant-${variant}`}>
       {available.map((s) => (
-        <a key={s.key} className="store-badge" href={links.apps[s.key]} target="_blank" rel="noreferrer noopener" aria-label={`${t(s.small)} ${s.name}`}>
+        <a key={s.key} className="store-badge" href={links.apps[s.key]} target="_blank" rel="noreferrer noopener" aria-label={`${t(s.small)} ${t(s.name)}`}>
           <span className={`store-ico ${s.key}`}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d={s.icon.path} fill="currentColor" /></svg></span>
           <span className="store-text">
             <small>{t(s.small)}</small>
-            <strong>{s.name}</strong>
+            <strong>{t(s.name)}</strong>
           </span>
         </a>
       ))}
