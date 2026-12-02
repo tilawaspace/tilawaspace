@@ -1358,7 +1358,7 @@ const ar: Dict = {
   "profile.about": "نبذة",
   "profile.block": "حظر",
   "profile.unblock": "إلغاء الحظر",
-  "profile.reputation": "السمعة",
+  "profile.reputation": "التقييم",
   "profile.reputationHelp": "مزيج شفاف من اكتمال الملف والتفاعل المجتمعي وتقييمات التلاوة والمراجعات.",
   "profile.completeness": "اكتمال الملف",
   "profile.communityRating": "تقييم المجتمع للتلاوة",
