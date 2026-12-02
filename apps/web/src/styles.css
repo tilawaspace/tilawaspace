@@ -1613,3 +1613,11 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
   .sk-profile-head { margin-inline: 0; }
   .sk-profile-head .sk-avatar-big { margin-top: -50px; }
 }
+
+/* Surah index: the whole card opens the reader; the recitations icon stays its own link. */
+.surah { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.surah:hover { border-color: var(--brand-100); background: var(--brand-50); }
+.surah .surah-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.surah .surah-open:focus-visible { outline: none; }
+.surah:has(.surah-open:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+.surah .surah-rec { position: relative; z-index: 1; }

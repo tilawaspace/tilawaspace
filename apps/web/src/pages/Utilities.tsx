@@ -188,8 +188,9 @@ function SurahIndex() {
               <span className="muted small d-block">{s.nameTranslit} · {t("util.ayahs", { n: s.ayahs })}</span>
             </span>
             <span className="row gap-sm small">
-              <Link to={quranUrl(s.number)} title={t("reader.read")} aria-label={t("reader.read")}>📖</Link>
-              <Link to={`/explore?surah=${s.number}&type=RECITATION`} title={t("postType.RECITATION")}>🎙</Link>
+              {/* Covers the whole card: tapping anywhere opens reading & listening. */}
+              <Link to={quranUrl(s.number)} className="surah-open" title={t("reader.read")} aria-label={`${s.nameAr} — ${t("reader.read")}`}>📖</Link>
+              <Link to={`/explore?surah=${s.number}&type=RECITATION`} className="surah-rec" title={t("postType.RECITATION")} aria-label={t("postType.RECITATION")}>🎙</Link>
             </span>
           </div>
         ))}
