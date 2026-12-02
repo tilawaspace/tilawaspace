@@ -58,7 +58,7 @@ export function Comments({ post }: { post: Post }) {
         <form className="stack mt" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
           {replyTo && (
             <div className="small muted row gap-sm">
-              ↪ @{replyTo.author.username}
+              ↪ <bdi dir="ltr">@{replyTo.author.username}</bdi>
               <button type="button" className="btn-link small" onClick={() => setReplyTo(null)}>✕</button>
             </div>
           )}

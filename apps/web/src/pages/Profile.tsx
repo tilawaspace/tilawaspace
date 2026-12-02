@@ -8,10 +8,11 @@ import type { Post, Profile, Review } from "../lib/types";
 import { PostCard } from "../components/PostCard";
 import { useCountryName } from "../lib/geo";
 import { PaymentDisclaimer } from "../components/PaymentDisclaimer";
-import { ChatCircleText } from "@phosphor-icons/react";
+import { ChatCircleText, Flag, LinkSimple, Prohibit, UserPlus } from "@phosphor-icons/react";
+import { MoreMenu } from "../components/MoreMenu";
 import { useStartConversation } from "./Messages";
-import { ReportButton } from "../components/ReportButton";
-import { Avatar, Badges, Chips, ErrorBox, InfiniteList, ScoreBar, Spinner, StarInput, Stars, Tabs, UserLink } from "../components/ui";
+import { ReportButton, ReportDialog } from "../components/ReportButton";
+import { Avatar, Badges, Chips, ErrorBox, InfiniteList, Modal, ScoreBar, Spinner, StarInput, Stars, Tabs, UserLink } from "../components/ui";
 
 function ReputationCard({ p }: { p: Profile }) {
   const { t, fmtNum } = useI18n();
@@ -139,6 +140,8 @@ export function ProfilePage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [tab, setTab] = useState<"posts" | "reviews" | "about">("posts");
+  const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   const q = useQuery({ queryKey: ["profile", username], queryFn: () => api<{ user: Profile }>(`/users/${username}`) });
   const follow = useMutation({
     mutationFn: (on: boolean) => api(`/users/${q.data!.user.id}/follow`, { method: on ? "POST" : "DELETE" }),
@@ -162,48 +165,64 @@ export function ProfilePage() {
     <div className="profile">
       <div className="profile-cover" style={p.coverUrl ? { backgroundImage: `url(${mediaUrl(p.coverUrl)})` } : undefined} />
       <div className="card profile-head">
-        <Avatar user={p} size={96} />
-        <div className="grow">
-          <h1>{p.displayName} <Badges user={p} /></h1>
-          <div className="muted">@{p.username}{p.city || p.country ? ` · ${[p.city, countryName(p.country)].filter(Boolean).join("، ")}` : ""}</div>
-          {p.isTeacher && p.teacherProfile?.headline && <div className="mt-sm"><strong>{p.teacherProfile.headline}</strong></div>}
-          {p.bio && <p className="pre">{p.bio}</p>}
-          <div className="row gap stats">
-            <span><strong>{fmtNum(p.stats.posts)}</strong> {t("profile.posts")}</span>
-            <span><strong>{fmtNum(p.stats.followers)}</strong> {t("profile.followers")}</span>
-            <span><strong>{fmtNum(p.stats.following)}</strong> {t("profile.following")}</span>
-            {reviewable && <Stars value={p.reputation.reviews.average} count={p.reputation.reviews.count} />}
+        <div className="ph-top">
+          <Avatar user={p} size={96} />
+          <div className="ph-actions">
+            {isMe ? (
+              <Link to="/settings" className="btn btn-ghost btn-sm">{t("common.edit")}</Link>
+            ) : user ? (
+              <>
+                <button className={`btn btn-sm ${p.isFollowing ? "btn-ghost" : "btn-primary"}`} onClick={() => follow.mutate(!p.isFollowing)} disabled={follow.isPending}>
+                  {p.isFollowing ? t("profile.unfollow") : t("profile.follow")}
+                </button>
+                {p.canMessage && (
+                  <button className="btn btn-ghost btn-sm" onClick={() => startChat.mutate(p.id)} disabled={startChat.isPending} aria-label={t("chat.message")}>
+                    <ChatCircleText size={18} /> <span className="ph-btn-label">{t("chat.message")}</span>
+                  </button>
+                )}
+                <MoreMenu
+                  label={t("post.moreActions")}
+                  items={[
+                    ...(isTeacherish(user) && !invite.isSuccess ? [{ key: "invite", icon: <UserPlus size={20} />, label: t("profile.inviteStudent"), onSelect: () => invite.mutate() }] : []),
+                    { key: "copy", icon: <LinkSimple size={20} />, label: t("post.copyLink"), onSelect: () => navigator.clipboard?.writeText(`${location.origin}/u/${p.username}`).catch(() => {}) },
+                    { key: "report", icon: <Flag size={20} />, label: t("profile.reportUser"), onSelect: () => setReporting(true) },
+                    { key: "block", icon: <Prohibit size={20} />, label: t("profile.block"), onSelect: () => setBlocking(true), danger: true },
+                  ]}
+                />
+              </>
+            ) : (
+              <Link to="/login" className="btn btn-primary btn-sm">{t("profile.follow")}</Link>
+            )}
           </div>
         </div>
-        <div className="profile-actions">
-          {isMe ? (
-            <Link to="/settings" className="btn btn-ghost">{t("common.edit")}</Link>
-          ) : user ? (
-            <>
-              <button className={`btn ${p.isFollowing ? "btn-ghost" : "btn-primary"}`} onClick={() => follow.mutate(!p.isFollowing)} disabled={follow.isPending}>
-                {p.isFollowing ? t("profile.unfollow") : t("profile.follow")}
-              </button>
-              {p.canMessage && (
-                <button className="btn btn-ghost" onClick={() => startChat.mutate(p.id)} disabled={startChat.isPending}>
-                  <ChatCircleText size={18} /> {t("chat.message")}
-                </button>
-              )}
-              {isTeacherish(user) && (
-                <button className="btn btn-ghost" onClick={() => invite.mutate()} disabled={invite.isPending || invite.isSuccess}>
-                  {invite.isSuccess ? "✓" : t("profile.inviteStudent")}
-                </button>
-              )}
-              <div className="row gap-sm">
-                <ReportButton targetType="USER" targetId={p.id} />
-                <button className="btn-link small" onClick={() => confirm(`${t("profile.block")}?`) && block.mutate()}>{t("profile.block")}</button>
-              </div>
-            </>
-          ) : (
-            <Link to="/login" className="btn btn-primary">{t("profile.follow")}</Link>
-          )}
-          <ErrorBox error={invite.error || startChat.error} />
+        <div className="ph-info">
+          <h1>{p.displayName} <Badges user={p} /></h1>
+          <div className="muted ph-meta">
+            <span dir="ltr"><bdi dir="ltr">@{p.username}</bdi></span>
+            {(p.city || p.country) && <span>{[p.city, countryName(p.country)].filter(Boolean).join("، ")}</span>}
+          </div>
+          {p.isTeacher && p.teacherProfile?.headline && <div className="mt-sm"><strong>{p.teacherProfile.headline}</strong></div>}
+          {p.bio && <p className="pre ph-bio">{p.bio}</p>}
+          {invite.isSuccess && <p className="small ok-text">✓ {t("profile.inviteStudent")}</p>}
+          <ErrorBox error={invite.error || startChat.error || block.error} />
         </div>
+        <div className="ph-stats">
+          <div><strong>{fmtNum(p.stats.posts)}</strong><span>{t("profile.posts")}</span></div>
+          <div><strong>{fmtNum(p.stats.followers)}</strong><span>{t("profile.followers")}</span></div>
+          <div><strong>{fmtNum(p.stats.following)}</strong><span>{t("profile.following")}</span></div>
+        </div>
+        {reviewable && <div className="ph-rating"><Stars value={p.reputation.reviews.average} count={p.reputation.reviews.count} /></div>}
       </div>
+      {user && !isMe && <ReportDialog open={reporting} onClose={() => setReporting(false)} targetType="USER" targetId={p.id} />}
+      <Modal open={blocking} onClose={() => setBlocking(false)} title={t("profile.block")}>
+        <div className="stack">
+          <p>{t("profile.blockConfirm", { name: p.displayName })}</p>
+          <div className="row gap-sm">
+            <button className="btn btn-danger" disabled={block.isPending} onClick={() => { setBlocking(false); block.mutate(); }}><Prohibit size={16} /> {t("profile.block")}</button>
+            <button className="btn btn-ghost" onClick={() => setBlocking(false)}>{t("common.cancel")}</button>
+          </div>
+        </div>
+      </Modal>
       <div className="twocol">
         <div className="twocol-main">
           <Tabs

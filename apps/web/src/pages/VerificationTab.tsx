@@ -5,6 +5,8 @@ import { api, uploadWithProgress } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import type { Me } from "../lib/types";
 import { ErrorBox, Field, Spinner } from "../components/ui";
+import { FilePick } from "../components/FilePick";
+import { Select } from "../components/Select";
 
 interface VRequest { id: string; kind: string; status: "PENDING" | "APPROVED" | "REJECTED"; details: string; reviewNote: string | null; createdAt: string; reviewedAt: string | null }
 
@@ -45,16 +47,16 @@ export function VerificationTab({ me }: { me: Me }) {
           <p className="muted small">{t("vr.intro")}</p>
           {!me.isTeacher && me.accountType === "PERSONAL" && <p className="alert alert-info small">{t("vr.teacherHint")}</p>}
           <Field label={t("vr.kind")}>
-            <select value={kind} onChange={(e) => setKind(e.target.value)}>
+            <Select value={kind} onChange={(e) => setKind(e.target.value)}>
               {kinds.map((k) => <option key={k} value={k}>{tx("vr.kind", k)}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label={t("vr.details")} hint={t("vr.detailsHint")}>
             <textarea required minLength={20} maxLength={3000} rows={5} value={details} onChange={(e) => setDetails(e.target.value)} dir="auto" />
           </Field>
           <Field label={`${t("vr.links")} (${t("common.optional")})`}><input dir="ltr" value={links} onChange={(e) => setLinks(e.target.value)} placeholder="https://…" /></Field>
           <Field label={`${t("vr.document")} (${t("common.optional")})`} hint={t("vr.documentHint")}>
-            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={upload.isPending} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+            <div><FilePick accept="image/jpeg,image/png,image/webp" disabled={upload.isPending} onFile={(f) => upload.mutate(f)}>{t("settings.chooseImage")}</FilePick></div>
             {pct != null && <div className="progress-track mt-sm"><div className="progress-fill uploading" style={{ width: `${pct}%` }} /></div>}
             {doc && <span className="small">✓ {doc.name} <button type="button" className="btn-link small" onClick={() => setDoc(null)}>✕</button></span>}
           </Field>

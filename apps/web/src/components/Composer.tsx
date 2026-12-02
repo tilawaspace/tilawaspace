@@ -12,6 +12,7 @@ import { ProgressBar, useUploads, fmtBytes } from "./Uploads";
 import { Recorder } from "./Recorder";
 import { track } from "../lib/firebase";
 import { AudioPlayer } from "./AudioPlayer";
+import { Select } from "./Select";
 
 const TYPES: PostType[] = ["TEXT", "RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "VIDEO", "IMAGE", "AUDIO"];
 
@@ -179,9 +180,9 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
             <div className="row wrap gap-sm">
               <label className="row gap-sm small">
                 {t("composer.visibility")}
-                <select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)}>
+                <Select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)}>
                   {(["PUBLIC", "FOLLOWERS", "PRIVATE"] as const).map((v) => <option key={v} value={v}>{tx("visibility", v)}</option>)}
-                </select>
+                </Select>
               </label>
               {isRecitation && (
                 <label className="row gap-sm small">

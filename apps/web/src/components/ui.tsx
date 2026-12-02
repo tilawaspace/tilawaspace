@@ -4,6 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { api, ApiError, mediaUrl } from "../lib/api";
 import { useI18n, type TKey } from "../lib/i18n";
 import type { Page, UserSummary } from "../lib/types";
+import { Select } from "./Select";
 
 export function Avatar({ user, size = 40 }: { user: Pick<UserSummary, "displayName" | "avatarUrl" | "accountType">; size?: number }) {
   const initials = user.displayName.trim().slice(0, 1).toUpperCase();
@@ -46,8 +47,8 @@ export function UserLink({ user, avatar = 40, sub }: { user: UserSummary; avatar
           {user.displayName} <Badges user={user} />
         </Link>
         <span className="muted small">
-          @{user.username}
-          {sub ? <> · {sub}</> : null}
+          <bdi dir="ltr">@{user.username}</bdi>
+          {sub ? <> · <bdi>{sub}</bdi></> : null}
         </span>
       </span>
     </span>
@@ -201,14 +202,14 @@ export function EnumSelect({
 }) {
   const { tx } = useI18n();
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
+    <Select value={value} onChange={(e) => onChange(e.target.value)}>
       {allLabel !== undefined && <option value="">{allLabel}</option>}
       {values.map((v) => (
         <option key={v} value={v}>
           {tx(prefix, v)}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 

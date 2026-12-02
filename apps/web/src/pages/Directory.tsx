@@ -7,6 +7,7 @@ import { Avatar, Badges, Chips, EnumSelect, InfiniteList, PageHeader, Stars } fr
 import { CitySelect, CountrySelect } from "../components/Combobox";
 import { useCountryName } from "../lib/geo";
 import { PaymentDisclaimer } from "../components/PaymentDisclaimer";
+import { Select } from "../components/Select";
 
 type Rated = UserSummary & { city: string | null; bio: string | null; rating: { average: number | null; count: number } };
 
@@ -61,16 +62,16 @@ export function TeachersPage() {
         <EnumSelect prefix="spec" values={["HIFZ", "TAJWEED", "RECITATION", "BEGINNERS", "CHILDREN", "IJAZAH"]} value={f.specialization} onChange={(v) => set("specialization", v)} allLabel={`${t("teachers.specialization")}: ${t("common.all")}`} />
         <EnumSelect prefix="mode" values={["ONLINE", "IN_PERSON", "HOME_VISIT", "CENTER"]} value={f.mode} onChange={(v) => set("mode", v)} allLabel={`${t("teachers.mode")}: ${t("common.all")}`} />
         <EnumSelect prefix="age" values={["CHILDREN", "TEENS", "ADULTS"]} value={f.ageGroup} onChange={(v) => set("ageGroup", v)} allLabel={`${t("teachers.ageGroup")}: ${t("common.all")}`} />
-        <select value={f.gender} onChange={(e) => set("gender", e.target.value)}>
+        <Select value={f.gender} onChange={(e) => set("gender", e.target.value)}>
           <option value="">{t("teachers.gender")}: {t("common.all")}</option>
           <option value="MALE">{t("auth.male")}</option>
           <option value="FEMALE">{t("auth.female")}</option>
-        </select>
-        <select value={f.free} onChange={(e) => set("free", e.target.value)}>
+        </Select>
+        <Select value={f.free} onChange={(e) => set("free", e.target.value)}>
           <option value="">{t("teachers.price")}: {t("common.all")}</option>
           <option value="true">{t("common.free")}</option>
           <option value="false">{t("common.paid")}</option>
-        </select>
+        </Select>
         <label className="row gap-sm small">
           <input type="checkbox" checked={f.verified === "true"} onChange={(e) => set("verified", e.target.checked ? "true" : "")} />
           {t("teachers.verifiedOnly")}

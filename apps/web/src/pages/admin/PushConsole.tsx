@@ -10,6 +10,7 @@ import { CountrySelect } from "../../components/Combobox";
 import { ErrorBox, Field, Modal, Spinner } from "../../components/ui";
 import { LogoMark } from "../../components/Logo";
 import { firebaseConfig } from "../../lib/firebase";
+import { Select } from "../../components/Select";
 
 type Platform = "WEB" | "ANDROID" | "IOS" | "HUAWEI";
 interface Audience {
@@ -259,10 +260,10 @@ function Composer({ onSent }: { onSent: () => void }) {
                 </div>
               </Field>
               <Field label={t("pc.f.active")}>
-                <select value={audience.activeWithinDays ?? ""} onChange={(e) => setA({ activeWithinDays: e.target.value ? Number(e.target.value) : undefined })}>
+                <Select value={audience.activeWithinDays ?? ""} onChange={(e) => setA({ activeWithinDays: e.target.value ? Number(e.target.value) : undefined })}>
                   <option value="">{t("pc.f.anyTime")}</option>
                   {[1, 7, 30, 90].map((d) => <option key={d} value={d}>{t("pc.f.days", { n: d })}</option>)}
-                </select>
+                </Select>
               </Field>
               <Field label={t("pc.f.countries")}>
                 <div className="stack-sm">
@@ -409,7 +410,7 @@ function History() {
               <div className="small muted">{(lang === "en" && c.bodyEn) || c.bodyAr}</div>
               <div className="small muted">
                 {audienceSummary(c.audience, t)} · {fmtDate(c.sentAt ?? c.scheduledAt, { dateStyle: "medium", timeStyle: "short" })}
-                {c.createdBy && <> · @{c.createdBy.username}</>}
+                {c.createdBy && <> · <bdi dir="ltr">@{c.createdBy.username}</bdi></>}
               </div>
               {c.error && <div className="small danger-text">{c.error}</div>}
             </div>
