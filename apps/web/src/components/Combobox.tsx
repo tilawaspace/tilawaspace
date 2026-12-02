@@ -127,7 +127,7 @@ export function CountrySelect({ value, onChange, placeholder }: { value: string;
   const options = useMemo(
     () =>
       (data ?? [])
-        .map((c) => ({ value: c.en, label: lang === "ar" ? c.ar : c.en, icon: <Flag code={c.code} />, search: `${c.ar} ${c.en} ${c.code}${c.code === "PS" ? " Palestine فلسطين القدس غزة" : ""}` }))
+        .map((c) => ({ value: c.en, label: lang === "ar" ? c.ar : c.en, icon: <Flag code={c.code} />, search: `${c.ar} ${c.en} ${c.code}${c.code === "PS" || c.code === "IL" ? " Palestine فلسطين" : ""}` }))
         .sort((a, b) => a.label.localeCompare(b.label, lang)),
     [data, lang],
   );

@@ -48,22 +48,24 @@ describe("geo", () => {
     expect((await api().get("/api/v1/geo/countries/XX/cities")).status).toBe(404);
   });
 
-  it("shows Palestine as Occupied Palestinian Territories, and IL resolves to it", async () => {
+  it("lists Palestine (PS) and the Occupied Palestinian Territories (IL), never Israel", async () => {
     const c = await api().get("/api/v1/geo/countries");
-    expect(c.body.countries.find((x: { code: string }) => x.code === "IL")).toBeUndefined();
-    expect(c.body.countries.find((x: { code: string }) => x.code === "PS")).toEqual({
-      code: "PS", en: "Occupied Palestinian Territories", ar: "الأراضي الفلسطينية المحتلة",
+    expect(c.body.countries.find((x: { code: string }) => x.code === "PS")).toEqual({ code: "PS", en: "Palestine", ar: "فلسطين" });
+    expect(c.body.countries.find((x: { code: string }) => x.code === "IL")).toEqual({
+      code: "IL", en: "Occupied Palestinian Territories", ar: "الأراضي الفلسطينية المحتلة",
     });
     expect(JSON.stringify(c.body)).not.toMatch(/Israel|إسرائيل/);
-    // Cities recorded under IL are listed under Palestine, from either code.
     const ps = await api().get("/api/v1/geo/countries/PS/cities?limit=500");
-    expect(ps.status).toBe(200);
-    for (const city of ["Gaza", "Jerusalem", "Haifa", "Nazareth", "Hebron"]) expect(ps.body.cities).toContain(city);
+    for (const city of ["Gaza", "Hebron"]) expect(ps.body.cities).toContain(city);
     const il = await api().get("/api/v1/geo/countries/IL/cities?limit=500");
-    expect(il.body.cities).toEqual(ps.body.cities);
-    for (const [i, country] of ["IL", "Israel", "إسرائيل", "PS", "Palestine", "فلسطين", "State of Palestine"].entries()) {
+    for (const city of ["Haifa", "Nazareth"]) expect(il.body.cities).toContain(city);
+    const cases: Array<[string, string]> = [
+      ["PS", "Palestine"], ["فلسطين", "Palestine"], ["State of Palestine", "Palestine"],
+      ["IL", "Occupied Palestinian Territories"], ["Israel", "Occupied Palestinian Territories"], ["إسرائيل", "Occupied Palestinian Territories"],
+    ];
+    for (const [i, [country, expected]] of cases.entries()) {
       const r = await api().post("/api/v1/auth/register").send({ email: `geo${i}x@test.com`, username: `geo_ps${i}`, password: "password123", displayName: "Geo", country });
-      expect(r.body.user.country).toBe("Occupied Palestinian Territories");
+      expect(r.body.user.country).toBe(expected);
     }
   });
 

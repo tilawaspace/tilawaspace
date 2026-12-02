@@ -13,7 +13,8 @@ export function useCountries() {
 }
 
 /** Round flag artwork (HatScripts circle-flags, MIT) from a pinned CDN version. */
-export const flagUrl = (code: string) => `https://cdn.jsdelivr.net/npm/circle-flags@2.8.3/flags/${code.toLowerCase()}.svg`;
+// The IL entry is listed as "Occupied Palestinian Territories" and always shows the Palestinian flag.
+export const flagUrl = (code: string) => `https://cdn.jsdelivr.net/npm/circle-flags@2.8.3/flags/${code.toUpperCase() === "IL" ? "ps" : code.toLowerCase()}.svg`;
 
 /** Countries are stored by English name; show them in the interface language. */
 export function useCountryName() {
