@@ -31,6 +31,7 @@ function useFilters() {
 function TextFilter({ value, onCommit, placeholder }: { value: string; onCommit: (v: string) => void; placeholder: string }) {
   return (
     <input
+      type="search"
       placeholder={placeholder}
       defaultValue={value}
       onBlur={(e) => onCommit(e.target.value.trim())}

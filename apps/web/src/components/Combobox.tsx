@@ -84,7 +84,7 @@ export function Combobox({
           role="combobox"
           aria-expanded
           aria-controls={listId}
-          placeholder={`🔍 ${t("common.search")}…`}
+          type="search" placeholder={`${t("common.search")}…`}
           value={q}
           onChange={(e) => { setQ(e.target.value); setActive(0); onQuery?.(e.target.value); }}
           onKeyDown={(e) => {

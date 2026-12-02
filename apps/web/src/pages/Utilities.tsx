@@ -176,7 +176,7 @@ function SurahIndex() {
     <section className="card">
       <div className="row between wrap gap-sm">
         <h2>{t("util.surahs")}</h2>
-        <input placeholder={t("common.search")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <input type="search" placeholder={t("common.search")} value={filter} onChange={(e) => setFilter(e.target.value)} />
       </div>
       <ContinueReading />
       <div className="surah-grid mt">

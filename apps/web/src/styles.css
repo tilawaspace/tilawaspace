@@ -1621,3 +1621,42 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .surah .surah-open:focus-visible { outline: none; }
 .surah:has(.surah-open:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .surah .surah-rec { position: relative; z-index: 1; }
+
+/* ── Post actions: modern line icons (filled when active) ── */
+.post-actions { gap: 2px; }
+.act { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; transition: background 0.15s, color 0.15s; }
+.act svg { flex-shrink: 0; transition: transform 0.18s ease; }
+.act:active svg { transform: scale(0.88); }
+.act-like.on { color: #e0245e; }
+.act-like.on svg { animation: act-pop 0.32s ease; }
+.act-save.on { color: var(--brand); }
+.act-eval { color: #a77b12; }
+.act-eval:hover { background: #fff6dd; color: #8a6a1c; }
+@keyframes act-pop { 0% { transform: scale(1); } 45% { transform: scale(1.28); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .act-like.on svg { animation: none; } }
+/* Small phones: share & save show only their icons. */
+@media (max-width: 420px) { .act .act-label { display: none; } .act { padding: 0.4em 0.65em; } }
+
+/* ── Search fields: one modern search icon everywhere ── */
+input[type="search"] {
+  --search-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366736d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E");
+  background-image: var(--search-ico);
+  background-repeat: no-repeat;
+  background-size: 18px 18px;
+  background-position: left 12px center;
+  padding-inline-start: 38px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+[dir="rtl"] input[type="search"] { background-position: right 12px center; }
+:root[data-theme="dark"] input[type="search"] {
+  --search-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3b0aa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) input[type="search"] {
+    --search-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3b0aa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E");
+  }
+}
+/* The mobile search bar already shows its own icon beside the field. */
+.mobile-search input[type="search"] { background-image: none; padding-inline-start: 0.8em; }
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }

@@ -93,7 +93,7 @@ export function OpportunitiesPage() {
         actions={isTeacherish(user) && <button className="btn btn-primary" onClick={() => setOpen(true)}>{t("opps.new")}</button>}
       />
       <div className="card filters">
-        <input placeholder={t("common.search")} defaultValue={f.q} onKeyDown={(e) => e.key === "Enter" && set("q", (e.target as HTMLInputElement).value.trim())} onBlur={(e) => set("q", e.target.value.trim())} />
+        <input type="search" placeholder={t("common.search")} defaultValue={f.q} onKeyDown={(e) => e.key === "Enter" && set("q", (e.target as HTMLInputElement).value.trim())} onBlur={(e) => set("q", e.target.value.trim())} />
         <EnumSelect prefix="oppType" values={OPP_TYPES} value={f.type} onChange={(v) => set("type", v)} allLabel={`${t("opps.type")}: ${t("common.all")}`} />
         <Select value={f.free} onChange={(e) => set("free", e.target.value)}>
           <option value="">{t("teachers.price")}: {t("common.all")}</option>

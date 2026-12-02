@@ -109,7 +109,7 @@ export function StudentsPage() {
     <div className="twocol">
       <div className="twocol-main stack">
         <div className="row between gap-sm">
-          <input className="grow" placeholder={t("common.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" className="grow" placeholder={t("common.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
           <button className="btn btn-primary" onClick={() => setOpen(true)}>+ {t("ws.addStudent")}</button>
         </div>
         {q.isLoading ? <Spinner /> : !q.data?.students.length ? <Empty>{t("ws.noStudents")}</Empty> : (

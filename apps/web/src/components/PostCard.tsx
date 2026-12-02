@@ -9,6 +9,7 @@ import type { Post } from "../lib/types";
 import { UserLink, useToast } from "./ui";
 import { PostMenu } from "./PostMenu";
 import { AudioPlayer } from "./AudioPlayer";
+import { BookmarkSimple, ChatCircle, Heart, ShareFat, Star } from "@phosphor-icons/react";
 
 export function QuranRef({ surah, from, to }: { surah: number; from: number | null; to: number | null }) {
   const { t } = useI18n();
@@ -32,11 +33,12 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
   const [likes, setLikes] = useState(post.likeCount);
   const [saved, setSaved] = useState(post.bookmarkedByMe);
 
+  // The wanted state is passed in, so the request matches what the button showed when tapped.
   const like = useMutation({
-    mutationFn: () => api<{ likeCount: number }>(`/posts/${post.id}/like`, { method: liked ? "DELETE" : "POST" }),
-    onMutate: () => {
-      setLiked(!liked);
-      setLikes((n) => n + (liked ? -1 : 1));
+    mutationFn: (want: boolean) => api<{ likeCount: number }>(`/posts/${post.id}/like`, { method: want ? "POST" : "DELETE" }),
+    onMutate: (want) => {
+      setLiked(want);
+      setLikes((n) => Math.max(0, n + (want ? 1 : -1)));
     },
     onSuccess: (r) => setLikes(r.likeCount),
     onError: () => {
@@ -45,8 +47,9 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
     },
   });
   const bookmark = useMutation({
-    mutationFn: () => api(`/posts/${post.id}/bookmark`, { method: saved ? "DELETE" : "POST" }),
-    onMutate: () => setSaved(!saved),
+    mutationFn: (want: boolean) => api(`/posts/${post.id}/bookmark`, { method: want ? "POST" : "DELETE" }),
+    onMutate: (want) => setSaved(want),
+    onError: () => setSaved(post.bookmarkedByMe),
     onSettled: () => qc.invalidateQueries({ queryKey: ["posts", "saved"] }),
   });
   const del = useMutation({
@@ -87,20 +90,22 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
       )}
       {post.type === "TEACHING_AD" && <p className="disclaimer small">⚠️ {t("legal.paymentNotice")}</p>}
       <footer className="post-actions">
-        <button className={`act ${liked ? "on" : ""}`} onClick={requireLogin(() => like.mutate())} aria-pressed={liked}>
-          {liked ? "♥" : "♡"} {fmtNum(likes)}
+        <button className={`act act-like ${liked ? "on" : ""}`} onClick={requireLogin(() => like.mutate(!liked))} aria-pressed={liked} aria-label={t("post.like")}>
+          <Heart size={20} weight={liked ? "fill" : "regular"} /> <span>{fmtNum(likes)}</span>
         </button>
-        <Link className="act" to={`/p/${post.id}#comments`}>
-          💬 {fmtNum(post.commentCount)}
+        <Link className="act" to={`/p/${post.id}#comments`} aria-label={t("post.comments")}>
+          <ChatCircle size={20} /> <span>{fmtNum(post.commentCount)}</span>
         </Link>
         {post.evaluationEnabled && (
           <Link className="act act-eval" to={`/p/${post.id}#evaluate`}>
-            ⭐ {t("post.evaluate")} {post.evaluationCount ? `(${fmtNum(post.evaluationCount)})` : ""}
+            <Star size={20} /> <span>{t("post.evaluate")}{post.evaluationCount ? ` (${fmtNum(post.evaluationCount)})` : ""}</span>
           </Link>
         )}
-        <button className="act" onClick={share}>↗ {t("post.share")}</button>
-        <button className={`act ${saved ? "on" : ""}`} onClick={requireLogin(() => bookmark.mutate())} aria-pressed={saved}>
-          {saved ? "🔖" : "🏷"} {t("post.bookmark")}
+        <button className="act" onClick={share} aria-label={t("post.share")}>
+          <ShareFat size={20} /> <span className="act-label">{t("post.share")}</span>
+        </button>
+        <button className={`act act-save ${saved ? "on" : ""}`} onClick={requireLogin(() => bookmark.mutate(!saved))} aria-pressed={saved} aria-label={t("post.bookmark")}>
+          <BookmarkSimple size={20} weight={saved ? "fill" : "regular"} /> <span className="act-label">{t("post.bookmark")}</span>
         </button>
       </footer>
       {toast.node}

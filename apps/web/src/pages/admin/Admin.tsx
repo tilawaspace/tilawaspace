@@ -307,7 +307,7 @@ function Users({ initialCategory }: { initialCategory?: string }) {
   const canModerate = (u: AdminUser) => !!me && u.id !== me.id && rank[u.role] < rank[me.role];
   return (
     <div className="stack">
-      <input placeholder={`${t("common.search")} — ${t("adm.searchUsers")}`} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input type="search" placeholder={`${t("common.search")} — ${t("adm.searchUsers")}`} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="row wrap gap-sm">
         {CATEGORIES.map((c) => <button key={c} className={`pill ${category === c ? "active" : ""}`} onClick={() => setCategory(c)}>{tx("adm.cat", c)}</button>)}
       </div>
@@ -390,7 +390,7 @@ function Content() {
   return (
     <div className="stack">
       <div className="row wrap gap-sm">
-        <input className="grow" placeholder={t("common.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" className="grow" placeholder={t("common.search")} value={q} onChange={(e) => setQ(e.target.value)} />
         <Select value={hidden} onChange={(e) => setHidden(e.target.value as typeof hidden)}>
           <option value="">{t("common.all")}</option>
           <option value="false">{t("adm.visible")}</option>

@@ -122,7 +122,7 @@ export function Layout() {
           <div className="topbar-actions">
             {/* Mobile: search opens a full-width bar; theme & language live in the "More" sheet. */}
             <button className="btn-icon topbar-search-btn" onClick={() => setSearchOpen(!searchOpen)} aria-label={t("common.search")} aria-expanded={searchOpen}>
-              {searchOpen ? <X size={22} /> : <MagnifyingGlass size={22} />}
+              {searchOpen ? <X size={22} /> : <MagnifyingGlass size={22} weight="bold" />}
             </button>
             <span className="desktop-only"><ThemeMenu /></span>
             <button className="btn-icon lang desktop-only" onClick={() => setLang(lang === "ar" ? "en" : "ar")} title={t("settings.uiLanguage")}>
@@ -160,7 +160,7 @@ export function Layout() {
         </div>
         {searchOpen && (
           <form className="mobile-search" role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) { nav(`/search?q=${encodeURIComponent(q.trim())}`); setSearchOpen(false); } }}>
-            <MagnifyingGlass size={18} className="muted" aria-hidden />
+            <MagnifyingGlass size={18} weight="bold" className="muted" aria-hidden />
             <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("nav.search")} aria-label={t("common.search")} />
             <button className="btn btn-primary btn-sm" disabled={!q.trim()}>{t("common.search")}</button>
           </form>
