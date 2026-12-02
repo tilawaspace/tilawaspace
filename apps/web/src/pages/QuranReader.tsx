@@ -1,24 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import {
-  CaretLeft, CaretRight, Pause, Play, SkipBack, SkipForward, Repeat, TextAa, Eye, EyeSlash, SpeakerHigh, WarningCircle,
+  CaretLeft, CaretRight, Pause, Play, SkipBack, SkipForward, Repeat, TextAa, Eye, EyeSlash, SpeakerHigh, WarningCircle, Crosshair,
 } from "@phosphor-icons/react";
 import "@fontsource/amiri-quran/400.css";
 import { useI18n } from "../lib/i18n";
-import { arabicDigits, ayahAudio, LAST_READ_KEY, RECITERS, useSurahs, useSurahText } from "../lib/quran";
+import { arabicDigits, ayahAudio, LAST_READ_KEY, RECITERS, useSurahs, type SurahText } from "../lib/quran";
 import { Spinner } from "../components/ui";
+import { Select } from "../components/Select";
 
 /**
- * In-site mushaf reader with verse-by-verse recitation.
- * Text: King Fahd Complex Madinah Mushaf (Hafs), bundled with the site and verified (scripts/quran/build.mjs).
+ * In-site mushaf reader, page by page like the printed Madinah Mushaf (604 pages), with
+ * verse-by-verse recitation. Text and page boundaries are bundled with the site and verified
+ * (scripts/quran/build.mjs, scripts/quran/build-pages.mjs).
  */
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } },
 };
 
+const TOTAL_PAGES = 604;
 const REPEATS = [1, 2, 3, 5, 10, 0] as const; // 0 = endless
 const SPEEDS = [1, 1.25, 0.75] as const;
+type Ref = { s: number; a: number };
+const key = (r: Ref) => `${r.s}:${r.a}`;
 
 /** "5" or "5-9" → [from, to] */
 function parseRange(v: string | null, max: number): [number, number] | null {
@@ -29,6 +35,20 @@ function parseRange(v: string | null, max: number): [number, number] | null {
   return [a, b];
 }
 
+function usePages() {
+  return useQuery({
+    queryKey: ["quran-pages"],
+    queryFn: async () => (await (await fetch("/quran/pages.json")).json()) as Array<[number, number]>,
+    staleTime: Infinity,
+  });
+}
+
+const fetchSurah = async (n: number) => {
+  const res = await fetch(`/quran/${n}.json`);
+  if (!res.ok) throw new Error("Could not load the surah");
+  return (await res.json()) as SurahText;
+};
+
 export function QuranReaderPage() {
   const { surah: param } = useParams();
   const n = Math.min(114, Math.max(1, Number(param) || 1));
@@ -36,73 +56,116 @@ export function QuranReaderPage() {
   const nav = useNavigate();
   const { t, lang, fmtNum } = useI18n();
   const { data: surahs } = useSurahs();
-  const text = useSurahText(n);
-  const basmalaText = useSurahText(n !== 1 && n !== 9 ? 1 : null);
+  const pagesQ = usePages();
+  const starts = pagesQ.data;
   const meta = surahs?.[n - 1];
+  const ayahCount = useCallback((s: number) => surahs?.[s - 1]?.ayahs ?? 0, [surahs]);
 
-  const [size, setSize] = useState(() => Number(store.get("tilawa.quranSize")) || 1.9);
+  const pageOf = useCallback((r: Ref) => {
+    if (!starts) return 1;
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      const [s, a] = starts[mid];
+      if (s < r.s || (s === r.s && a <= r.a)) lo = mid; else hi = mid - 1;
+    }
+    return lo + 1;
+  }, [starts]);
+
+  const range = useMemo(() => (meta ? parseRange(params.get("a"), meta.ayahs) : null), [params, meta]);
+  const pParam = Number(params.get("p"));
+  const page = pParam >= 1 && pParam <= TOTAL_PAGES ? pParam : pageOf({ s: n, a: range?.[0] ?? 1 });
+
+  // The ayahs on this page, grouped by surah.
+  const segments = useMemo(() => {
+    if (!starts || !surahs) return [];
+    const [s1, a1] = starts[page - 1];
+    const next = starts[page];
+    let endS = 114, endA = ayahCount(114);
+    if (next) {
+      if (next[1] > 1) { endS = next[0]; endA = next[1] - 1; }
+      else { endS = next[0] - 1; endA = ayahCount(endS); }
+    }
+    const out: Array<{ s: number; from: number; to: number }> = [];
+    for (let s = s1; s <= endS; s++) out.push({ s, from: s === s1 ? a1 : 1, to: s === endS ? endA : ayahCount(s) });
+    return out;
+  }, [starts, surahs, page, ayahCount]);
+
+  const texts = useQueries({
+    queries: [...new Set([1, ...segments.map((x) => x.s)])].map((s) => ({ queryKey: ["quran-text", s], queryFn: () => fetchSurah(s), staleTime: Infinity })),
+  });
+  const textOf = (s: number) => texts.find((q) => q.data?.n === s)?.data;
+
+  const goPage = useCallback((p: number) => {
+    if (!starts) return;
+    const target = Math.min(TOTAL_PAGES, Math.max(1, p));
+    nav(`/quran/${starts[target - 1][0]}?p=${target}`, { replace: false });
+    window.scrollTo({ top: 0 });
+  }, [nav, starts]);
+
+  const [size, setSize] = useState(() => Number(store.get("tilawa.quranSize")) || (window.matchMedia("(max-width: 600px)").matches ? 1.6 : 1.9));
   const [memorize, setMemorize] = useState(false);
-  const [revealed, setRevealed] = useState<Set<number>>(new Set());
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [reciterId, setReciterId] = useState(() => store.get("tilawa.reciter") ?? "alafasy");
   const [repeat, setRepeat] = useState<(typeof REPEATS)[number]>(1);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const reciter = RECITERS.find((r) => r.id === reciterId) ?? RECITERS[0];
 
-  // Playback state: `track` 0 = basmala intro, otherwise the ayah number.
+  // Playback: `track` is the ayah being recited, or the basmala intro before ayah 1.
   const audio = useRef<HTMLAudioElement | null>(null);
-  const [current, setCurrent] = useState<number | null>(null);
+  const [current, setCurrent] = useState<Ref | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [audioError, setAudioError] = useState(false);
+  // Follow the recitation (turn pages / scroll) until the reader scrolls or browses on their own.
+  const [follow, setFollow] = useState(true);
   const urlIndex = useRef(0);
   const plays = useRef(0);
-  const track = useRef<number | null>(null);
+  const track = useRef<{ ref: Ref; basmala: boolean } | null>(null);
+  const endAt = useRef<Ref | null>(null);
 
-  const range = useMemo(() => (meta ? parseRange(params.get("a"), meta.ayahs) : null), [params, meta]);
-  const total = meta?.ayahs ?? 0;
-  const hasBasmala = n !== 1 && n !== 9;
-
-  useEffect(() => { setRevealed(new Set()); setCurrent(null); setAudioError(false); stop(); }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { store.set("tilawa.quranSize", String(size)); }, [size]);
   useEffect(() => { store.set("tilawa.reciter", reciterId); }, [reciterId]);
   useEffect(() => { if (audio.current) audio.current.playbackRate = speed; }, [speed]);
   useEffect(() => { if (meta) document.title = `${lang === "ar" ? `سورة ${meta.nameAr}` : meta.nameTranslit} · ${t("appName")}`; }, [meta, lang, t]);
 
-  // Scroll to a linked ayah range once the text is shown.
+  // Scroll to a linked ayah once the page is shown.
   useEffect(() => {
-    if (!range || !text.data) return;
-    const el = document.getElementById(`ayah-${range[0]}`);
-    el?.scrollIntoView({ block: "center" });
-  }, [range, text.data]);
+    if (!range || !textOf(n)) return;
+    document.getElementById(`ayah-${n}-${range[0]}`)?.scrollIntoView({ block: "center" });
+  }, [range, n, texts.length, segments.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Remember where the reader is.
   useEffect(() => {
-    if (meta) store.set(LAST_READ_KEY, JSON.stringify({ s: n, a: current ?? range?.[0] ?? 1 }));
-  }, [n, current, range, meta]);
+    if (!starts) return;
+    const at = current ?? { s: starts[page - 1][0], a: starts[page - 1][1] };
+    store.set(LAST_READ_KEY, JSON.stringify({ s: at.s, a: at.a, p: page }));
+  }, [current, page, starts]);
 
-  const srcFor = useCallback((trk: number) => {
-    if (!surahs) return [];
-    return trk === 0 ? ayahAudio(reciter, surahs, 1, 1) : ayahAudio(reciter, surahs, n, trk);
-  }, [surahs, reciter, n]);
+  const srcs = useCallback((r: Ref, basmala: boolean) => (surahs ? (basmala ? ayahAudio(reciter, surahs, 1, 1) : ayahAudio(reciter, surahs, r.s, r.a)) : []), [surahs, reciter]);
 
-  const load = useCallback((trk: number, autoplay = true) => {
+  const load = useCallback((r: Ref, basmala = false) => {
     const a = audio.current;
     if (!a) return;
-    track.current = trk;
+    track.current = { ref: r, basmala };
     urlIndex.current = 0;
     plays.current = 0;
     setAudioError(false);
-    setCurrent(trk === 0 ? 1 : trk);
-    a.src = srcFor(trk)[0];
+    setCurrent(r);
+    a.src = srcs(r, basmala)[0];
     a.playbackRate = speed;
     setLoading(true);
-    if (autoplay) a.play().catch(() => { /* error handler below takes over */ });
-    // Warm up the next ayah so playback flows.
-    const nextTrk = trk === 0 ? 1 : trk + 1;
-    if (nextTrk <= total) { const pre = new Audio(); pre.preload = "auto"; pre.src = srcFor(nextTrk)[0]; }
-  }, [srcFor, speed, total]);
+    a.play().catch(() => { /* the error handler takes over */ });
+    // Warm up the next ayah so the recitation flows.
+    if (!basmala && r.a < ayahCount(r.s)) { const pre = new Audio(); pre.preload = "auto"; pre.src = srcs({ s: r.s, a: r.a + 1 }, false)[0]; }
+  }, [srcs, speed, ayahCount]);
 
-  const playFrom = (ayah: number) => load(ayah === 1 && hasBasmala ? 0 : ayah);
+  const playFrom = (r: Ref) => {
+    setFollow(true);
+    // A linked range (?a=5-9) in this surah stops at its end; otherwise the surah plays to its end.
+    endAt.current = range && r.s === n && r.a >= range[0] && r.a <= range[1] ? { s: n, a: range[1] } : { s: r.s, a: ayahCount(r.s) };
+    load(r, r.a === 1 && r.s !== 1 && r.s !== 9);
+  };
 
   function stop() {
     const a = audio.current;
@@ -115,20 +178,25 @@ export function QuranReaderPage() {
   const toggle = () => {
     const a = audio.current;
     if (!a) return;
-    if (track.current === null) { playFrom(current ?? range?.[0] ?? 1); return; }
+    if (track.current === null) {
+      const first = segments[0];
+      playFrom(current ?? (range ? { s: n, a: range[0] } : first ? { s: first.s, a: first.from } : { s: n, a: 1 }));
+      return;
+    }
     if (a.paused) a.play().catch(() => {}); else a.pause();
   };
 
   const step = (dir: 1 | -1) => {
-    const base = current ?? 1;
-    const target = Math.min(total, Math.max(1, base + dir));
-    load(target);
+    if (!current) return;
+    const a = Math.min(ayahCount(current.s), Math.max(1, current.a + dir));
+    setFollow(true);
+    load({ s: current.s, a });
   };
 
   const onEnded = () => {
     const trk = track.current;
-    if (trk === null) return;
-    if (trk === 0) { load(1); return; } // basmala → ayah 1
+    if (!trk) return;
+    if (trk.basmala) { load(trk.ref); return; } // basmala → ayah 1
     plays.current += 1;
     if (repeat === 0 || plays.current < repeat) {
       const a = audio.current!;
@@ -136,15 +204,15 @@ export function QuranReaderPage() {
       a.play().catch(() => {});
       return;
     }
-    const endAt = range ? range[1] : total;
-    if (trk < endAt) load(trk + 1);
+    const end = endAt.current;
+    if (end && trk.ref.s === end.s && trk.ref.a < end.a) load({ s: trk.ref.s, a: trk.ref.a + 1 });
     else { setPlaying(false); track.current = null; }
   };
 
   const onError = () => {
     const trk = track.current;
-    if (trk === null) return;
-    const urls = srcFor(trk);
+    if (!trk) return;
+    const urls = srcs(trk.ref, trk.basmala);
     if (urlIndex.current + 1 < urls.length) {
       urlIndex.current += 1;
       audio.current!.src = urls[urlIndex.current];
@@ -156,11 +224,58 @@ export function QuranReaderPage() {
     }
   };
 
+  // Follow the recitation: turn to its page, then bring the ayah into view.
+  useEffect(() => {
+    if (!playing || !current || !follow || !starts) return;
+    const p = pageOf(current);
+    if (p !== page) { nav(`/quran/${current.s}?p=${p}`, { replace: true }); return; }
+    document.getElementById(`ayah-${current.s}-${current.a}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [current, playing, follow, page, starts]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reading on your own while listening (scrolling, keys) pauses following.
+  useEffect(() => {
+    if (!playing) return;
+    const stopFollowing = () => setFollow(false);
+    const onKey = (e: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) stopFollowing(); };
+    window.addEventListener("wheel", stopFollowing, { passive: true });
+    window.addEventListener("touchmove", stopFollowing, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("wheel", stopFollowing);
+      window.removeEventListener("touchmove", stopFollowing);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [playing]);
+
+  // Page turning with the keyboard (mushaf is right-to-left: ← next, → previous).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest("input, textarea, [role=listbox], .sel-trigger")) return;
+      if (e.key === "ArrowLeft") { setFollow(false); goPage(page + 1); }
+      if (e.key === "ArrowRight") { setFollow(false); goPage(page - 1); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [page, goPage]);
+
+  // Swipe to turn pages on phones (swipe right → next page, as in a printed mushaf).
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => { swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s) return;
+    const dx = e.changedTouches[0].clientX - s.x;
+    const dy = e.changedTouches[0].clientY - s.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) { setFollow(false); goPage(page + (dx > 0 ? 1 : -1)); }
+  };
+
   // Lock-screen / headset controls.
   useEffect(() => {
-    if (!("mediaSession" in navigator) || !meta || current === null) return;
+    if (!("mediaSession" in navigator) || !current || !surahs) return;
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${meta.nameAr} · ${arabicDigits(current)}`,
+      title: `${surahs[current.s - 1].nameAr} · ${arabicDigits(current.a)}`,
       artist: lang === "ar" ? reciter.ar : reciter.en,
       album: t("appName"),
       artwork: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
@@ -171,47 +286,42 @@ export function QuranReaderPage() {
     navigator.mediaSession.setActionHandler("nexttrack", () => step(1));
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Follow the recitation.
-  useEffect(() => {
-    if (!playing || current === null) return;
-    document.getElementById(`ayah-${current}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [current, playing]);
-
   useEffect(() => () => { audio.current?.pause(); }, []);
 
-  const onAyahClick = (i: number) => {
-    if (memorize && !revealed.has(i)) { setRevealed(new Set(revealed).add(i)); return; }
-    playFrom(i);
+  const onAyahClick = (r: Ref) => {
+    if (memorize && !revealed.has(key(r))) { setRevealed(new Set(revealed).add(key(r))); return; }
+    playFrom(r);
   };
 
-  if (!meta || text.isLoading) return <Spinner />;
-  if (text.isError || !text.data) return <div className="card"><p className="alert alert-error">{t("reader.loadError")}</p></div>;
+  const resumeFollow = () => {
+    setFollow(true);
+    if (current && pageOf(current) !== page) nav(`/quran/${current.s}?p=${pageOf(current)}`, { replace: true });
+    else if (current) document.getElementById(`ayah-${current.s}-${current.a}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
+  if (!meta || !surahs || !starts || segments.length === 0) return pagesQ.isError ? <div className="card"><p className="alert alert-error">{t("reader.loadError")}</p></div> : <Spinner kind="text" />;
+  const loadingText = segments.some((sg) => !textOf(sg.s));
+  const pageNav = (where: "top" | "bottom") => (
+    <div className={`page-nav page-nav-${where}`}>
+      <button className="btn btn-ghost btn-sm" disabled={page <= 1} onClick={() => { setFollow(false); goPage(page - 1); }} aria-label={t("reader.prevPage")}>
+        {lang === "ar" ? <CaretRight size={16} /> : <CaretLeft size={16} />} <span className="pn-label">{t("reader.prevPage")}</span>
+      </button>
+      <span className="page-num">{t("reader.pageN", { n: lang === "ar" ? arabicDigits(page) : page, total: lang === "ar" ? arabicDigits(TOTAL_PAGES) : TOTAL_PAGES })}</span>
+      <button className="btn btn-ghost btn-sm" disabled={page >= TOTAL_PAGES} onClick={() => { setFollow(false); goPage(page + 1); }} aria-label={t("reader.nextPage")}>
+        <span className="pn-label">{t("reader.nextPage")}</span> {lang === "ar" ? <CaretLeft size={16} /> : <CaretRight size={16} />}
+      </button>
+    </div>
+  );
 
   return (
     <div className="reader">
-      <header className="card reader-head">
-        <button className="btn-icon" disabled={n <= 1} onClick={() => nav(`/quran/${n - 1}`)} aria-label={t("reader.prevSurah")} title={t("reader.prevSurah")}>
-          {lang === "ar" ? <CaretRight size={20} /> : <CaretLeft size={20} />}
-        </button>
-        <div className="reader-title">
-          <h1 className="quran-font">سُورَةُ {meta.nameAr}</h1>
-          <p className="muted small">
-            {lang === "en" && <>{meta.nameTranslit} · {meta.nameEn} · </>}
-            {t(text.data.type === "meccan" ? "reader.meccan" : "reader.medinan")} · {t("util.ayahs", { n: fmtNum(total) })}
-          </p>
-        </div>
-        <button className="btn-icon" disabled={n >= 114} onClick={() => nav(`/quran/${n + 1}`)} aria-label={t("reader.nextSurah")} title={t("reader.nextSurah")}>
-          {lang === "ar" ? <CaretLeft size={20} /> : <CaretRight size={20} />}
-        </button>
-      </header>
-
       <div className="reader-tools card">
-        <select value={n} onChange={(e) => nav(`/quran/${e.target.value}`)} aria-label={t("util.surahs")}>
-          {surahs!.map((s) => <option key={s.number} value={s.number}>{s.number}. {lang === "ar" ? s.nameAr : s.nameTranslit}</option>)}
-        </select>
-        <select value={reciterId} onChange={(e) => { setReciterId(e.target.value); stop(); }} aria-label={t("reader.reciter")}>
+        <Select value={n} onChange={(e) => { stop(); setCurrent(null); nav(`/quran/${e.target.value}`); }} aria-label={t("util.surahs")}>
+          {surahs.map((s) => <option key={s.number} value={s.number}>{s.number}. {lang === "ar" ? s.nameAr : s.nameTranslit}</option>)}
+        </Select>
+        <Select value={reciterId} onChange={(e) => { setReciterId(e.target.value); stop(); }} aria-label={t("reader.reciter")}>
           {RECITERS.map((r) => <option key={r.id} value={r.id}>{lang === "ar" ? r.ar : r.en}</option>)}
-        </select>
+        </Select>
         <div className="row gap-xs">
           <button className="btn-icon" onClick={() => setSize((s) => Math.max(1.3, +(s - 0.15).toFixed(2)))} aria-label={t("reader.smaller")} title={t("reader.smaller")}><TextAa size={16} /></button>
           <button className="btn-icon" onClick={() => setSize((s) => Math.min(3.2, +(s + 0.15).toFixed(2)))} aria-label={t("reader.bigger")} title={t("reader.bigger")}><TextAa size={24} /></button>
@@ -222,35 +332,48 @@ export function QuranReaderPage() {
       </div>
       {memorize && <p className="alert alert-info small">{t("reader.memorizeHint")}</p>}
 
-      <article className="card mushaf" style={{ ["--qsize" as string]: `${size}rem` }}>
-        {hasBasmala && basmalaText.data && <p className="basmala quran-font">{basmalaText.data.ayahs[0]}</p>}
-        <p className="mushaf-text quran-font" dir="rtl" lang="ar">
-          {text.data.ayahs.map((a, i) => {
-            const num = i + 1;
-            const inRange = range && num >= range[0] && num <= range[1];
-            return (
-              <span
-                key={num}
-                id={`ayah-${num}`}
-                className={`ayah ${current === num ? "current" : ""} ${inRange ? "linked" : ""} ${memorize && !revealed.has(num) ? "hidden" : ""}`}
-                onClick={() => onAyahClick(num)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onAyahClick(num))}
-                aria-label={t("reader.ayahN", { n: num })}
-              >
-                {a}<span className="ayah-num" aria-hidden>﴿{arabicDigits(num)}﴾</span>{" "}
-              </span>
-            );
-          })}
-        </p>
-        <p className="small muted reader-source">{t("reader.source")}</p>
+      {pageNav("top")}
+      <article className="card mushaf mushaf-page" style={{ ["--qsize" as string]: `${size}rem` }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} aria-label={t("reader.pageN", { n: page, total: TOTAL_PAGES })}>
+        {loadingText ? <Spinner kind="text" /> : segments.map((sg) => {
+          const st = textOf(sg.s)!;
+          const sm = surahs[sg.s - 1];
+          return (
+            <section key={sg.s} className="mushaf-seg">
+              {sg.from === 1 && (
+                <header className="surah-banner">
+                  <h2 className="quran-font">سُورَةُ {sm.nameAr}</h2>
+                  <span className="small">{lang === "en" && <>{sm.nameTranslit} · </>}{t(st.type === "meccan" ? "reader.meccan" : "reader.medinan")} · {t("util.ayahs", { n: fmtNum(sm.ayahs) })}</span>
+                </header>
+              )}
+              {sg.from === 1 && sg.s !== 1 && sg.s !== 9 && textOf(1) && <p className="basmala quran-font">{textOf(1)!.ayahs[0]}</p>}
+              <p className="mushaf-text quran-font" dir="rtl" lang="ar">
+                {st.ayahs.slice(sg.from - 1, sg.to).map((text, i) => {
+                  const r = { s: sg.s, a: sg.from + i };
+                  const linked = range && r.s === n && r.a >= range[0] && r.a <= range[1];
+                  const isCurrent = current && current.s === r.s && current.a === r.a;
+                  return (
+                    <span
+                      key={r.a}
+                      id={`ayah-${r.s}-${r.a}`}
+                      className={`ayah ${isCurrent ? "current" : ""} ${linked ? "linked" : ""} ${memorize && !revealed.has(key(r)) ? "hidden" : ""}`}
+                      onClick={() => onAyahClick(r)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onAyahClick(r))}
+                      aria-label={`${sm.nameAr} ${t("reader.ayahN", { n: r.a })}`}
+                    >
+                      {text}<span className="ayah-num" aria-hidden>﴿{arabicDigits(r.a)}﴾</span>{" "}
+                    </span>
+                  );
+                })}
+              </p>
+            </section>
+          );
+        })}
+        <footer className="mushaf-foot">{lang === "ar" ? arabicDigits(page) : page}</footer>
       </article>
-
-      <div className="reader-next row between wrap gap-sm">
-        {n > 1 ? <Link className="btn btn-ghost" to={`/quran/${n - 1}`}>{surahs![n - 2].nameAr}</Link> : <span />}
-        {n < 114 && <Link className="btn btn-primary" to={`/quran/${n + 1}`}>{t("reader.nextSurah")}: {surahs![n].nameAr}</Link>}
-      </div>
+      {pageNav("bottom")}
+      <p className="small muted reader-source">{t("reader.source")} · {t("reader.swipeHint")}</p>
 
       <div className="reader-player" role="region" aria-label={t("reader.player")}>
         <audio
@@ -270,18 +393,21 @@ export function QuranReaderPage() {
             {audioError ? (
               <span className="danger-text"><WarningCircle size={14} weight="fill" /> {t("reader.audioError")}</span>
             ) : current ? (
-              <>{t("reader.ayahN", { n: current })} / {fmtNum(total)}</>
+              <>{surahs[current.s - 1].nameAr} · {t("reader.ayahN", { n: current.a })}</>
             ) : (
               t("reader.tapToListen")
             )}
           </span>
+          {playing && !follow && current && (
+            <button className="rp-chip on" onClick={resumeFollow} title={t("reader.follow")}><Crosshair size={14} /> {t("reader.follow")}</button>
+          )}
         </div>
         <div className="rp-controls" dir="ltr">
-          <button className="btn-icon" onClick={() => step(-1)} disabled={!current || current <= 1} aria-label={t("reader.prevAyah")}><SkipBack size={20} weight="fill" /></button>
+          <button className="btn-icon" onClick={() => step(-1)} disabled={!current || current.a <= 1} aria-label={t("reader.prevAyah")}><SkipBack size={20} weight="fill" /></button>
           <button className="rp-play" onClick={toggle} aria-label={playing ? t("audio.pause") : t("audio.play")}>
             {loading && playing ? <span className="spinner-dot" /> : playing ? <Pause size={22} weight="fill" /> : <Play size={22} weight="fill" />}
           </button>
-          <button className="btn-icon" onClick={() => step(1)} disabled={!current || current >= total} aria-label={t("reader.nextAyah")}><SkipForward size={20} weight="fill" /></button>
+          <button className="btn-icon" onClick={() => step(1)} disabled={!current || current.a >= ayahCount(current.s)} aria-label={t("reader.nextAyah")}><SkipForward size={20} weight="fill" /></button>
         </div>
         <div className="rp-opts">
           <button className={`rp-chip ${repeat !== 1 ? "on" : ""}`} onClick={() => setRepeat(REPEATS[(REPEATS.indexOf(repeat) + 1) % REPEATS.length])} title={t("reader.repeat")} aria-label={t("reader.repeat")}>

@@ -7,6 +7,7 @@ import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { ErrorBox, Field } from "../components/ui";
 import { CitySelect, CountrySelect } from "../components/Combobox";
+import { Select } from "../components/Select";
 
 function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
   const { t } = useI18n();
@@ -142,26 +143,24 @@ export function RegisterPage() {
       <OrDivider />
       <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
         <Field label={t("auth.accountType")}>
-          <select value={form.accountType} onChange={set("accountType")}>
+          <Select value={form.accountType} onChange={set("accountType")}>
             <option value="PERSONAL">{t("auth.personal")}</option>
             <option value="INSTITUTION">{t("auth.institution")}</option>
-          </select>
+          </Select>
         </Field>
         <Field label={t("auth.displayName")}><input required maxLength={80} value={form.displayName} onChange={set("displayName")} /></Field>
         <Field label={t("auth.username")}><input required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.]+" dir="ltr" value={form.username} onChange={set("username")} /></Field>
         <Field label={t("auth.email")}><input type="email" required dir="ltr" autoComplete="email" value={form.email} onChange={set("email")} /></Field>
         <Field label={t("auth.password")}><input type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={set("password")} /></Field>
-        <div className="row gap-sm wrap">
-          {form.accountType === "PERSONAL" && (
-            <Field label={t("auth.gender")}>
-              <select value={form.gender} onChange={set("gender")}>
-                <option value="">—</option>
-                <option value="MALE">{t("auth.male")}</option>
-                <option value="FEMALE">{t("auth.female")}</option>
-              </select>
-            </Field>
-          )}
-        </div>
+        {form.accountType === "PERSONAL" && (
+          <Field label={t("auth.gender")}>
+            <Select value={form.gender} onChange={set("gender")}>
+              <option value="">—</option>
+              <option value="MALE">{t("auth.male")}</option>
+              <option value="FEMALE">{t("auth.female")}</option>
+            </Select>
+          </Field>
+        )}
         <div className="grid-2">
           <Field label={t("common.country")}>
             <CountrySelect value={form.country} onChange={(country) => setForm({ ...form, country, city: "" })} />
@@ -220,20 +219,20 @@ export function GoogleCompletePage() {
       <p className="muted small">{t("google.completeHint")}</p>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
         <Field label={t("auth.accountType")}>
-          <select value={form.accountType} onChange={set("accountType")}>
+          <Select value={form.accountType} onChange={set("accountType")}>
             <option value="PERSONAL">{t("auth.personal")}</option>
             <option value="INSTITUTION">{t("auth.institution")}</option>
-          </select>
+          </Select>
         </Field>
         <Field label={t("auth.displayName")}><input required maxLength={80} value={form.displayName} onChange={set("displayName")} /></Field>
         <Field label={t("auth.username")}><input required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.]+" dir="ltr" value={form.username} onChange={set("username")} /></Field>
         {form.accountType === "PERSONAL" && (
           <Field label={t("auth.gender")}>
-            <select value={form.gender} onChange={set("gender")}>
+            <Select value={form.gender} onChange={set("gender")}>
               <option value="">—</option>
               <option value="MALE">{t("auth.male")}</option>
               <option value="FEMALE">{t("auth.female")}</option>
-            </select>
+            </Select>
           </Field>
         )}
         <div className="grid-2">

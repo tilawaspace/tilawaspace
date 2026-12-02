@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { magvar } from "magvar";
-import { Compass, BookOpenText, Headphones, CheckCircle } from "@phosphor-icons/react";
+import { BookOpenText, Headphones, CheckCircle, ArrowSquareOut } from "@phosphor-icons/react";
+import { QiblaCompass } from "../components/Qibla";
 import { api, qs } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { LAST_READ_KEY, quranUrl, useSurahs } from "../lib/quran";
 import { DailyCard } from "./Home";
 import { PageHeader, Spinner } from "../components/ui";
+import { Select } from "../components/Select";
 
 interface City { id: string; nameAr: string; nameEn: string; tz: string }
 interface Times {
@@ -46,7 +47,7 @@ function PrayerTimes() {
       <div className="row between wrap gap-sm">
         <h2>{t("util.prayerTimes")}</h2>
         <div className="row gap-sm wrap">
-          <select
+          <Select
             value={coords ? "" : city}
             onChange={(e) => {
               setCoords(null);
@@ -56,11 +57,11 @@ function PrayerTimes() {
           >
             {coords && <option value="">📍</option>}
             {cities.data?.cities.map((c) => <option key={c.id} value={c.id}>{lang === "ar" ? c.nameAr : c.nameEn}</option>)}
-          </select>
-          <select value={madhab} onChange={(e) => setMadhab(e.target.value as "shafi" | "hanafi")}>
+          </Select>
+          <Select value={madhab} onChange={(e) => setMadhab(e.target.value as "shafi" | "hanafi")}>
             <option value="shafi">{t("util.asrStandard")}</option>
             <option value="hanafi">{t("util.asrHanafi")}</option>
-          </select>
+          </Select>
           <button className="btn btn-ghost" onClick={locate}>📍 {t("util.useLocation")}</button>
         </div>
       </div>
@@ -68,7 +69,7 @@ function PrayerTimes() {
         <Spinner />
       ) : times.data ? (
         <>
-          <p className="muted">{times.data.hijri.formatted} · {times.data.date} · {times.data.method}</p>
+          <p className="muted">{times.data.hijri.formatted} · <span dir="ltr">{times.data.date}</span> · {tx("method", times.data.method)}</p>
           {next && <NextPrayerCard next={next} now={now} />}
           <div className="prayer-grid">
             {(Object.keys(times.data.times) as Array<keyof Times["times"]>).map((k) => (
@@ -80,6 +81,7 @@ function PrayerTimes() {
             ))}
           </div>
           <QiblaCompass bearing={times.data.qibla} lat={times.data.location.lat} lng={times.data.location.lng} precise={!!coords} />
+          <Link to="/qibla" className="btn btn-ghost btn-sm mt-sm"><ArrowSquareOut size={16} /> {t("qibla.openPage")}</Link>
         </>
       ) : null}
     </section>
@@ -143,128 +145,6 @@ function NextPrayerCard({ next, now }: { next: Next; now: number }) {
       {justStarted && (
         <p className="np-now"><CheckCircle size={16} weight="fill" /> {t("util.prayerTimeNow", { name: tx("prayer", next.current!), min: Math.floor(next.currentSince / 60_000) })}</p>
       )}
-    </div>
-  );
-}
-
-/**
- * Qibla: the great-circle bearing to the Kaaba from true north. On phones the live compass
- * converts the magnetic heading to true north using the World Magnetic Model (WMM2025).
- */
-function QiblaCompass({ bearing, lat, lng, precise }: { bearing: number; lat: number; lng: number; precise: boolean }) {
-  const { t, fmtNum } = useI18n();
-  const [mode, setMode] = useState<"off" | "waiting" | "live" | "unsupported" | "denied">("off");
-  const [heading, setHeading] = useState<number | null>(null);
-  const [lowAccuracy, setLowAccuracy] = useState(false);
-  const declination = useMemo(() => magvar(lat, lng), [lat, lng]);
-  const smooth = useRef<number | null>(null);
-  const permissionRefused = useRef(false);
-  // Distance to the Kaaba (haversine): inside the Haram the bearing is meaningless — face the Kaaba.
-  const kaabaKm = useMemo(() => {
-    const r = (d: number) => (d * Math.PI) / 180;
-    const dφ = r(21.4225241 - lat), dλ = r(39.8261818 - lng);
-    const h = Math.sin(dφ / 2) ** 2 + Math.cos(r(lat)) * Math.cos(r(21.4225241)) * Math.sin(dλ / 2) ** 2;
-    return 2 * 6371 * Math.asin(Math.sqrt(h));
-  }, [lat, lng]);
-  const buzzed = useRef(false);
-  const canSense = typeof window !== "undefined" && "DeviceOrientationEvent" in window;
-
-  useEffect(() => {
-    if (mode !== "waiting" && mode !== "live") return;
-    const screenAngle = () => (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0);
-    const update = (magnetic: number) => {
-      const trueHeading = (magnetic + declination + screenAngle() + 360) % 360;
-      // Circular low-pass filter so the dial doesn't jitter.
-      const prev = smooth.current;
-      const next = prev === null ? trueHeading : prev + ((((trueHeading - prev) % 360) + 540) % 360 - 180) * 0.25;
-      smooth.current = (next + 360) % 360;
-      setHeading(smooth.current);
-      setMode("live");
-    };
-    const onIOS = (e: DeviceOrientationEvent) => {
-      const ev = e as DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number };
-      if (typeof ev.webkitCompassHeading === "number") {
-        setLowAccuracy((ev.webkitCompassAccuracy ?? 0) < 0 || (ev.webkitCompassAccuracy ?? 0) > 20);
-        update(ev.webkitCompassHeading);
-      }
-    };
-    const onAbsolute = (e: DeviceOrientationEvent) => { if (e.absolute && e.alpha !== null) update(360 - e.alpha); };
-    window.addEventListener("deviceorientationabsolute", onAbsolute as EventListener);
-    window.addEventListener("deviceorientation", onIOS);
-    const timer = setTimeout(() => setMode((m) => (m === "waiting" ? (permissionRefused.current ? "denied" : "unsupported") : m)), 3000);
-    return () => {
-      window.removeEventListener("deviceorientationabsolute", onAbsolute as EventListener);
-      window.removeEventListener("deviceorientation", onIOS);
-      clearTimeout(timer);
-    };
-  }, [mode === "off" || mode === "unsupported" || mode === "denied" ? "idle" : "on", declination]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const start = async () => {
-    const DOE = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<"granted" | "denied"> };
-    permissionRefused.current = false;
-    // iOS asks for motion access; other browsers may expose the same call yet still deliver readings,
-    // so keep listening and only report "denied" if nothing arrives.
-    if (typeof DOE.requestPermission === "function") {
-      try { permissionRefused.current = (await DOE.requestPermission()) !== "granted"; } catch { permissionRefused.current = true; }
-    }
-    smooth.current = null;
-    buzzed.current = false;
-    setMode("waiting");
-  };
-
-  const live = mode === "live" && heading !== null;
-  const diff = live ? ((((bearing - heading!) % 360) + 540) % 360) - 180 : 0;
-  const aligned = live && Math.abs(diff) <= 3;
-  useEffect(() => {
-    if (aligned && !buzzed.current) { buzzed.current = true; navigator.vibrate?.(60); }
-    if (!aligned && Math.abs(diff) > 10) buzzed.current = false;
-  }, [aligned, diff]);
-
-  if (kaabaKm < 3)
-    return (
-      <div className="qibla mt">
-        <div className="grow stack-sm">
-          <h3>{t("util.qibla")}</h3>
-          <p>🕋 {t("util.inHaram")}</p>
-        </div>
-      </div>
-    );
-
-  return (
-    <div className={`qibla mt ${aligned ? "aligned" : ""}`}>
-      <div className="compass2" aria-hidden>
-        <div className="c-dial" style={{ transform: `rotate(${live ? -heading! : 0}deg)` }}>
-          {["N", "E", "S", "W"].map((d, i) => <span key={d} className={`c-cardinal c-${d}`} style={{ transform: `rotate(${i * 90}deg)` }}><b style={{ transform: `rotate(${live ? heading! - i * 90 : -i * 90}deg)` }}>{d}</b></span>)}
-          {Array.from({ length: 36 }, (_, i) => <span key={i} className={`c-tick ${i % 9 === 0 ? "major" : ""}`} style={{ transform: `rotate(${i * 10}deg)` }} />)}
-          <div className="c-qibla" style={{ transform: `rotate(${bearing}deg)` }}>
-            <span className="c-line" />
-            <span className="c-kaaba">🕋</span>
-          </div>
-        </div>
-        <span className="c-phone" />
-      </div>
-      <div className="grow stack-sm">
-        <h3>{t("util.qibla")}</h3>
-        <p><strong dir="ltr">{fmtNum(bearing)}°</strong> {t("util.fromTrueNorth")}</p>
-        {live ? (
-          <p className={`small ${aligned ? "ok-text" : ""}`}>
-            {aligned ? `✓ ${t("util.facingQibla")}` : t(diff > 0 ? "util.turnRight" : "util.turnLeft", { deg: fmtNum(Math.round(Math.abs(diff))) })}
-          </p>
-        ) : (
-          <p className="small muted">{t("util.qiblaHow")}</p>
-        )}
-        {canSense && mode !== "live" && (
-          <button className="btn btn-ghost btn-sm" onClick={start} disabled={mode === "waiting"}><Compass size={16} /> {mode === "waiting" ? t("util.compassWaiting") : t("util.useCompass")}</button>
-        )}
-        {mode === "unsupported" && <p className="small muted">{t("util.compassUnsupported")}</p>}
-        {mode === "denied" && <p className="small danger-text">{t("util.compassDenied")}</p>}
-        {live && (
-          <p className="small muted">
-            {lowAccuracy ? `⚠️ ${t("util.calibrate")}` : t("util.compassTips")} · {t("util.declination", { deg: fmtNum(Math.round(declination * 10) / 10) })}
-          </p>
-        )}
-        {!precise && <p className="small muted">{t("util.qiblaCityNote")}</p>}
-      </div>
     </div>
   );
 }

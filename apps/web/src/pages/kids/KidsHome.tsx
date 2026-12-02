@@ -7,6 +7,7 @@ import { useI18n } from "../../lib/i18n";
 import { ErrorBox, Field, Modal, PageHeader, Spinner, UserLink } from "../../components/ui";
 import { ChildAvatar, kidsMode, useChildren, type Child, type GuardianInvitation } from "./shared";
 import { AVATAR_CHOICES, KidAvatarArt } from "./KidAvatars";
+import { Select } from "../../components/Select";
 
 export function ChildForm({ initial, onDone, submitLabel }: { initial?: Partial<Child>; onDone: (c: Child) => void; submitLabel?: string }) {
   const { t, tx } = useI18n();
@@ -37,15 +38,15 @@ export function ChildForm({ initial, onDone, submitLabel }: { initial?: Partial<
       <Field label={t("kids.name")} hint={t("kids.nameHint")}><input required maxLength={40} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
       <div className="grid-2">
         <Field label={t("kids.birthYear")}>
-          <select value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })}>
+          <Select value={f.birthYear} onChange={(e) => setF({ ...f, birthYear: e.target.value })}>
             <option value="">—</option>
             {Array.from({ length: 18 }, (_, i) => year - i).map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label={t("auth.gender")}>
-          <select value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value as typeof f.gender })}>
+          <Select value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value as typeof f.gender })}>
             <option value="">—</option><option value="MALE">{t("kids.boy")}</option><option value="FEMALE">{t("kids.girl")}</option>
-          </select>
+          </Select>
         </Field>
       </div>
       <Field label={`${t("kids.goal")} (${t("common.optional")})`}><input maxLength={200} value={f.goal} onChange={(e) => setF({ ...f, goal: e.target.value })} placeholder={t("kids.goalPlaceholder")} /></Field>

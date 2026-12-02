@@ -31,17 +31,43 @@ function cityIndex() {
     const prev = m.get(c.name);
     if (!prev || prev.population < c.population) m.set(c.name, { name: c.name, population: c.population, key: fold(c.name) });
   }
+  // Cities recorded under IL are listed under Palestine.
+  for (const code of MERGED_INTO_PALESTINE) {
+    const from = map.get(code);
+    if (!from) continue;
+    let to = map.get(PALESTINE.code);
+    if (!to) map.set(PALESTINE.code, (to = new Map()));
+    for (const [name, c] of from) if (!to.has(name) || to.get(name)!.population < c.population) to.set(name, c);
+    map.delete(code);
+  }
   byCountry = new Map([...map].map(([k, v]) => [k, [...v.values()].sort((a, b) => b.population - a.population)]));
   return byCountry;
 }
 
-/** Country codes deliberately not offered on the platform. */
-const EXCLUDED_COUNTRIES = new Set(["IL"]);
-export const isOfferedCountry = (code: string) => countries.isValid(code) && !EXCLUDED_COUNTRIES.has(code.toUpperCase());
+/**
+ * Palestine: shown as "Occupied Palestinian Territories" / «الأراضي الفلسطينية المحتلة» with the
+ * Palestinian flag (code PS). The code IL and any of its names resolve to the same entry,
+ * and its cities are listed under it.
+ */
+export const PALESTINE = { code: "PS", en: "Occupied Palestinian Territories", ar: "الأراضي الفلسطينية المحتلة" } as const;
+const MERGED_INTO_PALESTINE = new Set(["IL"]);
+const PALESTINE_ALIASES = new Set(
+  [
+    PALESTINE.en, PALESTINE.ar, "Palestine", "State of Palestine", "Palestine, State of", "Palestinian Territories",
+    "Occupied Palestinian Territory", "فلسطين", "دولة فلسطين", "الأراضي الفلسطينية", "PS", "IL",
+    countries.getName("PS", "en"), countries.getName("PS", "ar"), countries.getName("IL", "en"), countries.getName("IL", "ar"),
+  ].filter(Boolean).map((x) => String(x).toLowerCase()),
+);
+const canonicalCode = (code: string) => (MERGED_INTO_PALESTINE.has(code.toUpperCase()) ? PALESTINE.code : code.toUpperCase());
+export const isOfferedCountry = (code: string) => countries.isValid(canonicalCode(code));
 
 const COUNTRY_LIST = Object.keys(countries.getAlpha2Codes())
-  .filter((code) => !EXCLUDED_COUNTRIES.has(code))
-  .map((code) => ({ code, en: countries.getName(code, "en") ?? code, ar: countries.getName(code, "ar") ?? code }))
+  .filter((code) => !MERGED_INTO_PALESTINE.has(code))
+  .map((code) =>
+    code === PALESTINE.code
+      ? { ...PALESTINE }
+      : { code, en: countries.getName(code, "en") ?? code, ar: countries.getName(code, "ar") ?? code },
+  )
   .sort((a, b) => a.en.localeCompare(b.en));
 
 geoRouter.get("/countries", (_req, res) => {
@@ -50,7 +76,7 @@ geoRouter.get("/countries", (_req, res) => {
 });
 
 geoRouter.get("/countries/:code/cities", (req, res) => {
-  const code = String(req.params.code).toUpperCase();
+  const code = canonicalCode(String(req.params.code));
   if (!isOfferedCountry(code)) throw notFound("Country");
   const { q, limit } = z
     .object({ q: z.string().max(80).optional(), limit: z.coerce.number().int().min(1).max(500).default(60) })
@@ -67,8 +93,7 @@ geoRouter.get("/countries/:code/cities", (req, res) => {
 export function normalizeCountry(input?: string | null): string | null | undefined {
   if (input == null || input === "") return input === "" ? null : input;
   const t = input.trim();
-  const excluded = [...EXCLUDED_COUNTRIES].flatMap((c) => [c, countries.getName(c, "en"), countries.getName(c, "ar")]).filter(Boolean) as string[];
-  if (excluded.some((x) => x.toLowerCase() === t.toLowerCase())) return null;
+  if (PALESTINE_ALIASES.has(t.toLowerCase())) return PALESTINE.en;
   const byCode = COUNTRY_LIST.find((c) => c.code === t.toUpperCase());
   if (byCode) return byCode.en;
   const byName = COUNTRY_LIST.find((c) => c.en.toLowerCase() === t.toLowerCase() || c.ar === t);

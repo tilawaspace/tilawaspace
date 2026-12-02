@@ -9,6 +9,7 @@ import { Avatar, ErrorBox, Field, Modal, Spinner } from "../../components/ui";
 import { SurahPicker, type Ref } from "../../components/SurahPicker";
 import { useGroups } from "./Students";
 import { CertificateForm } from "./Certificates";
+import { Select } from "../../components/Select";
 
 const SCORE_KEYS = ["memorization", "recitation", "tajweed", "revision", "commitment"] as const;
 const SCORE_LABEL: Record<(typeof SCORE_KEYS)[number], TKey> = {
@@ -116,11 +117,11 @@ function AssessmentForm({ id, onDone }: { id: string; onDone: () => void }) {
     <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
       <div className="grid-2">
         <Field label={t("opps.type")}>
-          <select value={type} onChange={(e) => setType(e.target.value)}>
+          <Select value={type} onChange={(e) => setType(e.target.value)}>
             <option value="DAILY">{t("assessType.DAILY")}</option>
             <option value="WEEKLY">{t("assessType.WEEKLY")}</option>
             <option value="MONTHLY">{t("assessType.MONTHLY")}</option>
-          </select>
+          </Select>
         </Field>
         <Field label={t("common.date")}><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
       </div>
@@ -160,10 +161,10 @@ function EditStudent({ s, onDone }: { s: Enrollment; onDone: () => void }) {
         <Field label={t("ws.guardianContact")}><input value={f.guardianContact} onChange={set("guardianContact")} /></Field>
       </div>
       <Field label={t("ws.groups")}>
-        <select value={f.groupId} onChange={set("groupId")}>
+        <Select value={f.groupId} onChange={set("groupId")}>
           <option value="">{t("ws.noGroup")}</option>
           {groups.data?.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field label={t("ws.target")}><input value={f.memorizationTarget} onChange={set("memorizationTarget")} /></Field>
       <Field label={t("ws.privateNotes")}><textarea rows={3} value={f.privateNotes} onChange={set("privateNotes")} /></Field>
@@ -192,7 +193,7 @@ function GuardianCard({ s }: { s: Enrollment }) {
       <h3>👨‍👩‍👧 {t("kids.guardianTitle")}</h3>
       {status === "LINKED" && s.guardianUser ? (
         <div className="row between wrap gap-sm">
-          <span className="row gap-sm"><Avatar user={s.guardianUser} size={36} /> <span><strong>{s.guardianUser.displayName}</strong> <span className="muted small">@{s.guardianUser.username} · {t("kids.linked")}</span></span></span>
+          <span className="row gap-sm"><Avatar user={s.guardianUser} size={36} /> <span><strong>{s.guardianUser.displayName}</strong> <span className="muted small"><bdi dir="ltr">@{s.guardianUser.username}</bdi> · {t("kids.linked")}</span></span></span>
           <button className="btn-link small danger" onClick={() => confirm(t("kids.confirmRemoveGuardian")) && remove.mutate()}>{t("common.delete")}</button>
         </div>
       ) : status === "INVITED" && s.guardianUser ? (
@@ -243,21 +244,21 @@ export function StudentDetailPage() {
   return (
     <div className="stack">
       <Link to="/workspace/students" className="btn-link small">{back} {t("ws.students")}</Link>
-      <div className="card row gap wrap">
+      <div className="card row gap wrap entity-head">
         <Avatar user={s.student ?? { displayName: s.studentName, avatarUrl: null, accountType: "PERSONAL" }} size={64} />
         <div className="grow">
           <h2>{s.studentName} {s.studentOfMonth.length > 0 && <span title={t("ws.studentOfMonth")}>🌟</span>}</h2>
           <div className="muted small">
-            {s.student ? <Link to={`/u/${s.student.username}`}>@{s.student.username}</Link> : t("ws.offlineStudent")}
+            {s.student ? <Link to={`/u/${s.student.username}`}><bdi dir="ltr">@{s.student.username}</bdi></Link> : t("ws.offlineStudent")}
             {s.group && ` · ${s.group.name}`} · <span className={`tag status-${s.status.toLowerCase()}`}>{tx("ws.status", s.status)}</span>
           </div>
           {s.memorizationTarget && <div className="mt-sm"><strong>{t("ws.target")}:</strong> {s.memorizationTarget}</div>}
           {(s.guardianName || s.guardianContact) && <div className="small"><strong>{t("ws.guardian")}:</strong> {[s.guardianName, s.guardianContact].filter(Boolean).join(" · ")}</div>}
           {s.privateNotes && <div className="small muted pre">🔒 {s.privateNotes}</div>}
         </div>
-        <div className="stack-sm">
-          <button className="btn btn-ghost" onClick={() => setModal("edit")}>{t("common.edit")}</button>
-          <button className="btn btn-ghost" onClick={() => setModal("cert")}>🏅 {t("ws.issueCertificate")}</button>
+        <div className="stack-sm entity-actions">
+          <button className="btn btn-ghost btn-sm" onClick={() => setModal("edit")}>{t("common.edit")}</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => setModal("cert")}>🏅 {t("ws.issueCertificate")}</button>
           <button className="btn-link small danger" onClick={() => confirm(t("common.confirmDelete")) && remove.mutate()}>{t("ws.remove")}</button>
         </div>
       </div>
@@ -267,15 +268,15 @@ export function StudentDetailPage() {
       <section className="card">
         <div className="row between wrap gap-sm">
           <h3>{t("ws.monthlyReport")}</h3>
-          <div className="row gap-sm">
+          <div className="row gap-sm wrap report-pick">
             <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-            <Link className="btn btn-primary" to={`/report/workspace/${s.id}/${month}`}>{t("ws.monthlyReport")} {fwd}</Link>
+            <Link className="btn btn-primary nowrap" to={`/report/workspace/${s.id}/${month}`}>{t("ws.monthlyReport")} {fwd}</Link>
           </div>
         </div>
       </section>
 
       <section className="card">
-        <div className="row between"><h3>{t("ws.progress")}</h3><button className="btn btn-ghost" onClick={() => setModal("progress")}>+ {t("ws.addProgress")}</button></div>
+        <div className="row between gap-sm"><h3>{t("ws.progress")}</h3><button className="btn btn-ghost btn-sm nowrap" onClick={() => setModal("progress")}>+ {t("ws.addProgress")}</button></div>
         <ProgressList items={s.progress} onDelete={(pid) => del.mutate(`progress/${pid}`)} />
       </section>
 

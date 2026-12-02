@@ -15,6 +15,7 @@ import { Avatar, Badges, Empty, ErrorBox, Field, InfiniteList, Modal, PageHeader
 import { BarList, ColumnChart } from "./Charts";
 import { PushConsole } from "./PushConsole";
 import { AudioPlayer } from "../../components/AudioPlayer";
+import { Select } from "../../components/Select";
 
 // ───────────── Overview ─────────────
 
@@ -191,12 +192,12 @@ function Reports() {
           <div key={r.id} className="card report-card">
             <div className="row between wrap gap-sm">
               <span className="row gap-sm wrap"><span className="tag">{tx("adm.target", r.targetType)}</span> <strong>{tx("report", r.reason)}</strong> <span className="muted small">· {timeAgo(r.createdAt)}</span></span>
-              <span className="small muted">{t("adm.reportedBy")} @{r.reporter.username}</span>
+              <span className="small muted">{t("adm.reportedBy")} <bdi dir="ltr">@{r.reporter.username}</bdi></span>
             </div>
             {r.details && <p className="small" dir="auto">“{r.details}”</p>}
             {r.target ? (
               <blockquote className="quote" dir="auto">
-                {author && <div className="small muted">@{author.username}</div>}
+                {author && <div className="small muted"><bdi dir="ltr">@{author.username}</bdi></div>}
                 {r.target.content ?? r.target.title ?? r.target.comment ?? r.target.displayName ?? "—"}
                 {r.target.mediaUrl && r.target.mediaKind === "IMAGE" && <img src={mediaUrl(r.target.mediaUrl)} alt="" className="report-media" />}
                 {r.target.mediaUrl && r.target.mediaKind === "AUDIO" && <AudioPlayer src={mediaUrl(r.target.mediaUrl)} />}
@@ -244,7 +245,7 @@ function Verifications() {
           <button key={s} className={`pill ${status === s ? "active" : ""}`} onClick={() => setStatus(s)}>{tx("vr.status", s)}</button>
         ))}
       </div>
-      {q.isLoading ? <Spinner /> : !q.data?.data.length ? <Empty>{t("adm.noVerifications")}</Empty> : q.data.data.map((r) => (
+      {q.isLoading ? <Spinner kind="row" /> : !q.data?.data.length ? <Empty>{t("adm.noVerifications")}</Empty> : q.data.data.map((r) => (
         <div key={r.id} className="card stack-sm">
           <div className="row between wrap gap-sm">
             <UserLink user={r.user} sub={`${tx("vr.kind", r.kind)} · ${fmtDate(r.createdAt)}`} />
@@ -325,7 +326,7 @@ function Users({ initialCategory }: { initialCategory?: string }) {
                   {!u.emailVerifiedAt && <span className="tag">{t("adm.cat.UNVERIFIED_EMAIL")}</span>}
                 </div>
                 <div className="muted small">
-                  @{u.username} · <span dir="ltr">{u.email}</span>{(u.city || u.country) && ` · ${[u.city, countryName(u.country)].filter(Boolean).join("، ")}`}
+                  <bdi dir="ltr">@{u.username}</bdi> · <span dir="ltr">{u.email}</span>{(u.city || u.country) && ` · ${[u.city, countryName(u.country)].filter(Boolean).join("، ")}`}
                 </div>
                 <div className="muted small">
                   {t("adm.joined")} {fmtDate(u.createdAt)} · {t("adm.lastSeen")} {u.lastSeenAt ? timeAgo(u.lastSeenAt) : "—"} · {u._count.posts} {t("profile.posts")} · {u._count.followers} {t("profile.followers")}
@@ -345,9 +346,9 @@ function Users({ initialCategory }: { initialCategory?: string }) {
                 </>
               )}
               {me?.role === "ADMIN" && u.id !== me.id && !u.isBanned && (
-                <select className="select-sm" value={u.role} onChange={(e) => confirm(t("adm.confirmRole")) && patch.mutate({ id: u.id, body: { role: e.target.value } })} aria-label={t("adm.roleLabel")}>
+                <Select className="select-sm" value={u.role} onChange={(e) => confirm(t("adm.confirmRole")) && patch.mutate({ id: u.id, body: { role: e.target.value } })} aria-label={t("adm.roleLabel")}>
                   {(["USER", "MODERATOR", "ADMIN"] as const).map((r) => <option key={r} value={r}>{tx("adm.role", r)}</option>)}
-                </select>
+                </Select>
               )}
               {canModerate(u) && (u.isBanned ? (
                 <button className="btn btn-ghost btn-sm" onClick={() => confirm(t("adm.confirmUnban")) && unban.mutate(u.id)}><ArrowCounterClockwise size={16} /> {t("admin.unban")}</button>
@@ -389,11 +390,11 @@ function Content() {
     <div className="stack">
       <div className="row wrap gap-sm">
         <input className="grow" placeholder={t("common.search")} value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={hidden} onChange={(e) => setHidden(e.target.value as typeof hidden)}>
+        <Select value={hidden} onChange={(e) => setHidden(e.target.value as typeof hidden)}>
           <option value="">{t("common.all")}</option>
           <option value="false">{t("adm.visible")}</option>
           <option value="true">{t("adm.hidden")}</option>
-        </select>
+        </Select>
       </div>
       <InfiniteList<AdminPost>
         queryKey={["admin", "posts", debounced, hidden]}
@@ -445,7 +446,7 @@ function Messages() {
         <button className={`pill ${!handled ? "active" : ""}`} onClick={() => setHandled(false)}>{t("adm.inbox")}</button>
         <button className={`pill ${handled ? "active" : ""}`} onClick={() => setHandled(true)}>{t("adm.handled")}</button>
       </div>
-      {q.isLoading ? <Spinner /> : !q.data?.data.length ? <Empty>{t("admin.noMessages")}</Empty> : q.data.data.map((m) => (
+      {q.isLoading ? <Spinner kind="row" /> : !q.data?.data.length ? <Empty>{t("admin.noMessages")}</Empty> : q.data.data.map((m) => (
         <div key={m.id} className="card">
           <div className="row between wrap gap-sm">
             <span><span className="tag">{tx("contact.subj", m.subject)}</span> <strong>{m.name}</strong> <a href={`mailto:${m.email}`} dir="ltr" className="small">{m.email}</a></span>
@@ -480,7 +481,7 @@ function Activity() {
           <span className="small muted">{timeAgo(a.createdAt)}</span>
           <span>
             <strong>{a.actor ? `@${a.actor.username}` : "—"}</strong> · {tx("adm.action", a.action)}{" "}
-            {a.targetUser ? <Link to={`/u/${a.targetUser.username}`}>@{a.targetUser.username}</Link> : a.targetType === "POST" ? <span className="muted small">#{a.targetId.slice(-6)}</span> : null}
+            {a.targetUser ? <Link to={`/u/${a.targetUser.username}`}><bdi dir="ltr">@{a.targetUser.username}</bdi></Link> : a.targetType === "POST" ? <span className="muted small">#{a.targetId.slice(-6)}</span> : null}
             {a.details && <span className="muted small" dir="auto"> — {a.details}</span>}
           </span>
         </div>

@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import type { Certificate, Enrollment } from "../../lib/types";
 import { Empty, ErrorBox, Field, Modal, Spinner } from "../../components/ui";
+import { Select } from "../../components/Select";
 
 const TYPES = ["MEMORIZATION", "ACHIEVEMENT", "RECITATION_EXCELLENCE", "COMMITMENT", "STUDENT_OF_MONTH", "LEVEL_COMPLETION"] as const;
 
@@ -29,16 +30,16 @@ export function CertificateForm({ enrollmentId, onDone }: { enrollmentId?: strin
     <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
       {!enrollmentId && (
         <Field label={t("ws.studentName")}>
-          <select required value={f.enrollmentId} onChange={(e) => setF({ ...f, enrollmentId: e.target.value })}>
+          <Select required value={f.enrollmentId} onChange={(e) => setF({ ...f, enrollmentId: e.target.value })}>
             <option value="">—</option>
             {students.data?.students.map((s) => <option key={s.id} value={s.id}>{s.studentName}</option>)}
-          </select>
+          </Select>
         </Field>
       )}
       <Field label={t("ws.certType")}>
-        <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value, title: tx("cert", e.target.value) })}>
+        <Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value, title: tx("cert", e.target.value) })}>
           {TYPES.map((x) => <option key={x} value={x}>{tx("cert", x)}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field label={t("ws.certTitle")}><input required maxLength={160} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
       <Field label={t("ws.certDescription")}><textarea required rows={3} maxLength={1000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>

@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, kindOf, uploadWithProgress } from "../lib/api";
+import { api, kindOf, mediaUrl, uploadWithProgress } from "../lib/api";
+import { FilePick } from "../components/FilePick";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import type { Me, NotificationPrefs } from "../lib/types";
 import { disablePush, enablePush, pushState, type PushState } from "../lib/push";
 import { googleIdToken, isPopupCancel } from "../lib/firebase";
 import { BellRinging } from "@phosphor-icons/react";
-import { Avatar, ErrorBox, Field, PageHeader, Tabs } from "../components/ui";
+import { ErrorBox, Field, PageHeader, Tabs } from "../components/ui";
 import { CitySelect, CountrySelect } from "../components/Combobox";
 import { VerificationTab } from "./VerificationTab";
 import { ThemeSegmented } from "../components/ThemeMenu";
+import { Select } from "../components/Select";
 
 const list = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
 
@@ -28,7 +30,7 @@ function SaveBar({ m }: { m: { isPending: boolean; isSuccess: boolean; error: un
   );
 }
 
-function ImageField({ label, value, onChange }: { label: string; value: string | null; onChange: (url: string | null) => void }) {
+function ImageField({ label, value, onChange, shape }: { label: string; value: string | null; onChange: (url: string | null) => void; shape: "round" | "wide" }) {
   const { t } = useI18n();
   const [pct, setPct] = useState<number | null>(null);
   const up = useMutation({
@@ -43,9 +45,14 @@ function ImageField({ label, value, onChange }: { label: string; value: string |
   });
   return (
     <Field label={label}>
-      <div className="row gap-sm">
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={up.isPending} onChange={(e) => { const f = e.target.files?.[0]; if (f) up.mutate(f); e.target.value = ""; }} />
-        {value && !up.isPending && <button type="button" className="btn-link small" onClick={() => onChange(null)}>✕</button>}
+      <div className="image-field">
+        <span className={`image-thumb ${shape}`} style={value ? { backgroundImage: `url(${mediaUrl(value)})` } : undefined} aria-hidden />
+        <div className="row gap-sm wrap">
+          <FilePick accept="image/jpeg,image/png,image/webp,image/gif" disabled={up.isPending} onFile={(f) => up.mutate(f)}>
+            {value ? t("settings.changeImage") : t("settings.chooseImage")}
+          </FilePick>
+          {value && !up.isPending && <button type="button" className="btn-link small danger" onClick={() => onChange(null)}>{t("common.remove")}</button>}
+        </div>
       </div>
       {pct != null && (
         <div className="progress-track mt-sm" role="progressbar" aria-valuenow={pct}><div className="progress-fill uploading" style={{ width: `${pct}%` }} /></div>
@@ -82,10 +89,9 @@ function ProfileForm({ me }: { me: Me }) {
     setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
   return (
     <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
-      <div className="row gap"><Avatar user={{ ...me, avatarUrl: f.avatarUrl }} size={72} /></div>
       <div className="grid-2">
-        <ImageField label={t("settings.avatar")} value={f.avatarUrl} onChange={(v) => setF({ ...f, avatarUrl: v })} />
-        <ImageField label={t("settings.cover")} value={f.coverUrl} onChange={(v) => setF({ ...f, coverUrl: v })} />
+        <ImageField shape="round" label={t("settings.avatar")} value={f.avatarUrl} onChange={(v) => setF({ ...f, avatarUrl: v })} />
+        <ImageField shape="wide" label={t("settings.cover")} value={f.coverUrl} onChange={(v) => setF({ ...f, coverUrl: v })} />
       </div>
       <Field label={t("auth.displayName")}><input required maxLength={80} value={f.displayName} onChange={set("displayName")} /></Field>
       <Field label={t("settings.bio")}><textarea rows={3} maxLength={1000} value={f.bio} onChange={set("bio")} /></Field>
@@ -94,14 +100,14 @@ function ProfileForm({ me }: { me: Me }) {
         <Field label={t("common.city")}><CitySelect country={f.country} value={f.city} onChange={(city) => setF({ ...f, city })} /></Field>
         {me.accountType === "PERSONAL" && (
           <Field label={t("auth.gender")}>
-            <select value={f.gender} onChange={set("gender")}>
+            <Select value={f.gender} onChange={set("gender")}>
               <option value="">—</option><option value="MALE">{t("auth.male")}</option><option value="FEMALE">{t("auth.female")}</option>
-            </select>
+            </Select>
           </Field>
         )}
         <Field label={t("theme.title")}><ThemeSegmented /></Field>
         <Field label={t("settings.uiLanguage")}>
-          <select value={f.locale} onChange={set("locale")}><option value="ar">العربية</option><option value="en">English</option></select>
+          <Select value={f.locale} onChange={set("locale")}><option value="ar">العربية</option><option value="en">English</option></Select>
         </Field>
       </div>
       <Field label={t("settings.languages")}><input value={f.languages} onChange={set("languages")} /></Field>
@@ -113,11 +119,11 @@ function ProfileForm({ me }: { me: Me }) {
       <label className="row gap-sm"><input type="checkbox" checked={f.showContact} onChange={set("showContact")} /> {t("settings.showContact")}</label>
       <label className="row gap-sm"><input type="checkbox" checked={f.isPrivate} onChange={set("isPrivate")} /> {t("settings.privateAccount")}</label>
       <Field label={t("chat.whoCanMessage")}>
-        <select value={f.messagePrivacy} onChange={set("messagePrivacy")}>
+        <Select value={f.messagePrivacy} onChange={set("messagePrivacy")}>
           <option value="EVERYONE">{t("chat.privacy.EVERYONE")}</option>
           <option value="FOLLOWING">{t("chat.privacy.FOLLOWING")}</option>
           <option value="NOBODY">{t("chat.privacy.NOBODY")}</option>
-        </select>
+        </Select>
       </Field>
       <SaveBar m={m} />
     </form>

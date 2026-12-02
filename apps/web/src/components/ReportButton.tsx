@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { ErrorBox, Field, Modal } from "./ui";
+import { Select } from "./Select";
 
 const REASONS = ["SPAM", "FRAUD", "INAPPROPRIATE", "HARASSMENT", "MISINFORMATION", "FAKE_ACCOUNT", "CHILD_SAFETY", "OTHER"] as const;
 
@@ -37,11 +38,11 @@ export function ReportDialog({ open, onClose, targetType, targetId }: { open: bo
       ) : (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
           <Field label={t("report.reason")}>
-            <select value={reason} onChange={(e) => setReason(e.target.value)}>
+            <Select value={reason} onChange={(e) => setReason(e.target.value)}>
               {REASONS.map((r) => (
                 <option key={r} value={r}>{tx("report", r)}</option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label={t("common.notes")}>
             <textarea rows={3} value={details} onChange={(e) => setDetails(e.target.value)} maxLength={2000} />

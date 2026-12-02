@@ -6,6 +6,7 @@ import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { ErrorBox, Field, PageHeader } from "../components/ui";
 import { SocialLinks } from "../components/Footer";
+import { Select } from "../components/Select";
 
 const SUBJECTS = ["GENERAL", "SUPPORT", "REPORT", "TEACHERS", "PARTNERSHIP", "SUGGESTION"] as const;
 
@@ -38,9 +39,9 @@ export function ContactPage() {
                 <Field label={t("contact.email")}><input required type="email" dir="ltr" value={f.email} onChange={set("email")} autoComplete="email" /></Field>
               </div>
               <Field label={t("contact.subject")}>
-                <select value={f.subject} onChange={set("subject")}>
+                <Select value={f.subject} onChange={set("subject")}>
                   {SUBJECTS.map((s) => <option key={s} value={s}>{tx("contact.subj", s)}</option>)}
-                </select>
+                </Select>
               </Field>
               <Field label={t("contact.message")}><textarea required minLength={10} maxLength={5000} rows={7} value={f.message} onChange={set("message")} /></Field>
               <ErrorBox error={m.error} />

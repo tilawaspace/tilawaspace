@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import type { Assessment, Enrollment, Lesson } from "../../lib/types";
 import { ErrorBox, Spinner } from "../../components/ui";
+import { Select } from "../../components/Select";
 
 interface Dash {
   students: { total: number; active: number; pending: number };
@@ -27,10 +28,10 @@ function StudentOfMonthPicker() {
   });
   return (
     <form className="stack-sm" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
-      <select required value={id} onChange={(e) => setId(e.target.value)}>
+      <Select required value={id} onChange={(e) => setId(e.target.value)}>
         <option value="">{t("ws.chooseSom")}</option>
         {students.data?.students.map((s) => <option key={s.id} value={s.id}>{s.studentName}</option>)}
-      </select>
+      </Select>
       <input placeholder={t("common.notes")} value={reason} onChange={(e) => setReason(e.target.value)} />
       <ErrorBox error={m.error} />
       <button className="btn btn-primary" disabled={!id || m.isPending}>{t("common.save")}</button>

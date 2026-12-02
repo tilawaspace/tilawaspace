@@ -5,6 +5,7 @@ import { api, qs } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import type { Enrollment, Group } from "../../lib/types";
 import { Avatar, Empty, ErrorBox, Field, Modal, Spinner, Tabs } from "../../components/ui";
+import { Select } from "../../components/Select";
 
 export function useGroups() {
   return useQuery({ queryKey: ["ws", "groups"], queryFn: () => api<{ groups: Group[] }>("/workspace/groups") });
@@ -47,10 +48,10 @@ function AddStudent({ onDone }: { onDone: () => void }) {
         <Field label={t("ws.guardianContact")}><input value={f.guardianContact} onChange={set("guardianContact")} /></Field>
       </div>
       <Field label={t("ws.groups")}>
-        <select value={f.groupId} onChange={set("groupId")}>
+        <Select value={f.groupId} onChange={set("groupId")}>
           <option value="">{t("ws.noGroup")}</option>
           {groups.data?.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field label={t("ws.target")}><input value={f.memorizationTarget} onChange={set("memorizationTarget")} /></Field>
       <Field label={t("ws.privateNotes")}><textarea rows={2} value={f.privateNotes} onChange={set("privateNotes")} /></Field>

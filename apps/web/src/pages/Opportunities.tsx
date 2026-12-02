@@ -10,6 +10,7 @@ import { ReportButton } from "../components/ReportButton";
 import { CitySelect, CountrySelect } from "../components/Combobox";
 import { useCountryName } from "../lib/geo";
 import { PaymentDisclaimer } from "../components/PaymentDisclaimer";
+import { Select } from "../components/Select";
 
 export const OPP_TYPES = ["FREE_CLASS", "PAID_LESSONS", "VOLUNTEER", "ONLINE_COURSE", "HOME_TEACHING", "REGISTRATION", "MEMORIZATION_GROUP"] as const;
 
@@ -29,7 +30,7 @@ function OpportunityForm({ onDone }: { onDone: () => void }) {
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
       <Field label={t("opps.type")}>
-        <select value={f.type} onChange={set("type")}>{OPP_TYPES.map((o) => <option key={o} value={o}>{tx("oppType", o)}</option>)}</select>
+        <Select value={f.type} onChange={set("type")}>{OPP_TYPES.map((o) => <option key={o} value={o}>{tx("oppType", o)}</option>)}</Select>
       </Field>
       <Field label={t("opps.titleField")}><input required minLength={3} maxLength={160} value={f.title} onChange={set("title")} /></Field>
       <Field label={t("opps.description")}><textarea required rows={4} value={f.description} onChange={set("description")} /></Field>
@@ -94,11 +95,11 @@ export function OpportunitiesPage() {
       <div className="card filters">
         <input placeholder={t("common.search")} defaultValue={f.q} onKeyDown={(e) => e.key === "Enter" && set("q", (e.target as HTMLInputElement).value.trim())} onBlur={(e) => set("q", e.target.value.trim())} />
         <EnumSelect prefix="oppType" values={OPP_TYPES} value={f.type} onChange={(v) => set("type", v)} allLabel={`${t("opps.type")}: ${t("common.all")}`} />
-        <select value={f.free} onChange={(e) => set("free", e.target.value)}>
+        <Select value={f.free} onChange={(e) => set("free", e.target.value)}>
           <option value="">{t("teachers.price")}: {t("common.all")}</option>
           <option value="true">{t("common.free")}</option>
           <option value="false">{t("common.paid")}</option>
-        </select>
+        </Select>
         <label className="row gap-sm small"><input type="checkbox" checked={f.online === "true"} onChange={(e) => set("online", e.target.checked ? "true" : "")} /> {t("common.online")}</label>
         <div className="filter-combo"><CountrySelect value={f.country} onChange={(v) => set("country", v)} placeholder={`${t("common.country")}: ${t("common.all")}`} /></div>
       </div>

@@ -6,6 +6,7 @@ import type { Post } from "../lib/types";
 import { PostCard } from "../components/PostCard";
 import { EnumSelect, InfiniteList, PageHeader, Tabs } from "../components/ui";
 import { CountrySelect } from "../components/Combobox";
+import { Select } from "../components/Select";
 
 const TYPES = ["RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "VIDEO", "IMAGE", "AUDIO", "TEXT"] as const;
 
@@ -33,10 +34,10 @@ export function ExplorePage() {
       <Tabs value={filters.sort} onChange={(v) => set("sort", v === "recent" ? "" : v)} items={[{ value: "recent", label: t("explore.recent") }, { value: "popular", label: t("explore.popular") }]} />
       <div className="card filters">
         <EnumSelect prefix="postType" values={TYPES} value={filters.type} onChange={(v) => set("type", v)} allLabel={t("common.all")} />
-        <select value={filters.surah} onChange={(e) => set("surah", e.target.value)}>
+        <Select value={filters.surah} onChange={(e) => set("surah", e.target.value)}>
           <option value="">{t("composer.surah")}: {t("common.all")}</option>
           {surahs?.map((s) => <option key={s.number} value={s.number}>{s.number}. {lang === "ar" ? s.nameAr : s.nameTranslit}</option>)}
-        </select>
+        </Select>
         <div className="filter-combo"><CountrySelect value={filters.country} onChange={(v) => set("country", v)} placeholder={`${t("common.country")}: ${t("common.all")}`} /></div>
         <label className="row gap-sm small">
           <input type="checkbox" checked={filters.teachersOnly === "true"} onChange={(e) => set("teachersOnly", e.target.checked ? "true" : "")} />

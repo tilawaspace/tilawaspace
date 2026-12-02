@@ -1,5 +1,6 @@
 import { useI18n } from "../lib/i18n";
 import { useSurahs } from "../lib/quran";
+import { Select } from "./Select";
 
 export interface Ref {
   surahNumber: number | null;
@@ -17,7 +18,7 @@ export function SurahPicker({ value, onChange, required }: { value: Ref; onChang
     <div className="row wrap gap-sm">
       <label className="field grow">
         <span className="field-label">{t("composer.surah")}</span>
-        <select
+        <Select
           required={required}
           value={value.surahNumber ?? ""}
           onChange={(e) => onChange({ surahNumber: e.target.value ? Number(e.target.value) : null, ayahFrom: null, ayahTo: null })}
@@ -28,13 +29,13 @@ export function SurahPicker({ value, onChange, required }: { value: Ref; onChang
               {s.number}. {lang === "ar" ? s.nameAr : `${s.nameTranslit} (${s.nameEn})`}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {surah && (
         <>
           <label className="field">
             <span className="field-label">{t("composer.ayahFrom")}</span>
-            <select
+            <Select
               value={value.ayahFrom ?? ""}
               onChange={(e) => {
                 const from = e.target.value ? Number(e.target.value) : null;
@@ -43,14 +44,14 @@ export function SurahPicker({ value, onChange, required }: { value: Ref; onChang
             >
               <option value="">—</option>
               {ayahOptions.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="field">
             <span className="field-label">{t("composer.ayahTo")}</span>
-            <select value={value.ayahTo ?? ""} onChange={(e) => onChange({ ...value, ayahTo: e.target.value ? Number(e.target.value) : null })}>
+            <Select value={value.ayahTo ?? ""} onChange={(e) => onChange({ ...value, ayahTo: e.target.value ? Number(e.target.value) : null })}>
               <option value="">—</option>
               {ayahOptions.filter((n) => !value.ayahFrom || n >= value.ayahFrom).map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
+            </Select>
           </label>
         </>
       )}

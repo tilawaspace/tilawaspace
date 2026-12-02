@@ -16,6 +16,7 @@ import { QuranRef } from "../components/PostCard";
 import { useStartConversation } from "./Messages";
 import { track } from "../lib/firebase";
 import { AudioPlayer } from "../components/AudioPlayer";
+import { Select } from "../components/Select";
 
 type Service = "HIFZ_TEST" | "REVISION" | "CORRECTION";
 const SERVICES: Service[] = ["HIFZ_TEST", "REVISION", "CORRECTION"];
@@ -311,12 +312,12 @@ function ReviewerFeedbackForm({ r }: { r: ReviewRequest }) {
         </div>
         {mistakes.map((m, i) => (
           <div key={i} className="mistake-row">
-            <select value={m.ayah} onChange={(e) => setMistakes(mistakes.map((x, j) => (j === i ? { ...x, ayah: Number(e.target.value) } : x)))} aria-label={t("rv.ayah")}>
+            <Select value={m.ayah} onChange={(e) => setMistakes(mistakes.map((x, j) => (j === i ? { ...x, ayah: Number(e.target.value) } : x)))} aria-label={t("rv.ayah")}>
               {ayahs.map((a) => <option key={a} value={a}>{t("post.ayah", { from: a })}</option>)}
-            </select>
-            <select value={m.type} onChange={(e) => setMistakes(mistakes.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)))} aria-label={t("rv.mistakeType")}>
+            </Select>
+            <Select value={m.type} onChange={(e) => setMistakes(mistakes.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)))} aria-label={t("rv.mistakeType")}>
               {MISTAKE_TYPES.map((k) => <option key={k} value={k}>{tx("rv.mk", k)}</option>)}
-            </select>
+            </Select>
             <input placeholder={t("rv.mistakeNote")} value={m.note ?? ""} maxLength={300} onChange={(e) => setMistakes(mistakes.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} dir="auto" />
             <button type="button" className="btn-icon" onClick={() => setMistakes(mistakes.filter((_, j) => j !== i))} aria-label={t("common.delete")}><Trash size={16} /></button>
           </div>
@@ -472,9 +473,9 @@ function ReviewerSettings({ data }: { data: MyProfile }) {
       </Field>
       <div className="grid-2">
         <Field label={t("rv.audience")}>
-          <select value={f.audience} onChange={(e) => setF({ ...f, audience: e.target.value as typeof f.audience })}>
+          <Select value={f.audience} onChange={(e) => setF({ ...f, audience: e.target.value as typeof f.audience })}>
             {(["ALL", "MALE", "FEMALE"] as const).map((a) => <option key={a} value={a}>{tx("rv.aud", a)}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label={t("rv.maxOpen")}><input type="number" min={1} max={30} value={f.maxOpen} onChange={(e) => setF({ ...f, maxOpen: e.target.value })} /></Field>
       </div>

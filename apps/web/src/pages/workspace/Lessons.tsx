@@ -5,6 +5,7 @@ import { useI18n } from "../../lib/i18n";
 import type { Enrollment, Lesson } from "../../lib/types";
 import { Empty, ErrorBox, Field, Modal, Spinner, Tabs, useToast } from "../../components/ui";
 import { useGroups } from "./Students";
+import { Select } from "../../components/Select";
 
 function LessonForm({ onDone }: { onDone: () => void }) {
   const { t } = useI18n();
@@ -46,16 +47,16 @@ function LessonForm({ onDone }: { onDone: () => void }) {
         <Tabs value={assign} onChange={setAssign} items={[{ value: "group", label: t("ws.assignGroup") }, { value: "student", label: t("ws.assignStudent") }, { value: "all", label: t("ws.everyone") }]} />
       </Field>
       {assign === "group" && (
-        <select required value={f.groupId} onChange={set("groupId")}>
+        <Select required value={f.groupId} onChange={set("groupId")}>
           <option value="">—</option>
           {groups.data?.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
+        </Select>
       )}
       {assign === "student" && (
-        <select required value={f.enrollmentId} onChange={set("enrollmentId")}>
+        <Select required value={f.enrollmentId} onChange={set("enrollmentId")}>
           <option value="">—</option>
           {students.data?.students.map((s) => <option key={s.id} value={s.id}>{s.studentName}</option>)}
-        </select>
+        </Select>
       )}
       <div className="grid-2">
         <Field label={t("ws.location")}><input value={f.location} onChange={set("location")} /></Field>

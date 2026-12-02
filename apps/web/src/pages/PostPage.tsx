@@ -10,7 +10,7 @@ import { ErrorBox, Spinner } from "../components/ui";
 export function PostPage() {
   const { id } = useParams();
   const q = useQuery({ queryKey: ["post", id], queryFn: () => api<{ post: Post }>(`/posts/${id}`) });
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <Spinner kind="post" count={1} />;
   if (q.isError) return <ErrorBox error={q.error} />;
   const post = q.data!.post;
   return (
