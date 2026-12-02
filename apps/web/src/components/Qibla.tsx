@@ -14,12 +14,13 @@ const isHandheld = () =>
  */
 export function QiblaCompass({ bearing, lat, lng, precise, big = false }: { bearing: number; lat: number; lng: number; precise: boolean; big?: boolean }) {
   const { t, fmtNum } = useI18n();
-  const [mode, setMode] = useState<"off" | "waiting" | "live" | "unsupported" | "denied">("off");
+  const [mode, setMode] = useState<"off" | "waiting" | "live" | "unsupported" | "denied" | "tap">("off");
   const [heading, setHeading] = useState<number | null>(null);
   const [lowAccuracy, setLowAccuracy] = useState(false);
   const declination = useMemo(() => magvar(lat, lng), [lat, lng]);
   const smooth = useRef<number | null>(null);
   const permissionRefused = useRef(false);
+  const asked = useRef(false);
   // Distance to the Kaaba (haversine): inside the Haram the bearing is meaningless — face the Kaaba.
   const kaabaKm = useMemo(() => {
     const r = (d: number) => (d * Math.PI) / 180;
@@ -52,7 +53,8 @@ export function QiblaCompass({ bearing, lat, lng, precise, big = false }: { bear
     const onAbsolute = (e: DeviceOrientationEvent) => { if (e.absolute && e.alpha !== null) update(360 - e.alpha); };
     window.addEventListener("deviceorientationabsolute", onAbsolute as EventListener);
     window.addEventListener("deviceorientation", onIOS);
-    const timer = setTimeout(() => setMode((m) => (m === "waiting" ? (permissionRefused.current ? "denied" : "unsupported") : m)), 3000);
+    // Nothing arrived: on iPhones the first touch asks for access; elsewhere there is no compass.
+    const timer = setTimeout(() => setMode((m) => (m !== "waiting" ? m : needsTap && !asked.current ? "tap" : permissionRefused.current ? "denied" : "unsupported")), 3000);
     return () => {
       window.removeEventListener("deviceorientationabsolute", onAbsolute as EventListener);
       window.removeEventListener("deviceorientation", onIOS);
@@ -60,18 +62,38 @@ export function QiblaCompass({ bearing, lat, lng, precise, big = false }: { bear
     };
   }, [mode === "off" || mode === "unsupported" || mode === "denied" ? "idle" : "on", declination]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const listen = () => {
+    smooth.current = null;
+    buzzed.current = false;
+    setMode((m) => (m === "live" ? m : "waiting"));
+  };
+  /** Ask for motion access (iPhone) — must run inside a tap — then listen. */
   const start = async () => {
     const DOE = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<"granted" | "denied"> };
     permissionRefused.current = false;
-    // iOS asks for motion access; other browsers may expose the same call yet still deliver readings,
-    // so keep listening and only report "denied" if nothing arrives.
     if (typeof DOE.requestPermission === "function") {
+      asked.current = true;
       try { permissionRefused.current = (await DOE.requestPermission()) !== "granted"; } catch { permissionRefused.current = true; }
     }
-    smooth.current = null;
-    buzzed.current = false;
-    setMode("waiting");
+    if (permissionRefused.current) { setMode("denied"); return; }
+    listen();
   };
+
+  // The phone compass starts on its own as soon as the page opens. iPhones only allow motion
+  // access after a touch, so there the first tap anywhere on the page turns it on (no button needed).
+  const needsTap = typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === "function";
+  useEffect(() => {
+    if (!canSense || kaabaKm < 3) return;
+    listen();
+    if (!needsTap) return;
+    const onFirstTouch = () => { if (!asked.current) void start(); };
+    document.addEventListener("touchend", onFirstTouch, { once: true });
+    document.addEventListener("click", onFirstTouch, { once: true });
+    return () => {
+      document.removeEventListener("touchend", onFirstTouch);
+      document.removeEventListener("click", onFirstTouch);
+    };
+  }, [canSense, needsTap, kaabaKm < 3]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const live = mode === "live" && heading !== null;
   const diff = live ? ((((bearing - heading!) % 360) + 540) % 360) - 180 : 0;
@@ -114,8 +136,10 @@ export function QiblaCompass({ bearing, lat, lng, precise, big = false }: { bear
         ) : (
           <p className="small muted">{t("util.qiblaHow")}</p>
         )}
-        {canSense && mode !== "live" && (
-          <button className="btn btn-ghost btn-sm" onClick={start} disabled={mode === "waiting"}><Compass size={16} /> {mode === "waiting" ? t("util.compassWaiting") : t("util.useCompass")}</button>
+        {canSense && mode === "waiting" && <p className="small muted"><Compass size={14} /> {t("util.compassWaiting")}</p>}
+        {canSense && mode === "tap" && <p className="small muted"><Compass size={14} /> {t("util.tapToStartCompass")}</p>}
+        {canSense && mode === "denied" && (
+          <button className="btn btn-ghost btn-sm" onClick={start}><Compass size={16} /> {t("util.useCompass")}</button>
         )}
         {mode === "unsupported" && <p className="small muted">{t("util.compassUnsupported")}</p>}
         {mode === "denied" && <p className="small danger-text">{t("util.compassDenied")}</p>}

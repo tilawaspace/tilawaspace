@@ -1170,6 +1170,7 @@ const en = {
   "listen.repeatAyah": "Each ayah ×{n}",
   "listen.rounds": "You listened to the whole surah {n} times — MashaAllah!",
   "listen.otherSurah": "Choose another surah",
+  "util.tapToStartCompass": "Tap anywhere on the screen to start the compass",
 };
 
 type Dict = typeof en;
@@ -2343,6 +2344,7 @@ const ar: Dict = {
   "listen.repeatAyah": "كل آية ×{n}",
   "listen.rounds": "استمعت إلى السورة كاملة {n} مرة — ما شاء الله!",
   "listen.otherSurah": "اختر سورة أخرى",
+  "util.tapToStartCompass": "المس الشاشة في أي مكان لتشغيل البوصلة",
 };
 
 const DICTS: Record<Lang, Dict> = { en, ar };
