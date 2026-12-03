@@ -47,23 +47,23 @@ val json = Json {
 
 /** The TilawaSpace REST API. All calls throw [ApiException] on an error answer. */
 class Api(private val token: () -> String?) {
-    private val client = HttpClient {
+    internal val client = HttpClient {
         expectSuccess = false
         install(ContentNegotiation) { json(json) }
         install(HttpTimeout) { requestTimeoutMillis = 30_000; connectTimeoutMillis = 15_000 }
         defaultRequest { url("$SITE/api/v1/") }
     }
 
-    private fun HttpRequestBuilder.auth() { token()?.let { bearerAuth(it) } }
+    internal fun HttpRequestBuilder.auth() { token()?.let { bearerAuth(it) } }
 
-    private suspend inline fun <reified T> HttpResponse.read(): T {
+    internal suspend inline fun <reified T> HttpResponse.read(): T {
         if (status.isSuccess()) return body()
         val text = runCatching { bodyAsText() }.getOrDefault("")
         val err = runCatching { json.decodeFromString(ApiErrorBody.serializer(), text).error }.getOrNull()
         throw ApiException(status.value, err?.code, err?.message?.ifBlank { null } ?: "HTTP ${status.value}")
     }
 
-    private suspend fun HttpResponse.ok() { if (!status.isSuccess()) read<Unit>() }
+    internal suspend fun HttpResponse.ok() { if (!status.isSuccess()) read<Unit>() }
 
     // ── Auth ──
     suspend fun login(login: String, password: String): AuthResponse =

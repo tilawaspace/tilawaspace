@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +71,7 @@ fun ProfileScreen(username: String, asTab: Boolean = false, contentPadding: Padd
                     else -> Loading()
                 }
             }
+            profile?.takeIf { it.teacherProfile != null && it.isTeacher }?.let { p -> item { TeacherSection(p, isMe = me?.username == p.username) } }
             items(pager.items, key = { it.id }) { PostCard(it) }
             item {
                 when {
@@ -81,7 +83,10 @@ fun ProfileScreen(username: String, asTab: Boolean = false, contentPadding: Padd
         }
     }
     if (asTab) {
-        ScreenFrame(title = t(T.profile), actions = { IconButton(onClick = { nav.push(Screen.Settings) }) { Icon(Icons.Outlined.Settings, t(T.settings)) } }) { inner ->
+        ScreenFrame(title = t(T.profile), actions = {
+            IconButton(onClick = { nav.push(Screen.Hub) }) { Icon(Icons.Outlined.Apps, t(T3.explore)) }
+            IconButton(onClick = { nav.push(Screen.Settings) }) { Icon(Icons.Outlined.Settings, t(T.settings)) }
+        }) { inner ->
             body(PaddingValues(top = inner.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding()))
         }
     } else {
@@ -112,6 +117,7 @@ private fun Header(p: Profile, isMe: Boolean, onFollow: (Boolean) -> Unit) {
             if (!isMe) {
                 if (p.isFollowing) OutlinedButton(onClick = { onFollow(false) }, modifier = Modifier.fillMaxWidth()) { Text(t(T.unfollow)) }
                 else Button(onClick = { onFollow(true) }, modifier = Modifier.fillMaxWidth()) { Text(t(T.follow)) }
+                if (p.canMessage) MessageButton(p, Modifier.fillMaxWidth())
             }
         }
     }

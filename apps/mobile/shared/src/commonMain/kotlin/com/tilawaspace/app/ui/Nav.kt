@@ -17,6 +17,28 @@ sealed interface Screen {
     data class Surah(val number: Int, val ayah: Int = 1) : Screen
     data object Qibla : Screen
     data object Notifications : Screen
+    // Phase 3
+    data object Hub : Screen
+    data object Search : Screen
+    data object Teachers : Screen
+    data object Opportunities : Screen
+    data class OpportunityDetail(val id: String) : Screen
+    data object NewOpportunity : Screen
+    data object Inbox : Screen
+    data class Chat(val id: String) : Screen
+    data object Review : Screen
+    data class ReviewRequest(val id: String) : Screen
+    data class NewReviewRequest(val reviewerId: String, val name: String, val services: String) : Screen
+    data object ReviewerSettings : Screen
+    data object Kids : Screen
+    data class Child(val id: String) : Screen
+    data class KidsMode(val childId: String) : Screen
+    data object Workspace : Screen
+    data class WsStudent(val id: String) : Screen
+    data class WsLesson(val id: String) : Screen
+    data object NewLesson : Screen
+    data object Learning : Screen
+    data class LearningDetail(val id: String) : Screen
 }
 
 /** Simple, predictable back stack (no reflection, works the same on Android and iOS). */
@@ -58,6 +80,19 @@ class Navigator {
             }
             r == "qibla" -> push(Screen.Qibla)
             r == "compose" -> push(Screen.Compose)
+            r == "hub" -> push(Screen.Hub)
+            r == "search" -> push(Screen.Search)
+            r == "teachers" -> push(Screen.Teachers)
+            r == "opportunities" -> push(Screen.Opportunities)
+            r == "inbox" -> push(Screen.Inbox)
+            r == "review" -> push(Screen.Review)
+            r == "kids" -> push(Screen.Kids)
+            r == "workspace" -> push(Screen.Workspace)
+            r == "learning" -> push(Screen.Learning)
+            r.startsWith("opportunity:") -> push(Screen.OpportunityDetail(r.removePrefix("opportunity:")))
+            r.startsWith("profile:") -> push(Screen.Profile(r.removePrefix("profile:")))
+            r.startsWith("kidsmode:") -> push(Screen.KidsMode(r.removePrefix("kidsmode:")))
+            r.startsWith("post:") -> push(Screen.PostDetail(r.removePrefix("post:")))
         }
     }
 }

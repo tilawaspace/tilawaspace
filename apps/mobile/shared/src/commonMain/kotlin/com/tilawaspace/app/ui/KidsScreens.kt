@@ -1,0 +1,422 @@
+package com.tilawaspace.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tilawaspace.app.PlatformBackHandler
+import com.tilawaspace.app.data.AppState
+import com.tilawaspace.app.data.Child
+import com.tilawaspace.app.data.Rewards
+import com.tilawaspace.app.data.SURAHS
+import com.tilawaspace.app.data.addChild
+import com.tilawaspace.app.data.child
+import com.tilawaspace.app.data.childSurahs
+import com.tilawaspace.app.data.children
+import com.tilawaspace.app.data.deleteChild
+import com.tilawaspace.app.data.guardianInvitations
+import com.tilawaspace.app.data.hasPin
+import com.tilawaspace.app.data.respondGuardian
+import com.tilawaspace.app.data.saveGame
+import com.tilawaspace.app.data.setChildSurah
+import com.tilawaspace.app.data.setPin
+import com.tilawaspace.app.data.verifyPin
+import kotlinx.coroutines.launch
+import kotlin.random.Random
+
+private val AVATAR_EMOJI = linkedMapOf(
+    "mosque" to "🕌", "kaaba" to "🕋", "moon" to "🌙", "star" to "⭐", "flower" to "🌸", "sun" to "☀️",
+    "tree" to "🌳", "rainbow" to "🌈", "rocket" to "🚀", "palm" to "🌴", "book" to "📖", "bird" to "🐦", "fish" to "🐟", "cat" to "🐱",
+)
+private fun emojiFor(avatar: String?) = AVATAR_EMOJI[avatar] ?: "⭐"
+private val KidBg = Color(0xFFFFF8E7)
+private val KidAccent = Color(0xFFF4A261)
+
+@Composable
+private fun RewardsRow(r: Rewards) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("⭐ ${r.totalStars}", fontWeight = FontWeight.Bold, fontSize = 18.sp); Text(t(T3.stars), style = MaterialTheme.typography.labelSmall, color = Tilawa.colors.muted) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("🔥 ${r.streak}", fontWeight = FontWeight.Bold, fontSize = 18.sp); Text(t(T3.streak), style = MaterialTheme.typography.labelSmall, color = Tilawa.colors.muted) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("📖 ${r.memorized}", fontWeight = FontWeight.Bold, fontSize = 18.sp); Text(t(T3.memorized), style = MaterialTheme.typography.labelSmall, color = Tilawa.colors.muted) }
+    }
+}
+
+/** Parent area: children, teacher invitations, add a child. */
+@Composable
+fun KidsScreen() {
+    val nav = nav()
+    val scope = rememberCoroutineScope()
+    val kids = rememberLoad(Unit) { AppState.api.children() }
+    val invites = rememberLoad(Unit) { AppState.api.guardianInvitations() }
+    var adding by remember { mutableStateOf(false) }
+    ScreenFrame(title = t(T3.kids)) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                invites.data?.takeIf { it.isNotEmpty() }?.let { list ->
+                    item { SectionTitle(t(T3.invitations)) }
+                    items(list, key = { it.id }) { inv ->
+                        Card {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("${inv.teacher.displayName} · ${inv.studentName}", fontWeight = FontWeight.SemiBold)
+                                val children = kids.data.orEmpty()
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    children.take(3).forEach { c ->
+                                        Button(onClick = { scope.launch { runCatching { AppState.api.respondGuardian(inv.id, true, c.id) }; invites.reload(); kids.reload() } }) { Text("${emojiFor(c.avatar)} ${c.name}") }
+                                    }
+                                    OutlinedButton(onClick = { scope.launch { runCatching { AppState.api.respondGuardian(inv.id, false, null) }; invites.reload() } }) { Text(t(T3.decline)) }
+                                }
+                                if (children.isEmpty()) Text(t(T3.addChild), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+                val list = kids.data
+                when {
+                    list == null && kids.error != null -> item { ErrorState(t(T.loadError)) { kids.reload() } }
+                    list == null -> item { Loading() }
+                    list.isEmpty() -> item { EmptyState(t(T3.kidsHint)) { Button(onClick = { adding = true }) { Text(t(T3.addChild)) } } }
+                    else -> items(list, key = { it.id }) { c ->
+                        Card(Modifier.clickable { nav.push(Screen.Child(c.id)) }) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Box(Modifier.size(52.dp).background(KidBg, CircleShape), contentAlignment = Alignment.Center) { Text(emojiFor(c.avatar), fontSize = 28.sp) }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(c.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                        c.age?.let { Text("$it", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
+                                    }
+                                }
+                                c.rewards?.let { RewardsRow(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            FloatingActionButton(onClick = { adding = true }, containerColor = Tilawa.colors.brand, modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)) {
+                Icon(Icons.Outlined.Add, t(T3.addChild), tint = Color.White)
+            }
+        }
+    }
+    if (adding) AddChildDialog(onDismiss = { adding = false }) { adding = false; kids.reload() }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddChildDialog(onDismiss: () -> Unit, onAdded: (Child) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var year by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf<String?>(null) }
+    var avatar by remember { mutableStateOf("star") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t(T3.addChild)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(name, { name = it.take(40) }, label = { Text(t(T3.childName)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text(t(T3.birthYear)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(gender == "MALE", { gender = "MALE" }, label = { Text(t(T3.boy)) })
+                    FilterChip(gender == "FEMALE", { gender = "FEMALE" }, label = { Text(t(T3.girl)) })
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AVATAR_EMOJI.forEach { (k, e) ->
+                        Box(
+                            Modifier.size(42.dp).background(if (avatar == k) Tilawa.colors.brandSoft else Tilawa.colors.surface2, CircleShape).clickable { avatar = k },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(e, fontSize = 22.sp) }
+                    }
+                }
+                error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            Button(enabled = name.isNotBlank(), onClick = {
+                scope.launch {
+                    runCatching { AppState.api.addChild(name.trim(), year.toIntOrNull(), gender, avatar) }.onSuccess(onAdded).onFailure { error = it.message }
+                }
+            }) { Text(t(T.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t(T.cancel)) } },
+    )
+}
+
+/** One child: rewards, badges, memorized-surahs checklist, and the door to kids mode. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChildScreen(id: String) {
+    val nav = nav()
+    val ar = isAr()
+    val scope = rememberCoroutineScope()
+    val st = rememberLoad(id) { AppState.api.child(id) }
+    val statuses = remember(id) { mutableStateMapOf<Int, String>() }
+    LaunchedEffect(id) { runCatching { AppState.api.childSurahs(id) }.onSuccess { l -> statuses.clear(); l.forEach { statuses[it.surahNumber] = it.status } } }
+    var showAll by remember { mutableStateOf(false) }
+    var pinStep by remember { mutableStateOf<String?>(null) } // "set" | "verify"
+    var confirmDelete by remember { mutableStateOf(false) }
+    ScreenFrame(
+        title = st.data?.child?.name ?: t(T3.kids),
+        actions = { IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.DeleteOutline, t(T3.delete)) } },
+    ) { padding ->
+        Loaded(st, Modifier.fillMaxSize().padding(padding)) { env ->
+            val c = env.child
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Surface(color = KidBg, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(emojiFor(c.avatar), fontSize = 54.sp)
+                            Text(c.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = Color(0xFF3D2C00))
+                            env.rewards?.let { RewardsRow(it) }
+                            Button(
+                                onClick = { scope.launch { pinStep = if (runCatching { AppState.api.hasPin() }.getOrDefault(false)) "verify" else "set" } },
+                                colors = ButtonDefaults.buttonColors(containerColor = KidAccent), modifier = Modifier.fillMaxWidth(),
+                            ) { Text("🎮 ${t(T3.kidsMode)}", fontSize = 18.sp) }
+                        }
+                    }
+                }
+                env.rewards?.badges?.let { badges ->
+                    item {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            badges.forEach { b -> Pill((if (b.earned) "🏅 " else "🔒 ") + label(BADGES, b.id), if (b.earned) Tilawa.colors.gold else Tilawa.colors.muted, if (b.earned) Tilawa.colors.goldSoft else Tilawa.colors.surface2) }
+                        }
+                    }
+                }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle(t(T.quran)); Spacer(Modifier.weight(1f))
+                        FilterChip(!showAll, { showAll = false }, label = { Text(t(T3.juzAmma)) }); Spacer(Modifier.size(6.dp))
+                        FilterChip(showAll, { showAll = true }, label = { Text(t(T3.all)) })
+                    }
+                }
+                val list = if (showAll) SURAHS else SURAHS.filter { it.number >= 78 }.reversed()
+                items(list, key = { it.number }) { s ->
+                    val status = statuses[s.number]
+                    Card {
+                        ListRow({
+                            // Tap cycles: not started → learning → memorized → not started.
+                            val next = when (status) { null -> "LEARNING"; "LEARNING" -> "MEMORIZED"; else -> null }
+                            if (next == null) statuses.remove(s.number) else statuses[s.number] = next
+                            scope.launch { runCatching { AppState.api.setChildSurah(id, s.number, next) }.onSuccess { st.reload() } }
+                        }) {
+                            Text(when (status) { "MEMORIZED" -> "✅"; "LEARNING" -> "📝"; else -> "⬜" }, fontSize = 20.sp)
+                            Text(if (ar) s.nameAr else s.nameTranslit, Modifier.weight(1f), fontFamily = if (ar) quranFont() else null, fontSize = 18.sp)
+                            Text(when (status) { "MEMORIZED" -> t(T3.memorized); "LEARNING" -> t(T3.learning); else -> "" }, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    pinStep?.let { step ->
+        PinDialog(setting = step == "set", onDismiss = { pinStep = null }) { pinStep = null; nav.push(Screen.KidsMode(id)) }
+    }
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text(t(T3.delete)) },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; scope.launch { runCatching { AppState.api.deleteChild(id) }.onSuccess { nav.pop() } } }) { Text(t(T3.delete), color = Tilawa.colors.danger) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t(T.cancel)) } },
+    )
+}
+
+/** Sets the parent PIN (first time) or checks it (to enter / leave kids mode). */
+@Composable
+private fun PinDialog(setting: Boolean, onDismiss: () -> Unit, onOk: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var pin by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t(T3.enterPin)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (setting) Text(t(T3.setPin), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    pin, { pin = it.filter(Char::isDigit).take(6) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            Button(enabled = pin.length >= 4, onClick = {
+                scope.launch {
+                    runCatching { if (setting) AppState.api.setPin(pin, null) else AppState.api.verifyPin(pin) }
+                        .onSuccess { onOk() }.onFailure { error = it.message }
+                }
+            }) { Text(t(T.verify)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t(T.cancel)) } },
+    )
+}
+
+// ── Kids mode ──
+
+private data class Question(val prompt: String, val options: List<String>, val answer: Int, val big: String? = null)
+
+private fun makeQuestions(game: String, ar: Boolean): List<Question> {
+    val rnd = Random.Default
+    fun name(n: Int) = SURAHS[n - 1].let { if (ar) it.nameAr else it.nameTranslit }
+    // Kids' questions stay in Juz Amma and the first surahs, which children learn first.
+    val pool = (listOf(1) + (78..114)).toList()
+    return List(8) {
+        when (game) {
+            "SURAH_ORDER" -> {
+                val (a, b) = pool.shuffled(rnd).take(2)
+                val opts = listOf(a, b)
+                Question(if (ar) "أي سورة تأتي أولًا في المصحف؟" else "Which surah comes first in the mushaf?", opts.map(::name), opts.indexOf(minOf(a, b)))
+            }
+            "NEXT_SURAH" -> {
+                val n = (78..113).random(rnd)
+                val wrong = pool.filter { it != n + 1 && it != n }.shuffled(rnd).take(2)
+                val opts = (wrong + (n + 1)).shuffled(rnd)
+                Question((if (ar) "ما السورة التي بعد سورة " else "Which surah comes after ") + name(n) + "؟", opts.map(::name), opts.indexOf(n + 1))
+            }
+            "AYAH_COUNT" -> {
+                val n = pool.random(rnd)
+                val right = SURAHS[n - 1].ayahs
+                val opts = (setOf(right) + generateSequence { (right + rnd.nextInt(-6, 7)).coerceAtLeast(3) }.filter { it != right }.distinct().take(2)).toList().shuffled(rnd)
+                Question((if (ar) "كم عدد آيات سورة " else "How many ayahs are in ") + name(n) + "؟", opts.map { it.toString() }, opts.indexOf(right))
+            }
+            else -> { // COUNTING
+                val count = rnd.nextInt(2, 10)
+                val e = listOf("⭐", "🌙", "🌸", "🍎", "🐟").random(rnd)
+                val opts = (setOf(count) + generateSequence { rnd.nextInt(1, 11) }.filter { it != count }.distinct().take(2)).toList().shuffled(rnd)
+                Question(if (ar) "كم عددها؟" else "How many?", opts.map { it.toString() }, opts.indexOf(count), big = e.repeat(count))
+            }
+        }
+    }
+}
+
+/** Full-screen kids mode: safe games only, leaving needs the parent's PIN. */
+@Composable
+fun KidsModeScreen(childId: String) {
+    val nav = nav()
+    val ar = isAr()
+    val scope = rememberCoroutineScope()
+    var game by remember { mutableStateOf<String?>(null) }
+    var askExit by remember { mutableStateOf(false) }
+    var lastResult by remember { mutableStateOf<String?>(null) }
+    PlatformBackHandler(enabled = true) { if (game != null) game = null else askExit = true }
+    Column(Modifier.fillMaxSize().background(KidBg).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("🎮 ${t(T3.kidsMode)}", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF3D2C00), modifier = Modifier.weight(1f))
+            TextButton(onClick = { if (game != null) game = null else askExit = true }) { Text(if (game != null) t(T.back) else t(T3.exitKids), color = Color(0xFF8A5A00)) }
+        }
+        val g = game
+        if (g == null) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                lastResult?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Tilawa.colors.brand, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                listOf(
+                    Triple("SURAH_ORDER", "🔢", T3.gameSurahOrder), Triple("NEXT_SURAH", "➡️", T3.gameNextSurah),
+                    Triple("AYAH_COUNT", "📖", T3.gameAyahCount), Triple("COUNTING", "🍎", T3.gameCounting),
+                ).forEach { (id, e, title) ->
+                    Surface(color = Color.White, shape = RoundedCornerShape(24.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().clickable { game = id; lastResult = null }) {
+                        Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Text(e, fontSize = 40.sp)
+                            Text(t(title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+                        }
+                    }
+                }
+            }
+        } else {
+            GamePlay(g, ar) { score, total ->
+                scope.launch {
+                    val res = runCatching { AppState.api.saveGame(childId, g, score, total) }.getOrNull()
+                    val stars = res?.stars ?: 0
+                    lastResult = "${"⭐".repeat(stars.coerceAtLeast(0))}  $score / $total" + (res?.newBadges?.takeIf { it.isNotEmpty() }?.let { "\n🏅 " + it.joinToString { b -> BADGES[b]?.get(if (ar) "ar" else "en") ?: b } } ?: "")
+                    game = null
+                }
+            }
+        }
+    }
+    if (askExit) PinDialog(setting = false, onDismiss = { askExit = false }) { askExit = false; nav.pop() }
+}
+
+@Composable
+private fun GamePlay(game: String, ar: Boolean, onFinish: (Int, Int) -> Unit) {
+    val questions = remember(game) { makeQuestions(game, ar) }
+    var index by remember(game) { mutableIntStateOf(0) }
+    var score by remember(game) { mutableIntStateOf(0) }
+    var picked by remember(game) { mutableStateOf<Int?>(null) }
+    val q = questions[index]
+    LaunchedEffect(picked) {
+        if (picked != null) {
+            kotlinx.coroutines.delay(900)
+            if (index == questions.lastIndex) onFinish(score, questions.size) else { index++; picked = null }
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Text("${index + 1} / ${questions.size}   ⭐ $score", color = Color(0xFF8A5A00), fontWeight = FontWeight.Bold)
+        q.big?.let { Text(it, fontSize = 36.sp, textAlign = TextAlign.Center, lineHeight = 48.sp) }
+        Text(q.prompt, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = Color(0xFF3D2C00), fontFamily = if (ar) quranFont() else null)
+        Spacer(Modifier.height(8.dp))
+        q.options.forEachIndexed { i, opt ->
+            val color = when {
+                picked == null -> Color.White
+                i == q.answer -> Color(0xFFB7E4C7)
+                i == picked -> Color(0xFFF8C4C4)
+                else -> Color.White
+            }
+            Surface(
+                color = color, shape = RoundedCornerShape(20.dp), shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth().clickable(enabled = picked == null) { picked = i; if (i == q.answer) score++ },
+            ) {
+                Text(opt, Modifier.padding(20.dp), fontSize = 24.sp, textAlign = TextAlign.Center, fontFamily = if (ar) quranFont() else null, color = Color(0xFF3D2C00))
+            }
+        }
+        picked?.let { Text(if (it == q.answer) t(T3.wellDone) else t(T3.tryAgain), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (it == q.answer) Tilawa.colors.brand else Tilawa.colors.danger) }
+    }
+}

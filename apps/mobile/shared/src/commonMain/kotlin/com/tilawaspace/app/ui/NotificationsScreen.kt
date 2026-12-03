@@ -66,7 +66,13 @@ fun NotificationsScreen(contentPadding: PaddingValues, onChanged: () -> Unit) {
                             .clickable {
                                 when (n.type) {
                                     "LIKE", "COMMENT", "REPLY", "EVALUATION" -> n.entityId?.let { nav.push(Screen.PostDetail(it)) }
-                                    "FOLLOW" -> n.actor?.let { nav.push(Screen.Profile(it.username)) }
+                                    "FOLLOW", "REVIEW" -> n.actor?.let { nav.push(Screen.Profile(it.username)) }
+                                    "REVIEW_REQUESTED", "REVIEW_ACCEPTED", "REVIEW_DECLINED", "REVIEW_CANCELLED", "REVIEW_SUBMITTED",
+                                    "REVIEW_COMPLETED", "REVIEW_RESUBMIT", "REVIEW_RATED" -> n.entityId?.let { nav.push(Screen.ReviewRequest(it)) }
+                                    "INVITATION", "ASSESSMENT", "LESSON_SCHEDULED", "LESSON_UPDATED", "LESSON_CANCELLED", "LESSON_REMINDER", "ABSENCE" ->
+                                        if (n.data?.get("childId") != null) nav.push(Screen.Kids) else nav.push(Screen.Learning)
+                                    "INVITATION_ACCEPTED", "INVITATION_DECLINED", "GUARDIAN_LINKED", "GUARDIAN_DECLINED", "GUARDIAN_UNLINKED" -> nav.push(Screen.Workspace)
+                                    "GUARDIAN_INVITATION" -> nav.push(Screen.Kids)
                                 }
                             }
                             .padding(horizontal = 16.dp, vertical = 12.dp),

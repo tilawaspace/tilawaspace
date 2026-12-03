@@ -120,6 +120,9 @@ data class Profile(
     val createdAt: String = "",
     val stats: Stats = Stats(),
     val isFollowing: Boolean = false,
+    val teacherProfile: TeacherProfile? = null,
+    val canMessage: Boolean = false,
+    val messageBlockedReason: String? = null,
 )
 
 @Serializable

@@ -26,7 +26,7 @@ import coil3.request.crossfade
 import com.tilawaspace.app.data.AppState
 import com.tilawaspace.app.data.Prayer
 import com.tilawaspace.app.data.sharedAudio
-import com.tilawaspace.app.ui.NotificationsScreen
+import com.tilawaspace.app.ui.*
 import com.tilawaspace.app.ui.QiblaScreen
 import com.tilawaspace.app.ui.ScreenFrame
 import com.tilawaspace.app.ui.SurahScreen
@@ -91,6 +91,27 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         is Screen.Surah -> SurahScreen(screen.number, screen.ayah)
                         Screen.Qibla -> QiblaScreen()
                         Screen.Notifications -> ScreenFrame(title = t(T.notifications)) { padding -> NotificationsScreen(padding) {} }
+                        Screen.Hub -> HubScreen()
+                        Screen.Search -> SearchScreen()
+                        Screen.Teachers -> TeachersScreen()
+                        Screen.Opportunities -> OpportunitiesScreen()
+                        is Screen.OpportunityDetail -> OpportunityDetailScreen(screen.id)
+                        Screen.NewOpportunity -> NewOpportunityScreen()
+                        Screen.Inbox -> InboxScreen()
+                        is Screen.Chat -> ChatScreen(screen.id)
+                        Screen.Review -> ReviewScreen()
+                        is Screen.ReviewRequest -> ReviewRequestScreen(screen.id)
+                        is Screen.NewReviewRequest -> NewReviewRequestScreen(screen.reviewerId, screen.name, screen.services)
+                        Screen.ReviewerSettings -> ReviewerSettingsScreen()
+                        Screen.Kids -> KidsScreen()
+                        is Screen.Child -> ChildScreen(screen.id)
+                        is Screen.KidsMode -> KidsModeScreen(screen.childId)
+                        Screen.Workspace -> WorkspaceScreen()
+                        is Screen.WsStudent -> WsStudentScreen(screen.id)
+                        is Screen.WsLesson -> WsLessonScreen(screen.id)
+                        Screen.NewLesson -> NewLessonScreen()
+                        Screen.Learning -> LearningScreen()
+                        is Screen.LearningDetail -> LearningDetailScreen(screen.id)
                     }
                   }
                 }

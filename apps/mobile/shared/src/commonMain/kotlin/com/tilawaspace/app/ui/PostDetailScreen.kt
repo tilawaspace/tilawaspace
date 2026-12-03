@@ -72,6 +72,7 @@ fun PostDetailScreen(id: String) {
                         else -> Loading()
                     }
                 }
+                post?.let { p -> if (p.evaluationEnabled) item { EvaluationsSection(p) } }
                 if (post != null && comments.isEmpty()) item { EmptyState(t(T.noComments)) }
                 items(comments, key = { it.id }) { c ->
                     Row(Modifier.fillMaxWidth()) {

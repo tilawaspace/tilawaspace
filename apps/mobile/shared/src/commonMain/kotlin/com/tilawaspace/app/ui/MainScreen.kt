@@ -8,6 +8,10 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Search
+import com.tilawaspace.app.data.messageUnread
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
@@ -59,7 +63,13 @@ fun MainScreen() {
     var unread by remember { mutableIntStateOf(0) }
     var feedKey by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    fun refreshUnread() { if (me != null) scope.launch { runCatching { AppState.api.unreadCount() }.onSuccess { unread = it } } }
+    var unreadMsgs by remember { mutableIntStateOf(0) }
+    fun refreshUnread() {
+        if (me != null) scope.launch {
+            runCatching { AppState.api.unreadCount() }.onSuccess { unread = it }
+            runCatching { AppState.api.messageUnread() }.onSuccess { unreadMsgs = it.inbox + it.requests }
+        }
+    }
     LaunchedEffect(me?.id) {
         while (me != null) { refreshUnread(); delay(30_000) }
     }
@@ -85,12 +95,18 @@ fun MainScreen() {
                     )
                 },
                 actions = {
+                    if (tab == 0) IconButton(onClick = { nav.push(Screen.Search) }) { Icon(Icons.Outlined.Search, t(T3.search)) }
+                    if (tab == 0) IconButton(onClick = { if (me == null) nav.push(Screen.Login) else nav.push(Screen.Inbox) }) {
+                        if (unreadMsgs > 0) BadgedBox(badge = { Badge { Text("$unreadMsgs") } }) { Icon(Icons.Outlined.Email, t(T3.messages)) }
+                        else Icon(Icons.Outlined.Email, t(T3.messages))
+                    }
                     if (tab == 0) IconButton(onClick = { if (me == null) nav.push(Screen.Login) else nav.push(Screen.Notifications) }) {
                         if (unread > 0) BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
                             Icon(Icons.Outlined.Notifications, t(T.notifications))
                         } else Icon(Icons.Outlined.Notifications, t(T.notifications))
                     }
                     if (tab == 3) IconButton(onClick = { nav.push(Screen.Qibla) }) { Icon(Icons.Outlined.Explore, t(T.qibla)) }
+                    IconButton(onClick = { nav.push(Screen.Hub) }) { Icon(Icons.Outlined.Apps, t(T3.explore)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Tilawa.colors.surface),
             )
