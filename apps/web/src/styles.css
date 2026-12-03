@@ -1787,3 +1787,9 @@ button.install-badge { font: inherit; cursor: pointer; text-align: start; }
 .ai-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ai-features li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.8; }
 .ai-features svg { color: var(--brand); flex-shrink: 0; margin-top: 4px; }
+
+/* English site: the mirror rule. Arabic messages, posts, fields and placeholders start from the left. */
+html[dir="ltr"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], .code-input), textarea, select),
+html[dir="ltr"] [dir="auto"] { text-align: left; }
+html[dir="ltr"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: ltr; }
+html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
