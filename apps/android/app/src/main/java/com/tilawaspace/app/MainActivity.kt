@@ -146,7 +146,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        else web.loadUrl(startUrl(intent))
+        else web.loadUrl(startUrl(intent) ?: BuildConfig.BASE_URL)
     }
 
     override fun onNewIntent(intent: Intent) {
