@@ -18,7 +18,7 @@ export function BottomSheet({ onClose, label, children }: { onClose: () => void;
       el.style.transition = "transform 0.2s ease-in";
       el.style.transform = "translateY(100%)";
     }
-    if (backdrop.current) { backdrop.current.style.transition = "opacity 0.2s"; backdrop.current.style.opacity = "0"; }
+    if (backdrop.current) { backdrop.current.style.transition = "background-color 0.2s"; backdrop.current.style.backgroundColor = "rgba(10, 20, 15, 0)"; }
     setTimeout(onClose, 190);
   };
 
@@ -36,7 +36,8 @@ export function BottomSheet({ onClose, label, children }: { onClose: () => void;
     let startY = 0, startT = 0, dy = 0, dragging = false, tracking = false, moved = false;
     const setY = (y: number) => {
       el.style.transform = `translateY(${y}px)`;
-      if (backdrop.current) backdrop.current.style.opacity = String(Math.max(0.25, 1 - y / (el.offsetHeight || 400)));
+      // Only the dimmed background fades while dragging; the sheet itself stays fully opaque.
+      if (backdrop.current) backdrop.current.style.backgroundColor = `rgba(10, 20, 15, ${(0.45 * Math.max(0.2, 1 - y / (el.offsetHeight || 400))).toFixed(3)})`;
     };
     const onStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
