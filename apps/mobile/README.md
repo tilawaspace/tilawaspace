@@ -17,9 +17,26 @@ paging and pull-to-refresh · post page with comments · like / save / share · 
 new post (text, type, visibility) · profiles with follow · notifications (paging, mark read, delete)
 · settings (Arabic/English with right-to-left, light/dark theme) · remembered sign-in.
 
-Next phases: photo/audio/video upload and recording, Google sign-in and push notifications,
-Quran reader with background audio, prayer times with automatic adhan alarms, Qibla compass,
-teachers, opportunities, search, messages, recitation reviews, kids mode, teacher workspace.
+## Phase 2
+
+- **Quran reader** (`QuranScreens.kt`): 114 surahs with search and "continue reading", Madinah Mushaf
+  text (Amiri), adjustable size, ayah-by-ayah recitation by 7 reciters (same sources as the website,
+  with a fallback source), basmala, follows the reciting ayah, mini player across the app, keeps
+  playing in the background (Android foreground service · iOS `UIBackgroundModes: audio`).
+- **Prayer times** (`PrayerScreens.kt`, `data/Prayer.kt`): city list or phone location, Asr
+  calculation, next prayer countdown, **adhan alerts while the app is closed** — 10 days ahead,
+  refreshed each time the app opens (Android `AlarmManager` + re-armed after reboot · iOS local
+  notifications).
+- **Qibla compass**: true-north heading (rotation sensor + magnetic declination · CoreLocation).
+- **Posting media**: photo (re-encoded to upright JPEG), audio file, or in-app recording (AAC/m4a);
+  recitation posts with surah and ayah range and evaluations.
+- **Live counters**: likes/comments/evaluations of posts on screen refresh every 15 s.
+- Bottom tabs: Home · Quran · Post · Prayer · Profile (notifications bell on Home).
+- Launch routes for testing: Android `am start … --es open quran|prayer|surah:36|qibla|compose`,
+  iOS `simctl launch … -open <route>`.
+
+Next: Google sign-in and push notifications (need Firebase config), video, teachers, opportunities,
+search, messages, recitation reviews, kids mode, teacher workspace.
 
 ## Build
 
