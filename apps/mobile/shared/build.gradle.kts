@@ -15,6 +15,7 @@ val ktor = "3.1.3"
 val coil = "3.2.0"
 
 kotlin {
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
     if (withAndroid) {
         androidTarget {
             @OptIn(ExperimentalKotlinGradlePluginApi::class)
