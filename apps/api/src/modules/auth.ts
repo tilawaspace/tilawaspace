@@ -18,12 +18,20 @@ export const authRouter = Router();
 
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.isTest ? 10_000 : 30, standardHeaders: true, legacyHeaders: false });
 
+/** Names members cannot take: the official account and look-alikes of staff/site accounts. */
+const RESERVED = new Set(["admin", "administrator", "tilawa", "official", "support", "moderator", "staff", "help", "team", "root", "system"]);
+export const isReservedUsername = (u: string) => {
+  const s = u.toLowerCase().replace(/[._]/g, "");
+  return RESERVED.has(s) || s.includes("tilawaspace");
+};
+
 const username = z
   .string()
   .min(3)
   .max(30)
   .regex(/^[a-zA-Z0-9_.]+$/, "Username may contain letters, digits, _ and . only")
-  .transform((s) => s.toLowerCase());
+  .transform((s) => s.toLowerCase())
+  .refine((s) => !isReservedUsername(s), "This username is reserved");
 
 const registerSchema = z.object({
   email: z.email().transform((s) => s.toLowerCase()),

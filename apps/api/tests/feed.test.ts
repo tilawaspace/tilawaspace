@@ -49,3 +49,12 @@ describe("feed ranking", () => {
     expect(seen).toEqual(expect.arrayContaining([egPost, caPost]));
   });
 });
+
+describe("reserved usernames", () => {
+  it("does not let members register the official name or look-alikes", async () => {
+    for (const u of ["tilawaspace", "tilawa_space", "TilawaSpace.Official", "admin"]) {
+      const r = await api().post("/api/v1/auth/register").send({ email: `${u.replace(/\W/g, "")}x@test.com`, username: u, password: "password123", displayName: "X" });
+      expect(r.status).toBe(400);
+    }
+  });
+});

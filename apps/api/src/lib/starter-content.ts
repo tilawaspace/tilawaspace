@@ -109,9 +109,33 @@ async function clearContentAvatars() {
   });
 }
 
+/**
+ * The admin account is also the site's official public account: what the admin publishes
+ * appears as the verified «مجتمع تلاوة» (@tilawaspace), with the site logo as its picture.
+ * Signing in still works with admin@tilawaspace.com (or the new username).
+ */
+async function makeAdminOfficial() {
+  const admin = await prisma.user.findFirst({ where: { OR: [{ email: "admin@tilawaspace.com" }, { username: "admin" }] } });
+  if (!admin) return;
+  const taken = await prisma.user.findFirst({ where: { username: "tilawaspace", NOT: { id: admin.id } } });
+  await prisma.user.update({
+    where: { id: admin.id },
+    data: {
+      ...(taken ? {} : { username: "tilawaspace" }),
+      displayName: "مجتمع تلاوة",
+      bio: "الحساب الرسمي لمجتمع تلاوة — منصة تجمع أهل القرآن: تلاوة وتعلّم وتواصل.",
+      avatarUrl: "/brand/tilawaspace-icon-512.png",
+      isVerified: true,
+    },
+  });
+  if (taken) console.warn("[starter] username @tilawaspace is taken by another member; the official account keeps its username");
+  console.log("[starter] official account ready");
+}
+
 export async function runStarterSetup() {
   copyAssets();
   await once("starter.admin.v1", ensureAdmin);
   await once("starter.content.v1", seedContent);
   await once("starter.avatars.v1", clearContentAvatars);
+  await once("starter.official.v1", makeAdminOfficial);
 }
