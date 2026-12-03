@@ -54,14 +54,14 @@ export function Layout() {
     queryKey: ["messages", "unread"],
     queryFn: () => api<{ inbox: number; requests: number }>("/conversations/unread-count"),
     enabled: !!user,
-    refetchInterval: 20_000,
+    refetchInterval: 10_000,
   });
   const chatUnread = (chatCounts.data?.inbox ?? 0) + (chatCounts.data?.requests ?? 0);
   const unread = useQuery({
     queryKey: ["unread"],
     queryFn: () => api<{ count: number }>("/notifications/unread-count"),
     enabled: !!user,
-    refetchInterval: 30_000,
+    refetchInterval: 15_000,
   });
 
   // Back/forward returns to where the member was (the feed is still cached); new pages start at the top.

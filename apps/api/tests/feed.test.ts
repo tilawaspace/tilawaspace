@@ -96,3 +96,16 @@ describe("sitemap, live updates and downloads", () => {
     expect(got.join("")).toContain('"likeCount":1');
   });
 });
+
+describe("counters fallback", () => {
+  it("returns current counters for visible posts only", async () => {
+    const a = await register();
+    const b = await register();
+    const pub = (await api().post("/api/v1/posts").set(auth(a.token)).send({ content: "c1" })).body.post.id;
+    const priv = (await api().post("/api/v1/posts").set(auth(a.token)).send({ content: "c2", visibility: "PRIVATE" })).body.post.id;
+    await api().post(`/api/v1/posts/${pub}/comments`).set(auth(b.token)).send({ content: "hi" });
+    const r = await api().get(`/api/v1/posts/counts?ids=${pub},${priv}`).set(auth(b.token));
+    expect(r.status).toBe(200);
+    expect(r.body.counts).toEqual([{ id: pub, likeCount: 0, commentCount: 1, evaluations: 0 }]);
+  });
+});

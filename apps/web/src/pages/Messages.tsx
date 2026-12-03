@@ -26,7 +26,7 @@ export function useMessageCounts(enabled: boolean) {
     queryKey: ["messages", "unread"],
     queryFn: () => api<{ inbox: number; requests: number }>("/conversations/unread-count"),
     enabled,
-    refetchInterval: 20_000,
+    refetchInterval: 10_000,
   });
 }
 
@@ -60,7 +60,7 @@ function ConversationList({ activeId }: { activeId?: string }) {
   const q = useQuery({
     queryKey: ["messages", "list", folder],
     queryFn: () => api<{ data: ConvItem[] }>(`/conversations?folder=${folder}`),
-    refetchInterval: 15_000,
+    refetchInterval: 8_000,
   });
   return (
     <aside className="chat-list">

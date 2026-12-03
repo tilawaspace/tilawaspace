@@ -10,7 +10,8 @@ import { prisma } from "./prisma.js";
 
 export type LiveEvent =
   | { type: "post"; id: string; likeCount: number; commentCount: number; evaluations: number }
-  | { type: "comments"; postId: string };
+  | { type: "comments"; postId: string }
+  | { type: "hello" | "ping" };
 
 const bus = new EventEmitter();
 bus.setMaxListeners(0);
@@ -36,10 +37,12 @@ export function realtimeHandler(req: Request, res: Response) {
     "X-Accel-Buffering": "no", // proxies (nginx, Passenger) must not hold events back
   });
   const flush = () => (res as Response & { flush?: () => void }).flush?.(); // compression middleware
-  res.write("retry: 5000\n\n");
-  flush();
+  // A 2 KB comment first: some proxies only start passing a stream on after a first chunk.
+  res.write(`:${" ".repeat(2048)}\nretry: 5000\n\n`);
   const send = (e: LiveEvent) => { res.write(`data: ${JSON.stringify(e)}\n\n`); flush(); };
+  send({ type: "hello" });
   bus.on("event", send);
-  const ping = setInterval(() => { res.write(": ping\n\n"); flush(); }, 25_000);
+  // Pings are real events so the page can tell the stream is alive (and fall back if not).
+  const ping = setInterval(() => send({ type: "ping" }), 20_000);
   req.on("close", () => { clearInterval(ping); bus.off("event", send); });
 }

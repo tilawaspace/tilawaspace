@@ -164,6 +164,18 @@ postsRouter.get("/", optionalAuth, async (req, res) => {
   res.json(page(posts.map(serializePost), limit));
 });
 
+/** Current counters for posts on screen (fallback for live updates when streaming is blocked). */
+postsRouter.get("/counts", optionalAuth, async (req, res) => {
+  const ids = String(req.query.ids ?? "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 100);
+  if (!ids.length) return void res.json({ counts: [] });
+  const rows = await prisma.post.findMany({
+    where: { AND: [{ id: { in: ids } }, await visiblePostsWhere(req.user?.id)] },
+    select: { id: true, likeCount: true, commentCount: true, _count: { select: { evaluations: true } } },
+  });
+  res.set("Cache-Control", "no-store");
+  res.json({ counts: rows.map((r) => ({ id: r.id, likeCount: r.likeCount, commentCount: r.commentCount, evaluations: r._count.evaluations })) });
+});
+
 postsRouter.get("/saved", requireAuth, async (req, res) => {
   const { limit, cursor } = pageParams(req);
   const viewerId = me(req).id;
