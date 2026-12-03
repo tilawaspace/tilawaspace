@@ -14,7 +14,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AndroidPlatform.context = applicationContext
         AndroidPlatform.activity = WeakReference(this)
+        AndroidPlatform.ensurePushChannel(this)
+        // Opened from a notification: go to its screen.
+        com.tilawaspace.app.data.DeepLinks.open(intent?.getStringExtra("link"))
         val route = intent?.getStringExtra("open")
         setContent { App(route) }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        com.tilawaspace.app.data.DeepLinks.open(intent.getStringExtra("link"))
     }
 }

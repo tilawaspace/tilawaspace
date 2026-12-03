@@ -1,5 +1,10 @@
 package com.tilawaspace.app
 
+import androidx.compose.runtime.DisposableEffect
+import com.tilawaspace.app.data.DeepLinks
+import com.tilawaspace.app.data.Push
+import com.tilawaspace.app.data.Live
+import com.tilawaspace.app.data.Realtime
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -57,6 +62,23 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     val lang by AppState.lang.collectAsState()
     val theme by AppState.theme.collectAsState()
     val audio = sharedAudio
+    // Live updates while the app is in the foreground; push token for the signed-in member.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+            when (ev) {
+                androidx.lifecycle.Lifecycle.Event.ON_START -> { Realtime.start(); Live.refresh() }
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> Realtime.stop()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs); Realtime.stop() }
+    }
+    LaunchedEffect(Unit) { Push.register() }
+    // Notification taps open the matching screen.
+    val pendingLink by DeepLinks.pending.collectAsState()
+    LaunchedEffect(pendingLink) { pendingLink?.let { navigator.openLink(it); DeepLinks.consumed() } }
     // Keep the adhan alerts topped up for the coming days each time the app opens.
     LaunchedEffect(Unit) { runCatching { Prayer.scheduleAlerts(lang) } }
     // Each screen in the back stack keeps its state (tab, scroll position…) while another is on top.
@@ -112,6 +134,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.NewLesson -> NewLessonScreen()
                         Screen.Learning -> LearningScreen()
                         is Screen.LearningDetail -> LearningDetailScreen(screen.id)
+                        is Screen.GoogleComplete -> GoogleCompleteScreen(screen.signupToken, screen.name, screen.username)
                     }
                   }
                 }

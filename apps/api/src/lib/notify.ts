@@ -1,3 +1,4 @@
+import { publishUser } from "./realtime.js";
 import { prisma } from "./prisma.js";
 import { NOTIF_TEXT } from "./notif-text.js";
 import { pushInBackground } from "./push.js";
@@ -67,6 +68,7 @@ export async function notify(opts: {
     },
     include: { actor: { select: { displayName: true, username: true } } },
   });
+  publishUser(opts.userId, { type: "notification" });
   if (prefs?.push === false) return;
   const text = NOTIF_TEXT[opts.type];
   if (!text) return;

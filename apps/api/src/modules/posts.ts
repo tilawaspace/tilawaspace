@@ -13,7 +13,7 @@ import { assertOwnUpload } from "./uploads.js";
 import { audit } from "../lib/audit.js";
 import { RANK_WINDOW, countryCodeForTimeZone, rankPosts } from "../lib/feed-rank.js";
 import { normalizeCountry } from "./geo.js";
-import { publishPost } from "../lib/realtime.js";
+import { publishNewPost, publishPost } from "../lib/realtime.js";
 
 export const postsRouter = Router();
 
@@ -204,6 +204,7 @@ postsRouter.post("/", requireAuth, async (req, res) => {
     include: postInclude(me(req).id),
   });
   res.status(201).json({ post: serializePost(post) });
+  if (post.visibility === "PUBLIC") publishNewPost(post.id, post.authorId);
 });
 
 postsRouter.get("/:id", optionalAuth, async (req, res) => {

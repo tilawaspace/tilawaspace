@@ -199,3 +199,13 @@ suspend fun Api.respondEnrollment(id: String, accept: Boolean) = client.post("le
     auth(); contentType(ContentType.Application.Json); setBody(body("accept" to accept))
 }.ok()
 
+
+// ── Google sign-in (Firebase ID token → TilawaSpace session) ──
+suspend fun Api.googleLogin(idToken: String): GoogleResult = client.post("auth/google") {
+    contentType(ContentType.Application.Json); setBody(body("idToken" to idToken))
+}.read()
+
+suspend fun Api.googleComplete(signupToken: String, username: String, displayName: String, locale: String): AuthResponse = client.post("auth/google/complete") {
+    contentType(ContentType.Application.Json)
+    setBody(body("signupToken" to signupToken, "username" to username, "displayName" to displayName, "locale" to locale))
+}.read()

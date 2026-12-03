@@ -51,6 +51,8 @@ kotlin {
             implementation("com.russhwolf:multiplatform-settings-no-arg:1.3.0")
             // Photo / audio file pickers on Android and iOS.
             implementation("io.github.vinceglb:filekit-compose:0.8.8")
+            // App lifecycle (live connection only while the app is on screen).
+            implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -60,6 +62,14 @@ kotlin {
                 implementation("io.ktor:ktor-client-okhttp:$ktor")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
                 implementation("androidx.activity:activity-compose:1.10.1")
+                // Push notifications and Google sign-in (Firebase). Inactive until google-services.json is added.
+                implementation(project.dependencies.platform("com.google.firebase:firebase-bom:33.7.0"))
+                implementation("com.google.firebase:firebase-messaging")
+                implementation("com.google.firebase:firebase-auth")
+                implementation("androidx.credentials:credentials:1.3.0")
+                implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+                implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
             }
         }
         iosMain.dependencies {

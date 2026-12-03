@@ -47,3 +47,14 @@ actual object PrayerAlarms {
 actual fun rememberLocationRequest(onResult: (Pair<Double, Double>?) -> Unit): () -> Unit = { onResult(null) }
 
 actual fun imageToJpeg(bytes: ByteArray, maxSide: Int): ByteArray? = bytes
+
+actual object PushPlatform {
+    actual val name: String = "WEB"
+    actual fun requestToken() {}
+}
+
+actual object GoogleAuth {
+    actual val available: Boolean = false
+    actual fun signIn(onResult: (idToken: String?, error: String?) -> Unit) { onResult(null, "Not available on desktop") }
+    actual fun signOut() {}
+}

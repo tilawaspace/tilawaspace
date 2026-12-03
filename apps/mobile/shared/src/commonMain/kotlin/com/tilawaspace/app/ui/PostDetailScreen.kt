@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.Realtime
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,6 +62,13 @@ fun PostDetailScreen(id: String) {
         runCatching { AppState.api.comments(id) }.onSuccess { comments.clear(); comments.addAll(it.data) }
     }
     LaunchedEffect(id) { load() }
+    // Live: others' comments and counters appear without refreshing.
+    LaunchedEffect(id) {
+        Realtime.events.collect { e ->
+            if (e.type == "comments" && e.postId == id) runCatching { AppState.api.comments(id) }.onSuccess { comments.clear(); comments.addAll(it.data) }
+            if (e.type == "post" && e.id == id) post = post?.copy(likeCount = e.likeCount, commentCount = e.commentCount, evaluationCount = e.evaluations)
+        }
+    }
 
     ScreenFrame(title = t(T.comments)) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {

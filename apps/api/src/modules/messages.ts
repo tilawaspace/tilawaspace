@@ -11,6 +11,7 @@ import { follows, hasTrustedRelation } from "../lib/relations.js";
 import { assertOwnUpload } from "./uploads.js";
 import { config } from "../config.js";
 import { pushInBackground } from "../lib/push.js";
+import { publishUser } from "../lib/realtime.js";
 
 /**
  * Private one-to-one messaging.
@@ -297,6 +298,8 @@ messagesRouter.post("/:id/messages", sendLimiter, async (req, res) => {
       data: { lastReadAt: now, accepted: true },
     }),
   ]);
+  publishUser(other.userId, { type: "message", conversationId: conv.id });
+  publishUser(meUser.id, { type: "message", conversationId: conv.id });
   const prefs = await prisma.notificationPreference.findUnique({ where: { userId: other.userId } });
   if (prefs?.push !== false && prefs?.messages !== false) {
     const MEDIA = { ar: { IMAGE: "📷 صورة", VIDEO: "🎬 فيديو", AUDIO: "🎙️ تسجيل صوتي" }, en: { IMAGE: "📷 Photo", VIDEO: "🎬 Video", AUDIO: "🎙️ Voice recording" } };
@@ -322,6 +325,9 @@ messagesRouter.post("/:id/read", async (req, res) => {
     where: { conversationId_userId: { conversationId: mine.conversationId, userId } },
     data: { lastReadAt: new Date() },
   });
+  // Read receipts update live on the other side.
+  const otherP = await prisma.conversationParticipant.findFirst({ where: { conversationId: mine.conversationId, userId: { not: userId } } });
+  if (otherP) publishUser(otherP.userId, { type: "read", conversationId: mine.conversationId });
   res.json({ ok: true });
 });
 
@@ -352,6 +358,8 @@ messagesRouter.delete("/messages/:messageId", async (req, res) => {
   if (!msg) throw notFound("Message");
   if (msg.senderId !== me(req).id) throw forbidden("You can only delete your own messages");
   if (!msg.deletedAt) await prisma.message.update({ where: { id: msg.id }, data: { deletedAt: new Date(), body: null } });
+  const parts = await prisma.conversationParticipant.findMany({ where: { conversationId: msg.conversationId } });
+  for (const p of parts) publishUser(p.userId, { type: "message", conversationId: msg.conversationId });
   res.status(204).end();
 });
 

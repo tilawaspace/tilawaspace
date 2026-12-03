@@ -21,7 +21,17 @@ object Live {
 
     fun watch(id: String) {
         watched[id] = (watched[id] ?: 0) + 1
-        if (!started) { started = true; scope.launch { loop() } }
+        if (!started) {
+            started = true
+            scope.launch { loop() }
+            // Live: counters change the moment someone likes, comments or evaluates.
+            scope.launch {
+                Realtime.events.collect { e ->
+                    if (e.type == "post" && e.id != null && e.id in watched)
+                        _counts.value = _counts.value + (e.id to LiveCount(e.id, e.likeCount, e.commentCount, e.evaluations))
+                }
+            }
+        }
     }
 
     fun unwatch(id: String) {
@@ -34,7 +44,7 @@ object Live {
 
     private suspend fun loop() {
         while (true) {
-            delay(15_000)
+            delay(45_000) // safety net; normal updates come through Realtime
             poll()
         }
     }

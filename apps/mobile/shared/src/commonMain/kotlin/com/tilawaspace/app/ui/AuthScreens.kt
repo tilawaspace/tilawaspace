@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
-private fun AuthLayout(title: String, content: @Composable () -> Unit) {
+internal fun AuthLayout(title: String, content: @Composable () -> Unit) {
     ScreenFrame(title = "") { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -56,7 +56,7 @@ private fun AuthLayout(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Field(value: String, onChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text) {
+internal fun Field(value: String, onChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
         visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
@@ -91,6 +91,7 @@ fun LoginScreen() {
             enabled = login.isNotBlank() && password.isNotEmpty() && !busy,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(t(T.login)) }
+        GoogleButton()
         TextButton(onClick = { openUrl("$SITE/forgot-password") }) { Text(t(T.forgot)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t(T.noAccount), color = Tilawa.colors.muted)
@@ -135,6 +136,7 @@ fun RegisterScreen() {
             enabled = name.isNotBlank() && username.length >= 3 && email.contains("@") && password.length >= 8 && agree && !busy,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(t(T.register)) }
+        GoogleButton()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t(T.haveAccount), color = Tilawa.colors.muted)
             TextButton(onClick = { nav.replace(Screen.Login) }) { Text(t(T.login)) }

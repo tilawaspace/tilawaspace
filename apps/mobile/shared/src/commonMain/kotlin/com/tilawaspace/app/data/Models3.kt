@@ -430,3 +430,17 @@ data class EnrollmentList(val enrollments: List<Enrollment> = emptyList())
 
 @Serializable
 data class LearningDetail(val enrollment: Enrollment, val upcomingLessons: List<Lesson> = emptyList())
+
+// Google sign-in
+
+@Serializable
+data class GoogleProfile(val email: String = "", val displayName: String = "", val username: String = "")
+
+@Serializable
+data class GoogleResult(
+    val token: String? = null,
+    val user: Me? = null,
+    val needsProfile: Boolean = false,
+    val signupToken: String? = null,
+    val profile: GoogleProfile? = null,
+)

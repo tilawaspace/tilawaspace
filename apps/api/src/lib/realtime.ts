@@ -11,7 +11,14 @@ import { prisma } from "./prisma.js";
 export type LiveEvent =
   | { type: "post"; id: string; likeCount: number; commentCount: number; evaluations: number }
   | { type: "comments"; postId: string }
+  | { type: "newPost"; id: string; authorId: string }
   | { type: "hello" | "ping" };
+
+/** Events only the signed-in member receives (sent on the same stream when it carries a token). */
+export type UserEvent =
+  | { type: "notification" }
+  | { type: "message"; conversationId: string }
+  | { type: "read"; conversationId: string };
 
 const bus = new EventEmitter();
 bus.setMaxListeners(0);
@@ -29,6 +36,19 @@ export async function publishPost(postId: string, opts: { comments?: boolean } =
   } catch { /* live updates are best effort */ }
 }
 
+/** A new public post (feeds show "new posts"). Never throws. */
+export function publishNewPost(id: string, authorId: string) {
+  bus.emit("event", { type: "newPost", id, authorId } satisfies LiveEvent);
+}
+
+/** Tell one member's open apps/pages that something changed for them. */
+export function publishUser(userId: string, e: UserEvent) {
+  bus.emit(`user:${userId}`, e);
+}
+
+/** Members connected right now (tests and diagnostics). */
+export const connectedListeners = (userId: string) => bus.listenerCount(`user:${userId}`);
+
 export function realtimeHandler(req: Request, res: Response) {
   res.writeHead(200, {
     "Content-Type": "text/event-stream; charset=utf-8",
@@ -39,10 +59,13 @@ export function realtimeHandler(req: Request, res: Response) {
   const flush = () => (res as Response & { flush?: () => void }).flush?.(); // compression middleware
   // A 2 KB comment first: some proxies only start passing a stream on after a first chunk.
   res.write(`:${" ".repeat(2048)}\nretry: 5000\n\n`);
-  const send = (e: LiveEvent) => { res.write(`data: ${JSON.stringify(e)}\n\n`); flush(); };
+  const send = (e: LiveEvent | UserEvent) => { res.write(`data: ${JSON.stringify(e)}\n\n`); flush(); };
   send({ type: "hello" });
   bus.on("event", send);
+  // Signed-in streams (optionalAuth ran before) also get the member's own events.
+  const userKey = req.user ? `user:${req.user.id}` : null;
+  if (userKey) bus.on(userKey, send);
   // Pings are real events so the page can tell the stream is alive (and fall back if not).
   const ping = setInterval(() => send({ type: "ping" }), 20_000);
-  req.on("close", () => { clearInterval(ping); bus.off("event", send); });
+  req.on("close", () => { clearInterval(ping); bus.off("event", send); if (userKey) bus.off(userKey, send); });
 }

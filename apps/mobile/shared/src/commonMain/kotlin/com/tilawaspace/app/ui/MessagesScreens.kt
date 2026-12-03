@@ -1,5 +1,8 @@
 package com.tilawaspace.app.ui
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import com.tilawaspace.app.data.Realtime
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -119,7 +122,8 @@ fun InboxScreen() {
                 .onSuccess { items.clear(); items.addAll(it.data); loaded = true; failed = false }
                 .onFailure { if (!loaded) failed = true }
             runCatching { AppState.api.messageUnread() }.onSuccess { unread = it }
-            delay(10_000)
+            // Next refresh: at once when a message arrives (live), otherwise in 30 s.
+            withTimeoutOrNull(30_000) { Realtime.events.first { it.type == "message" || it.type == "read" } }
         }
     }
     ScreenFrame(title = t(T3.messages)) { padding ->
@@ -210,9 +214,9 @@ fun ChatScreen(id: String) {
             msgs.clear(); msgs.addAll(first.data); olderCursor = first.nextCursor
         }.onFailure { loadFailed = true }
         runCatching { AppState.api.markConversationRead(id) }
-        // Polling for new messages and read receipts.
+        // New messages and read receipts: instantly through the live stream, with a 15 s safety poll.
         while (true) {
-            delay(4000)
+            withTimeoutOrNull(15_000) { Realtime.events.first { (it.type == "message" || it.type == "read") && it.conversationId == id } }
             val newest = msgs.firstOrNull()?.createdAt
             runCatching { AppState.api.messages(id, after = newest) }.onSuccess { page ->
                 val known = msgs.map { it.id }.toHashSet()

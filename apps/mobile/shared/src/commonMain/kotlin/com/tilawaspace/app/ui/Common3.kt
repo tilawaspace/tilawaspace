@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -83,7 +84,7 @@ fun Stars(value: Int, max: Int = 5, size: Dp = 18.dp, onChange: ((Int) -> Unit)?
 
 /** A tappable row inside a card list. */
 @Composable
-fun ListRow(onClick: (() -> Unit)?, content: @Composable () -> Unit) {
+fun ListRow(onClick: (() -> Unit)?, content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

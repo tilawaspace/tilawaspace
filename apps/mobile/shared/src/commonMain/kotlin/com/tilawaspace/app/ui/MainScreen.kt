@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.Realtime
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -71,8 +72,10 @@ fun MainScreen() {
         }
     }
     LaunchedEffect(me?.id) {
-        while (me != null) { refreshUnread(); delay(30_000) }
+        while (me != null) { refreshUnread(); delay(60_000) }
     }
+    // Live: badges change the moment a notification or message arrives.
+    LaunchedEffect(me?.id) { Realtime.events.collect { if (it.type == "notification" || it.type == "message" || it.type == "read") refreshUnread() } }
 
     val tabs = listOf(
         Tab(T.home, Icons.Outlined.Home, Icons.Filled.Home),

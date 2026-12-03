@@ -58,3 +58,22 @@ expect fun rememberLocationRequest(onResult: (Pair<Double, Double>?) -> Unit): (
  * which the server doesn't accept, and smaller files upload faster. Null if it isn't a readable image.
  */
 expect fun imageToJpeg(bytes: ByteArray, maxSide: Int = 2048): ByteArray?
+
+/** Platform side of push notifications. */
+expect object PushPlatform {
+    /** "ANDROID" or "IOS" (as the API expects). */
+    val name: String
+    /** Ask Firebase for this phone's token; delivered later to Push.onNewToken. No-op without Firebase. */
+    fun requestToken()
+}
+
+/**
+ * Google sign-in through Firebase Authentication (the API verifies Firebase ID tokens).
+ * [available] is false until the Firebase files are added to the app.
+ */
+expect object GoogleAuth {
+    val available: Boolean
+    /** Shows Google's account picker; calls back with a Firebase ID token, or an error message (null + null = cancelled). */
+    fun signIn(onResult: (idToken: String?, error: String?) -> Unit)
+    fun signOut()
+}

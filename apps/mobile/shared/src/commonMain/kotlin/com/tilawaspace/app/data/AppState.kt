@@ -31,6 +31,9 @@ object AppState {
 
     val signedIn get() = settings.getStringOrNull(KEY_TOKEN) != null
 
+    /** The session token (null when signed out). */
+    fun token(): String? = settings.getStringOrNull(KEY_TOKEN)
+
     init {
         if (signedIn) refreshMe()
     }
@@ -47,6 +50,8 @@ object AppState {
         settings.putString(KEY_TOKEN, auth.token)
         setMe(auth.user)
         if (auth.user.locale != _lang.value) setLang(auth.user.locale)
+        Realtime.start()   // reconnect with the member's token
+        Push.register()    // this phone receives the member's notifications
     }
 
     fun setMe(me: Me) {
@@ -55,9 +60,13 @@ object AppState {
     }
 
     fun signOut() {
+        // Stop pushing this member's notifications to this phone (uses the token before it's removed).
+        token()?.let { Push.unregister(it) }
+        runCatching { com.tilawaspace.app.GoogleAuth.signOut() }
         settings.remove(KEY_TOKEN)
         settings.remove(KEY_ME)
         _me.value = null
+        Realtime.start()
     }
 
     // Small preferences (prayer place, reciter, last read…)

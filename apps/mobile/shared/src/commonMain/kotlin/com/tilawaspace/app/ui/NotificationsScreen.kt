@@ -1,5 +1,7 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import com.tilawaspace.app.data.Realtime
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +48,8 @@ fun NotificationsScreen(contentPadding: PaddingValues, onChanged: () -> Unit) {
     val scope = rememberCoroutineScope()
     val lang = LocalLang.current
     val pager = remember { Pager<NotificationItem>(scope, { it.id }) { AppState.api.notifications(it) } }
+    // Live: new notifications appear at once.
+    LaunchedEffect(Unit) { Realtime.events.collect { if (it.type == "notification") pager.refresh() } }
     val list = rememberLazyListState()
     AutoLoad(pager, list)
 

@@ -1,5 +1,10 @@
 package com.tilawaspace.app.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
+import com.tilawaspace.app.data.Realtime
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,6 +49,11 @@ fun FeedScreen(contentPadding: PaddingValues) {
     val pager = remember(scopeName, me?.id) { Pager<Post>(scope, { it.id }) { AppState.api.feed(scopeName, it) } }
     val list = rememberLazyListState()
     AutoLoad(pager, list)
+    // Live: a pill appears when others publish; tap to see the new posts.
+    var newPosts by remember(scopeName) { mutableStateOf(0) }
+    LaunchedEffect(scopeName) {
+        Realtime.events.collect { e -> if (e.type == "newPost" && e.authorId != me?.id && scopeName == "all") newPosts++ }
+    }
 
     Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
         if (me != null) {
@@ -52,13 +62,20 @@ fun FeedScreen(contentPadding: PaddingValues) {
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(t(T.following)) })
             }
         }
-        PullToRefreshBox(isRefreshing = pager.refreshing, onRefresh = { pager.refresh() }, modifier = Modifier.fillMaxSize()) {
+        PullToRefreshBox(isRefreshing = pager.refreshing, onRefresh = { newPosts = 0; pager.refresh() }, modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = list,
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = contentPadding.calculateBottomPadding() + 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                if (newPosts > 0) item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Button(onClick = { newPosts = 0; pager.refresh(); scope.launch { list.animateScrollToItem(0) } }) {
+                            Text(if (LocalLang.current == "ar") "↑ منشورات جديدة ($newPosts)" else "↑ New posts ($newPosts)")
+                        }
+                    }
+                }
                 if (me == null) item { WelcomeCard() }
                 items(pager.items, key = { it.id }) { PostCard(it) }
                 item {

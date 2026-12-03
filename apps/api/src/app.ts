@@ -4,6 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import compression from "compression";
 import { realtimeHandler } from "./lib/realtime.js";
+import { optionalAuth } from "./middleware/auth.js";
 import { sitemapHandler } from "./modules/sitemap.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -105,7 +106,17 @@ export function createApp() {
   );
 
   const api = express.Router();
-  api.get("/realtime", realtimeHandler);
+  // EventSource (web) can't send headers: the token may come as ?token= instead.
+  api.get(
+    "/realtime",
+    (req, _res, next) => {
+      const tk = typeof req.query.token === "string" ? req.query.token : null;
+      if (tk && !req.headers.authorization) req.headers.authorization = `Bearer ${tk}`;
+      next();
+    },
+    optionalAuth,
+    realtimeHandler,
+  );
   api.get("/health", (_req, res) => res.json({ status: "ok", name: "TilawaSpace API", version: "0.1.0" }));
   api.use(requireVerifiedForWrites);
   api.use("/auth", authRouter);

@@ -39,6 +39,7 @@ sealed interface Screen {
     data object NewLesson : Screen
     data object Learning : Screen
     data class LearningDetail(val id: String) : Screen
+    data class GoogleComplete(val signupToken: String, val name: String, val username: String) : Screen
 }
 
 /** Simple, predictable back stack (no reflection, works the same on Android and iOS). */
@@ -52,6 +53,25 @@ class Navigator {
     /** Replace the current screen (e.g. Login → Register). */
     fun replace(screen: Screen) { stack[stack.lastIndex] = screen }
     fun resetToMain() { stack.clear(); stack.add(Screen.Main) }
+
+    /** Opens the screen for a website path from a notification ("/p/1", "/messages/2", "/u/ali"…). */
+    fun openLink(link: String) {
+        val path = link.substringAfter("tilawaspace.com").substringBefore('?').trimEnd('/')
+        val parts = path.split('/').filter { it.isNotEmpty() }
+        val screen: Screen = when (parts.getOrNull(0)) {
+            "p" -> parts.getOrNull(1)?.let { Screen.PostDetail(it) } ?: Screen.Notifications
+            "u" -> parts.getOrNull(1)?.let { Screen.Profile(it) } ?: Screen.Notifications
+            "messages" -> parts.getOrNull(1)?.let { Screen.Chat(it) } ?: Screen.Inbox
+            "review" -> parts.getOrNull(1)?.let { Screen.ReviewRequest(it) } ?: Screen.Review
+            "learning" -> parts.getOrNull(1)?.let { Screen.LearningDetail(it) } ?: Screen.Learning
+            "kids" -> parts.getOrNull(1)?.let { Screen.Child(it) } ?: Screen.Kids
+            "workspace" -> parts.getOrNull(2)?.let { Screen.WsStudent(it) } ?: Screen.Workspace
+            "opportunities" -> parts.getOrNull(1)?.let { Screen.OpportunityDetail(it) } ?: Screen.Opportunities
+            "quran" -> parts.getOrNull(1)?.toIntOrNull()?.let { Screen.Surah(it, 1) } ?: Screen.Main
+            else -> Screen.Notifications
+        }
+        if (screen != Screen.Main) push(screen)
+    }
 
     /** Bottom tab shown first (0 Home, 1 Quran, 3 Prayer, 4 Profile). */
     var startTab = 0

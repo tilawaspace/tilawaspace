@@ -4,6 +4,7 @@ name: Mobile apps
 #  - android: APK + AAB on every change (artifacts). Signing / Firebase from optional secrets:
 #      ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD,
 #      GOOGLE_SERVICES_JSON (base64 of androidApp/google-services.json)
+#      GOOGLE_SERVICE_INFO_PLIST (base64 of iosApp/iosApp/GoogleService-Info.plist)
 #  - ios: compiles the shared framework and the iPhone app for the simulator (no signing).
 #      Runs when started by hand, or when the commit message contains [ios] (macOS minutes cost more).
 
@@ -76,6 +77,10 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle
+      - name: Firebase config for the iPhone app (optional)
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 -d > iosApp/iosApp/GoogleService-Info.plist; fi
       - name: Build the iPhone app (simulator, unsigned)
         run: |
           chmod +x gradlew
@@ -83,8 +88,9 @@ jobs:
           cd iosApp && xcodegen generate && cd ..
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | tail -40
-          test "${PIPESTATUS[0]}" -eq 0
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcodebuild.log" 2>&1; code=$?
+          tail -40 "$RUNNER_TEMP/xcodebuild.log"; grep -E "error:|\*\* BUILD" "$RUNNER_TEMP/xcodebuild.log" | head -40
+          test $code -eq 0
       - name: Run on the iPhone simulator and take screenshots
         run: |
           DEV=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[5-7]( Pro)? \(" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
