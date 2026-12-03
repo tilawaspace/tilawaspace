@@ -124,7 +124,7 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            adb install -r apk/tilawaspace.apk
+            adb install -r "$(find apk -name tilawaspace.apk | head -1)"
             adb shell am start -n com.tilawaspace.app/.MainActivity
             sleep 25
             mkdir -p shots
