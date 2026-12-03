@@ -15,12 +15,15 @@ const isHandheld = () =>
 export function QiblaCompass({ bearing, lat, lng, precise, big = false }: { bearing: number; lat: number; lng: number; precise: boolean; big?: boolean }) {
   const { t, fmtNum } = useI18n();
   const [mode, setMode] = useState<"off" | "waiting" | "live" | "unsupported" | "denied" | "tap">("off");
+  // Unwrapped heading (can go past 360°) so the dial turns the short way across north.
   const [heading, setHeading] = useState<number | null>(null);
   const [lowAccuracy, setLowAccuracy] = useState(false);
+  // Bumped after iPhone access is granted, to re-attach the sensor listeners cleanly.
+  const [session, setSession] = useState(0);
   const declination = useMemo(() => magvar(lat, lng), [lat, lng]);
   const smooth = useRef<number | null>(null);
-  const permissionRefused = useRef(false);
-  const asked = useRef(false);
+  const granted = useRef(false);
+  const asking = useRef(false);
   // Distance to the Kaaba (haversine): inside the Haram the bearing is meaningless — face the Kaaba.
   const kaabaKm = useMemo(() => {
     const r = (d: number) => (d * Math.PI) / 180;
@@ -30,73 +33,87 @@ export function QiblaCompass({ bearing, lat, lng, precise, big = false }: { bear
   }, [lat, lng]);
   const buzzed = useRef(false);
   const canSense = isHandheld();
+  // iPhone/iPad (Safari and every other iOS browser): motion access needs a permission prompt
+  // that may only be opened from a real tap.
+  const needsTap = typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === "function";
 
   useEffect(() => {
-    if (mode !== "waiting" && mode !== "live") return;
+    if (mode === "off" || mode === "unsupported" || mode === "denied") return;
     const screenAngle = () => (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0);
+    let gotIOS = false;
     const update = (magnetic: number) => {
-      const trueHeading = (magnetic + declination + screenAngle() + 360) % 360;
-      // Circular low-pass filter so the dial doesn't jitter.
+      const trueHeading = (((magnetic + declination + screenAngle()) % 360) + 360) % 360;
+      // Circular low-pass filter (shortest way round) so the dial is smooth and never spins.
       const prev = smooth.current;
-      const next = prev === null ? trueHeading : prev + ((((trueHeading - prev) % 360) + 540) % 360 - 180) * 0.25;
-      smooth.current = (next + 360) % 360;
+      smooth.current = prev === null ? trueHeading : prev + ((((trueHeading - prev) % 360) + 540) % 360 - 180) * 0.25;
       setHeading(smooth.current);
       setMode("live");
     };
     const onIOS = (e: DeviceOrientationEvent) => {
       const ev = e as DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number };
-      if (typeof ev.webkitCompassHeading === "number") {
-        setLowAccuracy((ev.webkitCompassAccuracy ?? 0) < 0 || (ev.webkitCompassAccuracy ?? 0) > 20);
+      if (typeof ev.webkitCompassHeading === "number" && !Number.isNaN(ev.webkitCompassHeading)) {
+        gotIOS = true;
+        // webkitCompassAccuracy: ± degrees; negative means the compass needs calibrating.
+        const acc = ev.webkitCompassAccuracy ?? 0;
+        setLowAccuracy(acc < 0 || acc > 25);
         update(ev.webkitCompassHeading);
       }
     };
-    const onAbsolute = (e: DeviceOrientationEvent) => { if (e.absolute && e.alpha !== null) update(360 - e.alpha); };
+    const onAbsolute = (e: DeviceOrientationEvent) => { if (!gotIOS && e.absolute && e.alpha !== null) update(360 - e.alpha); };
     window.addEventListener("deviceorientationabsolute", onAbsolute as EventListener);
     window.addEventListener("deviceorientation", onIOS);
-    // Nothing arrived: on iPhones the first touch asks for access; elsewhere there is no compass.
-    const timer = setTimeout(() => setMode((m) => (m !== "waiting" ? m : needsTap && !asked.current ? "tap" : permissionRefused.current ? "denied" : "unsupported")), 3000);
+    // Nothing arrived: on iPhones a tap is still needed; elsewhere there is no compass.
+    const timer = setTimeout(() => setMode((m) => (m !== "waiting" ? m : needsTap && !granted.current ? "tap" : "unsupported")), 3000);
     return () => {
       window.removeEventListener("deviceorientationabsolute", onAbsolute as EventListener);
       window.removeEventListener("deviceorientation", onIOS);
       clearTimeout(timer);
     };
-  }, [mode === "off" || mode === "unsupported" || mode === "denied" ? "idle" : "on", declination]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode === "off" || mode === "unsupported" || mode === "denied" ? "idle" : "on", declination, session]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const listen = () => {
     smooth.current = null;
     buzzed.current = false;
     setMode((m) => (m === "live" ? m : "waiting"));
   };
-  /** Ask for motion access (iPhone) — must run inside a tap — then listen. */
+  /**
+   * Ask for motion access (iPhone) — must run inside a tap — then listen. A refusal only counts
+   * when the person answers "Don't allow"; if iOS rejects the request because the touch was a
+   * scroll (not a tap), we simply try again on the next tap.
+   */
   const start = async () => {
     const DOE = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<"granted" | "denied"> };
-    permissionRefused.current = false;
     if (typeof DOE.requestPermission === "function") {
-      asked.current = true;
-      try { permissionRefused.current = (await DOE.requestPermission()) !== "granted"; } catch { permissionRefused.current = true; }
+      if (asking.current) return;
+      asking.current = true;
+      let answer: "granted" | "denied" | "retry" = "retry";
+      try { answer = await DOE.requestPermission(); } catch { answer = "retry"; }
+      asking.current = false;
+      if (answer === "denied") { setMode("denied"); return; }
+      if (answer === "retry") { setMode((m) => (m === "live" ? m : "tap")); return; }
+      granted.current = true;
+      setSession((n) => n + 1);
     }
-    if (permissionRefused.current) { setMode("denied"); return; }
     listen();
   };
 
   // The phone compass starts on its own as soon as the page opens. iPhones only allow motion
-  // access after a touch, so there the first tap anywhere on the page turns it on (no button needed).
-  const needsTap = typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === "function";
+  // access after a tap, so there the first tap anywhere on the page turns it on.
   useEffect(() => {
     if (!canSense || kaabaKm < 3) return;
     listen();
     if (!needsTap) return;
-    const onFirstTouch = () => { if (!asked.current) void start(); };
-    document.addEventListener("touchend", onFirstTouch, { once: true });
-    document.addEventListener("click", onFirstTouch, { once: true });
+    const onTap = () => { if (!granted.current) void start(); };
+    document.addEventListener("click", onTap);
+    document.addEventListener("touchend", onTap);
     return () => {
-      document.removeEventListener("touchend", onFirstTouch);
-      document.removeEventListener("click", onFirstTouch);
+      document.removeEventListener("click", onTap);
+      document.removeEventListener("touchend", onTap);
     };
   }, [canSense, needsTap, kaabaKm < 3]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const live = mode === "live" && heading !== null;
-  const diff = live ? ((((bearing - heading!) % 360) + 540) % 360) - 180 : 0;
+  const diff = live ? ((((bearing - heading!) % 360) + 540) % 360) - 180 : 0; // works with the unwrapped heading
   const aligned = live && Math.abs(diff) <= 3;
   useEffect(() => {
     if (aligned && !buzzed.current) { buzzed.current = true; navigator.vibrate?.(60); }
@@ -137,9 +154,14 @@ export function QiblaCompass({ bearing, lat, lng, precise, big = false }: { bear
           <p className="small muted">{t("util.qiblaHow")}</p>
         )}
         {canSense && mode === "waiting" && <p className="small muted"><Compass size={14} /> {t("util.compassWaiting")}</p>}
-        {canSense && mode === "tap" && <p className="small muted"><Compass size={14} /> {t("util.tapToStartCompass")}</p>}
+        {canSense && mode === "tap" && (
+          <>
+            <button className="btn btn-primary btn-sm compass-start" onClick={(e) => { e.stopPropagation(); void start(); }}><Compass size={16} /> {t("util.useCompass")}</button>
+            <p className="small muted">{t("util.tapToStartCompass")}</p>
+          </>
+        )}
         {canSense && mode === "denied" && (
-          <button className="btn btn-ghost btn-sm" onClick={start}><Compass size={16} /> {t("util.useCompass")}</button>
+          <button className="btn btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); void start(); }}><Compass size={16} /> {t("util.useCompass")}</button>
         )}
         {mode === "unsupported" && <p className="small muted">{t("util.compassUnsupported")}</p>}
         {mode === "denied" && <p className="small danger-text">{t("util.compassDenied")}</p>}
