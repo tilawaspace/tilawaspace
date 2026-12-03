@@ -21,6 +21,28 @@ interface AuthCtx {
 
 const Ctx = createContext<AuthCtx | null>(null);
 
+/**
+ * The signed-in member is remembered in this browser, so the page opens straight into the
+ * signed-in view (no flash of the logged-out header) while /auth/me confirms it in the background.
+ */
+const ME_KEY = "tilawa.me";
+/** null = signed out; undefined = has a session but nothing remembered yet (load normally). */
+function cachedMe(): Me | null | undefined {
+  try {
+    if (!getToken()) return null;
+    const raw = localStorage.getItem(ME_KEY);
+    return raw ? (JSON.parse(raw) as Me) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function storeMe(me: Me | null) {
+  try {
+    if (me) localStorage.setItem(ME_KEY, JSON.stringify(me));
+    else localStorage.removeItem(ME_KEY);
+  } catch { /* storage unavailable */ }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const { setLang } = useI18n();
@@ -30,7 +52,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async () => (getToken() ? (await api<{ user: Me }>("/auth/me")).user : null),
     retry: (count, err) => !(err instanceof ApiError && err.status > 0 && err.status < 500) && count < 2,
     staleTime: 60_000,
+    initialData: cachedMe,
+    initialDataUpdatedAt: 0, // always re-check with the server right away
   });
+  useEffect(() => { if (q.isFetched || q.data === null) storeMe(q.data ?? null); }, [q.data, q.isFetched]);
 
   // Only an invalid/revoked session (401) or a suspension signs the user out —
   // never a temporary network or server error.

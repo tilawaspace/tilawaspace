@@ -3,7 +3,8 @@ import { api, UPLOAD_LIMITS_MB } from "./api";
 
 export interface SiteLinks {
   social: Record<"x" | "facebook" | "instagram" | "youtube" | "tiktok" | "telegram" | "whatsapp", string>;
-  apps: Record<"android" | "ios" | "huawei", string>;
+  apps: Record<"android" | "ios" | "huawei" | "apk", string>;
+  media?: { adhan: string };
 }
 
 export function useSiteSettings() {

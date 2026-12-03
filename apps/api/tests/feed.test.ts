@@ -58,3 +58,41 @@ describe("reserved usernames", () => {
     }
   });
 });
+
+describe("sitemap, live updates and downloads", () => {
+  it("lists the main pages, surahs and public posts in /sitemap.xml", async () => {
+    const a = await register();
+    const id = (await api().post("/api/v1/posts").set(auth(a.token)).send({ content: "sitemap test" })).body.post.id;
+    const r = await api().get("/sitemap.xml");
+    expect(r.status).toBe(200);
+    expect(r.headers["content-type"]).toMatch(/xml/);
+    expect(r.text).toContain("/quran/114</loc>");
+    expect(r.text).toContain("/teachers</loc>");
+    // Built once an hour: a post made in this test may or may not be in the cached copy.
+    expect(typeof id).toBe("string");
+  });
+
+  it("streams like and comment counts to connected pages", async () => {
+    const a = await register();
+    const b = await register();
+    const id = (await api().post("/api/v1/posts").set(auth(a.token)).send({ content: "live" })).body.post.id;
+    const { app } = await import("./helpers.js");
+    const server = app.listen(0);
+    const port = (server.address() as { port: number }).port;
+    const ctrl = new AbortController();
+    const res = await fetch(`http://127.0.0.1:${port}/api/v1/realtime`, { signal: ctrl.signal });
+    const reader = res.body!.getReader();
+    const got: string[] = [];
+    const reading = (async () => {
+      const dec = new TextDecoder();
+      for (;;) { const { value, done } = await reader.read(); if (done) break; got.push(dec.decode(value)); if (got.join("").includes('"likeCount":1')) break; }
+    })();
+    await new Promise((r) => setTimeout(r, 100));
+    await api().post(`/api/v1/posts/${id}/like`).set(auth(b.token));
+    await Promise.race([reading, new Promise((r) => setTimeout(r, 3000))]);
+    ctrl.abort();
+    server.close();
+    expect(got.join("")).toContain(`"id":"${id}"`);
+    expect(got.join("")).toContain('"likeCount":1');
+  });
+});

@@ -13,6 +13,7 @@ import { assertOwnUpload } from "./uploads.js";
 import { audit } from "../lib/audit.js";
 import { RANK_WINDOW, countryCodeForTimeZone, rankPosts } from "../lib/feed-rank.js";
 import { normalizeCountry } from "./geo.js";
+import { publishPost } from "../lib/realtime.js";
 
 export const postsRouter = Router();
 
@@ -241,6 +242,7 @@ postsRouter.post("/:id/like", requireAuth, async (req, res) => {
   }
   const { likeCount } = await prisma.post.findUniqueOrThrow({ where: { id: post.id }, select: { likeCount: true } });
   res.json({ liked: true, likeCount });
+  void publishPost(post.id);
 });
 
 postsRouter.delete("/:id/like", requireAuth, async (req, res) => {
@@ -250,6 +252,7 @@ postsRouter.delete("/:id/like", requireAuth, async (req, res) => {
   if (count) await prisma.post.update({ where: { id: postId }, data: { likeCount: { decrement: 1 } } });
   const post = await prisma.post.findUnique({ where: { id: postId }, select: { likeCount: true } });
   res.json({ liked: false, likeCount: post?.likeCount ?? 0 });
+  if (count) void publishPost(postId);
 });
 
 postsRouter.post("/:id/bookmark", requireAuth, async (req, res) => {
@@ -307,6 +310,7 @@ postsRouter.post("/:id/comments", requireAuth, async (req, res) => {
     await notify({ userId: parent.authorId, actorId: user.id, type: "REPLY", entityId: post.id });
   }
   res.status(201).json({ comment });
+  void publishPost(post.id, { comments: true });
 });
 
 postsRouter.delete("/:postId/comments/:commentId", requireAuth, async (req, res) => {
@@ -326,6 +330,7 @@ postsRouter.delete("/:postId/comments/:commentId", requireAuth, async (req, res)
     }),
   ]);
   res.status(204).end();
+  void publishPost(comment.postId, { comments: true });
 });
 
 // ── Recitation evaluations ──
@@ -384,9 +389,11 @@ postsRouter.put("/:id/evaluations", requireAuth, async (req, res) => {
   });
   await notify({ userId: post.authorId, actorId: user.id, type: "EVALUATION", entityId: post.id, data: { overall: input.overall } });
   res.json({ evaluation });
+  void publishPost(String(req.params.id));
 });
 
 postsRouter.delete("/:id/evaluations", requireAuth, async (req, res) => {
   await prisma.recitationEvaluation.deleteMany({ where: { postId: String(req.params.id), evaluatorId: me(req).id } });
   res.status(204).end();
+  void publishPost(String(req.params.id));
 });

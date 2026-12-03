@@ -9,21 +9,25 @@ import { SIZE_LIMITS } from "./uploads.js";
 export const settingsRouter = Router();
 
 const SOCIAL = ["x", "facebook", "instagram", "youtube", "tiktok", "telegram", "whatsapp"] as const;
-const APPS = ["android", "ios", "huawei"] as const;
+const APPS = ["android", "ios", "huawei", "apk"] as const;
 
 // Only https:// links (no javascript:, data:, etc.); empty string means "not available".
 const link = z.union([z.literal(""), z.url({ protocol: /^https$/, message: "Links must start with https://" }).max(500)]);
 
 const linksSchema = z.object({
   social: z.object(Object.fromEntries(SOCIAL.map((k) => [k, link])) as Record<(typeof SOCIAL)[number], typeof link>),
-  apps: z.object(Object.fromEntries(APPS.map((k) => [k, link])) as Record<(typeof APPS)[number], typeof link>),
+  // .default(""): links saved before a store was added still parse.
+  apps: z.object(Object.fromEntries(APPS.map((k) => [k, link.default("")])) as Record<(typeof APPS)[number], ReturnType<typeof link.default>>),
+  /** Site media: the adhan recording played at prayer time (an https audio link). */
+  media: z.object({ adhan: link.default("") }).default({ adhan: "" }),
 });
 export type SiteLinks = z.infer<typeof linksSchema>;
 
 /** Nothing is shown until the admin enters the real links in the dashboard. */
 export const DEFAULT_LINKS: SiteLinks = {
   social: { x: "", facebook: "", instagram: "", youtube: "", tiktok: "", telegram: "", whatsapp: "" },
-  apps: { android: "", ios: "", huawei: "" },
+  apps: { android: "", ios: "", huawei: "", apk: "" },
+  media: { adhan: "" },
 };
 
 /**
@@ -44,7 +48,7 @@ export async function getLinks(): Promise<SiteLinks> {
   const links = parsed?.success ? parsed.data : DEFAULT_LINKS;
   const fake = (v: string) => FAKE_APP_LINKS.has(v) || (!reviewed && v === OLD_PLAY_PLACEHOLDER);
   const apps = Object.fromEntries(Object.entries(links.apps).map(([k, v]) => [k, fake(v) ? "" : v])) as SiteLinks["apps"];
-  return { social: links.social, apps };
+  return { social: links.social, apps, media: links.media };
 }
 
 settingsRouter.get("/settings/public", async (_req, res) => {
@@ -77,7 +81,7 @@ export function storeForUserAgent(ua: string, apps: SiteLinks["apps"]): string |
   // iPadOS 13+ reports itself as a Mac; it is still told apart by "Mobile" in Safari's UA.
   const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && /Mobile\//i.test(ua));
   if (isHuawei && apps.huawei) return apps.huawei;
-  if (isAndroid) return apps.android || null;
+  if (isAndroid) return apps.android || apps.apk || null;
   if (isIOS) return apps.ios || null;
   return null;
 }

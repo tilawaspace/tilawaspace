@@ -1747,3 +1747,43 @@ html[dir="rtl"] :is(input, textarea)::placeholder { text-align: right; }
   .rp-follow .rp-follow-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 600px) { .prayer-controls .sel-trigger { width: 100%; } }
+
+/* APK download */
+.store-ico.apk { background: linear-gradient(135deg, #2f9e5c, #3ddc84); }
+.apk-card { gap: 12px; }
+.apk-btn { padding: 0.75em 1.6em; font-size: 1.05rem; }
+.apk-steps { text-align: start; margin: 4px 0 0; padding-inline-start: 1.3em; line-height: 2; }
+.store-ico.pwa { background: linear-gradient(135deg, var(--brand), #1b8a6b); }
+button.install-badge { font: inherit; cursor: pointer; text-align: start; }
+
+/* Cookie notice */
+.cookie-banner { position: fixed; inset-inline: 16px; bottom: 16px; z-index: 60; max-width: 720px; margin-inline: auto; display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 40px rgba(10, 30, 22, 0.18); animation: soon-pop 0.25s ease-out; }
+.cookie-banner p { margin: 0; flex: 1; line-height: 1.8; }
+.cookie-ico { color: var(--gold); flex-shrink: 0; }
+.cookie-actions { display: flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 1100px) { .cookie-banner { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 600px) { .cookie-banner { flex-wrap: wrap; } .cookie-actions { width: 100%; } .cookie-actions .btn { flex: 1; } .cookie-ico { display: none; } }
+
+/* Prayer time banner (home) */
+.prayer-now { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--radius); color: #fff; background: linear-gradient(135deg, #0f5f4a, #18866a); box-shadow: 0 8px 24px rgba(15, 95, 74, 0.25); }
+.prayer-now strong { display: block; font-size: 1.05rem; }
+.prayer-now .small { opacity: 0.9; }
+.prayer-now a { color: #f6e3a8; }
+.prayer-now-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); color: #f6e3a8; flex-shrink: 0; }
+.prayer-now-btn { background: #fff; color: var(--brand); border: none; white-space: nowrap; }
+.prayer-now-close { color: #fff; }
+@media (max-width: 520px) { .prayer-now { flex-wrap: wrap; } .prayer-now-btn { order: 3; width: 100%; justify-content: center; } }
+.adhan-toggle { margin-top: 10px; cursor: pointer; }
+
+/* "Soon" chip in the menu and the AI tasmee' page */
+.soon-chip { display: inline-block; margin-inline-start: 6px; font-size: 0.68rem; font-weight: 700; color: #7a5a14; background: var(--gold-50); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); padding: 0 7px; border-radius: 999px; vertical-align: 2px; }
+[data-theme="dark"] .soon-chip { color: var(--gold); }
+.ai-page { display: flex; flex-direction: column; gap: 16px; }
+.ai-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 32px 20px; border-radius: 22px; color: #fff; background: radial-gradient(circle at 50% 0, #1d9473, #0a4536); }
+.ai-hero h1 { margin: 0; color: #fff; font-size: 1.6rem; }
+.ai-hero p { margin: 0; max-width: 520px; opacity: 0.92; line-height: 1.9; }
+.ai-hero-ico { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 20px; background: rgba(255, 255, 255, 0.14); color: #f6e3a8; }
+.ai-wave { display: flex; align-items: center; gap: 6px; color: #f6e3a8; opacity: 0.9; margin-top: 6px; }
+.ai-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ai-features li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.8; }
+.ai-features svg { color: var(--brand); flex-shrink: 0; margin-top: 4px; }

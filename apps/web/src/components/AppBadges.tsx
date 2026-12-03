@@ -1,6 +1,8 @@
-import { siApple, siGoogleplay, siHuawei } from "simple-icons";
+import { siAndroid, siApple, siGoogleplay, siHuawei } from "simple-icons";
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { DeviceMobile, X } from "@phosphor-icons/react";
+import { DeviceMobile, Export, PlusSquare, X } from "@phosphor-icons/react";
+import { useInstall } from "../lib/install";
 import { useI18n } from "../lib/i18n";
 import { useSiteSettings } from "../lib/site";
 import { BrandQr } from "./QrCode";
@@ -9,12 +11,9 @@ const STORES = [
   { key: "android", icon: siGoogleplay, small: "store.getItOn", name: "store.name.android" },
   { key: "ios", icon: siApple, small: "store.downloadOn", name: "store.name.ios" },
   { key: "huawei", icon: siHuawei, small: "store.exploreOn", name: "store.name.huawei" },
+  { key: "apk", icon: siAndroid, small: "store.directDownload", name: "store.name.apk" },
 ] as const;
 
-/**
- * App download buttons. Links come from the admin dashboard; a store without a link is
- * hidden, and if no store is available yet a "coming soon" note is shown instead.
- */
 /** Desktop only: scan with the phone camera; /app opens the right store for that phone. */
 export function AppQr({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
@@ -62,6 +61,37 @@ function ComingSoon({ store, onClose }: { store: Store; onClose: () => void }) {
   );
 }
 
+/** "Add to home screen" button: the browser's install dialog, or the steps on iPhone. */
+export function InstallButton() {
+  const { t } = useI18n();
+  const { mode, install } = useInstall();
+  const [steps, setSteps] = useState(false);
+  if (!mode) return null;
+  return (
+    <>
+      <button type="button" className="store-badge install-badge" onClick={() => (mode === "prompt" ? void install() : setSteps(true))}>
+        <span className="store-ico pwa"><PlusSquare size={20} weight="bold" /></span>
+        <span className="store-text"><small>{t("install.small")}</small><strong>{t("install.name")}</strong></span>
+      </button>
+      {steps && (
+        <div className="modal-backdrop soon-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setSteps(false)}>
+          <div className="soon-card" role="dialog" aria-modal="true" aria-labelledby="ios-title">
+            <button type="button" className="btn-icon soon-close" onClick={() => setSteps(false)} aria-label={t("common.close")}><X size={18} /></button>
+            <span className="soon-ico store-ico pwa"><PlusSquare size={30} weight="bold" /></span>
+            <h3 id="ios-title">{t("install.iosTitle")}</h3>
+            <ol className="apk-steps">
+              <li>{t("install.ios1")} <Export size={18} style={{ verticalAlign: "-3px" }} /></li>
+              <li>{t("install.ios2")}</li>
+              <li>{t("install.ios3")}</li>
+            </ol>
+            <button type="button" className="btn btn-primary soon-cta" onClick={() => setSteps(false)}>{t("install.ok")}</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * App download buttons. Links come from the admin dashboard; a store without a real link
  * still shows its button, which opens a "coming soon" message instead of a fake link.
@@ -82,7 +112,9 @@ export function AppBadges({ variant = "row", title = true }: { variant?: "row" |
           {STORES.map((s, i) => (
             <span key={s.key}>
               {i > 0 && <span className="sep" aria-hidden> · </span>}
-              {links.apps[s.key]
+              {s.key === "apk"
+                ? <Link to="/download-apk">{t(s.name)}</Link>
+                : links.apps[s.key]
                 ? <a href={links.apps[s.key]} target="_blank" rel="noreferrer noopener">{t(s.name)}</a>
                 : <button type="button" className="btn-link" onClick={() => setSoon(s)}>{t(s.name)}</button>}
             </span>
@@ -103,11 +135,14 @@ export function AppBadges({ variant = "row", title = true }: { variant?: "row" |
   );
   const body = (
     <div className={`store-badges variant-${variant}`}>
-      {STORES.map((s) => links.apps[s.key] ? (
+      {STORES.map((s) => s.key === "apk" ? (
+        <Link key={s.key} className="store-badge" to="/download-apk" aria-label={`${t(s.small)} ${t(s.name)}`}>{inner(s)}</Link>
+      ) : links.apps[s.key] ? (
         <a key={s.key} className="store-badge" href={links.apps[s.key]} target="_blank" rel="noreferrer noopener" aria-label={`${t(s.small)} ${t(s.name)}`}>{inner(s)}</a>
       ) : (
         <button key={s.key} type="button" className="store-badge" onClick={() => setSoon(s)} aria-label={`${t(s.name)}: ${t("store.soonBadge")}`}>{inner(s)}</button>
       ))}
+      <InstallButton />
     </div>
   );
   if (variant !== "card") return <div className="app-section">{title && <h4>{t("store.title")}</h4>}{body}{dialog}</div>;

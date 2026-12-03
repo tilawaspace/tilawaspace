@@ -12,6 +12,7 @@ import { InfiniteList, Tabs, UserLink } from "../components/ui";
 import { TwoCol } from "../components/Layout";
 import { AppBadges } from "../components/AppBadges";
 import { PushPrompt } from "../components/PushPrompt";
+import { PrayerNowBanner } from "../components/Adhan";
 import { arabicDigits, useSurahText } from "../lib/quran";
 import "@fontsource/amiri-quran/400.css";
 
@@ -96,6 +97,7 @@ export function HomePage() {
           </div>
         </section>
       )}
+      <PrayerNowBanner />
       {user && <PushPrompt />}
       <Composer />
       {user && (

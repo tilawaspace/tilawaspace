@@ -494,7 +494,7 @@ function Activity() {
 // ───────────── Links settings ─────────────
 
 const SOCIAL_KEYS = ["x", "facebook", "instagram", "youtube", "tiktok", "telegram", "whatsapp"] as const;
-const APP_KEYS = ["android", "ios", "huawei"] as const;
+const APP_KEYS = ["android", "ios", "huawei", "apk"] as const;
 
 function LinksSettings() {
   const { t, tx } = useI18n();
@@ -507,7 +507,7 @@ function LinksSettings() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["site-settings"] }),
   });
   if (!form) return <Spinner />;
-  const set = (group: "social" | "apps", key: string, v: string) => setForm({ ...form, [group]: { ...form[group], [key]: v.trim() } });
+  const set = (group: "social" | "apps" | "media", key: string, v: string) => setForm({ ...form, [group]: { ...(form[group] ?? {}), [key]: v.trim() } });
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <p className="alert alert-info small">{t("adm.linksHelp")}</p>
@@ -515,9 +515,15 @@ function LinksSettings() {
         <h3>{t("store.title")}</h3>
         {APP_KEYS.map((k) => (
           <Field key={k} label={tx("adm.app", k)}>
-            <input dir="ltr" type="url" placeholder="https://…" value={form.apps[k]} onChange={(e) => set("apps", k, e.target.value)} />
+            <input dir="ltr" type="url" placeholder="https://…" value={form.apps[k] ?? ""} onChange={(e) => set("apps", k, e.target.value)} />
           </Field>
         ))}
+      </div>
+      <div className="card stack">
+        <h3>{t("adm.adhanTitle")}</h3>
+        <Field label={t("adm.adhanUrl")} hint={t("adm.adhanHint")}>
+          <input dir="ltr" type="url" placeholder="https://…/adhan.mp3" value={form.media?.adhan ?? ""} onChange={(e) => set("media", "adhan", e.target.value)} />
+        </Field>
       </div>
       <div className="card stack">
         <h3>{t("footer.follow")}</h3>

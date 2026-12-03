@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Flag, LinkSimple, Trash } from "@phosphor-icons/react";
+import { DownloadSimple, Flag, LinkSimple, Trash } from "@phosphor-icons/react";
+import { mediaUrl } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { ErrorBox, Modal } from "./ui";
@@ -11,8 +12,10 @@ import { MoreMenu, type MoreItem } from "./MoreMenu";
  * "⋯" menu on a post: copy link, report (others' posts) and delete (own posts, or staff).
  * A dropdown on desktop and a swipeable bottom sheet on phones.
  */
-export function PostMenu({ postId, authorId, onCopied, onDelete, deleting, deleteError }: {
+export function PostMenu({ postId, authorId, onCopied, onDelete, deleting, deleteError, media }: {
   postId: string;
+  /** The post's image, audio or video, offered as "Download". */
+  media?: { url: string; kind: "AUDIO" | "VIDEO" | "IMAGE" } | null;
   authorId: string;
   onCopied: () => void;
   onDelete: () => void;
@@ -30,8 +33,19 @@ export function PostMenu({ postId, authorId, onCopied, onDelete, deleting, delet
     await navigator.clipboard?.writeText(`${location.origin}/p/${postId}`).catch(() => {});
     onCopied();
   };
+  const download = () => {
+    if (!media) return;
+    const url = mediaUrl(media.url)!;
+    const a = document.createElement("a");
+    a.href = url + (url.includes("?") ? "&" : "?") + "download=1";
+    a.download = `tilawaspace-${url.split("/").pop()?.split("?")[0] ?? postId}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
   const items: MoreItem[] = [
     { key: "copy", icon: <LinkSimple size={20} />, label: t("post.copyLink"), onSelect: copy },
+    ...(media ? [{ key: "download", icon: <DownloadSimple size={20} />, label: t(`post.download${media.kind}` as "post.downloadIMAGE"), onSelect: download }] : []),
     ...(canReport ? [{ key: "report", icon: <Flag size={20} />, label: t("post.reportPost"), onSelect: () => setReport(true) }] : []),
     ...(canDelete ? [{ key: "delete", icon: <Trash size={20} />, label: t("post.deletePost"), onSelect: () => setConfirmDel(true), danger: true }] : []),
   ];

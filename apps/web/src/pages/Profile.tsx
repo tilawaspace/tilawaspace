@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, mediaUrl } from "../lib/api";
@@ -143,6 +143,8 @@ export function ProfilePage() {
   const [reporting, setReporting] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const q = useQuery({ queryKey: ["profile", username], queryFn: () => api<{ user: Profile }>(`/users/${username}`) });
+  const pu = q.data?.user;
+  useEffect(() => { if (pu) document.title = `${pu.displayName} (@${pu.username}) · ${t("appName")}`; }, [pu, t]);
   const follow = useMutation({
     mutationFn: (on: boolean) => api(`/users/${q.data!.user.id}/follow`, { method: on ? "POST" : "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["profile", username] }),

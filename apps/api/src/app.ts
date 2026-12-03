@@ -3,6 +3,8 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import compression from "compression";
+import { realtimeHandler } from "./lib/realtime.js";
+import { sitemapHandler } from "./modules/sitemap.js";
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
@@ -91,14 +93,19 @@ export function createApp() {
       dotfiles: "deny",
       index: false,
       fallthrough: false,
-      setHeaders: (res) => {
+      setHeaders: (res, filePath) => {
         res.setHeader("X-Content-Type-Options", "nosniff");
         res.setHeader("Content-Security-Policy", "default-src 'none'; media-src 'self'; img-src 'self'; sandbox");
+        // "Download" in a post's menu: ?download=1 saves the file instead of opening it.
+        if ((res as unknown as { req: express.Request }).req.query.download === "1") {
+          res.setHeader("Content-Disposition", `attachment; filename="tilawaspace-${path.basename(filePath)}"`);
+        }
       },
     }),
   );
 
   const api = express.Router();
+  api.get("/realtime", realtimeHandler);
   api.get("/health", (_req, res) => res.json({ status: "ok", name: "TilawaSpace API", version: "0.1.0" }));
   api.use(requireVerifiedForWrites);
   api.use("/auth", authRouter);
@@ -126,6 +133,7 @@ export function createApp() {
   api.use(notFoundHandler);
   app.use("/api/v1", api);
   app.get("/app", appRedirect);
+  app.get("/sitemap.xml", sitemapHandler);
 
   // Serve the built website from the same origin when available (single-server deployment).
   const webDist = path.resolve(process.env.WEB_DIST ?? path.join(process.cwd(), "../web/dist"));

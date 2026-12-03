@@ -4,14 +4,16 @@ import { useSiteSettings } from "../lib/site";
 import { AppBadges, AppQr } from "../components/AppBadges";
 import { LogoMark } from "../components/Logo";
 import { Spinner } from "../components/ui";
+import { siAndroid } from "simple-icons";
+import { DownloadSimple } from "@phosphor-icons/react";
 
 /** Same rules as the server's /app redirect (apps/api/src/modules/settings.ts). */
-export function storeFor(ua: string, apps: { android: string; ios: string; huawei: string }): string | null {
+export function storeFor(ua: string, apps: { android: string; ios: string; huawei: string; apk?: string }): string | null {
   const isHuawei = /HuaweiBrowser|HMSCore|HarmonyOS|OpenHarmony|\bHUAWEI\b|\bHONOR\b/i.test(ua);
   const isAndroid = /Android/i.test(ua) || isHuawei;
   const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
   if (isHuawei && apps.huawei) return apps.huawei;
-  if (isAndroid) return apps.android || null;
+  if (isAndroid) return apps.android || apps.apk || null;
   if (isIOS) return apps.ios || null;
   return null;
 }
@@ -37,7 +39,44 @@ export function AppDownloadPage() {
         <h1>{t("store.title")}</h1>
         <p className="muted">{t("store.text")}</p>
         <AppBadges variant="row" title={false} />
-        {(links?.apps.android || links?.apps.ios || links?.apps.huawei) && <AppQr />}
+        {(links?.apps.android || links?.apps.ios || links?.apps.huawei || links?.apps.apk) && <AppQr />}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * tilawaspace.com/download-apk — direct Android download (for phones without Google Play,
+ * or before the store listing is live), with simple install steps.
+ */
+export function ApkPage() {
+  const { t } = useI18n();
+  const { links, isLoading } = useSiteSettings();
+  if (isLoading) return <div className="narrow app-download"><Spinner /></div>;
+  const url = links?.apps.apk;
+  return (
+    <div className="narrow app-download">
+      <div className="card stack app-download-card apk-card">
+        <span className="store-ico apk soon-ico"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden><path d={siAndroid.path} fill="currentColor" /></svg></span>
+        <h1>{t("apk.title")}</h1>
+        <p className="muted">{t("apk.text")}</p>
+        {url ? (
+          <>
+            <a className="btn btn-primary apk-btn" href={url} download rel="noopener"><DownloadSimple size={20} weight="bold" /> {t("apk.download")}</a>
+            <ol className="apk-steps">
+              <li>{t("apk.step1")}</li>
+              <li>{t("apk.step2")}</li>
+              <li>{t("apk.step3")}</li>
+            </ol>
+            <p className="small muted">{t("apk.safety")}</p>
+          </>
+        ) : (
+          <>
+            <span className="soon-badge">{t("store.soonBadge")}</span>
+            <p>{t("apk.soon")}</p>
+          </>
+        )}
+        <AppBadges variant="row" title={false} />
       </div>
     </div>
   );

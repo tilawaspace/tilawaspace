@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLivePost } from "../lib/live";
 import { api, mediaUrl } from "../lib/api";
 import { useI18n, useTimeAgo } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
@@ -32,6 +33,8 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
   const [liked, setLiked] = useState(post.likedByMe);
   const [likes, setLikes] = useState(post.likeCount);
   const [saved, setSaved] = useState(post.bookmarkedByMe);
+  // Real-time counters from other members' likes, comments and reviews.
+  const live = useLivePost(post.id);
 
   // The wanted state is passed in, so the request matches what the button showed when tapped.
   const like = useMutation({
@@ -46,6 +49,8 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
       setLikes(post.likeCount);
     },
   });
+  // Someone else liked or unliked: follow the live count (unless our own tap is in flight).
+  useEffect(() => { if (live && !like.isPending) setLikes(live.likeCount); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const bookmark = useMutation({
     mutationFn: (want: boolean) => api(`/posts/${post.id}/bookmark`, { method: want ? "POST" : "DELETE" }),
     onMutate: (want) => setSaved(want),
@@ -76,7 +81,7 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
         <UserLink user={post.author} sub={<Link to={`/p/${post.id}`}>{timeAgo(post.createdAt)}</Link>} />
         <div className="post-head-end">
           <span className={`type-tag type-${post.type.toLowerCase()}`}>{tx("postType", post.type)}</span>
-          <PostMenu postId={post.id} authorId={post.author.id} onCopied={() => toast.show(t("post.copied"))} onDelete={() => del.mutate()} deleting={del.isPending} deleteError={del.error} />
+          <PostMenu postId={post.id} authorId={post.author.id} media={post.mediaUrl && post.mediaKind ? { url: post.mediaUrl, kind: post.mediaKind } : null} onCopied={() => toast.show(t("post.copied"))} onDelete={() => del.mutate()} deleting={del.isPending} deleteError={del.error} />
         </div>
       </header>
       {post.surahNumber && <QuranRef surah={post.surahNumber} from={post.ayahFrom} to={post.ayahTo} />}
@@ -94,11 +99,11 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
           <Heart size={20} weight={liked ? "fill" : "regular"} /> <span>{fmtNum(likes)}</span>
         </button>
         <Link className="act" to={`/p/${post.id}#comments`} aria-label={t("post.comments")}>
-          <ChatCircle size={20} /> <span>{fmtNum(post.commentCount)}</span>
+          <ChatCircle size={20} /> <span>{fmtNum(live?.commentCount ?? post.commentCount)}</span>
         </Link>
         {post.evaluationEnabled && (
           <Link className="act act-eval" to={`/p/${post.id}#evaluate`}>
-            <Star size={20} /> <span>{t("post.evaluate")}{post.evaluationCount ? ` (${fmtNum(post.evaluationCount)})` : ""}</span>
+            <Star size={20} /> <span>{t("post.evaluate")}{(live?.evaluations ?? post.evaluationCount) ? ` (${fmtNum(live?.evaluations ?? post.evaluationCount)})` : ""}</span>
           </Link>
         )}
         <button className="act" onClick={share} aria-label={t("post.share")}>

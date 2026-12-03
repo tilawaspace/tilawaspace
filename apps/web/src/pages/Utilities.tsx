@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpenText, Headphones, CheckCircle, ArrowSquareOut } from "@phosphor-icons/react";
 import { QiblaCompass } from "../components/Qibla";
-import { api, qs } from "../lib/api";
+import { api } from "../lib/api";
+import { CITY_KEY, COORDS_KEY, MADHAB_KEY, nextPrayer, prayerParams, savedCity, savedCoords, savedMadhab, useNow, usePrayerTimes, type Next, type Times } from "../lib/prayer";
+import { AdhanToggle } from "../components/Adhan";
 import { useI18n } from "../lib/i18n";
 import { LAST_READ_KEY, quranUrl, useSurahs } from "../lib/quran";
 import { DailyCard } from "./Home";
@@ -11,31 +13,21 @@ import { PageHeader, Spinner } from "../components/ui";
 import { Select } from "../components/Select";
 
 interface City { id: string; nameAr: string; nameEn: string; tz: string }
-interface Times {
-  date: string;
-  hijri: { formatted: string };
-  location: { tz: string; lat: number; lng: number };
-  tomorrowFajr: { iso: string; local: string };
-  method: string;
-  times: Record<"fajr" | "sunrise" | "dhuhr" | "asr" | "maghrib" | "isha", { iso: string; local: string }>;
-  qibla: number;
-}
-
-const CITY_KEY = "tilawa.city";
 
 function PrayerTimes() {
   const { t, tx, lang } = useI18n();
   const cities = useQuery({ queryKey: ["cities"], queryFn: () => api<{ cities: City[]; methods: string[] }>("/utilities/cities"), staleTime: Infinity });
-  const [city, setCity] = useState(() => {
-    try { return localStorage.getItem(CITY_KEY) ?? "makkah"; } catch { return "makkah"; }
-  });
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [madhab, setMadhab] = useState<"shafi" | "hanafi">("shafi");
-  const params = coords
-    ? { lat: coords.lat, lng: coords.lng, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, madhab, locale: lang }
-    : { city, madhab, locale: lang };
-  // Refreshed regularly so the day rolls over at midnight in the chosen city.
-  const times = useQuery({ queryKey: ["prayer", params], queryFn: () => api<Times>(`/utilities/prayer-times${qs(params)}`), refetchInterval: 10 * 60_000 });
+  const [city, setCity] = useState(savedCity);
+  const [coords, setCoordsState] = useState(savedCoords);
+  const [madhab, setMadhabState] = useState(savedMadhab);
+  // Choices are remembered so the home banner and the automatic adhan use the same place.
+  const setCoords = (c: { lat: number; lng: number } | null) => {
+    setCoordsState(c);
+    try { if (c) localStorage.setItem(COORDS_KEY, JSON.stringify(c)); else localStorage.removeItem(COORDS_KEY); } catch { /* ignore */ }
+  };
+  const setMadhab = (m: "shafi" | "hanafi") => { setMadhabState(m); try { localStorage.setItem(MADHAB_KEY, m); } catch { /* ignore */ } };
+  const params = prayerParams({ city, coords, madhab, lang });
+  const times = usePrayerTimes(params);
   const now = useNow();
   const next = useMemo(() => (times.data ? nextPrayer(times.data, now) : null), [times.data, now]);
 
@@ -82,42 +74,11 @@ function PrayerTimes() {
           </div>
           <QiblaCompass bearing={times.data.qibla} lat={times.data.location.lat} lng={times.data.location.lng} precise={!!coords} />
           <Link to="/qibla" className="btn btn-ghost btn-sm mt-sm"><ArrowSquareOut size={16} /> {t("qibla.openPage")}</Link>
+          <AdhanToggle />
         </>
       ) : null}
     </section>
   );
-}
-
-const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
-type PrayerKey = (typeof PRAYERS)[number];
-interface Next { key: PrayerKey; at: number; local: string; prevAt: number; tomorrow: boolean; current: PrayerKey | null; currentSince: number }
-
-/** The next prayer, the one before it (for the progress bar) and the prayer whose time just began. */
-function nextPrayer(d: Times, now: number): Next {
-  const at = (k: PrayerKey) => new Date(d.times[k].iso).getTime();
-  const idx = PRAYERS.findIndex((k) => at(k) > now);
-  const passed = idx === -1 ? PRAYERS.length - 1 : idx - 1;
-  const current = passed >= 0 ? PRAYERS[passed] : null;
-  const currentSince = current ? now - at(current) : Infinity;
-  if (idx === -1) {
-    // After Isha → tomorrow's Fajr.
-    return { key: "fajr", at: new Date(d.tomorrowFajr.iso).getTime(), local: d.tomorrowFajr.local, prevAt: at("isha"), tomorrow: true, current, currentSince };
-  }
-  const k = PRAYERS[idx];
-  // Before Fajr: the previous prayer was yesterday's Isha (≈ today's Isha − 24 h).
-  const prevAt = idx === 0 ? at("isha") - 86_400_000 : at(PRAYERS[idx - 1]);
-  return { key: k, at: at(k), local: d.times[k].local, prevAt, tomorrow: false, current, currentSince };
-}
-
-function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    const onVis = () => document.visibilityState === "visible" && setNow(Date.now());
-    document.addEventListener("visibilitychange", onVis);
-    return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVis); };
-  }, []);
-  return now;
 }
 
 const hms = (ms: number) => {

@@ -6,6 +6,8 @@ import { useI18n, type TKey } from "../lib/i18n";
 import { isTeacherish, useAuth } from "../lib/auth";
 import { Avatar, Spinner } from "./ui";
 import { LogoMark } from "./Logo";
+import { CookieBanner } from "./CookieBanner";
+import { AdhanWatcher } from "./Adhan";
 import { Footer } from "./Footer";
 import { Navigate } from "react-router-dom";
 import { kidsMode } from "../pages/kids/shared";
@@ -18,7 +20,7 @@ import { usePushMessages } from "./PushPrompt";
 import { useCallback } from "react";
 import {
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
-  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, MagnifyingGlass, X, Translate, type Icon,
+  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, Sparkle, UserPlus, ChatsCircle, Headphones, Baby, MagnifyingGlass, X, Translate, type Icon,
 } from "@phosphor-icons/react";
 
 function Logo() {
@@ -31,7 +33,7 @@ function Logo() {
   );
 }
 
-type Item = { to: string; icon: Icon; label: TKey; short?: TKey; show?: boolean; end?: boolean };
+type Item = { to: string; icon: Icon; label: TKey; short?: TKey; show?: boolean; end?: boolean; soon?: boolean };
 
 /** Outline icon normally, filled icon when the destination is active (like native apps). */
 const NavIcon = ({ icon: I, active, size = 24 }: { icon: Icon; active: boolean; size?: number }) => (
@@ -94,6 +96,7 @@ export function Layout() {
     { to: "/institutions", icon: Buildings, label: "nav.institutions" },
     { to: "/opportunities", icon: Lightbulb, label: "nav.opportunities" },
     { to: "/review", icon: Headphones, label: "nav.review", show: !!user },
+    { to: "/ai-tasmee", icon: Sparkle, label: "nav.ai", soon: true },
     { to: "/messages", icon: ChatsCircle, label: "nav.messages", show: !!user },
     { to: "/kids", icon: Baby, label: "nav.kids", show: !!user && user.accountType === "PERSONAL" },
     { to: "/workspace", icon: Briefcase, label: "nav.workspace", show: isTeacherish(user) },
@@ -102,6 +105,13 @@ export function Layout() {
     { to: "/admin", icon: ShieldCheck, label: "nav.admin", show: !!user && user.role !== "USER" },
   ];
   const visible = items.filter((i) => i.show !== false);
+  // Page titles for search results and tabs (pages like profiles and posts set their own).
+  useEffect(() => {
+    const it = items.find((i) => i.to === loc.pathname);
+    const extraTitles: Record<string, TKey> = { "/contact": "nav.contact", "/app": "store.title", "/download-apk": "apk.title" };
+    const key = it && it.to !== "/" ? it.label : extraTitles[loc.pathname];
+    document.title = key ? `${t(key)} · ${t("appName")}` : loc.pathname === "/" ? `${t("appName")} · TilawaSpace — ${t("seo.tagline")}` : document.title;
+  }, [loc.pathname, t]); // eslint-disable-line react-hooks/exhaustive-deps
   // Mobile: four primary destinations + a "More" sheet with everything else.
   const primary = visible.slice(0, 4);
   const extra: Item[] = [
@@ -182,7 +192,7 @@ export function Layout() {
               {({ isActive }) => (
                 <>
                   <span className="ico"><NavIcon icon={i.icon} active={isActive} size={22} /></span>
-                  <span className="lbl">{t(i.label)}</span>
+                  <span className="lbl">{t(i.label)}{i.soon && <span className="soon-chip">{t("store.soonBadge")}</span>}</span>
                 </>
               )}
             </NavLink>
@@ -202,6 +212,8 @@ export function Layout() {
         </main>
       </div>
       {!loc.pathname.startsWith("/messages") && <Footer />}
+      <CookieBanner />
+      <AdhanWatcher />
       {pushToast && (
         <Link to={pushToast.link.startsWith("/") ? pushToast.link : "/notifications"} className="push-toast" role="status" onClick={() => setPushToast(null)}>
           <Bell size={20} weight="fill" aria-hidden />
@@ -216,7 +228,7 @@ export function Layout() {
                   {({ isActive }) => (
                     <>
                       <span className="sheet-ico"><NavIcon icon={i.icon} active={isActive} size={26} /></span>
-                      <span>{t(i.label)}</span>
+                      <span>{t(i.label)}{i.soon && <span className="soon-chip">{t("store.soonBadge")}</span>}</span>
                     </>
                   )}
                 </NavLink>

@@ -52,9 +52,13 @@ export const isPopupBlocked = (e: unknown) => /auth\/popup-blocked/.test(String(
 
 // ── Analytics ────────────────────────────────────────────────────────
 
+/** Analytics only runs after the visitor accepts cookies (see CookieBanner). */
+export const COOKIE_KEY = "tilawa.cookies";
+const consented = () => { try { return localStorage.getItem(COOKIE_KEY) === "all"; } catch { return false; } };
+
 let analyticsPromise: Promise<Analytics | null> | null = null;
 function analytics() {
-  if (!analyticsWanted) return Promise.resolve(null);
+  if (!analyticsWanted || !consented()) return Promise.resolve(null);
   analyticsPromise ??= (async () => {
     try {
       const { isSupported, initializeAnalytics } = await import("firebase/analytics");
