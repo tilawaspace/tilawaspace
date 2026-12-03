@@ -1,3 +1,4 @@
+import { syncAppTheme } from "./nativeApp";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type ThemePref = "light" | "dark" | "system";
@@ -36,6 +37,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", resolved);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#0f1513" : "#0f5f4a");
+    syncAppTheme(); // Android app: match the status bar
   }, [resolved]);
 
   const setPref = useCallback((p: ThemePref) => {

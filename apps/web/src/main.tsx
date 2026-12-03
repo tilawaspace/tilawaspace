@@ -1,3 +1,4 @@
+import "./lib/nativeApp"; // Android app bridge first (share polyfill etc.)
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";

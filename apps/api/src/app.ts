@@ -134,6 +134,16 @@ export function createApp() {
   app.use("/api/v1", api);
   app.get("/app", appRedirect);
   app.get("/sitemap.xml", sitemapHandler);
+  // Android App Links: tilawaspace.com links open in the app. ANDROID_CERT_SHA256 holds the
+  // SHA-256 fingerprint(s) of the app's signing certificate (comma-separated).
+  app.get("/.well-known/assetlinks.json", (_req, res) => {
+    const prints = (process.env.ANDROID_CERT_SHA256 ?? "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.json(prints.length ? [{
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: { namespace: "android_app", package_name: "com.tilawaspace.app", sha256_cert_fingerprints: prints },
+    }] : []);
+  });
 
   // Serve the built website from the same origin when available (single-server deployment).
   const webDist = path.resolve(process.env.WEB_DIST ?? path.join(process.cwd(), "../web/dist"));

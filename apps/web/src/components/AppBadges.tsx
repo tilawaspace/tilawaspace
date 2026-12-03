@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { DeviceMobile, Export, PlusSquare, X } from "@phosphor-icons/react";
 import { useInstall } from "../lib/install";
+import { isAndroidApp } from "../lib/nativeApp";
 import { useI18n } from "../lib/i18n";
 import { useSiteSettings } from "../lib/site";
 import { BrandQr } from "./QrCode";
@@ -17,6 +18,7 @@ const STORES = [
 /** Desktop only: scan with the phone camera; /app opens the right store for that phone. */
 export function AppQr({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
+  if (isAndroidApp) return null;
   const url = `${window.location.origin}/app`;
   return (
     <div className={`app-qr ${compact ? "compact" : ""}`}>
@@ -66,7 +68,7 @@ export function InstallButton() {
   const { t } = useI18n();
   const { mode, install } = useInstall();
   const [steps, setSteps] = useState(false);
-  if (!mode) return null;
+  if (!mode || isAndroidApp) return null;
   return (
     <>
       <button type="button" className="store-badge install-badge" onClick={() => (mode === "prompt" ? void install() : setSteps(true))}>
@@ -100,7 +102,8 @@ export function AppBadges({ variant = "row", title = true }: { variant?: "row" |
   const { t } = useI18n();
   const { links, isLoading } = useSiteSettings();
   const [soon, setSoon] = useState<Store | null>(null);
-  if (isLoading || !links) return null;
+  // Already in the app: no "download the app" buttons.
+  if (isLoading || !links || isAndroidApp) return null;
   const hasAny = STORES.some((s) => links.apps[s.key]);
   const dialog = soon && <ComingSoon store={soon} onClose={() => setSoon(null)} />;
   // Footer: plain store names (the full buttons already appear elsewhere on the page).

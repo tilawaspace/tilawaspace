@@ -1,3 +1,4 @@
+import { callApp, isAndroidApp } from "./nativeApp";
 /**
  * Firebase on the web: Google sign-in, Analytics and Cloud Messaging (web push).
  * The SDK is loaded lazily so it never slows down the first page view.
@@ -33,6 +34,8 @@ export function firebaseApp() {
  * The Firebase session itself is discarded: TilawaSpace keeps its own session.
  */
 export async function googleIdToken(): Promise<string> {
+  // In the Android app Google does not allow its sign-in page; the app signs in natively.
+  if (isAndroidApp) return callApp<string>("googleSignIn");
   const app = await firebaseApp();
   const { getAuth, GoogleAuthProvider, signInWithPopup, signOut } = await import("firebase/auth");
   const auth = getAuth(app);
@@ -46,7 +49,7 @@ export async function googleIdToken(): Promise<string> {
 
 /** Firebase popup errors that mean "the user closed it" — not worth showing. */
 export const isPopupCancel = (e: unknown) =>
-  /auth\/(popup-closed-by-user|cancelled-popup-request|user-cancelled)/.test(String((e as { code?: string })?.code ?? e));
+  /auth\/(popup-closed-by-user|cancelled-popup-request|user-cancelled)|^cancelled$/.test(String((e as { code?: string })?.code ?? e));
 
 export const isPopupBlocked = (e: unknown) => /auth\/popup-blocked/.test(String((e as { code?: string })?.code ?? e));
 

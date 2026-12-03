@@ -9,6 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { Bell, Pause, Play, SpeakerSimpleSlash, X } from "@phosphor-icons/react";
 import { useI18n } from "../lib/i18n";
+import { isAndroidApp } from "../lib/nativeApp";
 import { useSiteSettings } from "../lib/site";
 import { nextPrayer, prayerParams, savedCity, savedCoords, savedMadhab, useNow, usePrayerTimes, type PrayerKey } from "../lib/prayer";
 
@@ -17,7 +18,8 @@ const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAA
 
 // ── Shared player ────────────────────────────────────────────────────
 let audio: HTMLAudioElement | null = null;
-let unlocked = false;
+// The Android app allows sound without a first tap.
+let unlocked = isAndroidApp;
 let playing = false;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
