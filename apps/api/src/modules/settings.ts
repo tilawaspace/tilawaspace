@@ -26,21 +26,25 @@ export const DEFAULT_LINKS: SiteLinks = {
   apps: { android: "", ios: "", huawei: "" },
 };
 
-/** Placeholder links shipped by earlier versions: never shown, even if they were saved. */
-const PLACEHOLDERS = new Set([
-  "https://x.com/tilawaspace", "https://www.facebook.com/tilawaspace", "https://www.instagram.com/tilawaspace",
-  "https://www.youtube.com/@tilawaspace", "https://www.tiktok.com/@tilawaspace", "https://t.me/tilawaspace",
-  "https://play.google.com/store/apps/details?id=com.tilawaspace.app",
-  "https://apps.apple.com/app/tilawaspace/id0000000000", "https://appgallery.huawei.com/app/C000000000",
-]);
-const real = <T extends Record<string, string>>(o: T): T =>
-  Object.fromEntries(Object.entries(o).map(([k, v]) => [k, PLACEHOLDERS.has(v) ? "" : v])) as T;
+/**
+ * Placeholder app links shipped by earlier versions. The two with all-zero ids can never be real.
+ * The Google Play one could become real, so it is only hidden until an admin saves the links.
+ * Social links are never filtered: whatever the admin saves is shown.
+ */
+const FAKE_APP_LINKS = new Set(["https://apps.apple.com/app/tilawaspace/id0000000000", "https://appgallery.huawei.com/app/C000000000"]);
+const OLD_PLAY_PLACEHOLDER = "https://play.google.com/store/apps/details?id=com.tilawaspace.app";
+const REVIEWED_KEY = "links.reviewed";
 
 export async function getLinks(): Promise<SiteLinks> {
-  const row = await prisma.siteSetting.findUnique({ where: { key: "links" } });
+  const [row, reviewed] = await Promise.all([
+    prisma.siteSetting.findUnique({ where: { key: "links" } }),
+    prisma.siteSetting.findUnique({ where: { key: REVIEWED_KEY } }),
+  ]);
   const parsed = row ? linksSchema.safeParse(row.value) : null;
   const links = parsed?.success ? parsed.data : DEFAULT_LINKS;
-  return { social: real(links.social), apps: real(links.apps) };
+  const fake = (v: string) => FAKE_APP_LINKS.has(v) || (!reviewed && v === OLD_PLAY_PLACEHOLDER);
+  const apps = Object.fromEntries(Object.entries(links.apps).map(([k, v]) => [k, fake(v) ? "" : v])) as SiteLinks["apps"];
+  return { social: links.social, apps };
 }
 
 settingsRouter.get("/settings/public", async (_req, res) => {
@@ -56,6 +60,8 @@ settingsRouter.put("/admin/settings/links", requireAuth, requireRole("ADMIN"), a
     create: { key: "links", value, updatedBy: me(req).id },
     update: { value, updatedBy: me(req).id },
   });
+  const at = { at: new Date().toISOString() };
+  await prisma.siteSetting.upsert({ where: { key: REVIEWED_KEY }, create: { key: REVIEWED_KEY, value: at }, update: { value: at } });
   await audit(me(req).id, "SETTINGS_UPDATED", "SETTINGS", "links");
   res.json({ links: value });
 });

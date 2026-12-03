@@ -244,14 +244,24 @@ describe("dashboard statistics", () => {
 });
 
 describe("site links", () => {
-  it("shows no link until the admin sets one, never the old placeholders, and only admins edit", async () => {
+  it("shows no link until the admin sets one, hides fake store ids, and only admins edit", async () => {
     const { admin, mod } = await staff();
+    await prisma.siteSetting.deleteMany({ where: { key: { in: ["links", "links.reviewed"] } } });
     const pub = await api().get("/api/v1/settings/public");
     expect(pub.body.links.apps).toEqual({ android: "", ios: "", huawei: "" });
     expect(Object.values(pub.body.links.social).every((v) => v === "")).toBe(true);
-    const old = { ...pub.body.links, social: { ...pub.body.links.social, x: "https://x.com/tilawaspace" } };
-    expect((await api().put(`${A}/settings/links`).set(auth(admin.token)).send(old)).status).toBe(200);
-    expect((await api().get("/api/v1/settings/public")).body.links.social.x).toBe("");
+    // Saved by an old version, never reviewed: placeholder store links stay hidden.
+    const play = "https://play.google.com/store/apps/details?id=com.tilawaspace.app";
+    const oldValue = { ...pub.body.links, apps: { android: play, ios: "https://apps.apple.com/app/tilawaspace/id0000000000", huawei: "" } };
+    await prisma.siteSetting.create({ data: { key: "links", value: oldValue } });
+    expect((await api().get("/api/v1/settings/public")).body.links.apps).toEqual({ android: "", ios: "", huawei: "" });
+    // What the admin saves is shown (social links as typed, the Play link once reviewed); zero ids never.
+    const saved = { ...oldValue, social: { ...oldValue.social, x: "https://x.com/tilawaspace", youtube: "https://www.youtube.com/@tilawaspace" } };
+    expect((await api().put(`${A}/settings/links`).set(auth(admin.token)).send(saved)).status).toBe(200);
+    const now = (await api().get("/api/v1/settings/public")).body.links;
+    expect(now.social.x).toBe("https://x.com/tilawaspace");
+    expect(now.social.youtube).toBe("https://www.youtube.com/@tilawaspace");
+    expect(now.apps).toEqual({ android: play, ios: "", huawei: "" });
     const body = { ...pub.body.links, apps: { ...pub.body.links.apps, android: "https://play.google.com/store/apps/details?id=real.app", ios: "" } };
     expect((await api().put(`${A}/settings/links`).set(auth(mod.token)).send(body)).status).toBe(403);
     expect((await api().put(`${A}/settings/links`).set(auth(admin.token)).send({ ...body, social: { ...body.social, x: "javascript:alert(1)" } })).status).toBe(400);
