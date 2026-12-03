@@ -1,0 +1,134 @@
+package com.tilawaspace.app.data
+
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+const val SITE = "https://tilawaspace.com"
+
+/** Absolute URL for media the API returns as /uploads/… paths. */
+fun mediaUrl(path: String?): String? = when {
+    path.isNullOrBlank() -> null
+    path.startsWith("http") -> path
+    else -> SITE + (if (path.startsWith("/")) path else "/$path")
+}
+
+class ApiException(val status: Int, val code: String?, override val message: String) : Exception(message)
+
+val json = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+    coerceInputValues = true
+    isLenient = true
+}
+
+/** The TilawaSpace REST API. All calls throw [ApiException] on an error answer. */
+class Api(private val token: () -> String?) {
+    private val client = HttpClient {
+        expectSuccess = false
+        install(ContentNegotiation) { json(json) }
+        install(HttpTimeout) { requestTimeoutMillis = 30_000; connectTimeoutMillis = 15_000 }
+        defaultRequest { url("$SITE/api/v1/") }
+    }
+
+    private fun HttpRequestBuilder.auth() { token()?.let { bearerAuth(it) } }
+
+    private suspend inline fun <reified T> HttpResponse.read(): T {
+        if (status.isSuccess()) return body()
+        val text = runCatching { bodyAsText() }.getOrDefault("")
+        val err = runCatching { json.decodeFromString(ApiErrorBody.serializer(), text).error }.getOrNull()
+        throw ApiException(status.value, err?.code, err?.message?.ifBlank { null } ?: "HTTP ${status.value}")
+    }
+
+    private suspend fun HttpResponse.ok() { if (!status.isSuccess()) read<Unit>() }
+
+    // ── Auth ──
+    suspend fun login(login: String, password: String): AuthResponse =
+        client.post("auth/login") { contentType(ContentType.Application.Json); setBody(buildJsonObject { put("login", login); put("password", password) }) }.read()
+
+    suspend fun register(displayName: String, username: String, email: String, password: String, locale: String): AuthResponse =
+        client.post("auth/register") {
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("displayName", displayName); put("username", username); put("email", email)
+                put("password", password); put("locale", locale)
+            })
+        }.read()
+
+    suspend fun me(): Me = client.get("auth/me") { auth() }.read<UserEnvelope>().user
+
+    suspend fun verifyEmail(code: String) =
+        client.post("auth/verify-email") { auth(); contentType(ContentType.Application.Json); setBody(buildJsonObject { put("code", code) }) }.ok()
+
+    suspend fun resendVerification() =
+        client.post("auth/resend-verification") { auth(); contentType(ContentType.Application.Json); setBody(JsonObject(emptyMap())) }.ok()
+
+    // ── Posts ──
+    suspend fun feed(scope: String, cursor: String?): Page<Post> = client.get("posts") {
+        auth()
+        parameter("scope", scope)
+        if (scope == "all") parameter("sort", "smart")
+        parameter("limit", 20)
+        cursor?.let { parameter("cursor", it) }
+    }.read()
+
+    suspend fun userPosts(username: String, cursor: String?): Page<Post> = client.get("posts") {
+        auth(); parameter("author", username); parameter("limit", 20); cursor?.let { parameter("cursor", it) }
+    }.read()
+
+    suspend fun post(id: String): Post = client.get("posts/$id") { auth() }.read<PostEnvelope>().post
+
+    suspend fun createPost(type: String, content: String, visibility: String): Post = client.post("posts") {
+        auth(); contentType(ContentType.Application.Json)
+        setBody(buildJsonObject { put("type", type); put("content", content); put("visibility", visibility) })
+    }.read<PostEnvelope>().post
+
+    suspend fun like(id: String, on: Boolean): Int =
+        (if (on) client.post("posts/$id/like") { auth() } else client.delete("posts/$id/like") { auth() }).read<LikeResult>().likeCount
+
+    suspend fun bookmark(id: String, on: Boolean) =
+        (if (on) client.post("posts/$id/bookmark") { auth() } else client.delete("posts/$id/bookmark") { auth() }).ok()
+
+    suspend fun comments(id: String): Page<Comment> = client.get("posts/$id/comments") { auth(); parameter("limit", 100) }.read()
+
+    suspend fun addComment(id: String, content: String): Comment = client.post("posts/$id/comments") {
+        auth(); contentType(ContentType.Application.Json); setBody(buildJsonObject { put("content", content) })
+    }.read<CommentEnvelope>().comment
+
+    // ── Users ──
+    suspend fun profile(username: String): Profile = client.get("users/$username") { auth() }.read<ProfileEnvelope>().user
+
+    suspend fun follow(userId: String, on: Boolean) =
+        (if (on) client.post("users/$userId/follow") { auth() } else client.delete("users/$userId/follow") { auth() }).ok()
+
+    // ── Notifications ──
+    suspend fun notifications(cursor: String?): Page<NotificationItem> = client.get("notifications") {
+        auth(); parameter("limit", 20); cursor?.let { parameter("cursor", it) }
+    }.read()
+
+    suspend fun unreadCount(): Int = client.get("notifications/unread-count") { auth() }.read<UnreadCount>().count
+
+    suspend fun markAllRead() =
+        client.post("notifications/read") { auth(); contentType(ContentType.Application.Json); setBody(JsonObject(emptyMap())) }.ok()
+
+    suspend fun deleteNotification(id: String) = client.delete("notifications/$id") { auth() }.ok()
+}

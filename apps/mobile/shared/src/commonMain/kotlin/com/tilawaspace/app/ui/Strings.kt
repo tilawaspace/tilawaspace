@@ -1,0 +1,116 @@
+package com.tilawaspace.app.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+
+val LocalLang = staticCompositionLocalOf { "ar" }
+
+/** One text in Arabic and English. */
+class Str(val ar: String, val en: String) {
+    fun get(lang: String) = if (lang == "ar") ar else en
+}
+
+@Composable
+fun t(s: Str): String = s.get(LocalLang.current)
+
+@Composable
+fun isAr() = LocalLang.current == "ar"
+
+object T {
+    val appName = Str("مجتمع تلاوة", "TilawaSpace")
+    val home = Str("الرئيسية", "Home")
+    val notifications = Str("الإشعارات", "Notifications")
+    val newPost = Str("نشر", "Post")
+    val profile = Str("حسابي", "Profile")
+    val more = Str("المزيد", "More")
+    val forYou = Str("الجميع", "For you")
+    val following = Str("من أتابعهم", "Following")
+    val emptyFeed = Str("لا توجد منشورات بعد", "No posts yet")
+    val loadError = Str("تعذّر التحميل. اسحب للتحديث.", "Couldn't load. Pull to refresh.")
+    val retry = Str("إعادة المحاولة", "Try again")
+    val like = Str("إعجاب", "Like")
+    val comments = Str("التعليقات", "Comments")
+    val writeComment = Str("اكتب تعليقًا…", "Write a comment…")
+    val send = Str("إرسال", "Send")
+    val share = Str("مشاركة", "Share")
+    val save = Str("حفظ", "Save")
+    val saved = Str("محفوظ", "Saved")
+    val noComments = Str("لا توجد تعليقات بعد", "No comments yet")
+    val composeHint = Str("شارك تلاوة أو إنجازًا أو خاطرة…", "Share a recitation, an achievement or a thought…")
+    val publish = Str("نشر", "Publish")
+    val published = Str("تم النشر", "Published")
+    val visibility = Str("من يمكنه المشاهدة", "Who can see it")
+    val visPublic = Str("الجميع", "Everyone")
+    val visFollowers = Str("المتابعون", "Followers")
+    val visPrivate = Str("أنا فقط", "Only me")
+    val login = Str("تسجيل الدخول", "Sign in")
+    val register = Str("إنشاء حساب", "Create account")
+    val loginField = Str("البريد الإلكتروني أو اسم المستخدم", "Email or username")
+    val password = Str("كلمة المرور", "Password")
+    val displayName = Str("الاسم الظاهر", "Display name")
+    val username = Str("اسم المستخدم", "Username")
+    val email = Str("البريد الإلكتروني", "Email")
+    val noAccount = Str("ليس لديك حساب؟", "No account yet?")
+    val haveAccount = Str("لديك حساب بالفعل؟", "Already have an account?")
+    val forgot = Str("نسيت كلمة المرور؟", "Forgot your password?")
+    val agree = Str("أوافق على شروط الاستخدام وسياسة الخصوصية", "I agree to the Terms and the Privacy Policy")
+    val verifyTitle = Str("تأكيد البريد الإلكتروني", "Verify your email")
+    val verifyText = Str("أرسلنا رمزًا إلى بريدك. أدخله لتفعيل حسابك.", "We sent a code to your email. Enter it to activate your account.")
+    val code = Str("الرمز", "Code")
+    val verify = Str("تأكيد", "Verify")
+    val resend = Str("إعادة إرسال الرمز", "Send the code again")
+    val codeSent = Str("أُرسل رمز جديد", "A new code was sent")
+    val welcomeTitle = Str("أهلًا بك في مجتمع أهل القرآن", "Welcome to the community of the people of the Quran")
+    val welcomeText = Str("شارك تلاوتك، واحصل على ملاحظات بنّاءة، وابحث عن معلم موثوق.", "Share your recitation, get kind feedback and find a trusted teacher.")
+    val signInToContinue = Str("سجّل الدخول للمتابعة", "Sign in to continue")
+    val followers = Str("المتابعون", "Followers")
+    val followingCount = Str("يتابع", "Following")
+    val posts = Str("المنشورات", "Posts")
+    val follow = Str("متابعة", "Follow")
+    val unfollow = Str("إلغاء المتابعة", "Unfollow")
+    val teacher = Str("معلم", "Teacher")
+    val institution = Str("مؤسسة", "Institution")
+    val markAllRead = Str("تحديد الكل كمقروء", "Mark all as read")
+    val noNotifications = Str("لا توجد إشعارات بعد", "No notifications yet")
+    val delete = Str("حذف", "Delete")
+    val settings = Str("الإعدادات", "Settings")
+    val language = Str("اللغة", "Language")
+    val theme = Str("المظهر", "Appearance")
+    val themeSystem = Str("تلقائي", "Automatic")
+    val themeLight = Str("فاتح", "Light")
+    val themeDark = Str("داكن", "Dark")
+    val logout = Str("تسجيل الخروج", "Sign out")
+    val openWebsite = Str("فتح الموقع", "Open the website")
+    val accountSettings = Str("إعدادات الحساب على الموقع", "Account settings on the website")
+    val privacy = Str("سياسة الخصوصية", "Privacy Policy")
+    val terms = Str("شروط الاستخدام", "Terms of use")
+    val version = Str("الإصدار", "Version")
+    val back = Str("رجوع", "Back")
+    val ayah = Str("الآية", "Ayah")
+    val ayahs = Str("الآيات", "Ayahs")
+    val surah = Str("سورة", "Surah")
+    val play = Str("تشغيل", "Play")
+    val pause = Str("إيقاف", "Pause")
+    val evaluate = Str("قيّم", "Evaluate")
+}
+
+private val postTypes = mapOf(
+    "TEXT" to Str("منشور", "Post"), "RECITATION" to Str("تلاوة", "Recitation"), "AUDIO" to Str("صوت", "Audio"),
+    "VIDEO" to Str("فيديو", "Video"), "IMAGE" to Str("صورة", "Image"), "ACHIEVEMENT" to Str("إنجاز", "Achievement"),
+    "ANNOUNCEMENT" to Str("إعلان", "Announcement"), "TEACHING_AD" to Str("دروس", "Lessons"),
+)
+
+@Composable
+fun postTypeName(type: String) = postTypes[type]?.let { t(it) } ?: type
+
+private val notifTexts = mapOf(
+    "LIKE" to Str("أعجبه منشورك", "liked your post"),
+    "COMMENT" to Str("علّق على منشورك", "commented on your post"),
+    "REPLY" to Str("ردّ على تعليقك", "replied to your comment"),
+    "FOLLOW" to Str("بدأ متابعتك", "started following you"),
+    "EVALUATION" to Str("قيّم تلاوتك", "evaluated your recitation"),
+    "REVIEW" to Str("كتب تقييمًا لك", "wrote a review of you"),
+)
+
+@Composable
+fun notificationText(type: String) = notifTexts[type]?.let { t(it) } ?: t(Str("لديك إشعار جديد", "You have a new notification"))

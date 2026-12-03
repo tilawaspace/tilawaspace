@@ -1,0 +1,16 @@
+.gradle/
+build/
+*/build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+captures/
+iosApp/iosApp.xcodeproj/
+iosApp/build/
+xcuserdata/
+DerivedData/
+androidApp/google-services.json
+*.jks
+*.keystore
+keystore.properties

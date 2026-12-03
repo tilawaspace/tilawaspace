@@ -1,0 +1,191 @@
+package com.tilawaspace.app.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.tilawaspace.app.AudioPlayer
+import com.tilawaspace.app.data.AppState
+import com.tilawaspace.app.data.Post
+import com.tilawaspace.app.data.SITE
+import com.tilawaspace.app.data.SURAHS
+import com.tilawaspace.app.data.mediaUrl
+import com.tilawaspace.app.shareText
+import com.tilawaspace.app.util.compact
+import com.tilawaspace.app.util.timeAgo
+import kotlinx.coroutines.launch
+
+/** One audio player for the whole app, so only one recitation plays at a time. */
+val LocalAudio = staticCompositionLocalOf<AudioPlayer> { error("AudioPlayer not provided") }
+
+@Composable
+fun QuranRef(surah: Int, from: Int?, to: Int?) {
+    val s = SURAHS.getOrNull(surah - 1) ?: return
+    val ar = isAr()
+    val name = if (ar) "${t(T.surah)} ${s.nameAr}" else s.nameTranslit
+    val range = when {
+        from == null -> ""
+        to == null || to == from -> " · ${t(T.ayah)} $from"
+        else -> " · ${t(T.ayahs)} $from–$to"
+    }
+    Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.brandSoft) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Outlined.MenuBook, null, tint = Tilawa.colors.brand, modifier = Modifier.size(16.dp))
+            Text(name + range, style = MaterialTheme.typography.bodySmall, color = Tilawa.colors.brand, fontFamily = quranFont())
+        }
+    }
+}
+
+@Composable
+fun AudioRow(url: String) {
+    val audio = LocalAudio.current
+    val playing by audio.playingUrl.collectAsState()
+    val isPlaying = playing == url
+    Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.surface2, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FilledIconButton(
+                onClick = { if (isPlaying) audio.pause() else audio.play(url) },
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),
+            ) {
+                Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (isPlaying) t(T.pause) else t(T.play))
+            }
+            Text(if (isPlaying) t(T.pause) else t(T.play), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun Action(icon: ImageVector, label: String, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        if (label.isNotEmpty()) Text(label, color = tint, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** A post in a list or on its own page, with like / comment / share / save. */
+@Composable
+fun PostCard(post: Post, openDetail: Boolean = true) {
+    val c = Tilawa.colors
+    val nav = nav()
+    val lang = LocalLang.current
+    val scope = rememberCoroutineScope()
+    val me by AppState.me.collectAsState()
+    var liked by remember(post.id) { mutableStateOf(post.likedByMe) }
+    var likes by remember(post.id) { mutableIntStateOf(post.likeCount) }
+    var saved by remember(post.id) { mutableStateOf(post.bookmarkedByMe) }
+    LaunchedEffect(post.likedByMe, post.likeCount) { liked = post.likedByMe; likes = post.likeCount }
+
+    fun requireLogin(block: () -> Unit) { if (me == null) nav.push(Screen.Login) else block() }
+
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(post.author.displayName, post.author.avatarUrl, modifier = Modifier.clickable { nav.push(Screen.Profile(post.author.username)) })
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f).clickable { nav.push(Screen.Profile(post.author.username)) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(post.author.displayName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                        if (post.author.isVerified) VerifiedBadge()
+                        if (post.author.isTeacher) Chip(t(T.teacher), gold = true)
+                    }
+                    Text("@${post.author.username} · ${timeAgo(post.createdAt, lang)}", color = c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                }
+                Chip(postTypeName(post.type), gold = post.type == "RECITATION")
+            }
+            if (post.surahNumber != null) QuranRef(post.surahNumber, post.ayahFrom, post.ayahTo)
+            if (post.content.isNotBlank()) {
+                Text(
+                    post.content,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = if (openDetail) Modifier.fillMaxWidth().clickable { nav.push(Screen.PostDetail(post.id)) } else Modifier.fillMaxWidth(),
+                )
+            }
+            val media = mediaUrl(post.mediaUrl)
+            when (post.mediaKind) {
+                "IMAGE" -> AsyncImage(
+                    model = media, contentDescription = null, contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).clip(RoundedCornerShape(12.dp))
+                        .then(if (openDetail) Modifier.clickable { nav.push(Screen.PostDetail(post.id)) } else Modifier),
+                )
+                "AUDIO" -> if (media != null) AudioRow(media)
+                "VIDEO" -> if (media != null) AudioRow(media) // video playback arrives in a later phase; sound plays now
+            }
+            HorizontalDivider(color = c.border)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Action(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, compact(likes), if (liked) c.like else c.muted) {
+                    requireLogin {
+                        val want = !liked
+                        liked = want; likes = (likes + if (want) 1 else -1).coerceAtLeast(0)
+                        scope.launch {
+                            runCatching { AppState.api.like(post.id, want) }
+                                .onSuccess { likes = it }
+                                .onFailure { liked = !want; likes = (likes + if (want) -1 else 1).coerceAtLeast(0) }
+                        }
+                    }
+                }
+                Action(Icons.Outlined.ChatBubbleOutline, compact(post.commentCount), c.muted) { nav.push(Screen.PostDetail(post.id)) }
+                if (post.evaluationEnabled) Action(Icons.Outlined.StarOutline, if (post.evaluationCount > 0) "${post.evaluationCount}" else t(T.evaluate), c.gold) { nav.push(Screen.PostDetail(post.id)) }
+                Spacer(Modifier.weight(1f))
+                Action(Icons.AutoMirrored.Outlined.Send, "", c.muted) { shareText("$SITE/p/${post.id}") }
+                Action(if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "", if (saved) c.ok else c.muted) {
+                    requireLogin {
+                        val want = !saved
+                        saved = want
+                        scope.launch { runCatching { AppState.api.bookmark(post.id, want) }.onFailure { saved = !want } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suppress("unused")
+private fun Modifier.square() = this.aspectRatio(1f)

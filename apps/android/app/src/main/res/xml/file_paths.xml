@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<paths>
-    <!-- Photos and videos taken with the camera before they are attached to a post -->
-    <cache-path name="captures" path="captures/" />
-</paths>
