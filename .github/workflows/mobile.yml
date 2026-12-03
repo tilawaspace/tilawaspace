@@ -96,7 +96,16 @@ jobs:
           xcrun simctl launch "$DEV" com.tilawaspace.app
           sleep 25
           mkdir -p "$RUNNER_TEMP/shots"
-          xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/shots/ios-home.png"
+          xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/shots/ios-light.png"
+          xcrun simctl ui "$DEV" appearance dark
+          sleep 6
+          xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/shots/ios-dark.png"
+          # Print the screenshots into the log too (smaller JPEGs), so they can be read without artifact downloads.
+          for f in "$RUNNER_TEMP"/shots/*.png; do
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 70 -Z 1200 "$f" --out "$RUNNER_TEMP/$n.jpg" >/dev/null
+            echo "===SHOT-BEGIN $n==="; base64 -b 76 -i "$RUNNER_TEMP/$n.jpg"; echo "===SHOT-END $n==="
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: ios-screenshots
@@ -128,7 +137,12 @@ jobs:
             adb shell am start -n com.tilawaspace.app/.MainActivity
             sleep 25
             mkdir -p shots
-            adb exec-out screencap -p > shots/android-home.png
+            adb shell pidof com.tilawaspace.app && echo "App is running" || (echo "APP NOT RUNNING"; adb logcat -d -s AndroidRuntime:E | tail -60)
+            adb exec-out screencap -p > shots/android-light.png
+            adb shell cmd uimode night yes
+            sleep 8
+            adb exec-out screencap -p > shots/android-dark.png
+            for f in shots/*.png; do n=$(basename "$f" .png); echo "===SHOT-BEGIN $n==="; base64 -w 76 "$f"; echo "===SHOT-END $n==="; done
       - uses: actions/upload-artifact@v4
         with:
           name: android-screenshots
