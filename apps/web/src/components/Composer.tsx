@@ -36,6 +36,7 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
   const [expanded, setExpanded] = useState(defaultType !== "TEXT");
   const [fileError, setFileError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const task = uploads.get(media?.taskId);
   // Short text can be posted as a designed image card.
   const [asImage, setAsImage] = useState(false);
@@ -78,6 +79,28 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
     setExpanded(false);
     setRecording(false);
     setAsImage(false);
+  };
+
+  // Nothing typed or chosen yet: the composer can fold back without losing anything.
+  const untouched = !content.trim() && !media && !recording && type === "TEXT" && !ref.surahNumber;
+  const collapsible = defaultType === "TEXT";
+  useEffect(() => {
+    if (!expanded || !collapsible) return;
+    const onDown = (e: MouseEvent) => {
+      const el = e.target as Element;
+      // Clicks in the composer itself or in a dropdown it opened (rendered elsewhere) don't count.
+      if (formRef.current?.contains(el) || el.closest?.(".sel-list")) return;
+      if (untouched) setExpanded(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [expanded, collapsible, untouched]);
+
+  const cancel = () => {
+    if (!untouched && !window.confirm(t("composer.discardConfirm"))) return;
+    if (media) uploads.dismiss(media.taskId);
+    reset();
+    (document.activeElement as HTMLElement | null)?.blur();
   };
 
   const body = (m?: UploadResult) => ({
@@ -135,7 +158,17 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
   const uploadFailed = task?.status === "error" || task?.status === "canceled";
 
   return (
-    <form className="card composer" onSubmit={(e) => { e.preventDefault(); publish.mutate(); }}>
+    <form
+      ref={formRef}
+      className="card composer"
+      onSubmit={(e) => { e.preventDefault(); publish.mutate(); }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && collapsible && untouched && expanded && !(e.target as Element).closest(".combo, .sel")) {
+          setExpanded(false);
+          (e.target as HTMLElement).blur?.();
+        }
+      }}
+    >
       <div className="row gap">
         <Avatar user={user} size={44} />
         <textarea
@@ -238,13 +271,18 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
                 </label>
               )}
             </div>
-            <button
-              className="btn btn-primary"
-              disabled={publish.isPending || recording || uploadFailed || !!validationError || (!content.trim() && !media)}
-              title={validationError ?? undefined}
-            >
-              {task?.status === "uploading" ? t("upload.publishWhenDone") : t("composer.publish")}
-            </button>
+            <div className="row gap-sm">
+              {collapsible && (
+                <button type="button" className="btn btn-ghost" onClick={cancel}>{t("common.cancel")}</button>
+              )}
+              <button
+                className="btn btn-primary"
+                disabled={publish.isPending || recording || uploadFailed || !!validationError || (!content.trim() && !media)}
+                title={validationError ?? undefined}
+              >
+                {task?.status === "uploading" ? t("upload.publishWhenDone") : t("composer.publish")}
+              </button>
+            </div>
           </div>
           {validationError && (content.trim() || media) && <p className="small muted">{validationError}</p>}
           <ErrorBox error={publish.error} />
