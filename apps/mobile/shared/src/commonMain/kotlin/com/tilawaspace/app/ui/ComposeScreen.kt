@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.ui.graphics.drawscope.scale
 import com.tilawaspace.app.encodeJpeg
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.clickable
@@ -204,7 +205,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
                     val brandLayout = remember(brand, cardTheme) { layoutBrand(measurer, brand, cardTheme) }
                     androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp))) {
                         val k = size.width / 1080f
-                        androidx.compose.ui.graphics.drawscope.scale(k, k, androidx.compose.ui.geometry.Offset.Zero) { drawTextCard(layout, brandLayout, cardTheme) }
+                        scale(k, k, androidx.compose.ui.geometry.Offset.Zero) { drawTextCard(layout, brandLayout, cardTheme) }
                     }
                 }
             }

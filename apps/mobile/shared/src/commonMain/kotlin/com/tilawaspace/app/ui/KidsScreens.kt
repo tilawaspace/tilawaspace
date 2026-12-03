@@ -383,7 +383,7 @@ fun KidsModeScreen(childId: String) {
                         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("${emojiFor(env.child.avatar)} ${env.child.name}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
                             env.rewards?.let { RewardsRow(it) }
-                            env.rewards?.badges?.filter { it.earned }?.takeIf { it.isNotEmpty() }?.let { b -> Text("🏅 " + b.joinToString(" · ") { label(BADGES, it.id) }, textAlign = TextAlign.Center, color = Color(0xFF8A5A00), style = MaterialTheme.typography.bodySmall) }
+                            env.rewards?.badges?.filter { it.earned }?.takeIf { it.isNotEmpty() }?.let { b -> val lang = LocalLang.current; Text("🏅 " + b.joinToString(" · ") { BADGES[it.id]?.get(lang) ?: it.id }, textAlign = TextAlign.Center, color = Color(0xFF8A5A00), style = MaterialTheme.typography.bodySmall) }
                         }
                     }
                 }
