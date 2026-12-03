@@ -521,10 +521,12 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .dl dd { margin: 0; }
 
 /* ── Auth ── */
-.auth-wrap { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 30px; align-items: center; max-width: 960px; margin: 20px auto; }
+.auth-wrap { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 36px; align-items: start; max-width: 980px; margin: 20px auto; }
 .auth-card h1 { margin-bottom: 14px; }
-.auth-side { padding: 20px; }
-.auth-side h2 { font-size: 1.6rem; color: var(--brand); }
+.auth-side { position: sticky; top: calc(var(--topbar-h) + 20px); display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+.auth-art { display: block; width: 100%; height: auto; aspect-ratio: 640 / 440; border-radius: var(--radius); box-shadow: 0 10px 30px rgba(8, 58, 45, 0.18); margin-bottom: 14px; }
+.auth-side h2 { font-size: 1.6rem; line-height: 1.4; color: var(--brand); margin: 0; }
+.auth-side p { margin: 0; line-height: 1.8; }
 
 /* ── Lists & tables ── */
 .list { padding: 4px 8px; }
@@ -564,6 +566,9 @@ a.list-row:hover { background: var(--surface-2); }
 .prayer strong { font-size: 1.3rem; }
 .prayer.next { background: var(--brand); color: #fff; border-color: var(--brand); }
 .qibla { display: flex; align-items: center; gap: 18px; }
+/* Prayer times page: a faint line separates the prayer cards from the Qibla section. */
+.prayer-grid + .qibla { margin-top: 22px; padding-top: 20px; border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
+.prayer-grid + .qibla + .btn { margin-top: 12px; }
 .compass { width: 110px; height: 110px; border-radius: 50%; border: 2px solid var(--border); background: radial-gradient(circle, var(--surface) 55%, var(--brand-50)); position: relative; flex-shrink: 0; }
 .compass .north { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font-size: 0.75rem; font-weight: 700; color: var(--danger); }
 .compass .needle { position: absolute; inset: 0; display: flex; justify-content: center; padding-top: 14px; font-size: 1.5rem; transform-origin: center; }

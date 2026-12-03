@@ -15,6 +15,18 @@ import "@fontsource/amiri/400.css";
 import "@fontsource/amiri/700.css";
 import "./styles.css";
 
+// After a new deploy, old page chunks no longer exist on the server ("Failed to fetch dynamically
+// imported module"). Reload once to pick up the new build instead of showing the error.
+window.addEventListener("vite:preloadError", (e) => {
+  try {
+    const last = Number(sessionStorage.getItem("chunk-reload") || 0);
+    if (Date.now() - last < 10_000) return;
+    sessionStorage.setItem("chunk-reload", String(Date.now()));
+  } catch { /* storage blocked: still reload */ }
+  e.preventDefault();
+  window.location.reload();
+});
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 15_000, refetchOnWindowFocus: false, retry: 1 } },
 });

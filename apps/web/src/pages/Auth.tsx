@@ -18,6 +18,7 @@ function AuthShell({ title, children }: { title: string; children: React.ReactNo
         {children}
       </div>
       <div className="auth-side">
+        <img className="auth-art" src="/art/welcome.svg" alt="" width={640} height={440} decoding="async" />
         <h2>{t("auth.welcome")}</h2>
         <p>{t("auth.welcomeText")}</p>
         <p className="muted small">{t("footer.mission")}</p>
