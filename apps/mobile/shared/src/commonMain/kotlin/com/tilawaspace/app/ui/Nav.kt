@@ -39,6 +39,23 @@ sealed interface Screen {
     data object NewLesson : Screen
     data object Learning : Screen
     data class LearningDetail(val id: String) : Screen
+    data object EditProfile : Screen
+    data object TeacherProfile : Screen
+    data object NotificationPrefs : Screen
+    data object Security : Screen
+    data object Verification : Screen
+    data object Contact : Screen
+    data object ForgotPassword : Screen
+    data object Saved : Screen
+    data class FollowList(val username: String, val kind: String) : Screen
+    data object ExplorePosts : Screen
+    data object Institutions : Screen
+    data object MyCertificates : Screen
+    data class CertificateCheck(val ref: String) : Screen
+    data object WsCertificates : Screen
+    data class Report(val scope: String, val enrollmentId: String) : Screen
+    data object Azkar : Screen
+    data object AiTasmee : Screen
     data class GoogleComplete(val signupToken: String, val name: String, val username: String) : Screen
 }
 
@@ -67,6 +84,12 @@ class Navigator {
             "kids" -> parts.getOrNull(1)?.let { Screen.Child(it) } ?: Screen.Kids
             "workspace" -> parts.getOrNull(2)?.let { Screen.WsStudent(it) } ?: Screen.Workspace
             "opportunities" -> parts.getOrNull(1)?.let { Screen.OpportunityDetail(it) } ?: Screen.Opportunities
+            "certificates" -> Screen.CertificateCheck(parts.getOrNull(1) ?: "")
+            "settings" -> Screen.Settings
+            "saved" -> Screen.Saved
+            "teachers" -> Screen.Teachers
+            "institutions" -> Screen.Institutions
+            "explore" -> Screen.ExplorePosts
             "quran" -> parts.getOrNull(1)?.toIntOrNull()?.let { Screen.Surah(it, 1) } ?: Screen.Main
             else -> Screen.Notifications
         }
@@ -109,6 +132,11 @@ class Navigator {
             r == "kids" -> push(Screen.Kids)
             r == "workspace" -> push(Screen.Workspace)
             r == "learning" -> push(Screen.Learning)
+            r == "editprofile" -> push(Screen.EditProfile)
+            r == "settings" -> push(Screen.Settings)
+            r == "explore" -> push(Screen.ExplorePosts)
+            r == "institutions" -> push(Screen.Institutions)
+            r == "azkar" -> push(Screen.Azkar)
             r.startsWith("opportunity:") -> push(Screen.OpportunityDetail(r.removePrefix("opportunity:")))
             r.startsWith("profile:") -> push(Screen.Profile(r.removePrefix("profile:")))
             r.startsWith("kidsmode:") -> push(Screen.KidsMode(r.removePrefix("kidsmode:")))

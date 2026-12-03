@@ -1273,6 +1273,11 @@ const en = {
   "apk.step2": "Open the downloaded file. If asked, allow installing apps from this source.",
   "apk.step3": "Tap Install, then open TilawaSpace.",
   "apk.safety": "Download the app only from tilawaspace.com or the official stores.",
+  "apk.version": "Version",
+  "apk.size": "File size",
+  "apk.updated": "Last updated",
+  "apk.otherStores": "Other stores",
+  "apk.otherStoresText": "Prefer an app store? Get TilawaSpace from Google Play, the App Store or Huawei AppGallery.",
   "apk.soon": "The APK file will be available here soon, God willing. Until then, everything works on the website.",
 };
 
@@ -2550,6 +2555,11 @@ const ar: Dict = {
   "apk.step2": "افتح الملف بعد تحميله، وإن طُلب منك فاسمح بتثبيت التطبيقات من هذا المصدر.",
   "apk.step3": "اضغط «تثبيت»، ثم افتح تطبيق مجتمع تلاوة.",
   "apk.safety": "حمّل التطبيق من tilawaspace.com أو من المتاجر الرسمية فقط.",
+  "apk.version": "الإصدار",
+  "apk.size": "حجم الملف",
+  "apk.updated": "آخر تحديث",
+  "apk.otherStores": "المتاجر الأخرى",
+  "apk.otherStoresText": "تفضّل التحميل من متجر؟ حمّل مجتمع تلاوة من جوجل بلاي أو آب ستور أو متجر هواوي.",
   "apk.soon": "سيتوفر ملف التطبيق هنا قريبًا بإذن الله، وإلى ذلك الحين تجد كل المزايا على الموقع.",
 };
 

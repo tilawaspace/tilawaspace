@@ -47,9 +47,23 @@ fun SettingsScreen() {
                     }
                 }
             }
+            if (me != null) Card {
+                Column(Modifier.padding(vertical = 6.dp)) {
+                    Text(t(T4.account), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                    listOf(
+                        T4.editProfile to Screen.EditProfile,
+                        T4.teacherProfile to Screen.TeacherProfile,
+                        T3.reviewerSettings to Screen.ReviewerSettings,
+                        T4.notifSettings to Screen.NotificationPrefs,
+                        T4.security to Screen.Security,
+                        T4.verification to Screen.Verification,
+                        T4.saved to Screen.Saved,
+                    ).forEach { (label, screen) -> ListRow({ nav.push(screen) }) { Text(t(label), Modifier.weight(1f)); Text("›", color = Tilawa.colors.muted) } }
+                }
+            }
             Card {
                 Column(Modifier.padding(8.dp)) {
-                    if (me != null) TextButton(onClick = { openUrl("$SITE/settings") }, modifier = Modifier.fillMaxWidth()) { Text(t(T.accountSettings)) }
+                    TextButton(onClick = { nav.push(Screen.Contact) }, modifier = Modifier.fillMaxWidth()) { Text(t(T4.contactUs)) }
                     TextButton(onClick = { openUrl(SITE) }, modifier = Modifier.fillMaxWidth()) { Text(t(T.openWebsite)) }
                     TextButton(onClick = { openUrl("$SITE/privacy") }, modifier = Modifier.fillMaxWidth()) { Text(t(T.privacy)) }
                     TextButton(onClick = { openUrl("$SITE/terms") }, modifier = Modifier.fillMaxWidth()) { Text(t(T.terms)) }

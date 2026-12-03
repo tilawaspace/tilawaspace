@@ -50,10 +50,12 @@ export function AppDownloadPage() {
  * or before the store listing is live), with simple install steps.
  */
 export function ApkPage() {
-  const { t } = useI18n();
-  const { links, isLoading } = useSiteSettings();
+  const { t, lang } = useI18n();
+  const { links, apk, isLoading } = useSiteSettings();
   if (isLoading) return <div className="narrow app-download"><Spinner /></div>;
   const url = links?.apps.apk;
+  const sizeMb = apk ? (apk.size / 1024 / 1024).toFixed(1) : null;
+  const updated = apk?.builtAt ? new Date(apk.builtAt).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
   return (
     <div className="narrow app-download">
       <div className="card stack app-download-card apk-card">
@@ -62,7 +64,14 @@ export function ApkPage() {
         <p className="muted">{t("apk.text")}</p>
         {url ? (
           <>
-            <a className="btn btn-primary apk-btn" href={url} download rel="noopener"><DownloadSimple size={20} weight="bold" /> {t("apk.download")}</a>
+            <a className="btn btn-primary apk-btn" href={url} download rel="noopener"><DownloadSimple size={20} weight="bold" /> {t("apk.download")}{sizeMb ? ` · ${sizeMb} MB` : ""}</a>
+            {apk && (
+              <dl className="apk-info">
+                {apk.versionName && <div><dt>{t("apk.version")}</dt><dd dir="ltr">{apk.versionName}{apk.versionCode != null ? ` (${apk.versionCode})` : ""}</dd></div>}
+                {sizeMb && <div><dt>{t("apk.size")}</dt><dd dir="ltr">{sizeMb} MB</dd></div>}
+                {updated && <div><dt>{t("apk.updated")}</dt><dd>{updated}</dd></div>}
+              </dl>
+            )}
             <ol className="apk-steps">
               <li>{t("apk.step1")}</li>
               <li>{t("apk.step2")}</li>
@@ -76,7 +85,11 @@ export function ApkPage() {
             <p>{t("apk.soon")}</p>
           </>
         )}
-        <AppBadges variant="row" title={false} />
+      </div>
+      <div className="card stack app-download-card">
+        <h2>{t("apk.otherStores")}</h2>
+        <p className="small muted">{t("apk.otherStoresText")}</p>
+        <AppBadges variant="row" title={false} exclude={["apk"]} />
       </div>
     </div>
   );

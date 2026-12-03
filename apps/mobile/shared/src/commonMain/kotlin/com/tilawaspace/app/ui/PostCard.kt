@@ -1,5 +1,8 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -130,6 +133,9 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
     val liveCount = live[post.id]
     var busy by remember(post.id) { mutableStateOf(false) }
     LaunchedEffect(liveCount) { if (liveCount != null && !busy) likes = liveCount.likeCount }
+    var content by remember(post.id, post.content) { mutableStateOf(post.content) }
+    var deleted by remember(post.id) { mutableStateOf(false) }
+    if (deleted) return
     val comments = liveCount?.commentCount ?: post.commentCount
     val evaluations = liveCount?.evaluations ?: post.evaluationCount
 
@@ -149,11 +155,12 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
                     Text("@${post.author.username} · ${timeAgo(post.createdAt, lang)}", color = c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 }
                 Chip(postTypeName(post.type), gold = post.type == "RECITATION")
+                PostMenu(post, content, onEdited = { content = it }, onDeleted = { deleted = true; if (!openDetail) nav.pop() })
             }
             if (post.surahNumber != null) QuranRef(post.surahNumber, post.ayahFrom, post.ayahTo)
-            if (post.content.isNotBlank()) {
+            if (content.isNotBlank()) {
                 Text(
-                    post.content,
+                    content,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = if (openDetail) Modifier.fillMaxWidth().clickable { nav.push(Screen.PostDetail(post.id)) } else Modifier.fillMaxWidth(),
                 )
@@ -166,7 +173,7 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
                         .then(if (openDetail) Modifier.clickable { nav.push(Screen.PostDetail(post.id)) } else Modifier),
                 )
                 "AUDIO" -> if (media != null) AudioRow(media)
-                "VIDEO" -> if (media != null) AudioRow(media) // video playback arrives in a later phase; sound plays now
+                "VIDEO" -> if (media != null) VideoBox(media)
             }
             HorizontalDivider(color = c.border)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -201,3 +208,16 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
 
 @Suppress("unused")
 private fun Modifier.square() = this.aspectRatio(1f)
+
+
+/** Video in a post: a poster with ▶ first (light lists), the native player after a tap. */
+@Composable
+fun VideoBox(url: String) {
+    var playing by remember(url) { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color.Black), contentAlignment = Alignment.Center) {
+        if (playing) com.tilawaspace.app.VideoPlayer(url, Modifier.fillMaxSize())
+        else Box(Modifier.fillMaxSize().clickable { playing = true }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.PlayArrow, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(64.dp))
+        }
+    }
+}

@@ -165,7 +165,10 @@ suspend fun Api.addStudent(studentName: String?, username: String?, target: Stri
 }.read<StudentEnvelope>().student
 suspend fun Api.addProgress(studentId: String, surah: Int, from: Int?, to: Int?, kind: String, note: String?) = client.post("workspace/students/$studentId/progress") {
     auth(); contentType(ContentType.Application.Json)
-    setBody(body("surahNumber" to surah, "ayahFrom" to omitIfNull(from), "ayahTo" to omitIfNull(to), "kind" to kind, "note" to omitIfNull(note?.takeIf { it.isNotBlank() })))
+    // The API needs a range: whole surah when none was given, one ayah when only "from" was.
+    val a = from ?: 1
+    val b = to ?: if (from == null) (SURAHS.getOrNull(surah - 1)?.ayahs ?: 1) else a
+    setBody(body("surahNumber" to surah, "ayahFrom" to a, "ayahTo" to b, "kind" to kind, "note" to omitIfNull(note?.takeIf { it.isNotBlank() })))
 }.ok()
 suspend fun Api.addAssessment(studentId: String, scores: Map<String, Int>, comment: String?) = client.post("workspace/students/$studentId/assessments") {
     auth(); contentType(ContentType.Application.Json)

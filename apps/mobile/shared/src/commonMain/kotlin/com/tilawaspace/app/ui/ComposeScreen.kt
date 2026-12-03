@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -134,6 +135,18 @@ fun ComposeScreen(onPublished: () -> Unit) {
             else attachment = Attachment(bytes, "audio.${ext.ifEmpty { "mp3" }}", AUDIO_TYPES[ext] ?: "audio/mpeg", "AUDIO", file.name)
         }
     }
+    val videoTooBig = if (ar) "الفيديو أكبر من 100 ميجابايت" else "The video is larger than 100 MB"
+    val pickVideo = rememberFilePickerLauncher(type = PickerType.Video, mode = PickerMode.Single) { file ->
+        if (file != null) scope.launch {
+            error = null
+            val size = file.getSize() ?: 0L
+            if (size > 100L * 1024 * 1024) { error = videoTooBig; return@launch }
+            val bytes = runCatching { file.readBytes() }.getOrNull() ?: return@launch
+            val ext = file.name.substringAfterLast('.', "mp4").lowercase()
+            val mime = when (ext) { "mov" -> "video/quicktime"; "webm" -> "video/webm"; else -> "video/mp4" }
+            attachment = Attachment(bytes, "video.$ext", mime, "VIDEO", file.name)
+        }
+    }
     val askMic = rememberMicrophonePermission { granted ->
         if (!granted) error = micDenied
         else if (recorder.start()) { error = null; recording = true }
@@ -142,7 +155,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
 
     val isRecitation = type == "RECITATION"
     val canPublish = !busy && !recording && when {
-        isRecitation -> attachment?.kind == "AUDIO" && surah != null
+        isRecitation -> (attachment?.kind == "AUDIO" || attachment?.kind == "VIDEO") && surah != null
         else -> text.isNotBlank() || attachment != null
     }
 
@@ -184,7 +197,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
                     } else {
                         Surface(shape = RoundedCornerShape(16.dp), color = Tilawa.colors.brandSoft, modifier = Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Icon(Icons.Outlined.GraphicEq, null, tint = Tilawa.colors.brand)
+                                Icon(if (att.kind == "VIDEO") Icons.Outlined.Videocam else Icons.Outlined.GraphicEq, null, tint = Tilawa.colors.brand)
                                 Text(att.label, color = Tilawa.colors.brand, maxLines = 1, modifier = Modifier.weight(1f).padding(end = 36.dp))
                             }
                         }
@@ -197,6 +210,9 @@ fun ComposeScreen(onPublished: () -> Unit) {
                     if (!isRecitation) OutlinedButton(onClick = { pickImage.launch() }) {
                         Icon(Icons.Outlined.Image, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.attachPhoto))
                     }
+                    OutlinedButton(onClick = { pickVideo.launch() }) {
+                        Icon(Icons.Outlined.Videocam, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(if (ar) "فيديو" else "Video")
+                    }
                     OutlinedButton(onClick = { askMic() }) {
                         Icon(Icons.Outlined.Mic, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.record))
                     }
@@ -207,7 +223,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
             }
 
             // Surah recited (required for a recitation, optional otherwise when audio is attached).
-            if (isRecitation || attachment?.kind == "AUDIO") {
+            if (isRecitation || attachment?.kind == "AUDIO" || attachment?.kind == "VIDEO") {
                 Box {
                     OutlinedButton(onClick = { surahMenu = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(surah?.let { n -> SURAHS[n - 1].let { if (ar) "${t(T.surah)} ${it.nameAr}" else it.nameTranslit } } ?: t(T.selectSurah))
@@ -239,7 +255,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
                     Text(t(T.enableEvaluation), Modifier.weight(1f))
                     Switch(evaluation, { evaluation = it }, colors = SwitchDefaults.colors(checkedTrackColor = Tilawa.colors.brand))
                 }
-                if (attachment?.kind != "AUDIO" || surah == null) Text(needsAudio, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                if ((attachment?.kind != "AUDIO" && attachment?.kind != "VIDEO") || surah == null) Text(needsAudio, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
             }
 
             Text(t(T.visibility), style = MaterialTheme.typography.titleSmall)
@@ -255,7 +271,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
                     scope.launch {
                         runCatching {
                             val media = attachment?.let { AppState.api.upload(it.bytes, it.fileName, it.mime) }
-                            val ref = surah?.takeIf { isRecitation || media?.kind == "AUDIO" }
+                            val ref = surah?.takeIf { isRecitation || media?.kind == "AUDIO" || media?.kind == "VIDEO" }
                             val from = fromAyah.toIntOrNull()?.takeIf { ref != null }
                             val to = toAyah.toIntOrNull()?.takeIf { from != null && it >= from }
                             AppState.api.createPost(

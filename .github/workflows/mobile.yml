@@ -103,7 +103,7 @@ jobs:
           sleep 25
           mkdir -p "$RUNNER_TEMP/shots"
           xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/shots/ios-home.png"
-          for r in hub teachers opportunities profile:tilawaspace kidsmode:demo; do
+          for r in profile:tilawaspace explore azkar kidsmode:demo; do
             n=$(echo "$r" | cut -d@ -f1 | tr ':' '-')
             xcrun simctl terminate "$DEV" com.tilawaspace.app || true
             xcrun simctl launch "$DEV" com.tilawaspace.app -open "$r"
@@ -154,7 +154,7 @@ jobs:
             sleep 25
             adb shell pidof com.tilawaspace.app && echo "App is running" || (echo "APP NOT RUNNING"; adb logcat -d -s AndroidRuntime:E | tail -60)
             adb exec-out screencap -p > shots/android-home.png
-            for r in quran surah:36 prayer@30.0444,31.2357,Africa/Cairo,Cairo qibla compose hub teachers opportunities profile:tilawaspace kidsmode:demo; do n=$(echo "$r" | cut -d@ -f1 | tr ':' '-'); adb shell am force-stop com.tilawaspace.app; adb shell am start -n com.tilawaspace.app/.MainActivity --es open "$r"; sleep 14; adb shell pidof com.tilawaspace.app >/dev/null || (echo "CRASH on $r"; adb logcat -d -s AndroidRuntime:E | tail -60); adb exec-out screencap -p > "shots/android-$n.png"; done
+            for r in quran surah:36 prayer@30.0444,31.2357,Africa/Cairo,Cairo qibla compose hub teachers opportunities profile:tilawaspace kidsmode:demo explore institutions azkar; do n=$(echo "$r" | cut -d@ -f1 | tr ':' '-'); adb shell am force-stop com.tilawaspace.app; adb shell am start -n com.tilawaspace.app/.MainActivity --es open "$r"; sleep 14; adb shell pidof com.tilawaspace.app >/dev/null || (echo "CRASH on $r"; adb logcat -d -s AndroidRuntime:E | tail -60); adb exec-out screencap -p > "shots/android-$n.png"; done
             adb shell cmd uimode night yes
             adb shell am force-stop com.tilawaspace.app
             adb shell am start -n com.tilawaspace.app/.MainActivity --es open surah:1

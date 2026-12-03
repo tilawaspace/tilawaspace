@@ -32,6 +32,18 @@ data class Me(
     val isTeacher: Boolean = false,
     val isVerified: Boolean = false,
     val hasPassword: Boolean = true,
+    val coverUrl: String? = null,
+    val country: String? = null,
+    val city: String? = null,
+    val gender: String? = null,
+    val isPrivate: Boolean = false,
+    val messagePrivacy: String? = null,
+    val contactEmail: String? = null,
+    val contactPhone: String? = null,
+    val showContact: Boolean = false,
+    val googleLinked: Boolean = false,
+    val teacherProfile: TeacherProfile? = null,
+    val notificationPrefs: NotificationPrefs? = null,
 ) {
     fun summary() = UserSummary(id, username, displayName, avatarUrl, accountType, isTeacher, isVerified)
 }
@@ -123,6 +135,9 @@ data class Profile(
     val teacherProfile: TeacherProfile? = null,
     val canMessage: Boolean = false,
     val messageBlockedReason: String? = null,
+    val contactEmail: String? = null,
+    val contactPhone: String? = null,
+    val reputation: Reputation? = null,
 )
 
 @Serializable

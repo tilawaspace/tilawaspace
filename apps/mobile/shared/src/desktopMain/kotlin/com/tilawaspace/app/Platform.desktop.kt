@@ -58,3 +58,8 @@ actual object GoogleAuth {
     actual fun signIn(onResult: (idToken: String?, error: String?) -> Unit) { onResult(null, "Not available on desktop") }
     actual fun signOut() {}
 }
+
+@Composable
+actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
+    androidx.compose.material3.TextButton(onClick = { openUrl(url) }, modifier = modifier) { androidx.compose.material3.Text("▶ $url") }
+}

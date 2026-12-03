@@ -77,3 +77,7 @@ expect object GoogleAuth {
     fun signIn(onResult: (idToken: String?, error: String?) -> Unit)
     fun signOut()
 }
+
+/** Native video player with controls (Android VideoView · iOS AVPlayerViewController). */
+@Composable
+expect fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier)

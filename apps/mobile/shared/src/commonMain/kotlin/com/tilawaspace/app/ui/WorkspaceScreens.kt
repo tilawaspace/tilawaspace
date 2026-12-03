@@ -1,5 +1,11 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.removeStudent
+import com.tilawaspace.app.data.inviteGuardian
+import com.tilawaspace.app.data.setStudentGroup
+import com.tilawaspace.app.data.setStudentOfMonth
+import com.tilawaspace.app.data.studentsOfMonth
+import com.tilawaspace.app.data.createGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,6 +97,16 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.days
 import androidx.compose.runtime.LaunchedEffect
 
+object T7 {
+    val group = Str("المجموعة", "Group")
+    val newGroup = Str("مجموعة جديدة", "New group")
+    val choose = Str("اختر طالبًا", "Choose a student")
+    val inviteParent = Str("دعوة ولي الأمر", "Invite a parent")
+    val removeStudent = Str("إزالة الطالب", "Remove student")
+    val teachersOfChild = Str("المعلمون والتقدّم", "Teachers and progress")
+    val listen = Str("استمع", "Listen")
+}
+
 private val ATT = linkedMapOf("PRESENT" to T3.present, "ABSENT" to T3.absent, "LATE" to T3.late, "EXCUSED" to T3.excused)
 
 private fun refLabel(n: Int, from: Int?, to: Int?, ar: Boolean): String {
@@ -162,6 +178,12 @@ fun WorkspaceScreen() {
                                     StatCard(d.attendanceThisMonth.rate?.let { "$it%" } ?: "—", t(T3.attendance), Modifier.weight(1f))
                                 }
                             }
+                            item { StudentOfMonthCard() }
+                            item {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedButton(onClick = { nav.push(Screen.WsCertificates) }, modifier = Modifier.weight(1f)) { Text("🏅 " + t(T6.certificates)) }
+                                }
+                            }
                             item { SectionTitle(t(T3.upcoming)) }
                             if (d.upcomingLessons.isEmpty()) item { Text(t(T3.noLessons), color = Tilawa.colors.muted) }
                             items(d.upcomingLessons, key = { it.id }) { l -> LessonRow(l) { nav.push(Screen.WsLesson(l.id)) } }
@@ -194,10 +216,21 @@ private fun StudentsTab() {
     val nav = nav()
     val scope = rememberCoroutineScope()
     val st = rememberLoad(Unit) { AppState.api.students() }
+    val groups = rememberLoad("groups") { AppState.api.groups() }
+    var groupFilter by remember { mutableStateOf<String?>(null) }
+    var addingGroup by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
-        Loaded(st) { list ->
+        Loaded(st) { all ->
+            val list = all.filter { groupFilter == null || it.group?.id == groupFilter }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 90.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(groupFilter == null, { groupFilter = null }, label = { Text(t(T3.all)) })
+                        groups.data.orEmpty().forEach { g -> FilterChip(groupFilter == g.id, { groupFilter = if (groupFilter == g.id) null else g.id }, label = { Text(g.name) }) }
+                        FilterChip(false, { addingGroup = true }, label = { Text("+ ${t(T7.group)}") })
+                    }
+                }
                 if (list.isEmpty()) item { EmptyState(t(T3.noStudents)) }
                 items(list, key = { it.id }) { e ->
                     Card(Modifier.clickable { nav.push(Screen.WsStudent(e.id)) }) {
@@ -243,6 +276,49 @@ private fun StudentsTab() {
             dismissButton = { TextButton(onClick = { adding = false }) { Text(t(T.cancel)) } },
         )
     }
+    if (addingGroup) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { addingGroup = false },
+            title = { Text(t(T7.newGroup)) },
+            text = { OutlinedTextField(name, { name = it.take(100) }, label = { Text(t(T4.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = { Button(enabled = name.isNotBlank(), onClick = { scope.launch { runCatching { AppState.api.createGroup(name.trim()) }; addingGroup = false; groups.reload() } }) { Text(t(T.save)) } },
+            dismissButton = { TextButton(onClick = { addingGroup = false }) { Text(t(T.cancel)) } },
+        )
+    }
+}
+
+/** This month's student of the month (pick one of your active students). */
+@Composable
+private fun StudentOfMonthCard() {
+    val scope = rememberCoroutineScope()
+    val items = rememberLoad("som") { AppState.api.studentsOfMonth() }
+    val students = rememberLoad("som-students") { AppState.api.students() }
+    val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+    val month = "${now.year}-${now.monthNumber.toString().padStart(2, '0')}"
+    val current = items.data?.firstOrNull { it.month == month }
+    var picking by remember { mutableStateOf(false) }
+    Card(Modifier.clickable { picking = true }) {
+        ListRow(null) {
+            Text("🏆", style = MaterialTheme.typography.headlineSmall)
+            Column(Modifier.weight(1f)) {
+                Text(t(T6.studentOfMonth), fontWeight = FontWeight.SemiBold)
+                Text(current?.enrollment?.studentName ?: t(T7.choose), color = if (current != null) Tilawa.colors.brand else Tilawa.colors.muted)
+            }
+        }
+    }
+    if (picking) AlertDialog(
+        onDismissRequest = { picking = false },
+        title = { Text(t(T6.studentOfMonth)) },
+        text = {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                students.data.orEmpty().filter { it.status == "ACTIVE" }.forEach { s ->
+                    FilterChip(current?.enrollment?.id == s.id, { picking = false; scope.launch { runCatching { AppState.api.setStudentOfMonth(month, s.id, null) }; items.reload() } }, label = { Text(s.studentName) })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { picking = false }) { Text(t(T.cancel)) } },
+    )
 }
 
 @Composable
@@ -266,6 +342,7 @@ private fun LessonsTab() {
 /** One student: memorization log and assessments, with quick entry for both. */
 @Composable
 fun WsStudentScreen(id: String) {
+    val nav = nav()
     val ar = isAr()
     val scope = rememberCoroutineScope()
     val st = rememberLoad(id) { AppState.api.student(id) }
@@ -283,6 +360,12 @@ fun WsStudentScreen(id: String) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(onClick = { dialog = "progress" }, modifier = Modifier.weight(1f)) { Text(t(T3.addProgress)) }
                                 OutlinedButton(onClick = { dialog = "assessment" }, modifier = Modifier.weight(1f)) { Text(t(T3.addAssessment)) }
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TextButton(onClick = { nav.push(Screen.Report("workspace", e.id)) }) { Text("📊 " + t(T6.report)) }
+                                TextButton(onClick = { dialog = "group" }) { Text("👥 " + (e.group?.name ?: t(T7.group))) }
+                                if (e.guardianStatus != "LINKED") TextButton(onClick = { dialog = "guardian" }) { Text("👪 " + t(T7.inviteParent)) }
+                                TextButton(onClick = { dialog = "remove" }) { Text(t(T7.removeStudent), color = Tilawa.colors.danger) }
                             }
                         }
                     }
@@ -317,6 +400,42 @@ fun WsStudentScreen(id: String) {
         "assessment" -> AssessmentDialog(onDismiss = { dialog = null }) { scores, comment ->
             scope.launch { runCatching { AppState.api.addAssessment(id, scores, comment) }; dialog = null; st.reload() }
         }
+        "group" -> {
+            val groups = rememberLoad("g-$id") { AppState.api.groups() }
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(t(T7.group)) },
+                text = {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(st.data?.group == null, { scope.launch { runCatching { AppState.api.setStudentGroup(id, null) }; dialog = null; st.reload() } }, label = { Text("—") })
+                        groups.data.orEmpty().forEach { g -> FilterChip(st.data?.group?.id == g.id, { scope.launch { runCatching { AppState.api.setStudentGroup(id, g.id) }; dialog = null; st.reload() } }, label = { Text(g.name) }) }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { dialog = null }) { Text(t(T.cancel)) } },
+            )
+        }
+        "guardian" -> {
+            var user by remember { mutableStateOf("") }
+            var err by remember { mutableStateOf<String?>(null) }
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(t(T7.inviteParent)) },
+                text = {
+                    Column {
+                        OutlinedTextField(user, { user = it.take(40) }, label = { Text(t(T.username)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        err?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
+                    }
+                },
+                confirmButton = { Button(enabled = user.isNotBlank(), onClick = { scope.launch { runCatching { AppState.api.inviteGuardian(id, user.trim()) }.onSuccess { dialog = null; st.reload() }.onFailure { err = it.message } } }) { Text(t(T3.send)) } },
+                dismissButton = { TextButton(onClick = { dialog = null }) { Text(t(T.cancel)) } },
+            )
+        }
+        "remove" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(t(T7.removeStudent)) },
+            confirmButton = { TextButton(onClick = { scope.launch { runCatching { AppState.api.removeStudent(id) }.onSuccess { dialog = null; nav.pop() } } }) { Text(t(T3.delete), color = Tilawa.colors.danger) } },
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text(t(T.cancel)) } },
+        )
     }
 }
 
@@ -524,6 +643,7 @@ fun LearningScreen() {
     ScreenFrame(title = t(T3.myLearning)) { padding ->
         Loaded(st, Modifier.fillMaxSize().padding(padding)) { list ->
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { OutlinedButton(onClick = { nav.push(Screen.MyCertificates) }, modifier = Modifier.fillMaxWidth()) { Text("🏅 " + t(T6.certificates)) } }
                 if (list.isEmpty()) item { EmptyState(t(T3.myLearningHint)) { Button(onClick = { nav.push(Screen.Teachers) }) { Text(t(T3.teachers)) } } }
                 items(list, key = { it.id }) { e ->
                     val teacher = e.teacher
@@ -550,12 +670,14 @@ fun LearningScreen() {
 
 @Composable
 fun LearningDetailScreen(id: String) {
+    val nav = nav()
     val ar = isAr()
     val st = rememberLoad(id) { AppState.api.myEnrollment(id) }
     ScreenFrame(title = st.data?.enrollment?.teacher?.displayName ?: t(T3.myLearning)) { padding ->
         Loaded(st, Modifier.fillMaxSize().padding(padding)) { d ->
             val e: Enrollment = d.enrollment
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item { OutlinedButton(onClick = { nav.push(Screen.Report("learning", id)) }, modifier = Modifier.fillMaxWidth()) { Text("📊 " + t(T6.report)) } }
                 e.memorizationTarget?.takeIf { it.isNotBlank() }?.let { item { Card { Text("${t(T3.target)}: $it", Modifier.padding(16.dp)) } } }
                 item { SectionTitle(t(T3.upcoming)) }
                 if (d.upcomingLessons.isEmpty()) item { Text(t(T3.noLessons), color = Tilawa.colors.muted) }

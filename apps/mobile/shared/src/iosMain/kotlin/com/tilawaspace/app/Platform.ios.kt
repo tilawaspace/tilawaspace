@@ -334,3 +334,18 @@ actual fun imageToJpeg(bytes: ByteArray, maxSide: Int): ByteArray? {
     UIGraphicsEndImageContext()
     return UIImageJPEGRepresentation(resized ?: img, 0.85)?.toByteArray()
 }
+
+// ---------------------------------------------------------------- Video
+
+@Composable
+actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
+    androidx.compose.ui.viewinterop.UIKitViewController(
+        factory = {
+            platform.AVKit.AVPlayerViewController().apply {
+                NSURL.URLWithString(url)?.let { player = AVPlayer(uRL = it) }
+            }
+        },
+        modifier = modifier,
+        onRelease = { it.player?.pause() },
+    )
+}

@@ -274,7 +274,7 @@ fun ReviewRequestScreen(id: String) {
                         req.resubmitNote?.takeIf { it.isNotBlank() && req.status == "ACCEPTED" }?.let { Text(it, color = Tilawa.colors.gold) }
                     }
                 }
-                mediaUrl(req.recordingUrl)?.let { AudioRow(it) }
+                mediaUrl(req.recordingUrl)?.let { if (req.recordingKind == "VIDEO") VideoBox(it) else AudioRow(it) }
                 req.memberNote?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tilawa.colors.muted) }
 
                 if (req.status == "COMPLETED") Card {

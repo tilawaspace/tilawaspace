@@ -1,5 +1,8 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.runtime.collectAsState
+import com.tilawaspace.app.data.childOverview
+import com.tilawaspace.app.data.QuranPlayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -234,6 +237,7 @@ fun ChildScreen(id: String) {
                         }
                     }
                 }
+                item { ChildTeachers(id) }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SectionTitle(t(T.quran)); Spacer(Modifier.weight(1f))
@@ -360,8 +364,12 @@ fun KidsModeScreen(childId: String) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 lastResult?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Tilawa.colors.brand, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 listOf(
+                    Triple("LISTEN", "🎧", T7.listen),
                     Triple("SURAH_ORDER", "🔢", T3.gameSurahOrder), Triple("NEXT_SURAH", "➡️", T3.gameNextSurah),
                     Triple("AYAH_COUNT", "📖", T3.gameAyahCount), Triple("COUNTING", "🍎", T3.gameCounting),
+                    Triple("LETTERS", "🔤", Str("الحروف", "Letters")), Triple("PATTERNS", "🔁", Str("الأنماط", "Patterns")),
+                    Triple("ODD_ONE_OUT", "🧐", Str("المختلف", "Odd one out")), Triple("SEQUENCE", "🔢", Str("تسلسل الأرقام", "Number sequence")),
+                    Triple("MANNERS", "🤲", Str("الآداب", "Good manners")),
                 ).forEach { (id, e, title) ->
                     Surface(color = Color.White, shape = RoundedCornerShape(24.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().clickable { game = id; lastResult = null }) {
                         Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -371,6 +379,8 @@ fun KidsModeScreen(childId: String) {
                     }
                 }
             }
+        } else if (g == "LISTEN") {
+            KidsListen()
         } else {
             GamePlay(g, ar) { score, total ->
                 scope.launch {
@@ -387,7 +397,10 @@ fun KidsModeScreen(childId: String) {
 
 @Composable
 private fun GamePlay(game: String, ar: Boolean, onFinish: (Int, Int) -> Unit) {
-    val questions = remember(game) { makeQuestions(game, ar) }
+    val questions = remember(game) {
+        if (game in setOf("LETTERS", "PATTERNS", "ODD_ONE_OUT", "SEQUENCE", "MANNERS")) funQuestions(game, ar).map { (p, o, a) -> Question(p, o, a) }
+        else makeQuestions(game, ar)
+    }
     var index by remember(game) { mutableIntStateOf(0) }
     var score by remember(game) { mutableIntStateOf(0) }
     var picked by remember(game) { mutableStateOf<Int?>(null) }
@@ -418,5 +431,114 @@ private fun GamePlay(game: String, ar: Boolean, onFinish: (Int, Int) -> Unit) {
             }
         }
         picked?.let { Text(if (it == q.answer) t(T3.wellDone) else t(T3.tryAgain), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (it == q.answer) Tilawa.colors.brand else Tilawa.colors.danger) }
+    }
+}
+
+
+/** Teachers who linked this child, with recent assessments and the monthly report. */
+@Composable
+private fun ChildTeachers(childId: String) {
+    val nav = nav()
+    val st = rememberLoad("ov-$childId") { AppState.api.childOverview(childId) }
+    val list = st.data?.enrollments.orEmpty()
+    if (list.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(t(T7.teachersOfChild))
+        list.forEach { e ->
+            Card {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Avatar(e.teacher?.displayName ?: "", e.teacher?.avatarUrl, size = 36.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(e.teacher?.displayName ?: "", fontWeight = FontWeight.SemiBold)
+                            e.group?.name?.let { Text(it, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
+                        }
+                        TextButton(onClick = { nav.push(Screen.Report("kids/$childId", e.id)) }) { Text("📊 " + t(T6.report)) }
+                    }
+                    e.progress.take(3).forEach { p ->
+                        Text("• ${SURAHS.getOrNull(p.surahNumber - 1)?.nameAr ?: p.surahNumber} ${p.ayahFrom ?: ""}–${p.ayahTo ?: ""}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    e.assessments.firstOrNull()?.comment?.let { Text("“$it”", style = MaterialTheme.typography.bodySmall, color = Tilawa.colors.muted) }
+                }
+            }
+        }
+    }
+}
+
+// ── Fun & learning games (no Quran text) ──
+
+private val LETTERS = listOf("أ" to "ألف", "ب" to "باء", "ت" to "تاء", "ث" to "ثاء", "ج" to "جيم", "ح" to "حاء", "خ" to "خاء", "د" to "دال", "ذ" to "ذال", "ر" to "راء", "ز" to "زاي", "س" to "سين", "ش" to "شين", "ص" to "صاد", "ض" to "ضاد", "ط" to "طاء", "ظ" to "ظاء", "ع" to "عين", "غ" to "غين", "ف" to "فاء", "ق" to "قاف", "ك" to "كاف", "ل" to "لام", "م" to "ميم", "ن" to "نون", "ه" to "هاء", "و" to "واو", "ي" to "ياء")
+
+private val ODD_SETS = listOf(
+    listOf("🍎", "🍌", "🍇") to "🚗", listOf("🐱", "🐶", "🐰") to "🌳", listOf("☀️", "🌙", "⭐") to "🍕",
+    listOf("🚗", "🚌", "🚲") to "🐟", listOf("🌸", "🌻", "🌷") to "⚽", listOf("✏️", "📏", "📚") to "🍦",
+)
+
+private val MANNERS = listOf(
+    Triple("ماذا نقول قبل الأكل؟", "What do we say before eating?", listOf("بسم الله" to "Bismillah", "شكرًا" to "Thank you", "مع السلامة" to "Goodbye")),
+    Triple("ماذا نقول بعد الأكل؟", "What do we say after eating?", listOf("الحمد لله" to "Alhamdulillah", "صباح الخير" to "Good morning", "بسم الله" to "Bismillah")),
+    Triple("بماذا نحيّي الناس؟", "How do we greet people?", listOf("السلام عليكم" to "Assalamu alaykum", "تصبح على خير" to "Good night", "عفوًا" to "You're welcome")),
+    Triple("ماذا نقول إذا عطسنا؟", "What do we say when we sneeze?", listOf("الحمد لله" to "Alhamdulillah", "بسم الله" to "Bismillah", "آمين" to "Ameen")),
+    Triple("ماذا نفعل إذا أخطأنا في حق أحد؟", "What do we do if we wrong someone?", listOf("نعتذر" to "Say sorry", "نضحك" to "Laugh", "نهرب" to "Run away")),
+    Triple("بأي يد نأكل؟", "Which hand do we eat with?", listOf("اليمنى" to "The right hand", "اليسرى" to "The left hand", "لا يهم" to "It doesn't matter")),
+    Triple("ماذا نقول قبل النوم؟", "What do we say before sleeping?", listOf("باسمك اللهم أموت وأحيا" to "Bismika Allahumma amutu wa ahya", "صباح النور" to "Good morning", "شكرًا" to "Thanks")),
+    Triple("كيف نعامل والدينا؟", "How do we treat our parents?", listOf("بالبر والاحترام" to "With kindness and respect", "بالصراخ" to "By shouting", "نتجاهلهم" to "We ignore them")),
+)
+
+/** Questions for the fun games (Arabic letters, patterns, odd one out, number sequences, good manners). */
+internal fun funQuestions(game: String, ar: Boolean): List<Triple<String, List<String>, Int>> {
+    val rnd = Random.Default
+    fun <T> withAnswer(right: T, wrong: List<T>): Pair<List<T>, Int> { val opts = (wrong + right).shuffled(rnd); return opts to opts.indexOf(right) }
+    return List(8) {
+        when (game) {
+            "LETTERS" -> {
+                val (l, name) = LETTERS.random(rnd)
+                val (opts, i) = withAnswer(name, LETTERS.filter { it.second != name }.shuffled(rnd).take(2).map { it.second })
+                Triple((if (ar) "ما اسم هذا الحرف؟  " else "What is this letter called?  ") + l, opts, i)
+            }
+            "PATTERNS" -> {
+                val (a, b) = listOf("🔴", "🔵", "🟢", "🟡", "⭐", "🌙").shuffled(rnd).take(2)
+                val seq = listOf(a, b, a, b, a)
+                val (opts, i) = withAnswer(b, listOf(a, listOf("🟣", "🟠").random(rnd)))
+                Triple((if (ar) "ما التالي؟  " else "What comes next?  ") + seq.joinToString(" "), opts, i)
+            }
+            "ODD_ONE_OUT" -> {
+                val (set, odd) = ODD_SETS.random(rnd)
+                val opts = (set + odd).shuffled(rnd)
+                Triple(if (ar) "أيّها مختلف؟" else "Which one is different?", opts, opts.indexOf(odd))
+            }
+            "SEQUENCE" -> {
+                val start = rnd.nextInt(1, 10); val step = rnd.nextInt(1, 4)
+                val seq = List(4) { start + it * step }
+                val right = start + 4 * step
+                val (opts, i) = withAnswer(right.toString(), listOf((right + step).toString(), (right - 1).toString()))
+                Triple((if (ar) "ما الرقم التالي؟  " else "Next number?  ") + seq.joinToString(" ، "), opts, i)
+            }
+            else -> { // MANNERS
+                val (qa, qe, answers) = MANNERS.random(rnd)
+                val opts = answers.shuffled(rnd)
+                Triple(if (ar) qa else qe, opts.map { if (ar) it.first else it.second }, opts.indexOf(answers[0]))
+            }
+        }
+    }
+}
+
+/** Listening corner: short surahs read by the chosen reciter. */
+@Composable
+internal fun KidsListen() {
+    val ar = isAr()
+    val current by QuranPlayer.current.collectAsState()
+    val playing by QuranPlayer.playing.collectAsState()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items((listOf(1) + (114 downTo 78)).map { SURAHS[it - 1] }) { s ->
+            val on = current?.surah == s.number && playing
+            Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().clickable { if (on) QuranPlayer.pause() else QuranPlayer.play(s.number, 1) }) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(if (on) "⏸️" else "▶️", fontSize = 28.sp)
+                    Text(if (ar) "سورة ${s.nameAr}" else s.nameTranslit, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), fontFamily = if (ar) quranFont() else null, modifier = Modifier.weight(1f))
+                    if (on) current?.let { c -> Text(if (c.basmala) "﷽" else arabicDigits(c.ayah), color = Color(0xFF8A5A00)) }
+                }
+            }
+        }
     }
 }

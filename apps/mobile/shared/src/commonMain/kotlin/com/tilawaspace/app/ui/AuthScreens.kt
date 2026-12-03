@@ -92,7 +92,7 @@ fun LoginScreen() {
             modifier = Modifier.fillMaxWidth(),
         ) { Text(t(T.login)) }
         GoogleButton()
-        TextButton(onClick = { openUrl("$SITE/forgot-password") }) { Text(t(T.forgot)) }
+        TextButton(onClick = { nav.push(Screen.ForgotPassword) }) { Text(t(T.forgot)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t(T.noAccount), color = Tilawa.colors.muted)
             TextButton(onClick = { nav.replace(Screen.Register) }) { Text(t(T.register)) }

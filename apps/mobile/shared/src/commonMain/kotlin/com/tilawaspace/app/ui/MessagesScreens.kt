@@ -301,6 +301,7 @@ fun ChatScreen(id: String) {
                                                     modifier = Modifier.widthIn(max = 260.dp).heightIn(max = 300.dp).clip(RoundedCornerShape(12.dp)),
                                                 )
                                                 if (m.mediaKind == "AUDIO") mediaUrl(m.mediaUrl)?.let { Box(Modifier.widthIn(min = 200.dp)) { AudioRow(it) } }
+                                                if (m.mediaKind == "VIDEO") mediaUrl(m.mediaUrl)?.let { Box(Modifier.widthIn(min = 240.dp, max = 280.dp)) { VideoBox(it) } }
                                                 m.body?.takeIf { it.isNotBlank() }?.let { Text(it, color = fg) }
                                             }
                                         }

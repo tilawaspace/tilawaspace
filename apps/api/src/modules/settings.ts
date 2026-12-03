@@ -51,6 +51,28 @@ function builtApkExists() {
   return apkCheck.exists;
 }
 
+export interface ApkInfo { versionName: string | null; versionCode: number | null; builtAt: string | null; size: number }
+let apkInfoCache: { at: number; info: ApkInfo | null } | null = null;
+/** Version, build date and size of the APK published with the site (from downloads/android.json + the file). */
+export function builtApkInfo(): ApkInfo | null {
+  if (apkInfoCache && Date.now() - apkInfoCache.at < 60_000) return apkInfoCache.info;
+  const dir = path.join(path.resolve(process.env.WEB_DIST ?? path.join(process.cwd(), "../web/dist")), "downloads");
+  let info: ApkInfo | null = null;
+  try {
+    const stat = fs.statSync(path.join(dir, "tilawaspace.apk"));
+    let meta: { versionName?: string; versionCode?: number; builtAt?: string } = {};
+    try { meta = JSON.parse(fs.readFileSync(path.join(dir, "android.json"), "utf8")); } catch { /* older deploys have no metadata */ }
+    info = {
+      versionName: meta.versionName ?? null,
+      versionCode: typeof meta.versionCode === "number" ? meta.versionCode : null,
+      builtAt: meta.builtAt ?? stat.mtime.toISOString(),
+      size: stat.size,
+    };
+  } catch { info = null; }
+  apkInfoCache = { at: Date.now(), info };
+  return info;
+}
+
 export async function getLinks(): Promise<SiteLinks> {
   const [row, reviewed] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { key: "links" } }),
@@ -68,7 +90,7 @@ export async function getLinks(): Promise<SiteLinks> {
 settingsRouter.get("/settings/public", async (_req, res) => {
   res.set("Cache-Control", "public, max-age=60");
   const mb = (n: number) => Math.floor(n / 1024 / 1024);
-  res.json({ links: await getLinks(), uploadLimitsMb: { IMAGE: mb(SIZE_LIMITS.IMAGE), AUDIO: mb(SIZE_LIMITS.AUDIO), VIDEO: mb(SIZE_LIMITS.VIDEO) } });
+  res.json({ links: await getLinks(), apk: builtApkInfo(), uploadLimitsMb: { IMAGE: mb(SIZE_LIMITS.IMAGE), AUDIO: mb(SIZE_LIMITS.AUDIO), VIDEO: mb(SIZE_LIMITS.VIDEO) } });
 });
 
 settingsRouter.put("/admin/settings/links", requireAuth, requireRole("ADMIN"), async (req, res) => {

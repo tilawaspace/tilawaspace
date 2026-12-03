@@ -98,7 +98,7 @@ export function InstallButton() {
  * App download buttons. Links come from the admin dashboard; a store without a real link
  * still shows its button, which opens a "coming soon" message instead of a fake link.
  */
-export function AppBadges({ variant = "row", title = true }: { variant?: "row" | "card" | "compact" | "links"; title?: boolean }) {
+export function AppBadges({ variant = "row", title = true, exclude = [] }: { variant?: "row" | "card" | "compact" | "links"; title?: boolean; exclude?: string[] }) {
   const { t } = useI18n();
   const { links, isLoading } = useSiteSettings();
   const [soon, setSoon] = useState<Store | null>(null);
@@ -138,14 +138,14 @@ export function AppBadges({ variant = "row", title = true }: { variant?: "row" |
   );
   const body = (
     <div className={`store-badges variant-${variant}`}>
-      {STORES.map((s) => s.key === "apk" ? (
+      {STORES.filter((s) => !exclude.includes(s.key)).map((s) => s.key === "apk" ? (
         <Link key={s.key} className="store-badge" to="/download-apk" aria-label={`${t(s.small)} ${t(s.name)}`}>{inner(s)}</Link>
       ) : links.apps[s.key] ? (
         <a key={s.key} className="store-badge" href={links.apps[s.key]} target="_blank" rel="noreferrer noopener" aria-label={`${t(s.small)} ${t(s.name)}`}>{inner(s)}</a>
       ) : (
         <button key={s.key} type="button" className="store-badge" onClick={() => setSoon(s)} aria-label={`${t(s.name)}: ${t("store.soonBadge")}`}>{inner(s)}</button>
       ))}
-      <InstallButton />
+      {!exclude.includes("install") && <InstallButton />}
     </div>
   );
   if (variant !== "card") return <div className="app-section">{title && <h4>{t("store.title")}</h4>}{body}{dialog}</div>;

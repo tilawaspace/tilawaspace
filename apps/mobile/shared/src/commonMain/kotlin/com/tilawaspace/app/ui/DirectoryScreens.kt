@@ -26,6 +26,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.ContactSupport
 import androidx.compose.material.icons.outlined.ChildCare
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Email
@@ -88,17 +93,29 @@ fun HubScreen() {
     val items = buildList {
         add(HubItem(Icons.Outlined.Search, T3.search, null, Screen.Search, needsLogin = false))
         add(HubItem(Icons.Outlined.School, T3.teachers, T3.teachersHint, Screen.Teachers, needsLogin = false))
+        add(HubItem(Icons.Outlined.Explore, T5.explorePosts, null, Screen.ExplorePosts, needsLogin = false))
         add(HubItem(Icons.Outlined.Event, T3.opportunities, T3.opportunitiesHint, Screen.Opportunities, needsLogin = false))
+        add(HubItem(Icons.Outlined.AccountBalance, T5.institutions, T5.institutionsHint, Screen.Institutions, needsLogin = false))
         add(HubItem(Icons.Outlined.Email, T3.messages, null, Screen.Inbox))
         add(HubItem(Icons.Outlined.Mic, T3.review, T3.reviewHint, Screen.Review))
         add(HubItem(Icons.AutoMirrored.Outlined.MenuBook, T3.myLearning, T3.myLearningHint, Screen.Learning))
         add(HubItem(Icons.Outlined.ChildCare, T3.kids, T3.kidsHint, Screen.Kids))
         if (me?.isTeacher == true) add(HubItem(Icons.Outlined.Work, T3.workspace, T3.workspaceHint, Screen.Workspace))
+        add(HubItem(Icons.Outlined.Bookmarks, T4.saved, null, Screen.Saved))
+        add(HubItem(Icons.Outlined.AutoAwesome, T6.aiTitle, null, Screen.AiTasmee, needsLogin = false))
+        add(HubItem(Icons.Outlined.WbSunny, T6.azkar, null, Screen.Azkar, needsLogin = false))
         add(HubItem(Icons.Outlined.Explore, T.qibla, null, Screen.Qibla, needsLogin = false))
+        add(HubItem(Icons.Outlined.ContactSupport, T4.contactUs, null, Screen.Contact, needsLogin = false))
         add(HubItem(Icons.Outlined.Settings, T.settings, null, Screen.Settings, needsLogin = false))
     }
     ScreenFrame(title = t(T3.explore)) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // The admin panel (moderation, users, push campaigns…) is a desktop-sized tool on the website.
+            if (me?.role == "ADMIN" || me?.role == "MODERATOR") item {
+                Button(onClick = { com.tilawaspace.app.openUrl("https://tilawaspace.com/admin") }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (isAr()) "لوحة الإدارة (على الموقع)" else "Admin panel (website)")
+                }
+            }
             items(items) { it ->
                 Surface(
                     shape = RoundedCornerShape(16.dp), color = Tilawa.colors.surface,

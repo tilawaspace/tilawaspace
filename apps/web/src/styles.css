@@ -1757,6 +1757,11 @@ html[dir="rtl"] :is(input, textarea)::placeholder { text-align: right; }
 /* APK download */
 .store-ico.apk { background: linear-gradient(135deg, #2f9e5c, #3ddc84); }
 .apk-card { gap: 12px; }
+.apk-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 0; width: 100%; }
+.apk-info > div { background: var(--surface-2, rgba(0,0,0,.04)); border-radius: 12px; padding: 10px 8px; text-align: center; }
+.apk-info dt { font-size: 12px; color: var(--muted); }
+.apk-info dd { margin: 2px 0 0; font-weight: 700; font-size: 14px; }
+@media (max-width: 380px) { .apk-info { grid-template-columns: 1fr; } }
 .apk-btn { padding: 0.75em 1.6em; font-size: 1.05rem; }
 .apk-steps { text-align: start; margin: 4px 0 0; padding-inline-start: 1.3em; line-height: 2; }
 .store-ico.pwa { background: linear-gradient(135deg, var(--brand), #1b8a6b); }

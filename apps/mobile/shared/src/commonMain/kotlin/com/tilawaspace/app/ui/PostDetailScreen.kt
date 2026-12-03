@@ -1,5 +1,8 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.deleteComment
+import com.tilawaspace.app.data.reply
+import androidx.compose.foundation.clickable
 import com.tilawaspace.app.data.Realtime
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,6 +58,14 @@ fun PostDetailScreen(id: String) {
     val comments = remember(id) { mutableStateListOf<Comment>() }
     var text by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    var replyTo by remember { mutableStateOf<Comment?>(null) }
+    var reportComment by remember { mutableStateOf<String?>(null) }
+    // Replies are shown under their comment.
+    val ordered = run {
+        val top = comments.filter { it.parentId == null }
+        val byParent = comments.filter { it.parentId != null }.groupBy { it.parentId }
+        top.flatMap { listOf(it) + (byParent[it.id] ?: emptyList()) } + comments.filter { it.parentId != null && comments.none { p -> p.id == it.parentId } }
+    }
 
     suspend fun load() {
         error = null
@@ -70,6 +81,7 @@ fun PostDetailScreen(id: String) {
         }
     }
 
+    reportComment?.let { cid -> ReportDialog("COMMENT", cid) { reportComment = null } }
     ScreenFrame(title = t(T.comments)) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -82,21 +94,34 @@ fun PostDetailScreen(id: String) {
                 }
                 post?.let { p -> if (p.evaluationEnabled) item { EvaluationsSection(p) } }
                 if (post != null && comments.isEmpty()) item { EmptyState(t(T.noComments)) }
-                items(comments, key = { it.id }) { c ->
-                    Row(Modifier.fillMaxWidth()) {
+                items(ordered, key = { it.id }) { c ->
+                    Row(Modifier.fillMaxWidth().padding(start = if (c.parentId != null) 40.dp else 0.dp)) {
                         Avatar(c.author.displayName, c.author.avatarUrl, size = 36.dp)
                         Spacer(Modifier.width(8.dp))
                         Surface(shape = RoundedCornerShape(14.dp), color = Tilawa.colors.surface2, modifier = Modifier.weight(1f)) {
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 Text(c.author.displayName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                                 Text(c.content, style = MaterialTheme.typography.bodyMedium)
-                                Text(timeAgo(c.createdAt, lang), color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(timeAgo(c.createdAt, lang), color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall)
+                                    if (me != null && c.parentId == null) Text(t(T5.reply), color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { replyTo = c })
+                                    if (me != null && (c.author.id == me?.id || post?.author?.id == me?.id)) Text(t(T3.delete), color = Tilawa.colors.danger, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable {
+                                        scope.launch { runCatching { AppState.api.deleteComment(id, c.id) }.onSuccess { comments.removeAll { it.id == c.id || it.parentId == c.id } } }
+                                    })
+                                    if (me != null && c.author.id != me?.id) Text(t(T5.report), color = Tilawa.colors.muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { reportComment = c.id })
+                                }
                             }
                         }
                     }
                 }
             }
             HorizontalDivider(color = Tilawa.colors.border)
+            replyTo?.let { r ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${t(T5.replyingTo)} ${r.author.displayName}", Modifier.weight(1f), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                    Text("✕", Modifier.clickable { replyTo = null }.padding(6.dp), color = Tilawa.colors.muted)
+                }
+            }
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = text, onValueChange = { text = it }, modifier = Modifier.weight(1f),
@@ -110,8 +135,9 @@ fun PostDetailScreen(id: String) {
                         val body = text.trim()
                         sending = true
                         scope.launch {
-                            runCatching { AppState.api.addComment(id, body) }
-                                .onSuccess { comments.add(it); text = ""; post = post?.copy(commentCount = (post?.commentCount ?: 0) + 1) }
+                            val parent = replyTo
+                            runCatching { if (parent != null) AppState.api.reply(id, parent.id, body) else AppState.api.addComment(id, body) }
+                                .onSuccess { if (comments.none { c -> c.id == it.id }) comments.add(it); text = ""; replyTo = null; post = post?.copy(commentCount = (post?.commentCount ?: 0) + 1) }
                             sending = false
                         }
                     },

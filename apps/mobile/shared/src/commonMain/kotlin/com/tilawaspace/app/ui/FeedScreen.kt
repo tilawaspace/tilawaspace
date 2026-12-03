@@ -77,6 +77,7 @@ fun FeedScreen(contentPadding: PaddingValues) {
                     }
                 }
                 if (me == null) item { WelcomeCard() }
+                if (tab == 0) item { DailyCard() }
                 items(pager.items, key = { it.id }) { PostCard(it) }
                 item {
                     when {

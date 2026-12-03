@@ -438,3 +438,22 @@ actual fun imageToJpeg(bytes: ByteArray, maxSide: Int): ByteArray? = runCatching
     val out = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true)
     ByteArrayOutputStream().use { os -> out.compress(Bitmap.CompressFormat.JPEG, 85, os); os.toByteArray() }
 }.getOrNull()
+
+// ---------------------------------------------------------------- Video
+
+@Composable
+actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { ctx ->
+            android.widget.VideoView(ctx).apply {
+                val controls = android.widget.MediaController(ctx)
+                controls.setAnchorView(this)
+                setMediaController(controls)
+                setVideoURI(Uri.parse(url))
+                setOnPreparedListener { mp -> mp.isLooping = false; seekTo(1) } // show the first frame
+            }
+        },
+        onRelease = { it.stopPlayback() },
+        modifier = modifier,
+    )
+}
