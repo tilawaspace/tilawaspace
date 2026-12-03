@@ -179,6 +179,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   top: 0;
   z-index: 20;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border-block-end: 1px solid var(--border);
   min-height: var(--topbar-h);
@@ -549,7 +550,7 @@ a.list-row:hover { background: var(--surface-2); }
 
 /* ── Modal ── */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(10, 20, 15, 0.45); display: grid; place-items: center; z-index: 50; padding: 16px; }
-.modal { background: var(--surface); border-radius: var(--radius); width: min(620px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
+.modal { background: var(--surface); border-radius: var(--radius); width: min(620px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-block-end: 1px solid var(--border); }
 .modal-body { padding: 18px; overflow-y: auto; }
 
@@ -582,7 +583,7 @@ a.list-row:hover { background: var(--surface-2); }
 
 /* ── Certificate & report (print-friendly) ── */
 .cert-page,
-.report-page { min-height: 100vh; padding: 20px 16px; background: var(--bg); }
+.report-page { min-height: 100vh; min-height: 100dvh; padding: 20px 16px; background: var(--bg); }
 .cert-toolbar { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
 .certificate { max-width: 900px; margin: 0 auto; background: #fffdf7; color: #1d2723; padding: 18px; border-radius: 6px; box-shadow: var(--shadow); }
 .certificate.revoked { opacity: 0.55; filter: grayscale(1); }
@@ -685,8 +686,8 @@ a.list-row:hover { background: var(--surface-2); }
 .social a:hover { background: var(--brand); border-color: var(--brand); color: #fff !important; text-decoration: none; }
 
 /* ── Mobile "More" sheet ── */
-.sheet-backdrop { position: fixed; inset: 0; z-index: 45; background: rgba(10, 20, 15, 0.45); display: flex; align-items: flex-end; }
-.sheet { width: 100%; max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border-radius: 18px 18px 0 0; padding: 6px 14px calc(80px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2); animation: sheet-up 0.22s ease-out; will-change: transform; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 200; background: rgba(10, 20, 15, 0.45); display: flex; align-items: flex-end; }
+.sheet { width: 100%; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border-radius: 18px 18px 0 0; padding: 6px 14px calc(80px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2); animation: sheet-up 0.22s ease-out; will-change: transform; }
 .sheet-grip { display: block; width: 100%; height: 22px; margin: 0 0 6px; border: none; background: none; cursor: grab; position: relative; touch-action: none; }
 .sheet-grip::before { content: ""; position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 44px; height: 5px; border-radius: 999px; background: var(--border); }
 .sheet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -844,7 +845,7 @@ a.list-row:hover { background: var(--surface-2); }
 .nowrap { white-space: nowrap; }
 .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 [dir="rtl"] .flip-rtl { transform: scaleX(-1); }
-.chat { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: calc(100vh - var(--topbar-h) - 40px); min-height: 480px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.chat { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: calc(100vh - var(--topbar-h) - 40px); height: calc(100dvh - var(--topbar-h) - 40px); min-height: 480px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .chat-list { border-inline-end: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
 .chat-list-head { padding: 14px; border-block-end: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
 .chat-items { overflow-y: auto; flex: 1; }
@@ -1692,7 +1693,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 
 /* "Coming soon" store dialog */
 button.store-badge { font: inherit; cursor: pointer; text-align: start; }
-.soon-backdrop { backdrop-filter: blur(3px); animation: soon-fade 0.18s ease-out; }
+.soon-backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: soon-fade 0.18s ease-out; }
 .soon-card { position: relative; width: min(400px, 100%); background: var(--surface); border-radius: 22px; padding: 32px 26px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 24px 70px rgba(8, 40, 30, 0.28); background-image: radial-gradient(circle at 50% 0, var(--brand-50), transparent 60%); animation: soon-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 .soon-card h3 { margin: 4px 0 0; font-size: 1.3rem; }
 .soon-card p { margin: 0; line-height: 1.9; }
@@ -1793,3 +1794,10 @@ html[dir="ltr"] :is(input:not([type="checkbox"], [type="radio"], [type="range"],
 html[dir="ltr"] [dir="auto"] { text-align: left; }
 html[dir="ltr"] :is(input, textarea)[dir="auto"]:placeholder-shown { direction: ltr; }
 html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
+
+/* ── iPhone / Safari ──
+   Pickers opened from a popup (bottom sheets) sit above it; heights follow the visible screen
+   (Safari's toolbars change 100vh); fields use 16px so Safari does not zoom in on focus. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], .code-input), textarea, select, .sel-trigger, .combo-input { font-size: 16px; }
+}

@@ -47,7 +47,14 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, color: string
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
+  if (typeof ctx.roundRect === "function") return void ctx.roundRect(x, y, w, h, r);
+  // Older Safari (before 16): draw the rounded rectangle by hand.
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
 
 export async function drawTextCard(canvas: HTMLCanvasElement, text: string, theme: CardTheme, brand: string) {
