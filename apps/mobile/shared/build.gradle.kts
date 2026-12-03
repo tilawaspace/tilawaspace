@@ -49,6 +49,8 @@ kotlin {
             implementation("io.coil-kt.coil3:coil-compose:$coil")
             implementation("io.coil-kt.coil3:coil-network-ktor3:$coil")
             implementation("com.russhwolf:multiplatform-settings-no-arg:1.3.0")
+            // Photo / audio file pickers on Android and iOS.
+            implementation("io.github.vinceglb:filekit-compose:0.8.8")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

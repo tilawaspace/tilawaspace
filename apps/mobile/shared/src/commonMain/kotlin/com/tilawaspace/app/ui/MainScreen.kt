@@ -1,6 +1,13 @@
 package com.tilawaspace.app.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
@@ -36,18 +43,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import com.tilawaspace.app.data.AppState
+import com.tilawaspace.app.data.QuranPlayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private data class Tab(val label: Str, val icon: ImageVector, val selectedIcon: ImageVector)
 
-/** Bottom navigation: Home · Post · Notifications · Profile. */
+/** Bottom navigation: Home · Quran · Post · Prayer · Profile (notifications: bell on Home). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen() {
     val nav = nav()
     val me by AppState.me.collectAsState()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(nav.startTab) }
     var unread by remember { mutableIntStateOf(0) }
     var feedKey by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -58,48 +66,69 @@ fun MainScreen() {
 
     val tabs = listOf(
         Tab(T.home, Icons.Outlined.Home, Icons.Filled.Home),
+        Tab(T.quran, Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Filled.MenuBook),
         Tab(T.newPost, Icons.Outlined.AddCircleOutline, Icons.Filled.AddCircle),
-        Tab(T.notifications, Icons.Outlined.Notifications, Icons.Filled.Notifications),
+        Tab(T.prayer, Icons.Outlined.Schedule, Icons.Filled.Schedule),
         Tab(T.profile, Icons.Outlined.Person, Icons.Filled.Person),
     )
+    val quranNow by QuranPlayer.current.collectAsState()
+    val quranPlaying by QuranPlayer.playing.collectAsState()
+    val quranFailed by QuranPlayer.failed.collectAsState()
     Scaffold(
         containerColor = Tilawa.colors.bg,
         topBar = {
-            if (tab == 0) TopAppBar(
-                title = { Text(t(T.appName), fontWeight = FontWeight.Bold, color = Tilawa.colors.brand) },
+            if (tab != 4) TopAppBar(
+                title = {
+                    Text(
+                        when (tab) { 1 -> t(T.quran); 3 -> t(T.prayerTimes); else -> t(T.appName) },
+                        fontWeight = FontWeight.Bold, color = Tilawa.colors.brand,
+                    )
+                },
+                actions = {
+                    if (tab == 0) IconButton(onClick = { if (me == null) nav.push(Screen.Login) else nav.push(Screen.Notifications) }) {
+                        if (unread > 0) BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
+                            Icon(Icons.Outlined.Notifications, t(T.notifications))
+                        } else Icon(Icons.Outlined.Notifications, t(T.notifications))
+                    }
+                    if (tab == 3) IconButton(onClick = { nav.push(Screen.Qibla) }) { Icon(Icons.Outlined.Explore, t(T.qibla)) }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Tilawa.colors.surface),
             )
         },
         bottomBar = {
+          Column {
+            quranNow?.let { c ->
+                PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, quranPlaying, quranFailed, insetBottom = false) {
+                    nav.push(Screen.Surah(c.surah, if (c.basmala) 1 else c.ayah))
+                }
+            }
             NavigationBar(containerColor = Tilawa.colors.surface) {
                 tabs.forEachIndexed { i, tb ->
                     NavigationBarItem(
                         selected = tab == i,
                         onClick = {
                             when {
-                                i == 1 -> if (me == null) nav.push(Screen.Login) else nav.push(Screen.Compose)
-                                i >= 2 && me == null -> nav.push(Screen.Login)
+                                i == 2 -> if (me == null) nav.push(Screen.Login) else nav.push(Screen.Compose)
+                                i == 4 && me == null -> nav.push(Screen.Login)
                                 i == 0 && tab == 0 -> feedKey++ // tap Home again: back to the top, fresh
                                 else -> tab = i
                             }
                         },
-                        icon = {
-                            if (i == 2 && unread > 0) BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
-                                Icon(if (tab == i) tb.selectedIcon else tb.icon, null)
-                            } else Icon(if (tab == i) tb.selectedIcon else tb.icon, null)
-                        },
-                        label = { Text(t(tb.label)) },
+                        icon = { Icon(if (tab == i) tb.selectedIcon else tb.icon, null) },
+                        label = { Text(t(tb.label), maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Tilawa.colors.brand, selectedTextColor = Tilawa.colors.brand, indicatorColor = Tilawa.colors.brandSoft),
                     )
                 }
             }
+          }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             when (tab) {
                 0 -> androidx.compose.runtime.key(feedKey) { FeedScreen(padding) }
-                2 -> NotificationsScreen(padding) { refreshUnread() }
-                3 -> me?.let { ProfileScreen(it.username, asTab = true, contentPadding = padding) }
+                1 -> QuranScreen(padding)
+                3 -> PrayerScreen(padding)
+                4 -> me?.let { ProfileScreen(it.username, asTab = true, contentPadding = padding) }
             }
         }
     }

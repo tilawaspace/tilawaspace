@@ -1,0 +1,89 @@
+package com.tilawaspace.app.data
+
+import com.tilawaspace.app.PrayerAlarms
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.datetime.Clock
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.todayIn
+
+/** Where prayer times are calculated for: a city from the list, or the phone's location. */
+data class PrayerPlace(val cityId: String?, val lat: Double, val lng: Double, val tz: String, val label: String)
+
+object Prayer {
+    val ALERT_NAMES = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+    val ALL_NAMES = listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
+
+    fun place(): PrayerPlace? {
+        val lat = AppState.pref("prayer.lat")?.toDoubleOrNull() ?: return null
+        val lng = AppState.pref("prayer.lng")?.toDoubleOrNull() ?: return null
+        return PrayerPlace(AppState.pref("prayer.city"), lat, lng, AppState.pref("prayer.tz") ?: deviceTz(), AppState.pref("prayer.label") ?: "")
+    }
+
+    fun setCity(c: City, lang: String) {
+        AppState.setPref("prayer.city", c.id)
+        AppState.setPref("prayer.lat", c.lat.toString()); AppState.setPref("prayer.lng", c.lng.toString())
+        AppState.setPref("prayer.tz", c.tz)
+        AppState.setPref("prayer.label", if (lang == "ar") c.nameAr else c.nameEn)
+    }
+
+    fun setLocation(lat: Double, lng: Double, label: String) {
+        AppState.setPref("prayer.city", null)
+        AppState.setPref("prayer.lat", lat.toString()); AppState.setPref("prayer.lng", lng.toString())
+        AppState.setPref("prayer.tz", deviceTz())
+        AppState.setPref("prayer.label", label)
+    }
+
+    fun deviceTz(): String = TimeZone.currentSystemDefault().id
+
+    var madhab: String
+        get() = AppState.pref("prayer.madhab") ?: "shafi"
+        set(v) { AppState.setPref("prayer.madhab", v) }
+
+    var alertsOn: Boolean
+        get() = AppState.pref("prayer.alerts") == "1"
+        set(v) { AppState.setPref("prayer.alerts", if (v) "1" else null) }
+
+    suspend fun times(p: PrayerPlace, date: String? = null, lang: String): PrayerTimes =
+        AppState.api.prayerTimes(p.cityId, p.lat, p.lng, p.tz, madhab, date, lang)
+
+    /**
+     * Schedule the adhan alerts of the next [days] days. Called when alerts are turned on and every
+     * time the app opens, so the alerts keep going without the app being opened each day.
+     */
+    suspend fun scheduleAlerts(lang: String, days: Int = 10): Int {
+        val p = place() ?: return 0
+        if (!alertsOn) { PrayerAlarms.cancelAll(); return 0 }
+        val tz = runCatching { TimeZone.of(p.tz) }.getOrDefault(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(tz)
+        val all = coroutineScope {
+            (0 until days).map { d -> async { runCatching { times(p, today.plus(DatePeriod(days = d)).toString(), lang) }.getOrNull() } }.awaitAll()
+        }.filterNotNull()
+        if (all.isEmpty()) return 0
+        val now = Clock.System.now()
+        val alerts = all.flatMap { day ->
+            ALERT_NAMES.mapNotNull { name ->
+                val t = day.times[name] ?: return@mapNotNull null
+                val at = runCatching { Instant.parse(t.iso) }.getOrNull() ?: return@mapNotNull null
+                if (at <= now) return@mapNotNull null
+                val title = if (lang == "ar") "حان الآن وقت صلاة ${nameAr(name)}" else "It's time for ${nameEn(name)}"
+                val body = if (lang == "ar") "${t.local} · ${p.label}" else "${t.local} · ${p.label}"
+                Triple(at.toEpochMilliseconds(), title, body)
+            }
+        }
+        PrayerAlarms.schedule(alerts)
+        return alerts.size
+    }
+
+    fun nameAr(n: String) = when (n) {
+        "fajr" -> "الفجر"; "sunrise" -> "الشروق"; "dhuhr" -> "الظهر"; "asr" -> "العصر"; "maghrib" -> "المغرب"; "isha" -> "العشاء"; else -> n
+    }
+
+    fun nameEn(n: String) = when (n) {
+        "fajr" -> "Fajr"; "sunrise" -> "Sunrise"; "dhuhr" -> "Dhuhr"; "asr" -> "Asr"; "maghrib" -> "Maghrib"; "isha" -> "Isha"; else -> n
+    }
+}

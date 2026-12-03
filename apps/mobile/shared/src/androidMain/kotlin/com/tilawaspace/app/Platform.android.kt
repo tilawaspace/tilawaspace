@@ -1,20 +1,64 @@
 package com.tilawaspace.app
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.hardware.GeomagneticField
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationManager
 import android.media.AudioAttributes
+import android.media.ExifInterface
 import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.lang.ref.WeakReference
 
 /** Set by MainActivity. */
 @SuppressLint("StaticFieldLeak")
 object AndroidPlatform {
     lateinit var context: Context
+    var activity: WeakReference<Activity>? = null
+    /** The app's monochrome notification icon (androidApp/res/drawable/ic_notification). */
+    internal fun notificationIcon(ctx: Context): Int =
+        ctx.resources.getIdentifier("ic_notification", "drawable", ctx.packageName).takeIf { it != 0 } ?: android.R.drawable.ic_popup_reminder
+    internal fun launchIntent(ctx: Context): PendingIntent? =
+        ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
+            PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
 }
 
 actual fun shareText(text: String) {
@@ -23,11 +67,13 @@ actual fun shareText(text: String) {
 }
 
 actual fun openUrl(url: String) {
-    AndroidPlatform.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    runCatching { AndroidPlatform.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 @Composable
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)
+
+// ---------------------------------------------------------------- Audio playback
 
 actual class AudioPlayer actual constructor() {
     private val _playing = MutableStateFlow<String?>(null)
@@ -35,26 +81,360 @@ actual class AudioPlayer actual constructor() {
     private var player: MediaPlayer? = null
     private var loaded: String? = null
 
-    actual fun play(url: String) {
+    actual fun play(url: String, onDone: (ok: Boolean) -> Unit) {
+        val ctx = AndroidPlatform.context
         val p = player
-        if (p != null && loaded == url) { p.start(); _playing.value = url; return }
-        release()
+        if (p != null && loaded == url) { runCatching { p.start() }; _playing.value = url; PlaybackService.start(ctx); return }
+        stopPlayer()
         loaded = url
         _playing.value = url
+        PlaybackService.start(ctx)
         player = MediaPlayer().apply {
             setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            setDataSource(url)
+            // Keeps the CPU awake so a surah keeps playing with the screen off.
+            setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
             setOnPreparedListener { it.start() }
-            setOnCompletionListener { _playing.value = null }
-            setOnErrorListener { _, _, _ -> _playing.value = null; true }
-            prepareAsync()
+            setOnCompletionListener { finished(this, url, true, onDone) }
+            setOnErrorListener { mp, _, _ -> finished(mp, url, false, onDone); true }
+            try {
+                setDataSource(url)
+                prepareAsync()
+            } catch (e: Exception) {
+                finished(this, url, false, onDone)
+            }
         }
     }
 
-    actual fun pause() { runCatching { player?.pause() }; _playing.value = null }
+    private fun finished(mp: MediaPlayer, url: String, ok: Boolean, onDone: (Boolean) -> Unit) {
+        if (player !== mp || loaded != url) return
+        _playing.value = null
+        stopPlayer()
+        onDone(ok)
+        // The callback may have started the next ayah; stop the service only when nothing plays.
+        if (_playing.value == null) PlaybackService.stop(AndroidPlatform.context)
+    }
+
+    private fun stopPlayer() {
+        runCatching { player?.release() }
+        player = null; loaded = null
+    }
+
+    actual fun pause() {
+        runCatching { player?.pause() }
+        _playing.value = null
+        PlaybackService.stop(AndroidPlatform.context)
+    }
 
     actual fun release() {
-        runCatching { player?.release() }
-        player = null; loaded = null; _playing.value = null
+        stopPlayer(); _playing.value = null
+        PlaybackService.stop(AndroidPlatform.context)
     }
 }
+
+/** Foreground service that keeps the recitation playing while the app is in the background. */
+class PlaybackService : Service() {
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val nm = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, if (isArabic()) "التلاوة" else "Recitation", NotificationManager.IMPORTANCE_LOW))
+        }
+        val n = NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(AndroidPlatform.notificationIcon(this))
+            .setContentTitle(if (isArabic()) "مجتمع تلاوة" else "TilawaSpace")
+            .setContentText(if (isArabic()) "التلاوة قيد التشغيل" else "Recitation playing")
+            .setContentIntent(AndroidPlatform.launchIntent(this))
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            else startForeground(ID, n)
+        }.onFailure { stopSelf() }
+        return START_NOT_STICKY
+    }
+
+    companion object {
+        private const val CHANNEL = "playback"
+        private const val ID = 7001
+        private var running = false
+        fun start(ctx: Context) {
+            if (running) return
+            running = runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, PlaybackService::class.java)) }.isSuccess
+        }
+        fun stop(ctx: Context) {
+            if (!running) return
+            running = false
+            runCatching { ctx.stopService(Intent(ctx, PlaybackService::class.java)) }
+        }
+    }
+}
+
+private fun isArabic() = com.tilawaspace.app.data.AppState.lang.value == "ar"
+
+// ---------------------------------------------------------------- Recording
+
+actual class AudioRecorder actual constructor() {
+    private var recorder: MediaRecorder? = null
+    private var file: File? = null
+
+    actual fun start(): Boolean {
+        val ctx = AndroidPlatform.context
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return false
+        cancel()
+        val f = File(ctx.cacheDir, "recording-${System.currentTimeMillis()}.m4a")
+        return runCatching {
+            @Suppress("DEPRECATION")
+            val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(ctx) else MediaRecorder()
+            r.setAudioSource(MediaRecorder.AudioSource.MIC)
+            r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            r.setAudioEncodingBitRate(128_000)
+            r.setAudioSamplingRate(44_100)
+            r.setOutputFile(f.absolutePath)
+            r.prepare()
+            r.start()
+            recorder = r; file = f
+        }.onFailure { f.delete() }.isSuccess
+    }
+
+    actual fun stop(): ByteArray? {
+        val r = recorder ?: return null
+        val f = file
+        val ok = runCatching { r.stop() }.isSuccess
+        runCatching { r.release() }
+        recorder = null; file = null
+        val bytes = if (ok) f?.takeIf { it.exists() && it.length() > 0 }?.readBytes() else null
+        f?.delete()
+        return bytes
+    }
+
+    actual fun cancel() {
+        runCatching { recorder?.stop() }
+        runCatching { recorder?.release() }
+        recorder = null
+        file?.delete(); file = null
+    }
+}
+
+@Composable
+actual fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onResult(it) }
+    return {
+        if (ContextCompat.checkSelfPermission(AndroidPlatform.context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) onResult(true)
+        else launcher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+}
+
+// ---------------------------------------------------------------- Compass
+
+actual class Compass actual constructor() {
+    private val _heading = MutableStateFlow<Double?>(null)
+    actual val heading: StateFlow<Double?> = _heading
+    private var listener: SensorEventListener? = null
+    private var declination = 0f
+
+    actual fun start(lat: Double, lng: Double) {
+        stop()
+        val sm = AndroidPlatform.context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
+        if (sensor == null) { _heading.value = null; return }
+        // Magnetic north → true north.
+        declination = GeomagneticField(lat.toFloat(), lng.toFloat(), 0f, System.currentTimeMillis()).declination
+        val rot = FloatArray(9)
+        val orientation = FloatArray(3)
+        var smooth: Double? = null
+        val l = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                SensorManager.getRotationMatrixFromVector(rot, e.values)
+                SensorManager.getOrientation(rot, orientation)
+                val deg = (Math.toDegrees(orientation[0].toDouble()) + declination + 360) % 360
+                // Low-pass filter across the 0/360 seam so the needle doesn't jitter.
+                val prev = smooth
+                smooth = if (prev == null) deg else {
+                    var diff = deg - prev
+                    if (diff > 180) diff -= 360
+                    if (diff < -180) diff += 360
+                    (prev + diff * 0.15 + 360) % 360
+                }
+                _heading.value = smooth
+            }
+            override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+        }
+        sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_UI)
+        listener = l
+    }
+
+    actual fun stop() {
+        val l = listener ?: return
+        (AndroidPlatform.context.getSystemService(Context.SENSOR_SERVICE) as SensorManager).unregisterListener(l)
+        listener = null
+    }
+}
+
+// ---------------------------------------------------------------- Prayer alarms
+
+actual object PrayerAlarms {
+    private const val PREFS = "prayer_alarms"
+    internal const val CHANNEL = "adhan"
+
+    actual fun requestPermission() {
+        val act = AndroidPlatform.activity?.get() ?: return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(act, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) act.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 41)
+    }
+
+    actual fun schedule(alerts: List<Triple<Long, String, String>>) {
+        val ctx = AndroidPlatform.context
+        cancelAll()
+        val arr = JSONArray()
+        alerts.forEach { (at, title, body) -> arr.put(JSONObject().put("at", at).put("title", title).put("body", body)) }
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("alerts", arr.toString()).apply()
+        reschedule(ctx)
+    }
+
+    actual fun cancelAll() {
+        val ctx = AndroidPlatform.context
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val count = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("count", 0)
+        for (i in 0 until maxOf(count, 80)) {
+            pending(ctx, i, null, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
+        }
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("alerts").putInt("count", 0).apply()
+    }
+
+    private fun pending(ctx: Context, i: Int, extras: Intent?, flag: Int): PendingIntent? {
+        val intent = (extras ?: Intent()).setClass(ctx, AdhanReceiver::class.java).setAction("com.tilawaspace.ADHAN.$i")
+        return PendingIntent.getBroadcast(ctx, 9000 + i, intent, flag or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    /** (Re)arm the stored alerts that are still in the future — also called after a reboot. */
+    internal fun reschedule(ctx: Context) {
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val arr = JSONArray(prefs.getString("alerts", "[]") ?: "[]")
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val now = System.currentTimeMillis()
+        var i = 0
+        for (k in 0 until arr.length()) {
+            val o = arr.getJSONObject(k)
+            val at = o.getLong("at")
+            if (at <= now) continue
+            val extras = Intent().putExtra("title", o.getString("title")).putExtra("body", o.getString("body")).putExtra("id", i)
+            val pi = pending(ctx, i, extras, PendingIntent.FLAG_UPDATE_CURRENT) ?: continue
+            val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+            runCatching {
+                if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+            i++
+        }
+        prefs.edit().putInt("count", i).apply()
+    }
+
+    internal fun ensureChannel(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CHANNEL) != null) return
+        val ch = NotificationChannel(CHANNEL, if (isArabicSafe()) "مواقيت الصلاة" else "Prayer times", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = if (isArabicSafe()) "تنبيه عند دخول وقت كل صلاة" else "An alert when each prayer time begins"
+            setSound(
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build(),
+            )
+            enableVibration(true)
+        }
+        nm.createNotificationChannel(ch)
+    }
+
+    private fun isArabicSafe() = runCatching { isArabic() }.getOrDefault(true)
+}
+
+/** Shows the prayer alert; also re-arms alerts after the phone restarts. */
+class AdhanReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (!AndroidPlatform.isReady()) AndroidPlatform.context = ctx.applicationContext
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, "android.intent.action.MY_PACKAGE_REPLACED",
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> PrayerAlarms.reschedule(ctx)
+            else -> {
+                PrayerAlarms.ensureChannel(ctx)
+                val n = NotificationCompat.Builder(ctx, PrayerAlarms.CHANNEL)
+                    .setSmallIcon(AndroidPlatform.notificationIcon(ctx))
+                    .setContentTitle(intent.getStringExtra("title") ?: "")
+                    .setContentText(intent.getStringExtra("body") ?: "")
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(intent.getStringExtra("body") ?: ""))
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_ALARM)
+                    .setDefaults(NotificationCompat.DEFAULT_ALL)
+                    .setContentIntent(AndroidPlatform.launchIntent(ctx))
+                    .setAutoCancel(true)
+                    .build()
+                runCatching { ctx.getSystemService(NotificationManager::class.java).notify(8000 + intent.getIntExtra("id", 0), n) }
+            }
+        }
+    }
+}
+
+internal fun AndroidPlatform.isReady() = runCatching { context }.isSuccess
+
+// ---------------------------------------------------------------- Location
+
+@Composable
+actual fun rememberLocationRequest(onResult: (Pair<Double, Double>?) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted.values.any { it }) currentLocation(onResult) else onResult(null)
+    }
+    return {
+        val ctx = AndroidPlatform.context
+        val has = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (has) currentLocation(onResult)
+        else launcher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+    }
+}
+
+@SuppressLint("MissingPermission")
+private fun currentLocation(onResult: (Pair<Double, Double>?) -> Unit) {
+    val ctx = AndroidPlatform.context
+    val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+        .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+    val last: Location? = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+    // A fix from the last hour is accurate enough for prayer times.
+    if (last != null && System.currentTimeMillis() - last.time < 3_600_000) { onResult(last.latitude to last.longitude); return }
+    val provider = providers.firstOrNull { it != LocationManager.PASSIVE_PROVIDER }
+    if (provider == null) { onResult(last?.let { it.latitude to it.longitude }); return }
+    runCatching {
+        if (Build.VERSION.SDK_INT >= 30) {
+            lm.getCurrentLocation(provider, null, ContextCompat.getMainExecutor(ctx)) { loc ->
+                val l = loc ?: last
+                onResult(l?.let { it.latitude to it.longitude })
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            lm.requestSingleUpdate(provider, { loc: Location -> onResult(loc.latitude to loc.longitude) }, ctx.mainLooper)
+        }
+    }.onFailure { onResult(last?.let { it.latitude to it.longitude }) }
+}
+
+// ---------------------------------------------------------------- Photos
+
+actual fun imageToJpeg(bytes: ByteArray, maxSide: Int): ByteArray? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0) return@runCatching null
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+    val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return@runCatching null
+    val rotation = when (ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+        else -> 0f
+    }
+    val scale = minOf(1f, maxSide.toFloat() / maxOf(decoded.width, decoded.height))
+    val m = Matrix().apply { postScale(scale, scale); postRotate(rotation) }
+    val out = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true)
+    ByteArrayOutputStream().use { os -> out.compress(Bitmap.CompressFormat.JPEG, 85, os); os.toByteArray() }
+}.getOrNull()

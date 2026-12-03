@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.tilawaspace.app.AudioPlayer
 import com.tilawaspace.app.data.AppState
+import com.tilawaspace.app.data.Live
 import com.tilawaspace.app.data.Post
 import com.tilawaspace.app.data.SITE
 import com.tilawaspace.app.data.SURAHS
@@ -122,6 +124,14 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
     var likes by remember(post.id) { mutableIntStateOf(post.likeCount) }
     var saved by remember(post.id) { mutableStateOf(post.bookmarkedByMe) }
     LaunchedEffect(post.likedByMe, post.likeCount) { liked = post.likedByMe; likes = post.likeCount }
+    // Live counters while the post is on screen.
+    DisposableEffect(post.id) { Live.watch(post.id); onDispose { Live.unwatch(post.id) } }
+    val live by Live.counts.collectAsState()
+    val liveCount = live[post.id]
+    var busy by remember(post.id) { mutableStateOf(false) }
+    LaunchedEffect(liveCount) { if (liveCount != null && !busy) likes = liveCount.likeCount }
+    val comments = liveCount?.commentCount ?: post.commentCount
+    val evaluations = liveCount?.evaluations ?: post.evaluationCount
 
     fun requireLogin(block: () -> Unit) { if (me == null) nav.push(Screen.Login) else block() }
 
@@ -164,15 +174,17 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
                     requireLogin {
                         val want = !liked
                         liked = want; likes = (likes + if (want) 1 else -1).coerceAtLeast(0)
+                        busy = true
                         scope.launch {
                             runCatching { AppState.api.like(post.id, want) }
                                 .onSuccess { likes = it }
                                 .onFailure { liked = !want; likes = (likes + if (want) -1 else 1).coerceAtLeast(0) }
+                            busy = false
                         }
                     }
                 }
-                Action(Icons.Outlined.ChatBubbleOutline, compact(post.commentCount), c.muted) { nav.push(Screen.PostDetail(post.id)) }
-                if (post.evaluationEnabled) Action(Icons.Outlined.StarOutline, if (post.evaluationCount > 0) "${post.evaluationCount}" else t(T.evaluate), c.gold) { nav.push(Screen.PostDetail(post.id)) }
+                Action(Icons.Outlined.ChatBubbleOutline, compact(comments), c.muted) { nav.push(Screen.PostDetail(post.id)) }
+                if (post.evaluationEnabled) Action(Icons.Outlined.StarOutline, if (evaluations > 0) "$evaluations" else t(T.evaluate), c.gold) { nav.push(Screen.PostDetail(post.id)) }
                 Spacer(Modifier.weight(1f))
                 Action(Icons.AutoMirrored.Outlined.Send, "", c.muted) { shareText("$SITE/p/${post.id}") }
                 Action(if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "", if (saved) c.ok else c.muted) {

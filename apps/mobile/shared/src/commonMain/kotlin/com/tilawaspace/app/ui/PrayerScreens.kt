@@ -1,0 +1,388 @@
+package com.tilawaspace.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.LocationCity
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tilawaspace.app.Compass
+import com.tilawaspace.app.PrayerAlarms
+import com.tilawaspace.app.data.AppState
+import com.tilawaspace.app.data.City
+import com.tilawaspace.app.data.Prayer
+import com.tilawaspace.app.data.PrayerPlace
+import com.tilawaspace.app.data.PrayerTimes
+import com.tilawaspace.app.rememberLocationRequest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.tan
+
+private val Deep = Color(0xFF0F5F4A)
+private val Gold = Color(0xFFE9C46A)
+
+/** Qibla bearing from true north (great-circle direction to the Kaaba). */
+fun qiblaBearing(lat: Double, lng: Double): Double {
+    val k = 21.4225 * PI / 180; val kl = 39.8262 * PI / 180
+    val p = lat * PI / 180; val l = lng * PI / 180
+    val b = atan2(sin(kl - l), cos(p) * tan(k) - sin(p) * cos(kl - l)) * 180 / PI
+    return (b + 360) % 360
+}
+
+private fun two(n: Long) = n.toString().padStart(2, '0')
+
+/** Tab: today's prayer times, countdown to the next prayer, adhan alerts and the Qibla. */
+@Composable
+fun PrayerScreen(contentPadding: PaddingValues) {
+    val nav = nav()
+    val lang = LocalLang.current
+    val ar = lang == "ar"
+    val scope = rememberCoroutineScope()
+    var place by remember { mutableStateOf(Prayer.place()) }
+    var madhab by remember { mutableStateOf(Prayer.madhab) }
+    var alerts by remember { mutableStateOf(Prayer.alertsOn) }
+    var times by remember { mutableStateOf<PrayerTimes?>(null) }
+    var error by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    var picker by remember { mutableStateOf(false) }
+    var locating by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var now by remember { mutableStateOf(Clock.System.now()) }
+    val myLocation = t(T.myLocation)
+    val locationFailed = t(T.locationFailed)
+    val scheduledText = t(T.alertsScheduled)
+
+    LaunchedEffect(Unit) { while (true) { now = Clock.System.now(); delay(1000) } }
+    LaunchedEffect(place, madhab, reload) {
+        val p = place ?: return@LaunchedEffect
+        error = false
+        runCatching { Prayer.times(p, null, lang) }.onSuccess { times = it }.onFailure { error = true }
+        if (Prayer.alertsOn) Prayer.scheduleAlerts(lang)
+    }
+    val locate = rememberLocationRequest { loc ->
+        locating = false
+        if (loc == null) note = locationFailed
+        else { Prayer.setLocation(loc.first, loc.second, myLocation); place = Prayer.place(); note = null }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        val p = place
+        if (p == null) {
+            Card {
+                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("🕌", fontSize = 44.sp)
+                    Text(t(T.setPlace), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+                    PlaceButtons(onCity = { picker = true }, onLocate = { locating = true; locate() }, locating = locating)
+                    note?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
+                }
+            }
+        } else {
+            val tm = times
+            // Next prayer and countdown.
+            val upcoming = tm?.let { day ->
+                Prayer.ALERT_NAMES.mapNotNull { n -> day.times[n]?.let { n to it } }
+                    .plus(listOfNotNull(day.tomorrowFajr?.let { "fajr" to it }))
+                    .firstOrNull { (_, pt) -> runCatching { Instant.parse(pt.iso) }.getOrNull()?.let { it > now } == true }
+            }
+            Surface(color = Deep, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(p.label, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
+                    tm?.hijri?.formatted?.takeIf { it.isNotBlank() }?.let { Text(it, color = Gold, style = MaterialTheme.typography.bodySmall) }
+                    Spacer(Modifier.height(8.dp))
+                    if (upcoming != null) {
+                        val (name, pt) = upcoming
+                        val left = (Instant.parse(pt.iso) - now).inWholeSeconds.coerceAtLeast(0)
+                        Text(t(T.nextPrayer), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+                        Text(if (ar) Prayer.nameAr(name) else Prayer.nameEn(name), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                        Text(pt.local, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "${t(T.remaining)} ${two(left / 3600)}:${two(left % 3600 / 60)}:${two(left % 60)}",
+                            color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium,
+                        )
+                    } else if (error) {
+                        Text(t(T.loadError), color = Color.White)
+                        TextButton(onClick = { reload++ }) { Text(t(T.retry), color = Gold) }
+                    } else Loading()
+                }
+            }
+            if (tm != null) Card {
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Prayer.ALL_NAMES.forEachIndexed { i, n ->
+                        val pt = tm.times[n] ?: return@forEachIndexed
+                        val isNext = upcoming != null && upcoming.first == n && upcoming.second == pt
+                        Row(
+                            Modifier.fillMaxWidth().background(if (isNext) Tilawa.colors.brandSoft else Color.Transparent).padding(horizontal = 18.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (ar) Prayer.nameAr(n) else Prayer.nameEn(n), Modifier.weight(1f),
+                                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
+                                color = if (n == "sunrise") Tilawa.colors.muted else if (isNext) Tilawa.colors.brand else Tilawa.colors.text,
+                            )
+                            Text(pt.local, fontWeight = FontWeight.SemiBold, color = if (isNext) Tilawa.colors.brand else Tilawa.colors.text)
+                        }
+                        if (i < Prayer.ALL_NAMES.lastIndex) HorizontalDivider(color = Tilawa.colors.border, modifier = Modifier.padding(horizontal = 18.dp))
+                    }
+                }
+            }
+            // Adhan alerts.
+            Card {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Outlined.NotificationsActive, null, tint = Tilawa.colors.brand)
+                    Column(Modifier.weight(1f)) {
+                        Text(t(T.adhanAlerts), fontWeight = FontWeight.SemiBold)
+                        Text(t(T.adhanAlertsHint), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(
+                        checked = alerts,
+                        onCheckedChange = { on ->
+                            alerts = on; Prayer.alertsOn = on
+                            if (on) PrayerAlarms.requestPermission()
+                            scope.launch {
+                                val n = Prayer.scheduleAlerts(lang)
+                                note = if (on && n > 0) scheduledText else null
+                            }
+                        },
+                        colors = SwitchDefaults.colors(checkedTrackColor = Tilawa.colors.brand),
+                    )
+                }
+            }
+            note?.let { Text(it, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
+            // Asr calculation.
+            Card {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(t(T.madhab), fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("shafi" to T.shafi, "hanafi" to T.hanafi).forEach { (v, label) ->
+                            FilterChip(selected = madhab == v, onClick = { madhab = v; Prayer.madhab = v }, label = { Text(t(label)) })
+                        }
+                    }
+                }
+            }
+            // Qibla.
+            Surface(
+                shape = RoundedCornerShape(18.dp), color = Tilawa.colors.surface,
+                modifier = Modifier.fillMaxWidth().border(1.dp, Tilawa.colors.border, RoundedCornerShape(18.dp)).clickable { nav.push(Screen.Qibla) },
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Outlined.Explore, null, tint = Tilawa.colors.gold, modifier = Modifier.size(30.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(t(T.qibla), fontWeight = FontWeight.SemiBold)
+                        Text("${qiblaBearing(p.lat, p.lng).toInt()}° ${t(T.fromNorth)}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text("🕋", fontSize = 26.sp)
+                }
+            }
+            PlaceButtons(onCity = { picker = true }, onLocate = { locating = true; locate() }, locating = locating)
+        }
+    }
+
+    if (picker) CityPicker(onDismiss = { picker = false }) { c ->
+        picker = false
+        Prayer.setCity(c, lang); place = Prayer.place(); note = null
+    }
+}
+
+@Composable
+private fun PlaceButtons(onCity: () -> Unit, onLocate: () -> Unit, locating: Boolean) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = onCity, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Outlined.LocationCity, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.chooseCity), maxLines = 1)
+        }
+        OutlinedButton(onClick = onLocate, enabled = !locating, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Outlined.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.useMyLocation), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun CityPicker(onDismiss: () -> Unit, onPick: (City) -> Unit) {
+    val ar = isAr()
+    var cities by remember { mutableStateOf<List<City>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var q by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { runCatching { AppState.api.cities() }.onSuccess { cities = it }.onFailure { failed = true } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t(T.cancel)) } },
+        title = { Text(t(T.chooseCity)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    q, { q = it }, singleLine = true, leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    placeholder = { Text(t(T.search)) }, modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                val list = cities
+                when {
+                    list != null -> {
+                        val shown = list.filter { q.isBlank() || it.nameAr.contains(q.trim()) || it.nameEn.contains(q.trim(), ignoreCase = true) }
+                        LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                            items(shown, key = { it.id }) { c ->
+                                Text(
+                                    if (ar) c.nameAr else c.nameEn,
+                                    Modifier.fillMaxWidth().clickable { onPick(c) }.padding(vertical = 12.dp, horizontal = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                    failed -> Text(t(T.loadError), color = Tilawa.colors.danger)
+                    else -> Loading()
+                }
+            }
+        },
+    )
+}
+
+/** Qibla compass: the dial turns with the phone and the Kaaba marker shows the direction. */
+@Composable
+fun QiblaScreen() {
+    val place = remember { Prayer.place() }
+    var loc by remember { mutableStateOf(place?.let { it.lat to it.lng }) }
+    var failed by remember { mutableStateOf(false) }
+    val myLocation = t(T.myLocation)
+    val locate = rememberLocationRequest { l ->
+        if (l == null) failed = true else { loc = l; if (place == null) Prayer.setLocation(l.first, l.second, myLocation) }
+    }
+    LaunchedEffect(Unit) { if (loc == null) locate() }
+    val compass = remember { Compass() }
+    val heading by compass.heading.collectAsState()
+    DisposableEffect(loc) {
+        loc?.let { compass.start(it.first, it.second) }
+        onDispose { compass.stop() }
+    }
+
+    ScreenFrame(title = t(T.qibla)) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            val l = loc
+            if (l == null) {
+                if (failed) {
+                    Text(t(T.locationFailed), textAlign = TextAlign.Center)
+                    OutlinedButton(onClick = { failed = false; locate() }) { Text(t(T.useMyLocation)) }
+                } else Loading()
+            } else QiblaDial(l, heading)
+        }
+    }
+}
+
+@Composable
+private fun QiblaDial(l: Pair<Double, Double>, heading: Double?) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            val qibla = qiblaBearing(l.first, l.second)
+            val h = heading
+            val diff = h?.let { ((qibla - it + 540) % 360) - 180 }
+            val facing = diff != null && abs(diff) < 5
+            Text(
+                if (facing) t(T.facingQibla) else "${qibla.toInt()}° ${t(T.fromNorth)}",
+                fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (facing) Tilawa.colors.brand else Tilawa.colors.text,
+            )
+            Box(Modifier.size(300.dp), contentAlignment = Alignment.Center) {
+                val ring = Tilawa.colors.border
+                val tick = Tilawa.colors.muted
+                val brand = if (facing) Color(0xFF16A34A) else Tilawa.colors.brand
+                // Dial (turns with the phone so north stays north).
+                Box(Modifier.fillMaxSize().rotate(-(h ?: 0.0).toFloat()), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val r = size.minDimension / 2
+                        drawCircle(ring, r - 2, style = Stroke(4f))
+                        for (d in 0 until 360 step 15) {
+                            rotate(d.toFloat()) {
+                                val long = d % 90 == 0
+                                drawLine(tick, Offset(center.x, center.y - r + 8), Offset(center.x, center.y - r + if (long) 30 else 18), strokeWidth = if (long) 5f else 2f)
+                            }
+                        }
+                        // Needle to the Kaaba.
+                        rotate(qibla.toFloat()) {
+                            val path = Path().apply {
+                                moveTo(center.x, center.y - r + 46)
+                                lineTo(center.x - 18, center.y)
+                                lineTo(center.x + 18, center.y)
+                                close()
+                            }
+                            drawPath(path, brand)
+                            drawCircle(brand, 12f, center)
+                        }
+                    }
+                    Text("N", Modifier.align(Alignment.TopCenter).padding(top = 34.dp), color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
+                    Box(Modifier.fillMaxSize().rotate(qibla.toFloat()), contentAlignment = Alignment.TopCenter) {
+                        Text("🕋", fontSize = 30.sp, modifier = Modifier.padding(top = 0.dp).rotate(-qibla.toFloat() + (h ?: 0.0).toFloat()))
+                    }
+                }
+                // Fixed mark: where the top of the phone points.
+                Box(Modifier.align(Alignment.TopCenter).size(14.dp).background(if (facing) Color(0xFF16A34A) else Tilawa.colors.gold, CircleShape))
+            }
+            if (h == null) {
+                Text(t(T.noCompass), textAlign = TextAlign.Center, color = Tilawa.colors.muted)
+                Text("${qibla.toInt()}°", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            } else {
+                Text(t(T.qiblaHint), textAlign = TextAlign.Center, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodyMedium)
+            }
+    }
+}

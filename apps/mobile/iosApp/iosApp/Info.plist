@@ -29,6 +29,12 @@
         <key>UIColorName</key>
         <string>AccentColor</string>
     </dict>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>لتسجيل تلاوتك ونشرها في المجتمع.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>لحساب مواقيت الصلاة واتجاه القبلة حيث أنت.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>لإرفاق صورة بمنشورك.</string>
     <key>UIBackgroundModes</key>
     <array><string>audio</string></array>
     <key>CADisableMinimumFrameDurationOnPhone</key>

@@ -12,10 +12,49 @@ expect fun openUrl(url: String)
 @Composable
 expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
 
-/** Plays one recitation or audio post at a time. */
+/** Plays one recitation or audio post at a time. [onDone] runs when the audio ends (or fails). */
 expect class AudioPlayer() {
     val playingUrl: StateFlow<String?>
-    fun play(url: String)
+    fun play(url: String, onDone: (ok: Boolean) -> Unit = {})
     fun pause()
     fun release()
 }
+
+/** Records a recitation to a temporary .m4a file (AAC). */
+expect class AudioRecorder() {
+    /** Start recording; false when the microphone is unavailable or not allowed. */
+    fun start(): Boolean
+    /** Stop and return the recording's bytes (null if nothing was recorded). */
+    fun stop(): ByteArray?
+    fun cancel()
+}
+
+/** Asks for microphone access, then calls back with the answer. */
+@Composable
+expect fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit
+
+/** Phone compass: heading of the top of the phone from true north, in degrees (null = no compass). */
+expect class Compass() {
+    val heading: StateFlow<Double?>
+    fun start(lat: Double, lng: Double)
+    fun stop()
+}
+
+/** Prayer-time alerts that fire even when the app is closed. */
+expect object PrayerAlarms {
+    /** Ask for notification permission where needed (iOS, Android 13+). */
+    fun requestPermission()
+    /** Replace all scheduled alerts. [alerts] = (epoch millis, title, body). */
+    fun schedule(alerts: List<Triple<Long, String, String>>)
+    fun cancelAll()
+}
+
+/** Asks for location access; calls back with (lat, lng) or null. */
+@Composable
+expect fun rememberLocationRequest(onResult: (Pair<Double, Double>?) -> Unit): () -> Unit
+
+/**
+ * Re-encodes a picked photo as JPEG (upright, longest side ≤ [maxSide]) — iPhone photos are often HEIC,
+ * which the server doesn't accept, and smaller files upload faster. Null if it isn't a readable image.
+ */
+expect fun imageToJpeg(bytes: ByteArray, maxSide: Int = 2048): ByteArray?

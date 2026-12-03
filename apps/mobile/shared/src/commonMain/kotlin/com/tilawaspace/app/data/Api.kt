@@ -11,7 +11,11 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.setBody
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -97,10 +101,49 @@ class Api(private val token: () -> String?) {
 
     suspend fun post(id: String): Post = client.get("posts/$id") { auth() }.read<PostEnvelope>().post
 
-    suspend fun createPost(type: String, content: String, visibility: String): Post = client.post("posts") {
+    suspend fun createPost(
+        type: String, content: String, visibility: String,
+        media: UploadResult? = null, surah: Int? = null, ayahFrom: Int? = null, ayahTo: Int? = null, evaluation: Boolean? = null,
+    ): Post = client.post("posts") {
         auth(); contentType(ContentType.Application.Json)
-        setBody(buildJsonObject { put("type", type); put("content", content); put("visibility", visibility) })
+        setBody(buildJsonObject {
+            put("type", type); put("content", content); put("visibility", visibility)
+            media?.let { put("mediaUrl", it.url); put("mediaKind", it.kind) }
+            surah?.let { put("surahNumber", it) }
+            ayahFrom?.let { put("ayahFrom", it) }
+            ayahTo?.let { put("ayahTo", it) }
+            evaluation?.let { put("evaluationEnabled", it) }
+        })
     }.read<PostEnvelope>().post
+
+    /** Upload a photo or audio (multipart field "file"); the server checks the real file type. */
+    suspend fun upload(bytes: ByteArray, fileName: String, mimeType: String): UploadResult =
+        client.submitFormWithBinaryData(
+            url = "uploads",
+            formData = formData {
+                append("file", bytes, Headers.build {
+                    append(HttpHeaders.ContentType, mimeType)
+                    append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
+                })
+            },
+        ) { auth() }.read()
+
+    /** Current likes / comments / reviews of posts on screen (live updates). */
+    suspend fun counts(ids: List<String>): List<LiveCount> =
+        if (ids.isEmpty()) emptyList() else client.get("posts/counts") { auth(); parameter("ids", ids.take(100).joinToString(",")) }.read<LiveCounts>().counts
+
+    // ── Quran & prayer ──
+    /** Uthmani text of one surah, served with the website (/quran/N.json). */
+    suspend fun surahText(n: Int): SurahText = client.get("$SITE/quran/$n.json").read()
+
+    suspend fun cities(): List<City> = client.get("utilities/cities").read<CityList>().cities
+
+    suspend fun prayerTimes(city: String?, lat: Double?, lng: Double?, tz: String?, madhab: String, date: String?, locale: String): PrayerTimes =
+        client.get("utilities/prayer-times") {
+            if (city != null) parameter("city", city) else { parameter("lat", lat); parameter("lng", lng); parameter("tz", tz) }
+            parameter("madhab", madhab); parameter("locale", locale)
+            date?.let { parameter("date", it) }
+        }.read()
 
     suspend fun like(id: String, on: Boolean): Int =
         (if (on) client.post("posts/$id/like") { auth() } else client.delete("posts/$id/like") { auth() }).read<LikeResult>().likeCount

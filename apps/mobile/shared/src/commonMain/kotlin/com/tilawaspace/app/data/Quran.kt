@@ -1,0 +1,122 @@
+package com.tilawaspace.app.data
+
+import com.tilawaspace.app.AudioPlayer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** One audio player for the whole app, so a recitation never plays over another. */
+val sharedAudio: AudioPlayer by lazy { AudioPlayer() }
+
+/** Same reciters and audio sources as the website (apps/web/src/lib/quran.ts). */
+data class Reciter(val id: String, val ar: String, val en: String, val everyayah: String, val islamic: String)
+
+val RECITERS = listOf(
+    Reciter("alafasy", "مشاري راشد العفاسي", "Mishary Rashid Alafasy", "Alafasy_128kbps", "128/ar.alafasy"),
+    Reciter("husary", "محمود خليل الحصري", "Mahmoud Khalil Al-Husary", "Husary_128kbps", "128/ar.husary"),
+    Reciter("husary_muallim", "الحصري (المصحف المعلّم)", "Al-Husary (teaching)", "Husary_Muallim_128kbps", "128/ar.husary"),
+    Reciter("minshawi", "محمد صديق المنشاوي", "Mohamed Siddiq Al-Minshawi", "Minshawy_Murattal_128kbps", "128/ar.minshawi"),
+    Reciter("abdulbasit", "عبد الباسط عبد الصمد", "Abdul Basit Abdul Samad", "Abdul_Basit_Murattal_192kbps", "192/ar.abdulbasitmurattal"),
+    Reciter("maher", "ماهر المعيقلي", "Maher Al-Muaiqly", "MaherAlMuaiqly128kbps", "128/ar.mahermuaiqly"),
+    Reciter("sudais", "عبد الرحمن السديس", "Abdul Rahman Al-Sudais", "Abdurrahmaan_As-Sudais_192kbps", "192/ar.abdurrahmaansudais"),
+)
+
+private val cumulative: IntArray by lazy {
+    IntArray(SURAHS.size + 1).also { c -> SURAHS.forEachIndexed { i, s -> c[i + 1] = c[i] + s.ayahs } }
+}
+
+/** Candidate audio URLs for one ayah, best source first. */
+fun ayahAudio(r: Reciter, surah: Int, ayah: Int): List<String> {
+    fun pad(n: Int) = n.toString().padStart(3, '0')
+    return listOf(
+        "https://everyayah.com/data/${r.everyayah}/${pad(surah)}${pad(ayah)}.mp3",
+        "https://cdn.islamic.network/quran/audio/${r.islamic}/${cumulative[surah - 1] + ayah}.mp3",
+    )
+}
+
+/** Surah texts are cached for the session. */
+object QuranText {
+    private val cache = mutableMapOf<Int, SurahText>()
+    private val lock = Mutex()
+    suspend fun get(n: Int): SurahText = lock.withLock { cache[n] } ?: AppState.api.surahText(n).also { t -> lock.withLock { cache[n] = t } }
+}
+
+/** Where the reader is: [basmala] = the basmala recited before ayah 1. */
+data class AyahRef(val surah: Int, val ayah: Int, val basmala: Boolean = false)
+
+/**
+ * Plays a surah ayah by ayah (continues to the next ayah by itself, keeps playing in the background),
+ * with the website's fallback audio source when the first one fails.
+ */
+object QuranPlayer {
+    private val _current = MutableStateFlow<AyahRef?>(null)
+    val current: StateFlow<AyahRef?> = _current
+    private val _playing = MutableStateFlow(false)
+    val playing: StateFlow<Boolean> = _playing
+    private val _failed = MutableStateFlow(false)
+    val failed: StateFlow<Boolean> = _failed
+    private var url: String? = null
+
+    val reciter: Reciter get() = RECITERS.firstOrNull { it.id == AppState.pref("reciter") } ?: RECITERS[0]
+
+    fun setReciter(id: String) {
+        AppState.setPref("reciter", id)
+        val c = _current.value
+        if (c != null && _playing.value) start(c)
+    }
+
+    /** Start from [ref]; surahs other than Al-Fatihah and At-Tawbah begin with the basmala. */
+    fun play(surah: Int, ayah: Int) {
+        start(AyahRef(surah, ayah, basmala = ayah == 1 && surah != 1 && surah != 9))
+    }
+
+    private fun start(ref: AyahRef, source: Int = 0) {
+        _current.value = ref
+        _failed.value = false
+        val urls = if (ref.basmala) ayahAudio(reciter, 1, 1) else ayahAudio(reciter, ref.surah, ref.ayah)
+        val u = urls.getOrNull(source) ?: run { _playing.value = false; _failed.value = true; return }
+        url = u
+        _playing.value = true
+        if (!ref.basmala) AppState.setPref("lastRead", "${ref.surah}:${ref.ayah}")
+        sharedAudio.play(u) { ok ->
+            if (_current.value != ref || url != u) return@play
+            if (!ok) { start(ref, source + 1); return@play }
+            val next = next(ref)
+            if (next != null) start(next) else { _playing.value = false }
+        }
+    }
+
+    private fun next(r: AyahRef): AyahRef? = when {
+        r.basmala -> AyahRef(r.surah, 1)
+        r.ayah < (SURAHS.getOrNull(r.surah - 1)?.ayahs ?: 0) -> AyahRef(r.surah, r.ayah + 1)
+        else -> null
+    }
+
+    /** Play/pause; resuming the same ayah continues where it paused. */
+    fun toggle() {
+        val c = _current.value ?: return
+        if (_playing.value && sharedAudio.playingUrl.value == url) pause() else start(c)
+    }
+
+    fun pause() { sharedAudio.pause(); _playing.value = false }
+
+    fun skip(by: Int) {
+        val c = _current.value ?: return
+        val max = SURAHS.getOrNull(c.surah - 1)?.ayahs ?: return
+        val a = (if (c.basmala) 0 else c.ayah) + by
+        if (a in 1..max) start(AyahRef(c.surah, a))
+    }
+
+    fun stop() { sharedAudio.release(); _playing.value = false; _current.value = null; url = null }
+
+    /** Another audio (e.g. a post) took over the player. */
+    fun syncWith(playingUrl: String?) {
+        if (_playing.value && playingUrl != null && playingUrl != url) _playing.value = false
+    }
+
+    fun lastRead(): Pair<Int, Int>? = AppState.pref("lastRead")?.split(":")?.let { p ->
+        val s = p.getOrNull(0)?.toIntOrNull(); val a = p.getOrNull(1)?.toIntOrNull()
+        if (s != null && a != null && s in 1..114) s to a else null
+    }
+}

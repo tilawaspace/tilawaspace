@@ -130,3 +130,39 @@ data class ApiErrorDetail(val code: String? = null, val message: String = "")
 
 @Serializable
 data class ApiErrorBody(val error: ApiErrorDetail)
+
+// ── Phase 2: Quran, prayer times, uploads, live counters ──
+
+@Serializable
+data class SurahText(val n: Int, val name: String = "", val type: String = "", val ayahs: List<String> = emptyList())
+
+@Serializable
+data class City(val id: String, val nameAr: String, val nameEn: String, val country: String = "", val lat: Double = 0.0, val lng: Double = 0.0, val tz: String = "")
+
+@Serializable
+data class CityList(val cities: List<City> = emptyList())
+
+@Serializable
+data class PrayerTime(val iso: String, val local: String)
+
+@Serializable
+data class Hijri(val formatted: String = "")
+
+@Serializable
+data class PrayerTimes(
+    val date: String,
+    val hijri: Hijri = Hijri(),
+    val method: String = "",
+    val times: Map<String, PrayerTime> = emptyMap(),
+    val tomorrowFajr: PrayerTime? = null,
+    val qibla: Double = 0.0,
+)
+
+@Serializable
+data class UploadResult(val id: String = "", val url: String, val kind: String, val size: Long = 0)
+
+@Serializable
+data class LiveCount(val id: String, val likeCount: Int = 0, val commentCount: Int = 0, val evaluations: Int = 0)
+
+@Serializable
+data class LiveCounts(val counts: List<LiveCount> = emptyList())

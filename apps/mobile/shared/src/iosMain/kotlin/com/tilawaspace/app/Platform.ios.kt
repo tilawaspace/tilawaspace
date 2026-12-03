@@ -1,24 +1,86 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
 
 package com.tilawaspace.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.window.ComposeUIViewController
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.useContents
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import platform.AVFAudio.AVAudioRecorder
 import platform.AVFAudio.AVAudioSession
+import platform.AVFAudio.AVAudioSessionCategoryPlayAndRecord
+import platform.AVFAudio.AVAudioSessionCategoryOptionDefaultToSpeaker
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
+import platform.AVFAudio.AVAudioSessionRecordPermissionGranted
+import platform.AVFAudio.AVEncoderAudioQualityKey
+import platform.AVFAudio.AVFormatIDKey
+import platform.AVFAudio.AVNumberOfChannelsKey
+import platform.AVFAudio.AVSampleRateKey
 import platform.AVFAudio.setActive
 import platform.AVFoundation.AVPlayer
+import platform.AVFoundation.AVPlayerItem
+import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemStatusFailed
+import platform.AVFoundation.currentItem
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
+import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
+import platform.CoreLocation.CLHeading
+import platform.CoreLocation.CLLocation
+import platform.CoreLocation.CLLocationManager
+import platform.CoreLocation.CLLocationManagerDelegateProtocol
+import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
+import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
+import platform.CoreLocation.kCLAuthorizationStatusDenied
+import platform.CoreLocation.kCLAuthorizationStatusRestricted
+import platform.CoreLocation.kCLLocationAccuracyKilometer
+import platform.Foundation.NSData
+import platform.Foundation.NSDate
+import platform.Foundation.NSError
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSNotification
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSTimer
 import platform.Foundation.NSURL
+import platform.Foundation.dataWithContentsOfURL
+import platform.Foundation.timeIntervalSince1970
+import platform.CoreGraphics.CGRectMake
+import platform.CoreGraphics.CGSizeMake
+import platform.Foundation.create
 import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIGraphicsBeginImageContextWithOptions
+import platform.UIKit.UIGraphicsEndImageContext
+import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
+import platform.UIKit.UIImage
+import platform.UIKit.UIImageJPEGRepresentation
 import platform.UIKit.UIApplication
 import platform.UIKit.UIViewController
+import platform.UserNotifications.UNAuthorizationOptionAlert
+import platform.UserNotifications.UNAuthorizationOptionBadge
+import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotificationRequest
+import platform.UserNotifications.UNNotificationSound
+import platform.UserNotifications.UNTimeIntervalNotificationTrigger
+import platform.UserNotifications.UNUserNotificationCenter
+import platform.darwin.NSObject
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
+import platform.posix.memcpy
 
 /** Entry point used by the iOS app (iosApp/ContentView.swift). */
-fun MainViewController(): UIViewController = ComposeUIViewController { App() }
+fun MainViewController(): UIViewController {
+    // Optional launch argument: -open <route> (see Navigator.openRoute).
+    val args = platform.Foundation.NSProcessInfo.processInfo.arguments.map { it.toString() }
+    val route = args.indexOf("-open").takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
+    return ComposeUIViewController { App(route) }
+}
 
 private fun topController(): UIViewController? {
     var vc = UIApplication.sharedApplication.keyWindow?.rootViewController
@@ -40,26 +102,235 @@ actual fun openUrl(url: String) {
 @Composable
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 
+private fun onMain(block: () -> Unit) = dispatch_async(dispatch_get_main_queue()) { block() }
+
+// ---------------------------------------------------------------- Audio playback
+
 actual class AudioPlayer actual constructor() {
     private val _playing = MutableStateFlow<String?>(null)
     actual val playingUrl: StateFlow<String?> = _playing
     private var player: AVPlayer? = null
     private var loaded: String? = null
+    private var observers = mutableListOf<Any>()
+    private var watchdog: NSTimer? = null
 
-    actual fun play(url: String) {
-        // Play even when the silent switch is on, like other Quran apps.
+    actual fun play(url: String, onDone: (ok: Boolean) -> Unit) {
+        // Plays with the silent switch on and keeps playing in the background (UIBackgroundModes: audio).
         AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, error = null)
         AVAudioSession.sharedInstance().setActive(true, error = null)
         if (player == null || loaded != url) {
-            val u = NSURL.URLWithString(url) ?: return
-            player = AVPlayer(uRL = u)
+            clear()
+            val u = NSURL.URLWithString(url) ?: run { onDone(false); return }
+            val item = AVPlayerItem(uRL = u)
+            player = AVPlayer(playerItem = item)
             loaded = url
+            val center = NSNotificationCenter.defaultCenter
+            observers += center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _: NSNotification? ->
+                finished(url, true, onDone)
+            }
+            observers += center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _: NSNotification? ->
+                finished(url, false, onDone)
+            }
+            // A URL that can't be loaded never posts "failed to play to end": watch the item's status.
+            watchdog = NSTimer.scheduledTimerWithTimeInterval(0.5, repeats = true) { _ ->
+                if (player?.currentItem?.status == AVPlayerItemStatusFailed) finished(url, false, onDone)
+            }
         }
         player?.play()
         _playing.value = url
     }
 
+    private fun finished(url: String, ok: Boolean, onDone: (Boolean) -> Unit) {
+        if (loaded != url) return
+        clear()
+        _playing.value = null
+        onDone(ok)
+    }
+
+    private fun clear() {
+        watchdog?.invalidate(); watchdog = null
+        observers.forEach { NSNotificationCenter.defaultCenter.removeObserver(it) }
+        observers.clear()
+        player?.pause(); player = null; loaded = null
+    }
+
     actual fun pause() { player?.pause(); _playing.value = null }
 
-    actual fun release() { player?.pause(); player = null; loaded = null; _playing.value = null }
+    actual fun release() { clear(); _playing.value = null }
+}
+
+// ---------------------------------------------------------------- Recording
+
+actual class AudioRecorder actual constructor() {
+    private var recorder: AVAudioRecorder? = null
+    private var url: NSURL? = null
+
+    actual fun start(): Boolean {
+        cancel()
+        val session = AVAudioSession.sharedInstance()
+        if (session.recordPermission != AVAudioSessionRecordPermissionGranted) return false
+        session.setCategory(AVAudioSessionCategoryPlayAndRecord, withOptions = AVAudioSessionCategoryOptionDefaultToSpeaker, error = null)
+        session.setActive(true, error = null)
+        val path = NSTemporaryDirectory() + "recording-${(NSDate().timeIntervalSince1970 * 1000).toLong()}.m4a"
+        val u = NSURL.fileURLWithPath(path)
+        val settings = mapOf<Any?, Any?>(
+            AVFormatIDKey to kAudioFormatMPEG4AAC,
+            AVSampleRateKey to 44_100.0,
+            AVNumberOfChannelsKey to 1,
+            AVEncoderAudioQualityKey to 96, // AVAudioQualityHigh
+        )
+        val r = AVAudioRecorder(uRL = u, settings = settings, error = null)
+        if (!r.record()) return false
+        recorder = r; url = u
+        return true
+    }
+
+    actual fun stop(): ByteArray? {
+        val r = recorder ?: return null
+        r.stop()
+        recorder = null
+        val u = url ?: return null
+        url = null
+        val data = NSData.dataWithContentsOfURL(u)
+        NSFileManager.defaultManager.removeItemAtURL(u, error = null)
+        return data?.toByteArray()?.takeIf { it.isNotEmpty() }
+    }
+
+    actual fun cancel() {
+        recorder?.stop(); recorder?.deleteRecording()
+        recorder = null; url = null
+    }
+}
+
+private fun NSData.toByteArray(): ByteArray {
+    val size = length.toInt()
+    val out = ByteArray(size)
+    if (size > 0) out.usePinned { memcpy(it.addressOf(0), bytes, length) }
+    return out
+}
+
+@Composable
+actual fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit = {
+    AVAudioSession.sharedInstance().requestRecordPermission { granted -> onMain { onResult(granted) } }
+}
+
+// ---------------------------------------------------------------- Compass & location
+
+private class LocationDelegate(
+    val onHeading: (Double) -> Unit = {},
+    val onLocation: (Pair<Double, Double>?) -> Unit = {},
+) : NSObject(), CLLocationManagerDelegateProtocol {
+    override fun locationManager(manager: CLLocationManager, didUpdateHeading: CLHeading) {
+        val h = if (didUpdateHeading.trueHeading >= 0) didUpdateHeading.trueHeading else didUpdateHeading.magneticHeading
+        onHeading(h)
+    }
+
+    override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
+        val loc = didUpdateLocations.lastOrNull() as? CLLocation ?: return
+        loc.coordinate.useContents { onLocation(latitude to longitude) }
+    }
+
+    override fun locationManager(manager: CLLocationManager, didFailWithError: NSError) {
+        onLocation(null)
+    }
+
+    override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
+        when (manager.authorizationStatus) {
+            kCLAuthorizationStatusAuthorizedWhenInUse, kCLAuthorizationStatusAuthorizedAlways -> manager.requestLocation()
+            kCLAuthorizationStatusDenied, kCLAuthorizationStatusRestricted -> onLocation(null)
+            else -> {}
+        }
+    }
+}
+
+actual class Compass actual constructor() {
+    private val _heading = MutableStateFlow<Double?>(null)
+    actual val heading: StateFlow<Double?> = _heading
+    private val manager = CLLocationManager()
+    private val delegate = LocationDelegate(onHeading = { _heading.value = it })
+
+    actual fun start(lat: Double, lng: Double) {
+        if (!CLLocationManager.headingAvailable()) { _heading.value = null; return }
+        manager.delegate = delegate
+        manager.headingFilter = 1.0
+        manager.startUpdatingHeading()
+    }
+
+    actual fun stop() { manager.stopUpdatingHeading() }
+}
+
+private object LocationHolder {
+    // Kept alive while a request is in flight (CLLocationManager's delegate is weak).
+    var manager: CLLocationManager? = null
+    var delegate: LocationDelegate? = null
+}
+
+@Composable
+actual fun rememberLocationRequest(onResult: (Pair<Double, Double>?) -> Unit): () -> Unit = {
+    var answered = false
+    val m = CLLocationManager()
+    val d = LocationDelegate(onLocation = { loc ->
+        if (!answered) {
+            answered = true
+            onResult(loc)
+            LocationHolder.manager = null; LocationHolder.delegate = null
+        }
+    })
+    LocationHolder.manager = m; LocationHolder.delegate = d
+    m.delegate = d
+    m.desiredAccuracy = kCLLocationAccuracyKilometer
+    when (m.authorizationStatus) {
+        kCLAuthorizationStatusAuthorizedWhenInUse, kCLAuthorizationStatusAuthorizedAlways -> m.requestLocation()
+        kCLAuthorizationStatusDenied, kCLAuthorizationStatusRestricted -> d.onLocation(null)
+        else -> m.requestWhenInUseAuthorization() // the delegate continues once the user answers
+    }
+}
+
+// ---------------------------------------------------------------- Prayer alerts
+
+actual object PrayerAlarms {
+    private const val PREFIX = "adhan-"
+
+    actual fun requestPermission() {
+        UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
+            UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge,
+        ) { _, _ -> }
+    }
+
+    actual fun schedule(alerts: List<Triple<Long, String, String>>) {
+        val center = UNUserNotificationCenter.currentNotificationCenter()
+        cancelAll()
+        val now = (NSDate().timeIntervalSince1970 * 1000).toLong()
+        // iOS keeps at most 64 pending notifications per app.
+        alerts.filter { it.first > now + 1000 }.sortedBy { it.first }.take(60).forEachIndexed { i, (at, title, body) ->
+            val content = UNMutableNotificationContent().apply {
+                setTitle(title)
+                setBody(body)
+                setSound(UNNotificationSound.defaultSound)
+            }
+            val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval((at - now) / 1000.0, repeats = false)
+            center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier("$PREFIX$i", content, trigger), withCompletionHandler = null)
+        }
+    }
+
+    actual fun cancelAll() {
+        UNUserNotificationCenter.currentNotificationCenter().removePendingNotificationRequestsWithIdentifiers((0 until 64).map { "$PREFIX$it" })
+    }
+}
+
+// ---------------------------------------------------------------- Photos
+
+actual fun imageToJpeg(bytes: ByteArray, maxSide: Int): ByteArray? {
+    if (bytes.isEmpty()) return null
+    val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
+    val img = UIImage.imageWithData(data) ?: return null
+    val (w, h) = img.size.useContents { width to height }
+    val scale = minOf(1.0, maxSide / maxOf(w, h))
+    // Drawing also applies the photo's orientation, so the result is upright.
+    val nw = (w * scale).toInt().coerceAtLeast(1).toDouble(); val nh = (h * scale).toInt().coerceAtLeast(1).toDouble()
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(nw, nh), true, 1.0)
+    img.drawInRect(CGRectMake(0.0, 0.0, nw, nh))
+    val resized = UIGraphicsGetImageFromCurrentImageContext()
+    UIGraphicsEndImageContext()
+    return UIImageJPEGRepresentation(resized ?: img, 0.85)?.toByteArray()
 }
