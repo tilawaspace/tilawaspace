@@ -1,123 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-label="A Muslim family reading the Quran together under an arched window">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#11634d"/>
-      <stop offset="1" stop-color="#083a2d"/>
-    </linearGradient>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0b4a3a"/>
-      <stop offset="0.5" stop-color="#2f7a5f"/>
-      <stop offset="0.8" stop-color="#c9a24a"/>
-      <stop offset="1" stop-color="#f3dc9b"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f1d58a"/>
-      <stop offset="1" stop-color="#b8892f"/>
-    </linearGradient>
-    <linearGradient id="rug" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8e2f2a"/>
-      <stop offset="1" stop-color="#6e211e"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.85"/>
-      <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="stars8" width="48" height="48" patternUnits="userSpaceOnUse">
-      <g fill="none" stroke="#c9a24a" stroke-opacity="0.16" stroke-width="1.2">
-        <rect x="14" y="14" width="20" height="20"/>
-        <rect x="14" y="14" width="20" height="20" transform="rotate(45 24 24)"/>
-        <path d="M0 24h7M41 24h7M24 0v7M24 41v7"/>
-      </g>
-    </pattern>
-    <clipPath id="arch">
-      <path d="M190 380V200C190 126 254 78 320 42C386 78 450 126 450 200V380Z"/>
-    </clipPath>
-  </defs>
-
-  <rect width="640" height="440" rx="28" fill="url(#bg)"/>
-  <rect width="640" height="440" rx="28" fill="url(#stars8)"/>
-
-  <!-- Arched window with an evening sky and a distant mosque -->
-  <g clip-path="url(#arch)">
-    <rect x="180" y="30" width="280" height="360" fill="url(#sky)"/>
-    <g fill="#fff8e1">
-      <circle cx="236" cy="150" r="1.6"/><circle cx="268" cy="112" r="1.2"/><circle cx="300" cy="160" r="1.1"/>
-      <circle cx="350" cy="110" r="1.4"/><circle cx="420" cy="180" r="1.4"/><circle cx="222" cy="200" r="1.2"/>
-    </g>
-    <circle cx="380" cy="132" r="52" fill="url(#glow)"/>
-    <path d="M390 108a26 26 0 1 0 9 45a21 21 0 1 1 -9 -45z" fill="#fbe7a6"/>
-    <g fill="#0b4a3a" fill-opacity="0.75">
-      <rect x="244" y="232" width="8" height="150"/><path d="M243 232h10l-5-20z"/>
-      <rect x="388" y="232" width="8" height="150"/><path d="M387 232h10l-5-20z"/>
-      <path d="M272 300c0-36 22-56 48-68c26 12 48 32 48 68z"/>
-      <rect x="317" y="216" width="6" height="18" rx="2"/>
-      <rect x="262" y="300" width="116" height="82"/>
-    </g>
-  </g>
-  <path d="M190 380V200C190 126 254 78 320 42C386 78 450 126 450 200V380" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M176 384V198C176 118 246 66 320 26C394 66 464 118 464 198V384" fill="none" stroke="#c9a24a" stroke-opacity="0.4" stroke-width="2"/>
-
-  <!-- Lanterns -->
-  <g stroke="#c9a24a" stroke-width="1.5"><line x1="86" y1="0" x2="86" y2="80"/><line x1="554" y1="0" x2="554" y2="60"/></g>
-  <circle cx="86" cy="112" r="34" fill="url(#glow)"/>
-  <path d="M76 80h20l6 12v30l-6 12H76l-6-12V92z" fill="url(#gold)"/>
-  <path d="M78 94h16v26H78z" fill="#fff3c4"/>
-  <path d="M80 134h12l-6 12z" fill="url(#gold)"/>
-  <circle cx="554" cy="92" r="30" fill="url(#glow)"/>
-  <path d="M545 60h18l5 11v26l-5 11h-18l-5-11V71z" fill="url(#gold)"/>
-  <path d="M547 73h14v22h-14z" fill="#fff3c4"/>
-  <path d="M549 108h10l-5 10z" fill="url(#gold)"/>
-
-  <!-- Prayer rug the family sits on -->
-  <path d="M96 440l28-58h392l28 58z" fill="url(#rug)"/>
-  <path d="M120 432l22-42h356l22 42z" fill="none" stroke="#e5c06a" stroke-opacity="0.7" stroke-width="2"/>
-
-  <!-- Father: white thobe and kufi, beard -->
-  <g>
-    <path d="M128 440c0-90 24-146 76-152c52 6 76 62 76 152z" fill="#f4efe2"/>
-    <path d="M204 288l-10 36h20z" fill="#dcd3bd"/>
-    <path d="M204 296v144" stroke="#e3dbc6" stroke-width="2"/>
-    <ellipse cx="204" cy="244" rx="30" ry="34" fill="#c99168"/>
-    <path d="M176 254c2 26 12 44 28 46c16-2 26-20 28-46c-4 6-8 9-12 10c-4-3-10-4-16-4s-12 1-16 4c-4-1-8-4-12-10z" fill="#2b211b"/>
-    <path d="M174 236a30 30 0 0 1 60 0c-8-4-18-6-30-6s-22 2-30 6z" fill="#ffffff"/>
-    <path d="M176 232c8-6 18-9 28-9s20 3 28 9" fill="none" stroke="#d9d2c0" stroke-width="2"/>
-  </g>
-
-  <!-- Mother: hijab and modest dress -->
-  <g>
-    <path d="M362 440c0-90 24-146 76-152c52 6 76 62 76 152z" fill="#2f5d73"/>
-    <path d="M394 248c0-32 20-52 44-52s44 20 44 52c0 22-8 38-18 50c-10 10-18 16-26 16s-16-6-26-16c-10-12-18-28-18-50z" fill="#e7cfa4"/>
-    <path d="M396 290c10 20 24 32 42 38c18-6 32-18 42-38c6 18 4 36-6 50h-72c-10-14-12-32-6-50z" fill="#e7cfa4"/>
-    <ellipse cx="438" cy="256" rx="24" ry="29" fill="#e2b48c"/>
-    <path d="M414 252c0-18 10-30 24-30s24 12 24 30c-6-10-14-14-24-14s-18 4-24 14z" fill="#d9bf90"/>
-  </g>
-
-  <!-- Son: kufi and light shirt -->
-  <g>
-    <path d="M232 440c0-56 16-90 44-94c28 4 44 38 44 94z" fill="#d7e6dd"/>
-    <circle cx="276" cy="314" r="22" fill="#d29f76"/>
-    <path d="M254 310a22 22 0 0 1 44 0c-6-3-13-4-22-4s-16 1-22 4z" fill="#ffffff"/>
-  </g>
-
-  <!-- Daughter: small hijab -->
-  <g>
-    <path d="M320 440c0-56 16-90 44-94c28 4 44 38 44 94z" fill="#b5577a"/>
-    <path d="M338 318c0-20 12-32 26-32s26 12 26 32c0 16-8 28-26 36c-18-8-26-20-26-36z" fill="#f2c9d6"/>
-    <ellipse cx="364" cy="322" rx="15" ry="18" fill="#e2b48c"/>
-    <path d="M349 318c0-12 6-19 15-19s15 7 15 19c-4-6-9-8-15-8s-11 2-15 8z" fill="#e8b9c9"/>
-  </g>
-
-  <!-- Quran on a wooden stand (rehal) in the middle -->
-  <g transform="translate(320 404)">
-    <path d="M-34 36l60-44M34 36l-60-44" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/>
-    <path d="M-44 -14l44 10l44 -10l-4 -20l-40 10l-40 -10z" fill="#0f5f4a"/>
-    <path d="M-40 -18l40 10l40 -10l-3 -14l-37 8l-37 -8z" fill="#fbf4df"/>
-    <path d="M0 -8v-12" stroke="#c9a24a" stroke-width="2"/>
-  </g>
-
-  <!-- Corner rosettes -->
-  <g fill="none" stroke="#c9a24a" stroke-opacity="0.5" stroke-width="1.5">
-    <g transform="translate(70 300)"><rect x="-16" y="-16" width="32" height="32"/><rect x="-16" y="-16" width="32" height="32" transform="rotate(45)"/><circle r="7"/></g>
-    <g transform="translate(570 300)"><rect x="-16" y="-16" width="32" height="32"/><rect x="-16" y="-16" width="32" height="32" transform="rotate(45)"/><circle r="7"/></g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-label="A Muslim family standing together hand in hand"><defs><pattern id="p8" width="40" height="40" patternUnits="userSpaceOnUse"><g fill="none" stroke="#c9a24a" stroke-opacity="0.35" stroke-width="1"><rect x="12" y="12" width="16" height="16"/><rect x="12" y="12" width="16" height="16" transform="rotate(45 20 20)"/></g></pattern></defs>
+<path d="M110 420V220C110 120 210 50 320 10C430 50 530 120 530 220V420Z" fill="#e8f3ef"/>
+<path d="M110 420V220C110 120 210 50 320 10C430 50 530 120 530 220V420Z" fill="url(#p8)" opacity="0.6"/>
+<circle cx="214" cy="104" r="30" fill="#f6e3a8"/>
+<path d="M220 84a22 22 0 1 0 8 38a17 17 0 1 1 -8 -38z" fill="#c9a24a"/>
+<ellipse cx="320" cy="424" rx="230" ry="12" fill="#1d2723" fill-opacity="0.08"/>
+<path d="M226 250Q244.0 326 262 312" stroke="#e6dccb" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M262 312Q281.0 330 300 316" stroke="#d29f76" stroke-width="12" stroke-linecap="round" fill="none"/>
+<path d="M340 316Q359.0 330 378 312" stroke="#e6b994" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M378 312Q397.0 326 416 250" stroke="#2f5d73" stroke-width="12" stroke-linecap="round" fill="none"/>
+<g><path d="M166 420l6-190c2-22 14-32 28-34c14 2 26 12 28 34l6 190z" fill="#e6dccb"/>
+<path d="M190 198c3 8 7 12 10 12s7-4 10-12z" fill="#e3dbc6"/>
+<rect x="192" y="176" width="16" height="22" rx="7" fill="#c99168"/>
+<ellipse cx="200" cy="156" rx="24" ry="28" fill="#c99168"/>
+<path d="M175 158c-2-22 10-34 26-34c16 0 28 10 24 32c-4-9-9-14-16-16c-9 5-24 9-34 18z" fill="#2b211b"/>
+<path d="M186 420h10v-6h-10zM204 420h10v-6h-10z" fill="#3b2f27"/></g>
+<g><path d="M256 420l4-104c2-16 10-24 22-26c12 2 20 10 22 26l4 104z" fill="#cfe0ea"/><circle cx="282" cy="268" r="18" fill="#d29f76"/><path d="M263 270c-2-15 7-24 19-24s21 8 19 22c-3-7-8-10-13-11c-7 5-16 8-25 13z" fill="#2b211b"/>
+<path d="M272 420h8v-5h-8zM284 420h8v-5h-8z" fill="#3b2f27"/></g>
+<g><path d="M332 420l4-104c2-16 10-24 22-26c12 2 20 10 22 26l4 104z" fill="#c77a90"/><path d="M336 270c0-18 10-28 22-28s22 10 22 28c0 14-8 24-22 30c-14-6-22-16-22-30z" fill="#f2c9d6"/><ellipse cx="358" cy="270" rx="13" ry="16" fill="#e6b994"/>
+<path d="M348 420h8v-5h-8zM360 420h8v-5h-8z" fill="#3b2f27"/></g>
+<g><path d="M400 420l10-180c2-26 14-38 30-40c16 2 28 14 30 40l10 180z" fill="#2f5d73"/>
+<path d="M402 170c0-28 16-46 38-46s38 18 38 46c0 30-14 54-38 64c-24-10-38-34-38-64z" fill="#e9d3ab"/>
+<path d="M404 198c8 16 20 26 36 32c16-6 28-16 36-32c6 20 2 40-8 52h-56c-10-12-14-32-8-52z" fill="#e9d3ab"/>
+<ellipse cx="440" cy="168" rx="21" ry="26" fill="#e2b48c"/></g>
 </svg>
