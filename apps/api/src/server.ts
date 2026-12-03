@@ -25,3 +25,6 @@ import("./modules/push.js").then(({ runDueCampaigns }) => {
 
 // Accounts created before canonical emails existed.
 import("./lib/email-guard.js").then(({ backfillCanonicalEmails }) => backfillCanonicalEmails()).catch((e) => console.error("canonical email backfill", e));
+
+// Live-site setup: admin password and starter content (each step runs once).
+import("./lib/starter-content.js").then(({ runStarterSetup }) => runStarterSetup()).catch((e) => console.error("starter setup", e));
