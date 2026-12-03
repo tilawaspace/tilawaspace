@@ -77,13 +77,14 @@ fun FeedScreen(contentPadding: PaddingValues) {
 private fun WelcomeCard() {
     val nav = nav()
     val c = Tilawa.colors
-    Surface(shape = RoundedCornerShape(20.dp), color = c.brand, modifier = Modifier.fillMaxWidth()) {
+    // Always the deep brand green (as on the website), so white text stays readable in dark mode too.
+    Surface(shape = RoundedCornerShape(20.dp), color = Color(0xFF0F5F4A), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(t(T.welcomeTitle), color = Color.White, style = MaterialTheme.typography.titleLarge)
             Text(t(T.welcomeText), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)
             Button(
                 onClick = { nav.push(Screen.Register) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = c.brand),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0F5F4A)),
             ) { Text(t(T.register)) }
         }
     }
