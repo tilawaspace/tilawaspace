@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Microphone, Paperclip, X } from "@phosphor-icons/react";
+import { ImageSquare, Microphone, Paperclip, X } from "@phosphor-icons/react";
 import { api, kindOf, type UploadResult } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
@@ -13,6 +13,7 @@ import { Recorder } from "./Recorder";
 import { track } from "../lib/firebase";
 import { AudioPlayer } from "./AudioPlayer";
 import { Select } from "./Select";
+import { CARD_THEMES, drawTextCard, fitsCard, textCardBlob, type CardTheme } from "../lib/textCard";
 
 const TYPES: PostType[] = ["TEXT", "RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "VIDEO", "IMAGE", "AUDIO"];
 
@@ -36,6 +37,18 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
   const [fileError, setFileError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const task = uploads.get(media?.taskId);
+  // Short text can be posted as a designed image card.
+  const [asImage, setAsImage] = useState(false);
+  const [cardTheme, setCardTheme] = useState<CardTheme>("green");
+  const preview = useRef<HTMLCanvasElement>(null);
+  const canBeCard = !media && !recording && type !== "RECITATION" && fitsCard(content);
+  const asCard = asImage && canBeCard;
+  const brand = user ? `@${user.username} · tilawaspace.com` : "tilawaspace.com";
+  useEffect(() => {
+    if (!asCard || !preview.current) return;
+    const id = setTimeout(() => { if (preview.current) void drawTextCard(preview.current, content, cardTheme, brand); }, 120);
+    return () => clearTimeout(id);
+  }, [asCard, content, cardTheme, brand]);
 
   useEffect(() => () => { if (media) URL.revokeObjectURL(media.preview); }, [media]);
 
@@ -64,6 +77,7 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
     setType("TEXT");
     setExpanded(false);
     setRecording(false);
+    setAsImage(false);
   };
 
   const body = (m?: UploadResult) => ({
@@ -88,6 +102,14 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
 
   const publish = useMutation({
     mutationFn: async () => {
+      if (asCard) {
+        // The card image carries the text; it uploads in the background like any photo.
+        const blob = await textCardBlob(content, cardTheme, brand);
+        const taskId = uploads.start(blob, "text-card.jpg", "IMAGE");
+        const cardBody = { ...body(), type: "IMAGE" as PostType, content: "" };
+        uploads.publishWhenReady(taskId, async (m) => (await api<{ post: Post }>("/posts", { body: { ...cardBody, mediaUrl: m.url, mediaKind: m.kind } })).post);
+        return null;
+      }
       if (!media) return (await api<{ post: Post }>("/posts", { body: body() })).post;
       const payload = body;
       const send = async (m: UploadResult) => (await api<{ post: Post }>("/posts", { body: payload(m) })).post;
@@ -175,6 +197,31 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
             </div>
           )}
           {fileError && <p className="alert alert-error small">{fileError}</p>}
+
+          {canBeCard && (
+            <div className="text-card-opt card-inset">
+              <label className="row gap-sm">
+                <input type="checkbox" checked={asImage} onChange={(e) => setAsImage(e.target.checked)} />
+                <ImageSquare size={18} />
+                <span><strong>{t("composer.asImage")}</strong> <span className="muted small">— {t("composer.asImageHint")}</span></span>
+              </label>
+              {asImage && (
+                <div className="text-card-body">
+                  <canvas ref={preview} className="text-card-preview" width={1080} height={1080} aria-label={t("composer.asImage")} />
+                  <div className="text-card-themes" role="radiogroup" aria-label={t("composer.cardStyle")}>
+                    {(Object.keys(CARD_THEMES) as CardTheme[]).map((k) => (
+                      <button
+                        type="button" key={k} role="radio" aria-checked={cardTheme === k} aria-label={k}
+                        className={`swatch ${cardTheme === k ? "on" : ""}`}
+                        style={{ background: CARD_THEMES[k].bg[0], borderColor: CARD_THEMES[k].accent }}
+                        onClick={() => setCardTheme(k)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="row wrap gap between">
             <div className="row wrap gap-sm">

@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { z } from "zod";
 import countries from "i18n-iso-countries";
 import { notFound } from "../lib/errors.js";
+import { CITY_AR } from "../data/cities-ar.js";
 
 /**
  * Countries (ISO 3166, Arabic + English names) and cities (GeoNames, populated places
@@ -17,6 +18,10 @@ countries.registerLocale(require("i18n-iso-countries/langs/ar.json"));
 
 interface RawCity { name: string; country: string; population: number }
 let byCountry: Map<string, Array<{ name: string; population: number; key: string }>> | null = null;
+
+/** Arabic names of the main cities (keyed by the dataset's own name), shown on the Arabic site. */
+/** Arabic search folding: no diacritics, unified alef/ya/ta marbuta. */
+const foldAr = (s: string) => s.replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -75,11 +80,18 @@ geoRouter.get("/countries/:code/cities", (req, res) => {
     .object({ q: z.string().max(80).optional(), limit: z.coerce.number().int().min(1).max(500).default(60) })
     .parse(req.query);
   const list = cityIndex().get(code) ?? [];
+  const arNames = CITY_AR[code] ?? {};
   const needle = q ? fold(q.trim()) : "";
-  const starts = needle ? list.filter((c) => c.key.startsWith(needle)) : list;
-  const contains = needle ? list.filter((c) => !c.key.startsWith(needle) && c.key.includes(needle)) : [];
+  const needleAr = q ? foldAr(q) : "";
+  const arOf = (name: string) => (arNames[name] ? foldAr(arNames[name]) : "");
+  const starts = needle ? list.filter((c) => c.key.startsWith(needle) || (needleAr && arOf(c.name).startsWith(needleAr))) : list;
+  const contains = needle
+    ? list.filter((c) => !starts.includes(c) && (c.key.includes(needle) || (needleAr && arOf(c.name).includes(needleAr))))
+    : [];
+  const cities = [...starts, ...contains].slice(0, limit).map((c) => c.name);
+  const ar = Object.fromEntries(cities.filter((n) => arNames[n]).map((n) => [n, arNames[n]]));
   res.set("Cache-Control", "public, max-age=86400");
-  res.json({ total: list.length, cities: [...starts, ...contains].slice(0, limit).map((c) => c.name) });
+  res.json({ total: list.length, cities, ar });
 });
 
 /** Resolve a country given as ISO code or English/Arabic name → canonical English name. */

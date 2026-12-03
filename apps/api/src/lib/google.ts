@@ -11,6 +11,8 @@ export interface GoogleIdentity {
   email: string;
   emailVerified: boolean;
   name?: string;
+  /** Google profile photo (https), sized up from the default 96px. */
+  picture?: string;
 }
 
 const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
@@ -30,6 +32,7 @@ async function verifyWithGoogle(idToken: string): Promise<GoogleIdentity> {
     email: payload.email.toLowerCase(),
     emailVerified: payload.email_verified === true,
     name: typeof payload.name === "string" ? payload.name : undefined,
+    picture: typeof payload.picture === "string" && payload.picture.startsWith("https://") ? payload.picture.replace(/=s\d+(-c)?$/, "=s256-c") : undefined,
   };
 }
 

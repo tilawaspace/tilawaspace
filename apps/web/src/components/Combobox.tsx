@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { flagUrl, useCountries } from "../lib/geo";
-import { CaretDown } from "@phosphor-icons/react";
+import { CaretDown, X } from "@phosphor-icons/react";
 
 export function Flag({ code, size = 20 }: { code: string; size?: number }) {
   const [failed, setFailed] = useState(false);
@@ -96,7 +96,7 @@ export function Combobox({
         />
       )}
       {clearable && value && !open && !disabled && (
-        <button type="button" className="combo-clear" onClick={() => onChange("")} aria-label={t("common.close")}>✕</button>
+        <button type="button" className="combo-clear" onClick={() => onChange("")} aria-label={t("common.close")}><X size={14} weight="bold" /></button>
       )}
       {open && (
         <ul className="combo-list" role="listbox" id={listId}>
@@ -144,7 +144,7 @@ export function CountrySelect({ value, onChange, placeholder }: { value: string;
 
 /** City picker for a country; searches the server-side GeoNames index as you type. */
 export function CitySelect({ country, value, onChange }: { country: string; value: string; onChange: (v: string) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { data: countries } = useCountries();
   const code = countries?.find((c) => c.en === country)?.code;
   const [q, setQ] = useState("");
@@ -155,18 +155,22 @@ export function CitySelect({ country, value, onChange }: { country: string; valu
   }, [q]);
   const cities = useQuery({
     queryKey: ["cities", code, debounced],
-    queryFn: () => api<{ cities: string[]; total: number }>(`/geo/countries/${code}/cities?limit=200&q=${encodeURIComponent(debounced)}`),
+    queryFn: () => api<{ cities: string[]; total: number; ar?: Record<string, string> }>(`/geo/countries/${code}/cities?limit=200&q=${encodeURIComponent(debounced)}`),
     enabled: !!code,
     staleTime: Infinity,
   });
+  // Arabic names seen so far, so the chosen city keeps its Arabic label after the list changes.
+  const arNames = useRef<Record<string, string>>({});
+  if (cities.data?.ar) Object.assign(arNames.current, cities.data.ar);
+  const label = (c: string) => (lang === "ar" && arNames.current[c]) || c;
   const options = useMemo(() => {
-    const list = (cities.data?.cities ?? []).map((c) => ({ value: c, label: c }));
+    const list = (cities.data?.cities ?? []).map((c) => ({ value: c, label: label(c), search: `${c} ${arNames.current[c] ?? ""}` }));
     // Let people type a town that is not in the dataset.
     if (debounced.trim() && !list.some((o) => o.label.toLowerCase() === debounced.trim().toLowerCase()))
-      list.push({ value: debounced.trim(), label: `${t("geo.useTyped")} “${debounced.trim()}”` });
-    if (value && !list.some((o) => o.value === value)) list.unshift({ value, label: value });
+      list.push({ value: debounced.trim(), label: `${t("geo.useTyped")} “${debounced.trim()}”`, search: debounced.trim() });
+    if (value && !list.some((o) => o.value === value)) list.unshift({ value, label: label(value), search: value });
     return list;
-  }, [cities.data, debounced, value, t]);
+  }, [cities.data, debounced, value, t, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Combobox
       value={value}

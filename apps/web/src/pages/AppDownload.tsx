@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "../lib/i18n";
 import { useSiteSettings } from "../lib/site";
-import { AppBadges } from "../components/AppBadges";
+import { AppBadges, AppQr } from "../components/AppBadges";
 import { LogoMark } from "../components/Logo";
 import { Spinner } from "../components/ui";
 
@@ -37,6 +37,7 @@ export function AppDownloadPage() {
         <h1>{t("store.title")}</h1>
         <p className="muted">{t("store.text")}</p>
         <AppBadges variant="row" title={false} />
+        <AppQr />
       </div>
     </div>
   );

@@ -168,14 +168,14 @@ authRouter.post("/reset-password", limiter, async (req, res) => {
 const SIGNUP_PURPOSE = "google-signup";
 
 function signupToken(g: GoogleIdentity) {
-  return jwt.sign({ purpose: SIGNUP_PURPOSE, uid: g.uid, email: g.email, ev: g.emailVerified, name: g.name }, config.jwtSecret, { expiresIn: "30m" });
+  return jwt.sign({ purpose: SIGNUP_PURPOSE, uid: g.uid, email: g.email, ev: g.emailVerified, name: g.name, pic: g.picture }, config.jwtSecret, { expiresIn: "30m" });
 }
 
 function readSignupToken(token: string): GoogleIdentity {
   try {
-    const p = jwt.verify(token, config.jwtSecret) as { purpose?: string; uid: string; email: string; ev: boolean; name?: string };
+    const p = jwt.verify(token, config.jwtSecret) as { purpose?: string; uid: string; email: string; ev: boolean; name?: string; pic?: string };
     if (p.purpose !== SIGNUP_PURPOSE) throw new Error();
-    return { uid: p.uid, email: p.email, emailVerified: p.ev, name: p.name };
+    return { uid: p.uid, email: p.email, emailVerified: p.ev, name: p.name, picture: p.pic };
   } catch {
     throw badRequest("Your Google sign-in expired. Please continue with Google again.");
   }
@@ -212,6 +212,8 @@ authRouter.post("/google", limiter, async (req, res) => {
   }
   if (user) {
     if (user.isBanned) throw suspendedError(user);
+    // Members without a photo get their Google photo instead of the letter avatar.
+    if (!user.avatarUrl && g.picture) user = await prisma.user.update({ where: { id: user.id }, data: { avatarUrl: g.picture } });
     res.json({ token: signToken(user), user: publicUser(user, user.id) });
     return;
   }
@@ -241,6 +243,7 @@ authRouter.post("/google/complete", limiter, async (req, res) => {
       email: g.email,
       emailCanonical: canonical,
       googleUid: g.uid,
+      avatarUrl: g.picture,
       // Unusable random password until the member chooses one in Settings.
       passwordHash: await hashPassword(crypto.randomBytes(32).toString("hex")),
       passwordSet: false,
@@ -259,7 +262,7 @@ authRouter.post("/google/link", limiter, requireAuth, async (req, res) => {
   const g = await verifyGoogleIdToken(idToken);
   const owner = await prisma.user.findUnique({ where: { googleUid: g.uid } });
   if (owner && owner.id !== me(req).id) throw conflict("This Google account is linked to another TilawaSpace account");
-  await prisma.user.update({ where: { id: me(req).id }, data: { googleUid: g.uid } });
+  await prisma.user.update({ where: { id: me(req).id }, data: { googleUid: g.uid, ...(!me(req).avatarUrl && g.picture ? { avatarUrl: g.picture } : {}) } });
   res.json({ googleLinked: true });
 });
 

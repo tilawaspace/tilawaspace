@@ -109,7 +109,8 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const publishWhenReady = useCallback(
     (id: string, publish: (m: UploadResult) => Promise<Post>) => {
       const t = tasksRef.current.find((x) => x.id === id);
-      if (!t) return;
+      // A task started in this same tick is not rendered yet: queue on the pending state update.
+      if (!t) return patch(id, { queuedPost: publish });
       if (t.status === "uploaded" && t.result) runPublish(id, publish, t.result);
       else patch(id, { queuedPost: publish });
     },

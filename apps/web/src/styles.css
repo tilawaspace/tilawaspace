@@ -78,6 +78,8 @@ h2 { font-size: 1.2rem; }
 h3 { font-size: 1.05rem; }
 p { margin: 0.4em 0; }
 a { color: var(--brand); text-decoration: none; }
+/* Text links inside sentences (terms, privacy, "log in", …) stand out in semibold. */
+a:not([class]) { font-weight: 600; }
 a:hover { text-decoration: underline; }
 img, video, audio { max-width: 100%; }
 
@@ -141,7 +143,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
 .btn-ghost:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
 .btn-danger { background: var(--danger); color: #fff; }
-.btn-link { background: none; border: none; padding: 0; color: var(--brand); }
+.btn-link { background: none; border: none; padding: 0; color: var(--brand); font-weight: 600; }
 .btn-link:hover { text-decoration: underline; }
 .btn-icon {
   background: none;
@@ -631,7 +633,9 @@ a.list-row:hover { background: var(--surface-2); }
 .combo-placeholder { color: var(--muted); }
 .combo-caret { position: absolute; inset-inline-end: 0.85em; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; transition: color 0.15s; }
 .combo-trigger:hover:not(:disabled) .combo-caret { color: var(--brand); }
-.combo-clear { position: absolute; inset-inline-end: 2em; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); font-size: 0.8rem; padding: 4px; }
+.combo-clear { position: absolute; inset-inline-end: 2.5em; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 24px; height: 24px; background: none; border: none; border-radius: 50%; color: var(--muted); padding: 0; }
+.combo-clear:hover { background: var(--surface-2); color: var(--text); }
+.combo:has(.combo-clear) .combo-trigger { padding-inline-end: 4.4em; }
 .combo-list {
   position: absolute;
   z-index: 40;
@@ -1665,3 +1669,23 @@ input[type="search"] {
 /* The mobile search bar already shows its own icon beside the field. */
 .mobile-search input[type="search"] { background-image: none; padding-inline-start: 0.8em; }
 input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+
+/* Composer: post short text as a designed image card */
+.text-card-opt { display: flex; flex-direction: column; gap: 12px; }
+.text-card-opt label { cursor: pointer; align-items: center; }
+.text-card-body { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.text-card-preview { width: min(260px, 100%); height: auto; aspect-ratio: 1; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.text-card-themes { display: flex; gap: 8px; }
+.swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid; padding: 0; cursor: pointer; }
+.swatch.on { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* App download QR (desktop only: phones just tap the store buttons) */
+.app-qr { display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: var(--radius); background: linear-gradient(135deg, var(--brand-50), var(--gold-50)); border: 1px solid var(--border); text-align: start; }
+.app-qr-code { flex-shrink: 0; padding: 6px; background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 30, 25, 0.06); line-height: 0; }
+.app-qr-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.app-qr-text strong { color: var(--brand); }
+.app-qr-stores { display: flex; gap: 10px; color: var(--muted); margin-top: 4px; }
+.app-qr.compact { gap: 12px; padding: 10px; }
+.app-qr.compact .app-qr-text .small { font-size: 0.78rem; line-height: 1.6; }
+.app-download-card .app-qr { margin-top: 8px; max-width: 460px; }
+@media (max-width: 900px), (hover: none) { .app-qr { display: none; } }
