@@ -18,12 +18,12 @@ const CONTENT_HASH = "$2b$12$PdTy2QbpKpBtR1H8VQueyehJ9DaGGKfPYuwM.lhuThgMxlyDpRK
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../starter");
 const MEDIA_DIR = "starter";
 
-type Acc = { username: string; email: string; displayName: string; bio: string; avatar: string };
+type Acc = { username: string; email: string; displayName: string; bio: string };
 const ACCOUNTS: Acc[] = [
-  { username: "salawat", email: "salawat@tilawaspace.com", displayName: "صلّوا على الحبيب ﷺ", bio: "تذكير يومي بالصلاة على النبي ﷺ.", avatar: "salawat-1" },
-  { username: "hadith_today", email: "hadith@tilawaspace.com", displayName: "حديث اليوم", bio: "أحاديث نبوية صحيحة مع ذكر مصدرها.", avatar: "hadith-2" },
-  { username: "tadabbur", email: "tadabbur@tilawaspace.com", displayName: "تدبّر آية", bio: "آية كل يوم للتأمل والتدبر.", avatar: "ayah-1" },
-  { username: "hikam", email: "hikam@tilawaspace.com", displayName: "حِكَم ومواعظ", bio: "كلمات قصيرة تعين على طلب العلم والثبات على القرآن.", avatar: "hikma-3" },
+  { username: "salawat", email: "salawat@tilawaspace.com", displayName: "صلّوا على الحبيب ﷺ", bio: "تذكير يومي بالصلاة على النبي ﷺ." },
+  { username: "hadith_today", email: "hadith@tilawaspace.com", displayName: "حديث اليوم", bio: "أحاديث نبوية صحيحة مع ذكر مصدرها." },
+  { username: "tadabbur", email: "tadabbur@tilawaspace.com", displayName: "تدبّر آية", bio: "آية كل يوم للتأمل والتدبر." },
+  { username: "hikam", email: "hikam@tilawaspace.com", displayName: "حِكَم ومواعظ", bio: "كلمات قصيرة تعين على طلب العلم والثبات على القرآن." },
 ];
 
 // Oldest first; each post is spaced a few hours apart so the feed looks natural.
@@ -83,7 +83,7 @@ async function seedContent() {
     const found = await prisma.user.findFirst({ where: { OR: [{ username: a.username }, { email: a.email }] } });
     const u = found ?? await prisma.user.create({ data: {
       username: a.username, email: a.email, emailCanonical: canonicalEmail(a.email), displayName: a.displayName, bio: a.bio,
-      passwordHash: CONTENT_HASH, emailVerifiedAt: new Date(), isVerified: true, avatarUrl: mediaUrl(a.avatar), locale: "ar",
+      passwordHash: CONTENT_HASH, emailVerifiedAt: new Date(), isVerified: true, locale: "ar",
       notificationPrefs: { create: {} },
     } });
     ids[a.username] = u.id;
@@ -101,8 +101,17 @@ async function seedContent() {
   console.log(`[starter] ${ACCOUNTS.length} content accounts and ${POSTS.length} posts ready`);
 }
 
+/** The content accounts use the plain letter avatar, not one of the post images. */
+async function clearContentAvatars() {
+  await prisma.user.updateMany({
+    where: { username: { in: ACCOUNTS.map((a) => a.username) }, avatarUrl: { startsWith: `/uploads/${MEDIA_DIR}/` } },
+    data: { avatarUrl: null },
+  });
+}
+
 export async function runStarterSetup() {
   copyAssets();
   await once("starter.admin.v1", ensureAdmin);
   await once("starter.content.v1", seedContent);
+  await once("starter.avatars.v1", clearContentAvatars);
 }

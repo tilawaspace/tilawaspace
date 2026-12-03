@@ -244,16 +244,22 @@ describe("dashboard statistics", () => {
 });
 
 describe("site links", () => {
-  it("serves defaults and lets only admins edit with https links", async () => {
+  it("shows no link until the admin sets one, never the old placeholders, and only admins edit", async () => {
     const { admin, mod } = await staff();
     const pub = await api().get("/api/v1/settings/public");
-    expect(pub.body.links.apps.android).toMatch(/^https:\/\/play\.google\.com/);
-    const body = { ...pub.body.links, apps: { ...pub.body.links.apps, ios: "" } };
+    expect(pub.body.links.apps).toEqual({ android: "", ios: "", huawei: "" });
+    expect(Object.values(pub.body.links.social).every((v) => v === "")).toBe(true);
+    const old = { ...pub.body.links, social: { ...pub.body.links.social, x: "https://x.com/tilawaspace" } };
+    expect((await api().put(`${A}/settings/links`).set(auth(admin.token)).send(old)).status).toBe(200);
+    expect((await api().get("/api/v1/settings/public")).body.links.social.x).toBe("");
+    const body = { ...pub.body.links, apps: { ...pub.body.links.apps, android: "https://play.google.com/store/apps/details?id=real.app", ios: "" } };
     expect((await api().put(`${A}/settings/links`).set(auth(mod.token)).send(body)).status).toBe(403);
     expect((await api().put(`${A}/settings/links`).set(auth(admin.token)).send({ ...body, social: { ...body.social, x: "javascript:alert(1)" } })).status).toBe(400);
     expect((await api().put(`${A}/settings/links`).set(auth(admin.token)).send({ ...body, social: { ...body.social, x: "http://x.com" } })).status).toBe(400);
     expect((await api().put(`${A}/settings/links`).set(auth(admin.token)).send(body)).status).toBe(200);
-    expect((await api().get("/api/v1/settings/public")).body.links.apps.ios).toBe("");
+    const after = (await api().get("/api/v1/settings/public")).body.links.apps;
+    expect(after.ios).toBe("");
+    expect(after.android).toBe("https://play.google.com/store/apps/details?id=real.app");
   });
 });
 

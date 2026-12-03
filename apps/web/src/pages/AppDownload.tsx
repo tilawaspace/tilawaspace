@@ -37,7 +37,7 @@ export function AppDownloadPage() {
         <h1>{t("store.title")}</h1>
         <p className="muted">{t("store.text")}</p>
         <AppBadges variant="row" title={false} />
-        <AppQr />
+        {(links?.apps.android || links?.apps.ios || links?.apps.huawei) && <AppQr />}
       </div>
     </div>
   );

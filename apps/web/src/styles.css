@@ -1689,3 +1689,18 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 .app-qr.compact .app-qr-text .small { font-size: 0.78rem; line-height: 1.6; }
 .app-download-card .app-qr { margin-top: 8px; max-width: 460px; }
 @media (max-width: 900px), (hover: none) { .app-qr { display: none; } }
+
+/* "Coming soon" store dialog */
+button.store-badge { font: inherit; cursor: pointer; text-align: start; }
+.soon-backdrop { backdrop-filter: blur(3px); animation: soon-fade 0.18s ease-out; }
+.soon-card { position: relative; width: min(400px, 100%); background: var(--surface); border-radius: 22px; padding: 32px 26px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 24px 70px rgba(8, 40, 30, 0.28); background-image: radial-gradient(circle at 50% 0, var(--brand-50), transparent 60%); animation: soon-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.soon-card h3 { margin: 4px 0 0; font-size: 1.3rem; }
+.soon-card p { margin: 0; line-height: 1.9; }
+.soon-close { position: absolute; top: 12px; inset-inline-end: 12px; }
+.soon-ico.store-ico { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; }
+.soon-badge { font-size: 0.78rem; font-weight: 700; color: #7a5a14; background: var(--gold-50); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); padding: 2px 12px; border-radius: 999px; }
+[data-theme="dark"] .soon-badge { color: var(--gold); }
+.soon-cta { margin-top: 8px; width: 100%; }
+@keyframes soon-fade { from { opacity: 0; } }
+@keyframes soon-pop { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .soon-backdrop, .soon-card { animation: none; } }

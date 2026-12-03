@@ -11,6 +11,8 @@ import { page, pageParams } from "../lib/http.js";
 import { validateReference } from "../data/surahs.js";
 import { assertOwnUpload } from "./uploads.js";
 import { audit } from "../lib/audit.js";
+import { RANK_WINDOW, countryCodeForTimeZone, rankPosts } from "../lib/feed-rank.js";
+import { normalizeCountry } from "./geo.js";
 
 export const postsRouter = Router();
 
@@ -87,7 +89,8 @@ async function loadVisiblePost(id: string, viewerId?: string) {
 
 const feedQuery = z.object({
   scope: z.enum(["all", "following"]).default("all"),
-  sort: z.enum(["recent", "popular"]).default("recent"),
+  sort: z.enum(["recent", "popular", "smart"]).default("recent"),
+  tz: z.string().max(64).optional(), // guests: browser time zone, to guess their country
   type: z.enum(POST_TYPES).optional(),
   surah: z.coerce.number().int().min(1).max(114).optional(),
   country: z.string().optional(),
@@ -113,12 +116,49 @@ postsRouter.get("/", optionalAuth, async (req, res) => {
   if (f.teachersOnly === "true") and.push({ author: { OR: [{ isTeacher: true }, { accountType: "INSTITUTION" }] } });
   if (f.q) and.push({ content: { contains: f.q, mode: "insensitive" } });
 
+  // Home "all" feed: ranked "for you" order (posts from the viewer's country first, see feed-rank.ts).
+  const filtered = f.type || f.surah || f.language || f.country || f.author || f.teachersOnly || f.q;
+  if (f.sort === "smart" && f.scope === "all" && !filtered && !(cursor && !cursor.startsWith("r:"))) {
+    const offset = cursor ? Math.max(0, Number(cursor.slice(2)) || 0) : 0;
+    const candidates = await prisma.post.findMany({
+      where: { AND: and },
+      select: {
+        id: true, authorId: true, createdAt: true, likeCount: true, commentCount: true, language: true,
+        _count: { select: { evaluations: true } },
+        author: { select: { country: true, isTeacher: true, isVerified: true, accountType: true } },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: RANK_WINDOW,
+    });
+    const viewer = viewerId
+      ? await prisma.user.findUnique({ where: { id: viewerId }, select: { country: true, locale: true, following: { select: { followingId: true } } } })
+      : null;
+    const ranked = rankPosts(
+      candidates.map((c) => ({ ...c, evaluations: c._count.evaluations })),
+      {
+        id: viewerId,
+        country: viewer?.country ?? normalizeCountry(countryCodeForTimeZone(f.tz)) ?? null,
+        locale: viewer?.locale ?? null,
+        following: new Set(viewer?.following.map((x) => x.followingId) ?? []),
+      },
+    );
+    const ids = ranked.slice(offset, offset + limit).map((p) => p.id);
+    const rows = await prisma.post.findMany({ where: { id: { in: ids } }, include: postInclude(viewerId) });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const data = ids.map((id) => byId.get(id)).filter((x): x is NonNullable<typeof x> => !!x).map(serializePost);
+    // After the ranked window, continue in time order from the oldest ranked post.
+    const nextCursor = offset + limit < ranked.length ? `r:${offset + limit}`
+      : candidates.length === RANK_WINDOW ? candidates[candidates.length - 1].id : null;
+    res.json({ data, nextCursor });
+    return;
+  }
+
   const posts = await prisma.post.findMany({
     where: { AND: and },
     include: postInclude(viewerId),
     orderBy: f.sort === "popular" ? [{ likeCount: "desc" }, { createdAt: "desc" }] : [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    ...(cursor && !cursor.startsWith("r:") ? { cursor: { id: cursor }, skip: 1 } : {}),
   });
   res.json(page(posts.map(serializePost), limit));
 });

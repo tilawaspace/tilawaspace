@@ -20,28 +20,27 @@ const linksSchema = z.object({
 });
 export type SiteLinks = z.infer<typeof linksSchema>;
 
-/** Placeholder links until the real accounts and app listings exist. */
+/** Nothing is shown until the admin enters the real links in the dashboard. */
 export const DEFAULT_LINKS: SiteLinks = {
-  social: {
-    x: "https://x.com/tilawaspace",
-    facebook: "https://www.facebook.com/tilawaspace",
-    instagram: "https://www.instagram.com/tilawaspace",
-    youtube: "https://www.youtube.com/@tilawaspace",
-    tiktok: "https://www.tiktok.com/@tilawaspace",
-    telegram: "https://t.me/tilawaspace",
-    whatsapp: "",
-  },
-  apps: {
-    android: "https://play.google.com/store/apps/details?id=com.tilawaspace.app",
-    ios: "https://apps.apple.com/app/tilawaspace/id0000000000",
-    huawei: "https://appgallery.huawei.com/app/C000000000",
-  },
+  social: { x: "", facebook: "", instagram: "", youtube: "", tiktok: "", telegram: "", whatsapp: "" },
+  apps: { android: "", ios: "", huawei: "" },
 };
+
+/** Placeholder links shipped by earlier versions: never shown, even if they were saved. */
+const PLACEHOLDERS = new Set([
+  "https://x.com/tilawaspace", "https://www.facebook.com/tilawaspace", "https://www.instagram.com/tilawaspace",
+  "https://www.youtube.com/@tilawaspace", "https://www.tiktok.com/@tilawaspace", "https://t.me/tilawaspace",
+  "https://play.google.com/store/apps/details?id=com.tilawaspace.app",
+  "https://apps.apple.com/app/tilawaspace/id0000000000", "https://appgallery.huawei.com/app/C000000000",
+]);
+const real = <T extends Record<string, string>>(o: T): T =>
+  Object.fromEntries(Object.entries(o).map(([k, v]) => [k, PLACEHOLDERS.has(v) ? "" : v])) as T;
 
 export async function getLinks(): Promise<SiteLinks> {
   const row = await prisma.siteSetting.findUnique({ where: { key: "links" } });
   const parsed = row ? linksSchema.safeParse(row.value) : null;
-  return parsed?.success ? parsed.data : DEFAULT_LINKS;
+  const links = parsed?.success ? parsed.data : DEFAULT_LINKS;
+  return { social: real(links.social), apps: real(links.apps) };
 }
 
 settingsRouter.get("/settings/public", async (_req, res) => {

@@ -102,7 +102,7 @@ export function HomePage() {
       )}
       <InfiniteList<Post>
         queryKey={["posts", "feed", scope, user?.id]}
-        path={`/posts?scope=${scope}`}
+        path={scope === "all" ? `/posts?scope=all&sort=smart&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone ?? "")}` : `/posts?scope=${scope}`}
         render={(p) => <PostCard post={p} />}
         empty={t("feed.empty")}
       />
