@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api, ApiError, mediaUrl } from "../lib/api";
@@ -303,14 +303,30 @@ export function InfiniteList<T extends { id: string }>({
     queryFn: ({ pageParam }) => api<Page<T>>(`${path}${pageParam ? `${sep}cursor=${encodeURIComponent(pageParam)}` : ""}`),
     initialPageParam: "" as string,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    // Like other social apps: going back shows the same list instantly instead of reloading it.
+    staleTime: 3 * 60_000,
+    gcTime: 30 * 60_000,
   });
+  // Load the next page shortly before the end of the list comes into view.
+  const sentinel = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = q;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasNextPage || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting && !isFetchingNextPage) void fetchNextPage(); }, { rootMargin: "900px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, q.data?.pages.length]);
   if (q.isLoading) return <Skeleton kind={kind} />;
   if (q.isError) return <ErrorBox error={q.error} />;
-  const items = q.data?.pages.flatMap((p) => p.data) ?? [];
+  // A ranked feed can shift a little between pages: never show the same item twice.
+  const seen = new Set<string>();
+  const items = (q.data?.pages.flatMap((p) => p.data) ?? []).filter((it) => !seen.has(it.id) && !!seen.add(it.id));
   if (!items.length) return <Empty>{empty}</Empty>;
   return (
     <>
       <div className={className}>{items.map((it) => <div key={it.id}>{render(it)}</div>)}</div>
+      <div ref={sentinel} aria-hidden />
       {q.isFetchingNextPage && <div className="mt"><Skeleton kind={kind} count={kind === "row" ? 3 : 2} /></div>}
       {q.hasNextPage && !q.isFetchingNextPage && (
         <div className="center mt">

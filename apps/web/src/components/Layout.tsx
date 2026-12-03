@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { useI18n, type TKey } from "../lib/i18n";
@@ -62,11 +62,14 @@ export function Layout() {
     refetchInterval: 30_000,
   });
 
+  // Back/forward returns to where the member was (the feed is still cached); new pages start at the top.
+  const navType = useNavigationType();
+  useScrollMemory(loc.key, navType === "POP");
+
   useEffect(() => {
     setMore(false);
     setMenu(false);
     setSearchOpen(false);
-    window.scrollTo(0, 0);
     // Anonymous, cookie-less visit counting (staff pages excluded).
     if (!loc.pathname.startsWith("/admin")) api("/analytics/visit", { body: { path: loc.pathname } }).catch(() => {});
     // Firebase Analytics page view (after the page has set its title).
@@ -276,4 +279,23 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }, [loading, user, nav]);
   if (loading || !user) return null;
   return <>{children}</>;
+}
+
+/** Remember the scroll position of each history entry and restore it on back/forward. */
+const scrollMemory = new Map<string, number>();
+function useScrollMemory(key: string, restore: boolean) {
+  useLayoutEffect(() => {
+    const target = restore ? scrollMemory.get(key) ?? 0 : 0;
+    window.scrollTo(0, target);
+    // Content may still be rendering: retry briefly until the page is tall enough.
+    let tries = 0;
+    const id = target > 0 ? window.setInterval(() => {
+      if (Math.abs(window.scrollY - target) < 4 || ++tries > 20) return window.clearInterval(id);
+      if (document.documentElement.scrollHeight >= target + window.innerHeight) window.scrollTo(0, target);
+    }, 50) : 0;
+    const save = () => scrollMemory.set(key, window.scrollY);
+    window.addEventListener("scroll", save, { passive: true });
+    // No save on cleanup: by then the next page is on screen and the position may be clamped.
+    return () => { window.clearInterval(id); window.removeEventListener("scroll", save); };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 }

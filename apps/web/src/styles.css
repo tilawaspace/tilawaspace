@@ -1726,3 +1726,7 @@ html[dir="rtl"] :is(input, textarea)::placeholder { text-align: right; }
   }
   .twocol-aside:hover, .twocol-aside:focus-within { scrollbar-color: var(--border) transparent; }
 }
+
+/* "New posts" button above the feed */
+.new-posts-pill { position: sticky; top: calc(var(--topbar-h) + 10px); z-index: 20; align-self: center; display: inline-flex; align-items: center; gap: 6px; margin: 0 auto -6px; padding: 0.5em 1.1em; border: none; border-radius: 999px; background: var(--brand); color: #fff; font: inherit; font-weight: 600; box-shadow: 0 6px 20px rgba(15, 95, 74, 0.3); cursor: pointer; animation: soon-pop 0.25s ease-out; }
+.new-posts-pill:hover { background: var(--brand-600); }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowUp } from "@phosphor-icons/react";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
@@ -100,6 +101,7 @@ export function HomePage() {
       {user && (
         <Tabs value={scope} onChange={setScope} items={[{ value: "all", label: t("feed.forYou") }, { value: "following", label: t("feed.following") }]} />
       )}
+      <NewPostsPill scope={scope} feedKey={["posts", "feed", scope, user?.id]} myId={user?.id} />
       <InfiniteList<Post>
         queryKey={["posts", "feed", scope, user?.id]}
         path={scope === "all" ? `/posts?scope=all&sort=smart&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone ?? "")}` : `/posts?scope=${scope}`}
@@ -107,5 +109,37 @@ export function HomePage() {
         empty={t("feed.empty")}
       />
     </TwoCol>
+  );
+}
+
+/**
+ * The feed stays where the member is reading; when someone else publishes, a "New posts" button
+ * appears instead of the list jumping. Tapping it reloads the feed and scrolls to the top.
+ */
+function NewPostsPill({ scope, feedKey, myId }: { scope: string; feedKey: unknown[]; myId?: string }) {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const latest = useQuery({
+    queryKey: ["posts", "latest", scope, myId],
+    queryFn: () => api<Page<Post>>(`/posts?scope=${scope}&limit=1`),
+    refetchInterval: 60_000,
+    staleTime: 0,
+  });
+  const top = latest.data?.data[0];
+  // Newest post already in the cached feed (the feed may be ranked, so look at all of it).
+  const feed = qc.getQueryData<{ pages: Array<Page<Post>> }>(feedKey);
+  const newestShown = feed?.pages.flatMap((p) => p.data).reduce((m, p) => (p.createdAt > m ? p.createdAt : m), "") ?? "";
+  if (!top || !newestShown || top.author.id === myId || top.createdAt <= newestShown) return null;
+  return (
+    <button
+      type="button"
+      className="new-posts-pill"
+      onClick={() => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        void qc.resetQueries({ queryKey: feedKey });
+      }}
+    >
+      <ArrowUp size={16} weight="bold" /> {t("feed.newPosts")}
+    </button>
   );
 }
