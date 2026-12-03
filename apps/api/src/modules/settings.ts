@@ -1,9 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { me, requireAuth, requireRole } from "../middleware/auth.js";
 import { audit } from "../lib/audit.js";
 import { SIZE_LIMITS } from "./uploads.js";
+import { config } from "../config.js";
 
 /** Admin-editable public links: app stores and social accounts. Empty = not available (hidden). */
 export const settingsRouter = Router();
@@ -39,6 +42,15 @@ const FAKE_APP_LINKS = new Set(["https://apps.apple.com/app/tilawaspace/id000000
 const OLD_PLAY_PLACEHOLDER = "https://play.google.com/store/apps/details?id=com.tilawaspace.app";
 const REVIEWED_KEY = "links.reviewed";
 
+let apkCheck: { at: number; exists: boolean } | null = null;
+/** Is the APK built by the deploy present next to the website files? (checked once a minute) */
+function builtApkExists() {
+  if (apkCheck && Date.now() - apkCheck.at < 60_000) return apkCheck.exists;
+  const webDist = path.resolve(process.env.WEB_DIST ?? path.join(process.cwd(), "../web/dist"));
+  apkCheck = { at: Date.now(), exists: fs.existsSync(path.join(webDist, "downloads", "tilawaspace.apk")) };
+  return apkCheck.exists;
+}
+
 export async function getLinks(): Promise<SiteLinks> {
   const [row, reviewed] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { key: "links" } }),
@@ -48,6 +60,8 @@ export async function getLinks(): Promise<SiteLinks> {
   const links = parsed?.success ? parsed.data : DEFAULT_LINKS;
   const fake = (v: string) => FAKE_APP_LINKS.has(v) || (!reviewed && v === OLD_PLAY_PLACEHOLDER);
   const apps = Object.fromEntries(Object.entries(links.apps).map(([k, v]) => [k, fake(v) ? "" : v])) as SiteLinks["apps"];
+  // The deploy publishes the Android app with the site: offer it when no APK link was set by hand.
+  if (!apps.apk && builtApkExists()) apps.apk = `${config.appUrl.replace(/\/$/, "")}/downloads/tilawaspace.apk`;
   return { social: links.social, apps, media: links.media };
 }
 
