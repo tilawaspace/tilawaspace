@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.ContactSupport
 import androidx.compose.material.icons.outlined.ChildCare
 import androidx.compose.material.icons.outlined.Close
@@ -104,6 +105,7 @@ fun HubScreen() {
         add(HubItem(Icons.Outlined.Bookmarks, T4.saved, null, Screen.Saved))
         add(HubItem(Icons.Outlined.AutoAwesome, T6.aiTitle, null, Screen.AiTasmee, needsLogin = false))
         add(HubItem(Icons.Outlined.WbSunny, T6.azkar, null, Screen.Azkar, needsLogin = false))
+        add(HubItem(Icons.Outlined.Calculate, Str("حاسبة الزكاة", "Zakat calculator"), Str("المال والذهب والتجارة والزروع والأنعام والفطر", "Money, gold, trade, crops, livestock, fitr"), Screen.Zakat, needsLogin = false))
         add(HubItem(Icons.Outlined.Explore, T.qibla, null, Screen.Qibla, needsLogin = false))
         add(HubItem(Icons.Outlined.ContactSupport, T4.contactUs, null, Screen.Contact, needsLogin = false))
         add(HubItem(Icons.Outlined.Settings, T.settings, null, Screen.Settings, needsLogin = false))

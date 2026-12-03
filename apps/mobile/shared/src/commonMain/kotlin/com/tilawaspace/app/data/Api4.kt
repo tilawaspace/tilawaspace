@@ -99,3 +99,8 @@ suspend fun Api.childOverview(id: String): ChildOverview = client.get("kids/chil
 
 // ── Utilities ──
 suspend fun Api.daily(): Daily = client.get("utilities/daily").read()
+
+// ── Kids extras ──
+suspend fun Api.updateChild(id: String, name: String, birthYear: Int?, gender: String?, avatar: String, goal: String?): Child =
+    client.patch("kids/children/$id") { auth(); contentType(ContentType.Application.Json); setBody(body("name" to name, "birthYear" to birthYear, "gender" to gender, "avatar" to avatar, "goal" to goal?.takeIf { it.isNotBlank() })) }.read<ChildEnvelope>().child
+suspend fun Api.unlinkTeacher(childId: String, enrollmentId: String) = client.delete("kids/children/$childId/enrollments/$enrollmentId") { auth() }.ok()

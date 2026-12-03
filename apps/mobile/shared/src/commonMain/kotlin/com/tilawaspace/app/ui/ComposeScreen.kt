@@ -1,5 +1,10 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.encodeJpeg
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,6 +159,15 @@ fun ComposeScreen(onPublished: () -> Unit) {
     }
 
     val isRecitation = type == "RECITATION"
+    // Short text can be posted as a designed image card (as on the website).
+    var asCard by remember { mutableStateOf(false) }
+    var cardTheme by remember { mutableStateOf(CARD_THEMES[0]) }
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val cardFont = quranFont()
+    val me = AppState.me.value
+    val brand = me?.let { "@${it.username} · tilawaspace.com" } ?: "tilawaspace.com"
+    val canBeCard = attachment == null && !recording && !isRecitation && fitsCard(text)
+    val useCard = asCard && canBeCard
     val canPublish = !busy && !recording && when {
         isRecitation -> (attachment?.kind == "AUDIO" || attachment?.kind == "VIDEO") && surah != null
         else -> text.isNotBlank() || attachment != null
@@ -175,6 +189,25 @@ fun ComposeScreen(onPublished: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp), shape = RoundedCornerShape(16.dp),
             )
 
+            if (canBeCard) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (ar) "نشر النص كصورة" else "Post the text as an image", Modifier.weight(1f))
+                    Switch(asCard, { asCard = it }, colors = SwitchDefaults.colors(checkedTrackColor = Tilawa.colors.brand))
+                }
+                if (useCard) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CARD_THEMES.forEach { th ->
+                            Box(Modifier.size(34.dp).clip(CircleShape).background(th.bg1).border(if (th == cardTheme) 3.dp else 1.dp, if (th == cardTheme) Tilawa.colors.brand else Tilawa.colors.border, CircleShape).clickable { cardTheme = th })
+                        }
+                    }
+                    val layout = remember(text, cardTheme) { layoutCardText(measurer, text, cardTheme, cardFont) }
+                    val brandLayout = remember(brand, cardTheme) { layoutBrand(measurer, brand, cardTheme) }
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp))) {
+                        val k = size.width / 1080f
+                        androidx.compose.ui.graphics.drawscope.scale(k, k, androidx.compose.ui.geometry.Offset.Zero) { drawTextCard(layout, brandLayout, cardTheme) }
+                    }
+                }
+            }
             // Attachment preview / recorder.
             val att = attachment
             when {
@@ -270,6 +303,11 @@ fun ComposeScreen(onPublished: () -> Unit) {
                     busy = true; error = null
                     scope.launch {
                         runCatching {
+                            if (useCard) {
+                                val jpg = encodeJpeg(renderTextCard(measurer, text, cardTheme, brand, cardFont))
+                                val up = AppState.api.upload(jpg, "text-card.jpg", "image/jpeg")
+                                return@runCatching AppState.api.createPost(type = "IMAGE", content = "", visibility = visibility, media = up)
+                            }
                             val media = attachment?.let { AppState.api.upload(it.bytes, it.fileName, it.mime) }
                             val ref = surah?.takeIf { isRecitation || media?.kind == "AUDIO" || media?.kind == "VIDEO" }
                             val from = fromAyah.toIntOrNull()?.takeIf { ref != null }

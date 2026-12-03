@@ -85,20 +85,68 @@ fun QuranRef(surah: Int, from: Int?, to: Int?) {
     }
 }
 
+private fun clock(ms: Long): String {
+    val t = (ms / 1000).coerceAtLeast(0)
+    val h = t / 3600; val m = (t % 3600) / 60; val sec = t % 60
+    return if (h > 0) "$h:${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}" else "$m:${sec.toString().padStart(2, '0')}"
+}
+
+private val SPEEDS = listOf(1f, 1.25f, 1.5f, 2f, 0.75f)
+/** Chosen playback speed (shared by all audio players in the app). */
+private var audioSpeed by mutableStateOf(1f)
+
+/** Audio player for posts, messages and reviews: play/pause, seek bar, time and length, ±10 s, speed. */
 @Composable
 fun AudioRow(url: String) {
     val audio = LocalAudio.current
     val playing by audio.playingUrl.collectAsState()
+    val loaded by audio.loadedUrl.collectAsState()
     val isPlaying = playing == url
-    Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.surface2, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilledIconButton(
-                onClick = { if (isPlaying) audio.pause() else audio.play(url) },
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),
-            ) {
-                Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (isPlaying) t(T.pause) else t(T.play))
+    val isLoaded = loaded == url
+    var position by remember(url) { mutableStateOf(0L) }
+    var duration by remember(url) { mutableStateOf(0L) }
+    var dragging by remember(url) { mutableStateOf<Float?>(null) }
+    LaunchedEffect(isLoaded, isPlaying) {
+        while (isLoaded) {
+            if (dragging == null) position = audio.positionMs()
+            audio.durationMs().takeIf { it > 0 }?.let { duration = it }
+            if (!isPlaying) break
+            kotlinx.coroutines.delay(250)
+        }
+        if (!isLoaded) position = 0
+    }
+    Surface(shape = RoundedCornerShape(18.dp), color = Tilawa.colors.surface2, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FilledIconButton(
+                    onClick = { if (isPlaying) audio.pause() else { audio.setSpeed(audioSpeed); audio.play(url) } },
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),
+                ) {
+                    Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (isPlaying) t(T.pause) else t(T.play))
+                }
+                androidx.compose.material3.Slider(
+                    value = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                    onValueChange = { if (isLoaded && duration > 0) dragging = it },
+                    onValueChangeFinished = { dragging?.let { f -> audio.seekTo((f * duration).toLong()); position = (f * duration).toLong() }; dragging = null },
+                    enabled = isLoaded && duration > 0,
+                    modifier = Modifier.weight(1f),
+                    colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Tilawa.colors.brand, activeTrackColor = Tilawa.colors.brand),
+                )
             }
-            Text(if (isPlaying) t(T.pause) else t(T.play), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val shown = dragging?.let { (it * duration).toLong() } ?: position
+                Text("${clock(shown)} / ${if (duration > 0) clock(duration) else "--:--"}", color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                if (isLoaded) {
+                    Text("−10", color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { val p = (audio.positionMs() - 10_000).coerceAtLeast(0); audio.seekTo(p); position = p })
+                    Text("+10", color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { val p = (audio.positionMs() + 10_000).coerceAtMost(duration.takeIf { it > 0 } ?: Long.MAX_VALUE); audio.seekTo(p); position = p })
+                }
+                Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.brandSoft, modifier = Modifier.clickable {
+                    audioSpeed = SPEEDS[(SPEEDS.indexOf(audioSpeed) + 1) % SPEEDS.size]
+                    audio.setSpeed(audioSpeed)
+                }) {
+                    Text("${if (audioSpeed % 1f == 0f) audioSpeed.toInt() else audioSpeed}×", color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                }
+            }
         }
     }
 }

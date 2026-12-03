@@ -15,9 +15,17 @@ expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
 /** Plays one recitation or audio post at a time. [onDone] runs when the audio ends (or fails). */
 expect class AudioPlayer() {
     val playingUrl: StateFlow<String?>
+    /** The track loaded in the player (playing or paused). */
+    val loadedUrl: StateFlow<String?>
     fun play(url: String, onDone: (ok: Boolean) -> Unit = {})
     fun pause()
     fun release()
+    /** Position and length of the loaded track in ms (0 when unknown). */
+    fun positionMs(): Long
+    fun durationMs(): Long
+    fun seekTo(ms: Long)
+    /** Playback speed (0.75 – 2.0). */
+    fun setSpeed(speed: Float)
 }
 
 /** Records a recitation to a temporary .m4a file (AAC). */
@@ -81,3 +89,6 @@ expect object GoogleAuth {
 /** Native video player with controls (Android VideoView · iOS AVPlayerViewController). */
 @Composable
 expect fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier)
+
+/** JPEG bytes of an image drawn in the app (text cards). */
+expect fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int = 90): ByteArray

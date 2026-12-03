@@ -8,7 +8,7 @@ import { config } from "../config.js";
 
 const STATIC: Array<[string, string, number]> = [
   ["/", "daily", 1.0], ["/explore", "hourly", 0.9], ["/teachers", "daily", 0.9], ["/institutions", "weekly", 0.7],
-  ["/opportunities", "daily", 0.7], ["/utilities", "weekly", 0.8], ["/qibla", "monthly", 0.6], ["/app", "monthly", 0.6],
+  ["/opportunities", "daily", 0.7], ["/utilities", "weekly", 0.8], ["/qibla", "monthly", 0.6], ["/zakat", "monthly", 0.7], ["/app", "monthly", 0.6],
   ["/download-apk", "monthly", 0.5], ["/ai-tasmee", "monthly", 0.5], ["/contact", "yearly", 0.3],
   ["/terms", "yearly", 0.2], ["/privacy", "yearly", 0.2],
 ];

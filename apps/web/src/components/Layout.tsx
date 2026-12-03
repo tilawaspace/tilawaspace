@@ -19,7 +19,7 @@ import { ThemeMenu, ThemeSegmented } from "./ThemeMenu";
 import { trackPage } from "../lib/firebase";
 import { usePushMessages } from "./PushPrompt";
 import { useCallback } from "react";
-import {
+import { Coins,
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
   GraduationCap, House, Lightbulb, Mosque, ShieldCheck, Sparkle, UserPlus, ChatsCircle, Headphones, Baby, MagnifyingGlass, X, Translate, type Icon,
 } from "@phosphor-icons/react";
@@ -95,6 +95,7 @@ export function Layout() {
     { to: "/teachers", icon: ChalkboardTeacher, label: "nav.teachers" },
     { to: "/utilities", icon: Mosque, label: "nav.utilities", short: "nav.prayerShort" },
     { to: "/institutions", icon: Buildings, label: "nav.institutions" },
+    { to: "/zakat", icon: Coins, label: "nav.zakat" },
     { to: "/opportunities", icon: Lightbulb, label: "nav.opportunities" },
     { to: "/review", icon: Headphones, label: "nav.review", show: !!user },
     { to: "/ai-tasmee", icon: Sparkle, label: "nav.ai", soon: true },

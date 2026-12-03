@@ -151,6 +151,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         is Screen.Report -> MonthlyReportScreen(screen.scope, screen.enrollmentId)
                         Screen.Azkar -> AzkarScreen()
                         Screen.AiTasmee -> AiTasmeeScreen()
+                        Screen.Zakat -> ZakatScreen()
                         is Screen.GoogleComplete -> GoogleCompleteScreen(screen.signupToken, screen.name, screen.username)
                     }
                   }

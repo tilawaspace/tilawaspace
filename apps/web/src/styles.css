@@ -1830,3 +1830,9 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .danger-zone strong { color: var(--danger); }
 .btn-danger-outline { background: var(--surface); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 50%, var(--border)); align-self: flex-start; }
 .btn-danger-outline:hover { background: var(--danger-50); }
+
+/* Zakat calculator */
+.zakat-result { border-radius: 14px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.zakat-result.due { background: color-mix(in srgb, var(--brand, #0f5f4a) 8%, transparent); border-color: color-mix(in srgb, var(--brand, #0f5f4a) 30%, transparent); }
+.zakat-amount { font-size: 1.05rem; margin-top: 4px; }
+.zakat-amount strong { color: var(--brand, #0f5f4a); font-size: 1.25rem; }

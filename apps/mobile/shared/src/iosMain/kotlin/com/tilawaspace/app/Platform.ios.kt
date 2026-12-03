@@ -2,6 +2,7 @@
 
 package com.tilawaspace.app
 
+import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.window.ComposeUIViewController
 import kotlinx.cinterop.addressOf
@@ -26,6 +27,11 @@ import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.currentItem
+import platform.AVFoundation.currentTime
+import platform.AVFoundation.rate
+import platform.AVFoundation.seekToTime
+import platform.CoreMedia.CMTimeGetSeconds
+import platform.CoreMedia.CMTimeMakeWithSeconds
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
 import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
@@ -109,8 +115,12 @@ private fun onMain(block: () -> Unit) = dispatch_async(dispatch_get_main_queue()
 actual class AudioPlayer actual constructor() {
     private val _playing = MutableStateFlow<String?>(null)
     actual val playingUrl: StateFlow<String?> = _playing
+    private val _loaded = MutableStateFlow<String?>(null)
+    actual val loadedUrl: StateFlow<String?> = _loaded
     private var player: AVPlayer? = null
+    private var speed = 1f
     private var loaded: String? = null
+        set(v) { field = v; _loaded.value = v }
     private var observers = mutableListOf<Any>()
     private var watchdog: NSTimer? = null
 
@@ -137,7 +147,27 @@ actual class AudioPlayer actual constructor() {
             }
         }
         player?.play()
+        if (speed != 1f) player?.rate = speed
         _playing.value = url
+    }
+
+    actual fun positionMs(): Long {
+        val p = player ?: return 0L
+        val s = CMTimeGetSeconds(p.currentTime())
+        return if (s.isNaN() || s < 0) 0L else (s * 1000).toLong()
+    }
+
+    actual fun durationMs(): Long {
+        val d = player?.currentItem?.duration ?: return 0L
+        val s = CMTimeGetSeconds(d)
+        return if (s.isNaN() || s.isInfinite() || s < 0) 0L else (s * 1000).toLong()
+    }
+
+    actual fun seekTo(ms: Long) { player?.seekToTime(CMTimeMakeWithSeconds(ms / 1000.0, 600)) }
+
+    actual fun setSpeed(speed: Float) {
+        this.speed = speed
+        if (_playing.value != null) player?.rate = speed
     }
 
     private fun finished(url: String, ok: Boolean, onDone: (Boolean) -> Unit) {
@@ -349,3 +379,7 @@ actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
         onRelease = { it.player?.pause() },
     )
 }
+
+actual fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int): ByteArray =
+    org.jetbrains.skia.Image.makeFromBitmap(bitmap.asSkiaBitmap())
+        .encodeToData(org.jetbrains.skia.EncodedImageFormat.JPEG, quality)?.bytes ?: ByteArray(0)

@@ -396,6 +396,9 @@ data class Enrollment(
     val assessments: List<Assessment> = emptyList(),
     val progress: List<Progress> = emptyList(),
     val attendance: List<AttendanceRow> = emptyList(),
+    val certificates: List<Certificate> = emptyList(),
+    val upcomingLessons: List<Lesson> = emptyList(),
+    val attendanceThisMonth: AttendanceStats? = null,
 )
 
 @Serializable

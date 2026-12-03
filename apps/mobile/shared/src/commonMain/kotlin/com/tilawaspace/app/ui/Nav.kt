@@ -56,6 +56,7 @@ sealed interface Screen {
     data class Report(val scope: String, val enrollmentId: String) : Screen
     data object Azkar : Screen
     data object AiTasmee : Screen
+    data object Zakat : Screen
     data class GoogleComplete(val signupToken: String, val name: String, val username: String) : Screen
 }
 
@@ -86,6 +87,7 @@ class Navigator {
             "opportunities" -> parts.getOrNull(1)?.let { Screen.OpportunityDetail(it) } ?: Screen.Opportunities
             "certificates" -> Screen.CertificateCheck(parts.getOrNull(1) ?: "")
             "settings" -> Screen.Settings
+            "zakat" -> Screen.Zakat
             "saved" -> Screen.Saved
             "teachers" -> Screen.Teachers
             "institutions" -> Screen.Institutions
@@ -137,6 +139,7 @@ class Navigator {
             r == "explore" -> push(Screen.ExplorePosts)
             r == "institutions" -> push(Screen.Institutions)
             r == "azkar" -> push(Screen.Azkar)
+            r == "zakat" -> push(Screen.Zakat)
             r.startsWith("opportunity:") -> push(Screen.OpportunityDetail(r.removePrefix("opportunity:")))
             r.startsWith("profile:") -> push(Screen.Profile(r.removePrefix("profile:")))
             r.startsWith("kidsmode:") -> push(Screen.KidsMode(r.removePrefix("kidsmode:")))

@@ -1,5 +1,6 @@
 package com.tilawaspace.app
 
+import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,13 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 actual class AudioPlayer actual constructor() {
     private val _playing = MutableStateFlow<String?>(null)
     actual val playingUrl: StateFlow<String?> = _playing
-    actual fun play(url: String, onDone: (ok: Boolean) -> Unit) { _playing.value = url }
+    private val _loaded = MutableStateFlow<String?>(null)
+    actual val loadedUrl: StateFlow<String?> = _loaded
+    actual fun play(url: String, onDone: (ok: Boolean) -> Unit) { _playing.value = url; _loaded.value = url }
+    actual fun positionMs(): Long = 0
+    actual fun durationMs(): Long = 0
+    actual fun seekTo(ms: Long) {}
+    actual fun setSpeed(speed: Float) {}
     actual fun pause() { _playing.value = null }
     actual fun release() { _playing.value = null }
 }
@@ -63,3 +70,7 @@ actual object GoogleAuth {
 actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
     androidx.compose.material3.TextButton(onClick = { openUrl(url) }, modifier = modifier) { androidx.compose.material3.Text("▶ $url") }
 }
+
+actual fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int): ByteArray =
+    org.jetbrains.skia.Image.makeFromBitmap(bitmap.asSkiaBitmap())
+        .encodeToData(org.jetbrains.skia.EncodedImageFormat.JPEG, quality)?.bytes ?: ByteArray(0)

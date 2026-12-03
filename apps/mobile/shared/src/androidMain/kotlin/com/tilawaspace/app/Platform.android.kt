@@ -36,6 +36,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,13 +79,18 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) = BackHandl
 actual class AudioPlayer actual constructor() {
     private val _playing = MutableStateFlow<String?>(null)
     actual val playingUrl: StateFlow<String?> = _playing
+    private val _loaded = MutableStateFlow<String?>(null)
+    actual val loadedUrl: StateFlow<String?> = _loaded
     private var player: MediaPlayer? = null
+    private var prepared = false
+    private var speed = 1f
     private var loaded: String? = null
+        set(v) { field = v; _loaded.value = v }
 
     actual fun play(url: String, onDone: (ok: Boolean) -> Unit) {
         val ctx = AndroidPlatform.context
         val p = player
-        if (p != null && loaded == url) { runCatching { p.start() }; _playing.value = url; PlaybackService.start(ctx); return }
+        if (p != null && loaded == url) { runCatching { p.start(); applySpeed(p) }; _playing.value = url; PlaybackService.start(ctx); return }
         stopPlayer()
         loaded = url
         _playing.value = url
@@ -93,7 +99,7 @@ actual class AudioPlayer actual constructor() {
             setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             // Keeps the CPU awake so a surah keeps playing with the screen off.
             setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
-            setOnPreparedListener { it.start() }
+            setOnPreparedListener { prepared = true; it.start(); applySpeed(it) }
             setOnCompletionListener { finished(this, url, true, onDone) }
             setOnErrorListener { mp, _, _ -> finished(mp, url, false, onDone); true }
             try {
@@ -116,7 +122,21 @@ actual class AudioPlayer actual constructor() {
 
     private fun stopPlayer() {
         runCatching { player?.release() }
-        player = null; loaded = null
+        player = null; loaded = null; prepared = false
+    }
+
+    private fun applySpeed(mp: MediaPlayer) {
+        if (Build.VERSION.SDK_INT >= 23 && speed != 1f) runCatching { mp.playbackParams = mp.playbackParams.setSpeed(speed) }
+    }
+
+    actual fun positionMs(): Long = if (prepared) runCatching { player?.currentPosition?.toLong() }.getOrNull() ?: 0L else 0L
+    actual fun durationMs(): Long = if (prepared) runCatching { player?.duration?.toLong()?.coerceAtLeast(0L) }.getOrNull() ?: 0L else 0L
+    actual fun seekTo(ms: Long) { if (prepared) runCatching { player?.seekTo(ms.toInt()) } }
+    actual fun setSpeed(speed: Float) {
+        this.speed = speed
+        val p = player ?: return
+        // Changing the speed of a paused player would start it: apply it now only while playing.
+        if (Build.VERSION.SDK_INT >= 23 && prepared && runCatching { p.isPlaying }.getOrDefault(false)) runCatching { p.playbackParams = p.playbackParams.setSpeed(speed) }
     }
 
     actual fun pause() {
@@ -457,3 +477,6 @@ actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
         modifier = modifier,
     )
 }
+
+actual fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int): ByteArray =
+    ByteArrayOutputStream().use { os -> bitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.JPEG, quality, os); os.toByteArray() }
