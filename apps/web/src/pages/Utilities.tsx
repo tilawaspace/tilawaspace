@@ -44,9 +44,9 @@ function PrayerTimes() {
 
   return (
     <section className="card">
-      <div className="row between wrap gap-sm">
+      <div className="row between wrap gap-sm prayer-head">
         <h2>{t("util.prayerTimes")}</h2>
-        <div className="row gap-sm wrap">
+        <div className="row gap-sm wrap prayer-controls">
           <Select
             value={coords ? "" : city}
             onChange={(e) => {
@@ -66,7 +66,7 @@ function PrayerTimes() {
         </div>
       </div>
       {times.isLoading ? (
-        <Spinner />
+        <div className="mt"><Spinner /></div>
       ) : times.data ? (
         <>
           <p className="muted">{times.data.hijri.formatted} · <span dir="ltr">{times.data.date}</span> · {tx("method", times.data.method)}</p>

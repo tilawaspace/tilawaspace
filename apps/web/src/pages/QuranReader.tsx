@@ -399,7 +399,7 @@ export function QuranReaderPage() {
             )}
           </span>
           {playing && !follow && current && (
-            <button className="rp-chip on" onClick={resumeFollow} title={t("reader.follow")}><Crosshair size={14} /> {t("reader.follow")}</button>
+            <button className="rp-chip on rp-follow" onClick={resumeFollow} title={t("reader.follow")} aria-label={t("reader.follow")}><Crosshair size={16} weight="bold" /><span className="rp-follow-label">{t("reader.follow")}</span></button>
           )}
         </div>
         <div className="rp-controls" dir="ltr">
