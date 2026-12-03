@@ -11,6 +11,11 @@ import { computeReputation } from "./reputation.js";
 import { normalizeCountry } from "./geo.js";
 import { assertOwnUpload } from "./uploads.js";
 import { canMessage } from "./messages.js";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { verifyPassword } from "../lib/auth.js";
+import { audit } from "../lib/audit.js";
+import { config } from "../config.js";
 
 export const usersRouter = Router();
 
@@ -42,6 +47,29 @@ usersRouter.patch("/me", requireAuth, async (req, res) => {
   }
   const user = await prisma.user.update({ where: { id: me(req).id }, data });
   res.json({ user: publicUser(user, user.id) });
+});
+
+/**
+ * Delete my account for good: profile, posts, comments, messages, uploads and everything linked
+ * to it. Confirmed with the password, or (for Google-only accounts) by typing the username.
+ */
+usersRouter.delete("/me", requireAuth, async (req, res) => {
+  const { password, confirm } = z.object({ password: z.string().optional(), confirm: z.string().optional() }).parse(req.body ?? {});
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: me(req).id } });
+  if (user.passwordSet) {
+    if (!password || !(await verifyPassword(password, user.passwordHash))) throw badRequest("Wrong password");
+  } else if ((confirm ?? "").trim().toLowerCase() !== user.username) {
+    throw badRequest("Type your username to confirm");
+  }
+  if (user.role === "ADMIN" && (await prisma.user.count({ where: { role: "ADMIN", isBanned: false } })) <= 1) {
+    throw badRequest("You are the only admin. Make another member an admin before deleting this account.");
+  }
+  const uploads = await prisma.upload.findMany({ where: { userId: user.id }, select: { url: true } });
+  await prisma.user.delete({ where: { id: user.id } });
+  await audit(null, "ACCOUNT_DELETED", "USER", user.id, `@${user.username}`);
+  // Remove the member's files from disk (best effort).
+  await Promise.all(uploads.map((u) => fs.rm(path.join(config.uploadDir, path.basename(u.url)), { force: true }).catch(() => {})));
+  res.status(204).end();
 });
 
 usersRouter.put("/me/notification-preferences", requireAuth, async (req, res) => {

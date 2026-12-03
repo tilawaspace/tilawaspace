@@ -5,6 +5,7 @@ import { useI18n, useTimeAgo } from "../lib/i18n";
 import type { Notification } from "../lib/types";
 import { Avatar, InfiniteList, PageHeader } from "../components/ui";
 import { LogoMark } from "../components/Logo";
+import { Checks, Trash } from "@phosphor-icons/react";
 
 function target(n: Notification): string {
   // Updates about a parent's child open the child's page in the Kids section.
@@ -28,25 +29,13 @@ function target(n: Notification): string {
   }
 }
 
-export function NotificationsPage() {
+
+/** One notification (used by the notifications page and the bell's dropdown). */
+export function NotifRow({ n, onOpen }: { n: Notification; onOpen?: () => void }) {
   const { t, tx, fmtDate, lang } = useI18n();
   const timeAgo = useTimeAgo();
-  const qc = useQueryClient();
-  const markAll = useMutation({
-    mutationFn: () => api("/notifications/read", { body: {} }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["notifications"] });
-      qc.invalidateQueries({ queryKey: ["unread"] });
-    },
-  });
-  return (
-    <div className="narrow">
-      <PageHeader title={t("notif.title")} actions={<button className="btn btn-ghost" onClick={() => markAll.mutate()}>{t("notif.markAll")}</button>} />
-      <InfiniteList<Notification>
-        queryKey={["notifications"]}
-        path="/notifications"
-        className="card list"
-        render={(n) => {
+  const done = onOpen;
+
           if (n.type === "ANNOUNCEMENT") {
             const d = (n.data ?? {}) as Record<string, string | null | undefined>;
             const title = (lang === "en" && d.titleEn) || d.titleAr;
@@ -64,11 +53,11 @@ export function NotificationsPage() {
             );
             const link = d.link ?? "";
             return /^https:\/\//.test(link)
-              ? <a href={link} target="_blank" rel="noopener noreferrer" className={`notif ${n.readAt ? "" : "unread"}`}>{inner}</a>
-              : <Link to={link.startsWith("/") ? link : "/notifications"} className={`notif ${n.readAt ? "" : "unread"}`}>{inner}</Link>;
+              ? <a onClick={done} href={link} target="_blank" rel="noopener noreferrer" className={`notif ${n.readAt ? "" : "unread"}`}>{inner}</a>
+              : <Link onClick={done} to={link.startsWith("/") ? link : "/notifications"} className={`notif ${n.readAt ? "" : "unread"}`}>{inner}</Link>;
           }
           return (
-          <Link to={target(n)} className={`notif ${n.readAt ? "" : "unread"}`}>
+          <Link onClick={done} to={target(n)} className={`notif ${n.readAt ? "" : "unread"}`}>
             {n.actor ? <Avatar user={n.actor} size={38} /> : <span className="avatar avatar-fallback">🔔</span>}
             <span className="grow">
               <strong>{n.actor?.displayName}</strong> {tx("notif", n.type)}
@@ -79,7 +68,45 @@ export function NotificationsPage() {
             </span>
           </Link>
           );
-        }}
+}
+
+export function NotificationsPage() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["notifications"] });
+    qc.invalidateQueries({ queryKey: ["unread"] });
+  };
+  const del = useMutation({ mutationFn: (id: string) => api(`/notifications/${id}`, { method: "DELETE" }), onSuccess: refresh });
+  const delAll = useMutation({ mutationFn: () => api("/notifications", { method: "DELETE" }), onSuccess: refresh });
+  const markAll = useMutation({
+    mutationFn: () => api("/notifications/read", { body: {} }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+      qc.invalidateQueries({ queryKey: ["unread"] });
+    },
+  });
+  return (
+    <div className="narrow">
+      <PageHeader
+        title={t("notif.title")}
+        actions={
+          <div className="row gap-sm wrap">
+            <button className="btn btn-ghost btn-sm" onClick={() => markAll.mutate()}><Checks size={16} /> {t("notif.markAll")}</button>
+            <button className="btn btn-ghost btn-sm danger-text" disabled={delAll.isPending} onClick={() => { if (window.confirm(t("notif.deleteAllConfirm"))) delAll.mutate(); }}><Trash size={16} /> {t("notif.deleteAll")}</button>
+          </div>
+        }
+      />
+      <InfiniteList<Notification>
+        queryKey={["notifications"]}
+        path="/notifications"
+        className="card list"
+        render={(n) => (
+          <div className="notif-row">
+            <NotifRow n={n} />
+            <button type="button" className="btn-icon notif-del" onClick={() => del.mutate(n.id)} aria-label={t("notif.delete")} title={t("notif.delete")}><Trash size={17} /></button>
+          </div>
+        )}
       />
     </div>
   );

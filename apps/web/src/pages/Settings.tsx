@@ -8,7 +8,8 @@ import { useAuth } from "../lib/auth";
 import type { Me, NotificationPrefs } from "../lib/types";
 import { disablePush, enablePush, pushState, type PushState } from "../lib/push";
 import { googleIdToken, isPopupCancel } from "../lib/firebase";
-import { BellRinging } from "@phosphor-icons/react";
+import { BellRinging, Trash, Warning } from "@phosphor-icons/react";
+import { useNavigate } from "react-router-dom";
 import { ErrorBox, Field, PageHeader, Tabs } from "../components/ui";
 import { CitySelect, CountrySelect } from "../components/Combobox";
 import { VerificationTab } from "./VerificationTab";
@@ -350,7 +351,51 @@ function SecurityForm({ me }: { me: Me }) {
         <Field label={t("settings.newPassword")}><input type="password" required minLength={8} autoComplete="new-password" value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} /></Field>
         <SaveBar m={m} />
       </form>
+      <DeleteAccount me={me} />
     </div>
+  );
+}
+
+/** Danger zone: delete the account for good (password, or username for Google-only accounts). */
+function DeleteAccount({ me }: { me: Me }) {
+  const { t } = useI18n();
+  const { logout } = useAuth();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const del = useMutation({
+    mutationFn: () => api("/users/me", { method: "DELETE", body: me.hasPassword ? { password: value } : { confirm: value } }),
+    onSuccess: () => {
+      // Leave the (signed-in only) settings page first, then sign out.
+      nav("/", { replace: true });
+      setTimeout(() => {
+        logout();
+        try { localStorage.removeItem("tilawa.me"); } catch { /* ignore */ }
+        window.alert(t("account.deleted"));
+      }, 0);
+    },
+  });
+  return (
+    <section className="card stack danger-zone">
+      <strong className="row gap-sm"><Warning size={20} weight="fill" /> {t("account.deleteTitle")}</strong>
+      <p className="small muted">{t("account.deleteText")}</p>
+      {!open ? (
+        <button type="button" className="btn btn-danger-outline" onClick={() => setOpen(true)}><Trash size={17} /> {t("account.deleteButton")}</button>
+      ) : (
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); if (window.confirm(t("account.deleteFinal"))) del.mutate(); }}>
+          <Field label={me.hasPassword ? t("account.confirmPassword") : t("account.confirmUsername", { username: me.username })}>
+            {me.hasPassword
+              ? <input type="password" required autoComplete="current-password" value={value} onChange={(e) => setValue(e.target.value)} />
+              : <input required dir="ltr" autoCapitalize="none" value={value} onChange={(e) => setValue(e.target.value)} />}
+          </Field>
+          <ErrorBox error={del.error} />
+          <div className="row gap-sm wrap">
+            <button className="btn btn-danger" disabled={del.isPending || !value}><Trash size={17} /> {t("account.deleteButton")}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => { setOpen(false); setValue(""); }}>{t("common.cancel")}</button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
 

@@ -34,3 +34,16 @@ notificationsRouter.post("/read", async (req, res) => {
   });
   res.json({ ok: true });
 });
+
+/** Delete one notification. */
+notificationsRouter.delete("/:id", async (req, res) => {
+  await prisma.notification.deleteMany({ where: { id: String(req.params.id), userId: me(req).id } });
+  res.status(204).end();
+});
+
+/** Delete all notifications (or only the read ones with ?read=true). */
+notificationsRouter.delete("/", async (req, res) => {
+  const readOnly = req.query.read === "true";
+  await prisma.notification.deleteMany({ where: { userId: me(req).id, ...(readOnly ? { readAt: { not: null } } : {}) } });
+  res.status(204).end();
+});

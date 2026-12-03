@@ -8,6 +8,7 @@ import { Avatar, Spinner } from "./ui";
 import { LogoMark } from "./Logo";
 import { CookieBanner } from "./CookieBanner";
 import { AdhanWatcher } from "./Adhan";
+import { NotificationsMenu } from "./NotificationsMenu";
 import { Footer } from "./Footer";
 import { Navigate } from "react-router-dom";
 import { kidsMode } from "../pages/kids/shared";
@@ -147,9 +148,7 @@ export function Layout() {
                   <ChatsCircle size={22} weight={loc.pathname.startsWith("/messages") ? "fill" : "regular"} aria-hidden />
                   {chatUnread ? <span className="dot">{chatUnread > 99 ? "99+" : chatUnread}</span> : null}
                 </Link>
-                <Link to="/notifications" className="btn-icon bell" aria-label={t("nav.notifications")}>
-                  <Bell size={22} weight={loc.pathname === "/notifications" ? "fill" : "regular"} aria-hidden />{unread.data?.count ? <span className="dot">{unread.data.count > 99 ? "99+" : unread.data.count}</span> : null}
-                </Link>
+                <NotificationsMenu unread={unread.data?.count ?? 0} />
                 <div className="menu-wrap">
                   <button className="btn-icon" onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu}>
                     <Avatar user={user} size={34} />

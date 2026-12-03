@@ -1806,3 +1806,22 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 @supports (-webkit-touch-callout: none) {
   input:not([type="checkbox"], [type="radio"], [type="range"], .code-input), textarea, select, .sel-trigger, .combo-input { font-size: 16px; }
 }
+
+/* Notifications: bell dropdown and the full page */
+.notif-menu { position: relative; }
+.notif-pop { position: absolute; top: calc(100% + 8px); inset-inline-end: -8px; z-index: 60; width: min(380px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 16px 44px rgba(10, 30, 22, 0.18); display: flex; flex-direction: column; overflow: hidden; animation: sel-in 0.12s ease-out; }
+.notif-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-block-end: 1px solid var(--border); }
+.notif-pop-list { max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.notif-pop-list .notif { border-radius: 10px; }
+.notif-empty { padding: 24px 0; }
+.notif-pop-all { display: block; text-align: center; padding: 11px; font-weight: 600; border-block-start: 1px solid var(--border); }
+.notif-pop-all:hover { background: var(--surface-2); text-decoration: none; }
+.notif-row { display: flex; align-items: center; gap: 4px; }
+.notif-row > .notif { flex: 1; min-width: 0; }
+.notif-del { color: var(--muted); flex-shrink: 0; }
+.notif-del:hover { color: var(--danger); }
+@media (max-width: 600px) { .notif-pop { position: fixed; top: calc(var(--topbar-h) + var(--safe-top) + 4px); inset-inline: 12px; width: auto; } }
+.danger-zone { border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); }
+.danger-zone strong { color: var(--danger); }
+.btn-danger-outline { background: var(--surface); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 50%, var(--border)); align-self: flex-start; }
+.btn-danger-outline:hover { background: var(--danger-50); }

@@ -109,3 +109,32 @@ describe("counters fallback", () => {
     expect(r.body.counts).toEqual([{ id: pub, likeCount: 0, commentCount: 1, evaluations: 0 }]);
   });
 });
+
+describe("notifications and account deletion", () => {
+  it("pages notifications and deletes one or all", async () => {
+    const a = await register();
+    const b = await register();
+    const id = (await api().post("/api/v1/posts").set(auth(a.token)).send({ content: "n" })).body.post.id;
+    for (let i = 0; i < 3; i++) await api().post(`/api/v1/posts/${id}/comments`).set(auth(b.token)).send({ content: `c${i}` });
+    const p1 = await api().get("/api/v1/notifications?limit=2").set(auth(a.token));
+    expect(p1.body.data).toHaveLength(2);
+    expect(p1.body.nextCursor).toBeTruthy();
+    const p2 = await api().get(`/api/v1/notifications?limit=2&cursor=${p1.body.nextCursor}`).set(auth(a.token));
+    expect(p2.body.data).toHaveLength(1);
+    expect((await api().delete(`/api/v1/notifications/${p1.body.data[0].id}`).set(auth(a.token))).status).toBe(204);
+    expect((await api().delete(`/api/v1/notifications/${p1.body.data[1].id}`).set(auth(b.token))).status).toBe(204); // not b's: nothing happens
+    expect((await api().get("/api/v1/notifications").set(auth(a.token))).body.data).toHaveLength(2);
+    expect((await api().delete("/api/v1/notifications").set(auth(a.token))).status).toBe(204);
+    expect((await api().get("/api/v1/notifications").set(auth(a.token))).body.data).toHaveLength(0);
+  });
+
+  it("deletes the account only with the right password, with everything it owns", async () => {
+    const a = await register();
+    const id = (await api().post("/api/v1/posts").set(auth(a.token)).send({ content: "bye" })).body.post.id;
+    expect((await api().delete("/api/v1/users/me").set(auth(a.token)).send({ password: "wrong" })).status).toBe(400);
+    expect((await api().delete("/api/v1/users/me").set(auth(a.token)).send({ password: "password123" })).status).toBe(204);
+    expect(await prisma.user.findUnique({ where: { id: a.user.id } })).toBeNull();
+    expect(await prisma.post.findUnique({ where: { id } })).toBeNull();
+    expect((await api().get("/api/v1/auth/me").set(auth(a.token))).status).toBe(401);
+  });
+});
