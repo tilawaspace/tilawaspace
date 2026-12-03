@@ -1,0 +1,41 @@
+name: Production build
+
+# Builds the API and website on GitHub (the Namecheap server's CPU cannot run the web bundler)
+# and publishes the result to the "production" branch. The server pulls that branch every
+# 5 minutes (~/deploy.sh), installs dependencies, runs migrations and restarts the app.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: production-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+        working-directory: apps/api
+      - run: npm run build
+      - name: Publish to the production branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B production
+          git add -f apps/api/dist apps/web/dist
+          git commit -m "Production build of ${GITHUB_SHA::7}"
+          git push -f origin production
