@@ -72,9 +72,9 @@ function PrayerTimes() {
               </div>
             ))}
           </div>
+          <AdhanToggle />
           <QiblaCompass bearing={times.data.qibla} lat={times.data.location.lat} lng={times.data.location.lng} precise={!!coords} />
           <Link to="/qibla" className="btn btn-ghost btn-sm mt-sm"><ArrowSquareOut size={16} /> {t("qibla.openPage")}</Link>
-          <AdhanToggle />
         </>
       ) : null}
     </section>

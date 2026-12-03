@@ -569,8 +569,8 @@ a.list-row:hover { background: var(--surface-2); }
 .prayer.next { background: var(--brand); color: #fff; border-color: var(--brand); }
 .qibla { display: flex; align-items: center; gap: 18px; }
 /* Prayer times page: a faint line separates the prayer cards from the Qibla section. */
-.prayer-grid + .qibla { margin-top: 22px; padding-top: 20px; border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
-.prayer-grid + .qibla + .btn { margin-top: 12px; }
+.prayer-grid + .qibla, .adhan-toggle + .qibla { margin-top: 22px; padding-top: 20px; border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
+.prayer-grid + .qibla + .btn, .adhan-toggle + .qibla + .btn { margin-top: 12px; }
 .compass { width: 110px; height: 110px; border-radius: 50%; border: 2px solid var(--border); background: radial-gradient(circle, var(--surface) 55%, var(--brand-50)); position: relative; flex-shrink: 0; }
 .compass .north { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font-size: 0.75rem; font-weight: 700; color: var(--danger); }
 .compass .needle { position: absolute; inset: 0; display: flex; justify-content: center; padding-top: 14px; font-size: 1.5rem; transform-origin: center; }
@@ -1773,7 +1773,7 @@ button.install-badge { font: inherit; cursor: pointer; text-align: start; }
 .prayer-now-btn { background: #fff; color: var(--brand); border: none; white-space: nowrap; }
 .prayer-now-close { color: #fff; }
 @media (max-width: 520px) { .prayer-now { flex-wrap: wrap; } .prayer-now-btn { order: 3; width: 100%; justify-content: center; } }
-.adhan-toggle { margin-top: 10px; cursor: pointer; }
+.adhan-toggle { margin-top: 12px; cursor: pointer; width: fit-content; }
 
 /* "Soon" chip in the menu and the AI tasmee' page */
 .soon-chip { display: inline-block; margin-inline-start: 6px; font-size: 0.68rem; font-weight: 700; color: #7a5a14; background: var(--gold-50); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); padding: 0 7px; border-radius: 999px; vertical-align: 2px; }
