@@ -1959,3 +1959,8 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .share-link input:focus { outline: none; box-shadow: none; }
 .share-more { display: flex; gap: 8px; margin-top: 10px; }
 .share-more .btn { flex: 1; justify-content: center; }
+
+/* Invisible reCAPTCHA: the badge is hidden (Google allows it with the attribution line shown instead). */
+.apk-recaptcha .grecaptcha-badge, .apk-recaptcha { visibility: hidden; height: 0; overflow: hidden; }
+.apk-recaptcha-note { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; font-size: 0.72rem; color: var(--muted); margin: 6px 0 0; }
+.apk-recaptcha-note a { color: inherit; text-decoration: underline; }

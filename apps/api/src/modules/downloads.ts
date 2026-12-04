@@ -2,7 +2,7 @@
  * Protected APK download: no public direct link. The download page waits 10 seconds, the visitor passes
  * Google reCAPTCHA, and the server hands out a signed link valid for 5 minutes.
  *
- * .env: RECAPTCHA_SITE_KEY (public, shown to the page) and RECAPTCHA_SECRET_KEY (private).
+ * .env: RECAPTCHA_SITE_KEY (public, shown to the page) and RECAPTCHA_SECRET_KEY (private), from a reCAPTCHA v2 "Invisible" key.
  * Without the keys (development) the check is skipped but the 10-second wait and the signed link remain.
  */
 import crypto from "node:crypto";
