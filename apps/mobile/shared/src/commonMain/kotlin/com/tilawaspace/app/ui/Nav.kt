@@ -114,6 +114,8 @@ class Navigator {
         if (r.length > 3 && r[2] == '|' && r.take(2) in setOf("ar", "en")) {
             com.tilawaspace.app.data.AppState.setLang(r.take(2)); r = r.drop(3)
         }
+        // "demo|…": the real screens with sample content (store screenshots).
+        if (r.startsWith("demo|")) { com.tilawaspace.app.data.Demo.on = true; r = r.drop(5) }
         if (r.isEmpty()) return
         when {
             r == "home" -> {}

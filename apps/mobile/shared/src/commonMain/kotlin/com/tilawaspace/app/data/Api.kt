@@ -87,7 +87,7 @@ class Api(private val token: () -> String?) {
         client.post("auth/resend-verification") { auth(); contentType(ContentType.Application.Json); setBody(JsonObject(emptyMap())) }.ok()
 
     // ── Posts ──
-    suspend fun feed(scope: String, cursor: String?): Page<Post> = client.get("posts") {
+    suspend fun feed(scope: String, cursor: String?): Page<Post> = if (Demo.on) Page(if (cursor == null) Demo.posts() else emptyList()) else client.get("posts") {
         auth()
         parameter("scope", scope)
         if (scope == "all") parameter("sort", "smart")
@@ -99,7 +99,7 @@ class Api(private val token: () -> String?) {
         auth(); parameter("author", username); parameter("limit", 20); cursor?.let { parameter("cursor", it) }
     }.read()
 
-    suspend fun post(id: String): Post = client.get("posts/$id") { auth() }.read<PostEnvelope>().post
+    suspend fun post(id: String): Post = if (Demo.on) Demo.post(id) else client.get("posts/$id") { auth() }.read<PostEnvelope>().post
 
     suspend fun createPost(
         type: String, content: String, visibility: String,
@@ -151,7 +151,7 @@ class Api(private val token: () -> String?) {
     suspend fun bookmark(id: String, on: Boolean) =
         (if (on) client.post("posts/$id/bookmark") { auth() } else client.delete("posts/$id/bookmark") { auth() }).ok()
 
-    suspend fun comments(id: String): Page<Comment> = client.get("posts/$id/comments") { auth(); parameter("limit", 100) }.read()
+    suspend fun comments(id: String): Page<Comment> = if (Demo.on) Page(Demo.comments()) else client.get("posts/$id/comments") { auth(); parameter("limit", 100) }.read()
 
     suspend fun addComment(id: String, content: String): Comment = client.post("posts/$id/comments") {
         auth(); contentType(ContentType.Application.Json); setBody(buildJsonObject { put("content", content) })

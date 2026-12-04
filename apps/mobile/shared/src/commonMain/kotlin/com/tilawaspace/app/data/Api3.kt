@@ -37,6 +37,7 @@ suspend fun Api.search(q: String): SearchResult = client.get("search") { auth();
 
 // ── Teachers & reviews ──
 suspend fun Api.teachers(q: String?, specialization: String?, mode: String?, free: Boolean?, cursor: String?): Page<TeacherCard> =
+    if (Demo.on) Page(if (cursor == null) Demo.teachers() else emptyList()) else
     client.get("teachers") {
         auth(); parameter("limit", 20)
         q?.takeIf { it.isNotBlank() }?.let { parameter("q", it) }
@@ -96,7 +97,7 @@ suspend fun Api.deleteConversation(id: String) = client.delete("conversations/$i
 suspend fun Api.unsendMessage(messageId: String) = client.delete("conversations/messages/$messageId") { auth() }.ok()
 
 // ── Post evaluations ──
-suspend fun Api.evaluations(postId: String): Evaluations = client.get("posts/$postId/evaluations") { auth() }.read()
+suspend fun Api.evaluations(postId: String): Evaluations = if (Demo.on) Demo.evaluations() else client.get("posts/$postId/evaluations") { auth() }.read()
 
 suspend fun Api.evaluate(postId: String, scores: Map<String, Int>, comment: String?) = client.put("posts/$postId/evaluations") {
     auth(); contentType(ContentType.Application.Json)
