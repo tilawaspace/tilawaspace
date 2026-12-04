@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLivePost } from "../lib/live";
 import { api, mediaUrl } from "../lib/api";
 import { useI18n, useTimeAgo } from "../lib/i18n";
@@ -23,7 +23,27 @@ export function QuranRef({ surah, from, to }: { surah: number; from: number | nu
   );
 }
 
-export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDetail?: boolean }) {
+/**
+ * Mounts heavy media (video, audio player) only when it comes near the screen, keeping fast scrolling smooth:
+ * a feed with many players otherwise decodes and fetches all of them at once.
+ */
+function NearScreen({ children, placeholder }: { children: ReactNode; placeholder: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "800px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  return <div ref={ref}>{near ? children : placeholder}</div>;
+}
+
+/** Feed card. Memoized: live counters and new posts arriving don't re-render every card on the page. */
+export const PostCard = memo(PostCardImpl);
+
+function PostCardImpl({ post, linkToDetail = true }: { post: Post; linkToDetail?: boolean }) {
   const { t, tx, fmtNum } = useI18n();
   const { user } = useAuth();
   const timeAgo = useTimeAgo();
@@ -88,9 +108,9 @@ export function PostCard({ post, linkToDetail = true }: { post: Post; linkToDeta
       {post.content && <p className="post-content" dir="auto">{post.content}</p>}
       {post.mediaUrl && (
         <div className="post-media">
-          {post.mediaKind === "AUDIO" && <AudioPlayer src={mediaUrl(post.mediaUrl)} />}
-          {post.mediaKind === "VIDEO" && <video controls preload="metadata" src={mediaUrl(post.mediaUrl)} />}
-          {post.mediaKind === "IMAGE" && <img src={mediaUrl(post.mediaUrl)} alt="" loading="lazy" />}
+          {post.mediaKind === "AUDIO" && <NearScreen placeholder={<div className="media-ph media-ph-audio" />}><AudioPlayer src={mediaUrl(post.mediaUrl)} /></NearScreen>}
+          {post.mediaKind === "VIDEO" && <NearScreen placeholder={<div className="media-ph media-ph-video" />}><video controls preload="metadata" playsInline src={mediaUrl(post.mediaUrl)} /></NearScreen>}
+          {post.mediaKind === "IMAGE" && <img src={mediaUrl(post.mediaUrl)} alt="" loading="lazy" decoding="async" />}
         </div>
       )}
       {post.type === "TEACHING_AD" && <p className="disclaimer small">⚠️ {t("legal.paymentNotice")}</p>}

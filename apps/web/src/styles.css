@@ -186,9 +186,9 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
      behind the status bar and its content starts below it. */
   padding-top: var(--safe-top);
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  /* Solid (no backdrop blur): a blurred bar over the scrolling feed is re-painted every frame and makes
+     phones show empty areas while scrolling fast. */
+  background: var(--surface);
   border-block-end: 1px solid var(--border);
   min-height: calc(var(--topbar-h) + var(--safe-top));
 }
@@ -1912,3 +1912,10 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .apk-captcha { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 78px; }
 .apk-captcha > div { transform-origin: center; }
 @media (max-width: 340px) { .apk-captcha > div { transform: scale(0.88); } }
+
+/* ── Scrolling performance ── */
+/* Placeholders keep the exact space of media that isn't mounted yet (no jumps when it appears). */
+.media-ph { border-radius: var(--radius-sm); background: var(--surface-2); }
+.media-ph-audio { height: 56px; border-radius: 999px; }
+.media-ph-video { aspect-ratio: 16 / 9; background: #000; }
+.post-media img { min-height: 120px; background: var(--surface-2); }
