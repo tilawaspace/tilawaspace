@@ -1,15 +1,16 @@
 # Adhan recordings
 
-The website and the app play these files at prayer time (the app downloads the chosen one so it
-works offline). File names must match exactly:
+Played by the website (`/adhan/{id}.mp3`) and downloaded by the app for offline use.
 
 | File | Voice |
 |---|---|
 | `makkah.mp3` | أذان الحرم المكي |
 | `madinah.mp3` | أذان المسجد النبوي |
-| `alaqsa.mp3` | أذان المسجد الأقصى |
-| `egypt.mp3` | أذان مصري |
-| `mishary.mp3` | مشاري العفاسي |
+| `turkish.mp3` | أذان تركي |
+| `fajr.mp3` | أذان الفجر («الصلاة خير من النوم») — used automatically at Fajr |
 
-MP3, mono or stereo, 64–128 kbps (about 1–3 MB each). Use recordings you have the right to publish.
-A missing file falls back to a soft chime on the website and to the phone's alarm sound in the app.
+Source: [rehanhaider/adhan](https://github.com/rehanhaider/adhan) (`media/`), published there under the
+MIT License (Copyright (c) 2021 justgoodin). Re-encoded to 96 kbps mono MP3, metadata removed.
+
+To add a voice: put `{id}.mp3` here and add the id to `ADHAN_VOICES` (web, `src/components/Adhan.tsx`)
+and `Adhan.voices` (app, `data/Adhan.kt`).

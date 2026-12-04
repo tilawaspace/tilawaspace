@@ -16,10 +16,11 @@ object Adhan {
     val voices = listOf(
         Voice("makkah", "أذان الحرم المكي", "Masjid al-Haram (Makkah)"),
         Voice("madinah", "أذان المسجد النبوي", "Al-Masjid an-Nabawi (Madinah)"),
-        Voice("alaqsa", "أذان المسجد الأقصى", "Al-Aqsa Mosque"),
-        Voice("egypt", "أذان مصري", "Egyptian adhan"),
-        Voice("mishary", "مشاري العفاسي", "Mishary Alafasy"),
+        Voice("turkish", "أذان تركي", "Turkish adhan"),
     )
+
+    /** Fajr has its own adhan (with "As-salatu khayrun min an-nawm"). */
+    const val FAJR = "fajr"
 
     fun url(id: String) = "$SITE/adhan/$id.mp3"
     private fun file(id: String) = "adhan/$id.mp3"
@@ -33,13 +34,24 @@ object Adhan {
         get() = AppState.pref("adhan.mode") != "notify"
         set(v) { AppState.setPref("adhan.mode", if (v) null else "notify"); apply() }
 
+    /** Use the dedicated Fajr adhan at Fajr (on by default). */
+    var fajrSpecial: Boolean
+        get() = AppState.pref("adhan.fajr") != "0"
+        set(v) { AppState.setPref("adhan.fajr", if (v) null else "0"); apply() }
+
     fun isDownloaded(id: String) = LocalFiles.exists(file(id))
 
     private val _downloading = MutableStateFlow<String?>(null)
     val downloading: StateFlow<String?> = _downloading
 
-    /** Keep the chosen recording on the phone (so it plays offline); safe to call often. */
+    /** Keep the chosen recording (and the Fajr adhan) on the phone so they play offline; safe to call often. */
     suspend fun ensureDownloaded(id: String = voice): Boolean {
+        val ok = download(id)
+        if (fajrSpecial) download(FAJR)
+        return ok
+    }
+
+    private suspend fun download(id: String): Boolean {
         if (isDownloaded(id)) return true
         _downloading.value = id
         return try {
@@ -54,6 +66,7 @@ object Adhan {
     /** Tell the alarm side which sound to use (local file first, the website link as a fallback). */
     fun apply() {
         val id = voice
-        PrayerAlarms.setSound(full, if (isDownloaded(id)) LocalFiles.url(file(id)) else null, url(id))
+        fun local(v: String) = if (isDownloaded(v)) LocalFiles.url(file(v)) else null
+        PrayerAlarms.setSound(full, local(id), url(id), if (fajrSpecial) local(FAJR) else null, if (fajrSpecial) url(FAJR) else null)
     }
 }

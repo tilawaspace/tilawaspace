@@ -29,12 +29,14 @@ class AdhanService : Service() {
     private var player: MediaPlayer? = null
     private var wake: PowerManager.WakeLock? = null
     private var focus: AudioFocusRequest? = null
+    private var isFajr = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
         val title = intent?.getStringExtra("title") ?: ""
+        isFajr = title.contains("الفجر") || title.contains("Fajr", ignoreCase = true)
         val body = intent?.getStringExtra("body") ?: ""
         ensureChannel(this)
         val stop = PendingIntent.getService(this, 8101, Intent(this, AdhanService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -67,7 +69,12 @@ class AdhanService : Service() {
             focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build().also { am.requestAudioFocus(it) }
         }
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val sources = listOfNotNull(prefs.getString("file", null), prefs.getString("url", null))
+        // Fajr gets its own adhan; the alert titles are ours ("…صلاة الفجر" / "…for Fajr").
+        val fajr = isFajr
+        val sources = listOfNotNull(
+            if (fajr) prefs.getString("fajrFile", null) else null, if (fajr) prefs.getString("fajrUrl", null) else null,
+            prefs.getString("file", null), prefs.getString("url", null),
+        )
             .map { Uri.parse(it) } + listOfNotNull(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
         start(sources, attrs)
     }

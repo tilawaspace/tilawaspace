@@ -331,7 +331,7 @@ actual object PrayerAlarms {
     private const val PREFIX = "adhan-"
 
     // iOS only allows short bundled sounds for scheduled notifications; the alert keeps the system sound.
-    actual fun setSound(full: Boolean, file: String?, url: String?) {}
+    actual fun setSound(full: Boolean, file: String?, url: String?, fajrFile: String?, fajrUrl: String?) {}
 
     actual fun requestPermission() {
         UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(

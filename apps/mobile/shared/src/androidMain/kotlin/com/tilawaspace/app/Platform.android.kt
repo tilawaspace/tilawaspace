@@ -423,9 +423,10 @@ actual object PrayerAlarms {
         reschedule(ctx)
     }
 
-    actual fun setSound(full: Boolean, file: String?, url: String?) {
+    actual fun setSound(full: Boolean, file: String?, url: String?, fajrFile: String?, fajrUrl: String?) {
         AndroidPlatform.context.getSharedPreferences(AdhanService.PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean("full", full).putString("file", file).putString("url", url).apply()
+            .putBoolean("full", full).putString("file", file).putString("url", url)
+            .putString("fajrFile", fajrFile).putString("fajrUrl", fajrUrl).apply()
     }
 
     actual fun cancelAll() {

@@ -20,10 +20,12 @@ const VOICE_KEY = "tilawa.adhan.voice";
 export const ADHAN_VOICES: Array<{ id: string; ar: string; en: string }> = [
   { id: "makkah", ar: "أذان الحرم المكي", en: "Masjid al-Haram (Makkah)" },
   { id: "madinah", ar: "أذان المسجد النبوي", en: "Al-Masjid an-Nabawi (Madinah)" },
-  { id: "alaqsa", ar: "أذان المسجد الأقصى", en: "Al-Aqsa Mosque" },
-  { id: "egypt", ar: "أذان مصري", en: "Egyptian adhan" },
-  { id: "mishary", ar: "مشاري العفاسي", en: "Mishary Alafasy" },
+  { id: "turkish", ar: "أذان تركي", en: "Turkish adhan" },
 ];
+const FAJR_KEY = "tilawa.adhan.fajr";
+/** Fajr has its own adhan ("As-salatu khayrun min an-nawm"), on by default. */
+export const fajrSpecial = () => { try { return localStorage.getItem(FAJR_KEY) !== "off"; } catch { return true; } };
+const FAJR_URL = "/adhan/fajr.mp3";
 export const adhanVoice = () => {
   try { const v = localStorage.getItem(VOICE_KEY); if (v && (v === "site" || ADHAN_VOICES.some((x) => x.id === v))) return v; } catch { /* ignore */ }
   return ADHAN_VOICES[0].id;
@@ -112,8 +114,8 @@ const playedKey = (date: string, k: PrayerKey) => `tilawa.adhan.played.${date}.$
 export function AdhanWatcher() {
   const { data, next } = usePrayerNow();
   const { links } = useSiteSettings();
-  const url = adhanUrl(adhanVoice(), links?.media?.adhan || undefined);
   const current = next?.current;
+  const url = current === "fajr" && fajrSpecial() ? FAJR_URL : adhanUrl(adhanVoice(), links?.media?.adhan || undefined);
   const since = next?.currentSince ?? Infinity;
   useEffect(() => {
     if (!data || !current || since > 3 * 60_000 || !adhanEnabled()) return;
@@ -142,7 +144,7 @@ export function PrayerNowBanner() {
         <strong>{t("adhan.now", { name: tx("prayer", next.current) })}</strong>
         <span className="small">{t("adhan.since", { time: data.times[next.current].local, min: mins })} · <Link to="/utilities">{t("util.prayerTimes")}</Link></span>
       </div>
-      <button type="button" className="btn btn-sm prayer-now-btn" onClick={() => (isPlaying ? stopAdhan() : void playAdhan(adhanUrl(adhanVoice(), links?.media?.adhan || undefined)))}>
+      <button type="button" className="btn btn-sm prayer-now-btn" onClick={() => (isPlaying ? stopAdhan() : void playAdhan(next.current === "fajr" && fajrSpecial() ? FAJR_URL : adhanUrl(adhanVoice(), links?.media?.adhan || undefined)))}>
         {isPlaying ? <><Pause size={16} weight="fill" /> {t("adhan.stop")}</> : <><Play size={16} weight="fill" /> {t("adhan.play")}</>}
       </button>
       <button type="button" className="btn-icon prayer-now-close" onClick={() => { stopAdhan(); setClosed(id); }} aria-label={t("common.close")}><X size={18} /></button>
@@ -158,6 +160,7 @@ export function AdhanToggle() {
   const siteUrl = links?.media?.adhan || undefined;
   const [on, setOn] = useState(adhanEnabled);
   const [voice, setVoice] = useState(adhanVoice);
+  const [fajr, setFajr] = useState(fajrSpecial);
   const isPlaying = useAdhanPlaying();
   const voices = [...ADHAN_VOICES, ...(siteUrl ? [{ id: "site", ar: "أذان الموقع", en: "Site adhan" }] : [])];
   const pick = (v: string) => { setVoice(v); try { localStorage.setItem(VOICE_KEY, v); } catch { /* ignore */ } if (isPlaying) stopAdhan(); };
@@ -185,6 +188,15 @@ export function AdhanToggle() {
               </div>
             );
           })}
+          <div className={`adhan-voice ${fajr ? "active" : ""}`}>
+            <label className="row gap-sm grow">
+              <input type="checkbox" checked={fajr} onChange={(e) => { setFajr(e.target.checked); try { localStorage.setItem(FAJR_KEY, e.target.checked ? "on" : "off"); } catch { /* ignore */ } }} />
+              <span>{ar ? "أذان الفجر الخاص («الصلاة خير من النوم»)" : "Special Fajr adhan (\u201cAs-salatu khayrun min an-nawm\u201d)"}</span>
+            </label>
+            <button type="button" className="btn-icon" onClick={() => (isPlaying && playingUrl() === FAJR_URL ? stopAdhan() : void playAdhan(FAJR_URL))} aria-label={ar ? "استماع" : "Listen"}>
+              {isPlaying && playingUrl() === FAJR_URL ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
+            </button>
+          </div>
         </div>
       )}
     </div>

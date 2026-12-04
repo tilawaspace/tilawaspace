@@ -439,6 +439,18 @@ private fun AdhanSoundCard() {
                         }
                     }
                 }
+                var fajr by remember { mutableStateOf(Adhan.fajrSpecial) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (ar) "أذان الفجر الخاص" else "Special Fajr adhan", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (ar) "بصيغة «الصلاة خير من النوم»" else "With \"As-salatu khayrun min an-nawm\"", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    val fUrl = Adhan.url(Adhan.FAJR)
+                    androidx.compose.material3.IconButton(onClick = { if (playingUrl == fUrl) preview.pause() else preview.play(fUrl) }) {
+                        Icon(if (playingUrl == fUrl) PhF.Stop else PhF.Play, if (ar) "استماع" else "Preview", tint = c.brand)
+                    }
+                    AppSwitch(checked = fajr, onCheckedChange = { fajr = it; Adhan.fajrSpecial = it; if (it) scope.launch { Adhan.ensureDownloaded() } })
+                }
                 if (failed && downloading == null) Text(
                     if (ar) "تعذّر حفظ الأذان على الجهاز الآن، سيُشغَّل من الإنترنت وسنعيد المحاولة لاحقًا." else "Couldn't save the adhan to the phone now; it will play online and we'll retry later.",
                     color = c.muted, style = MaterialTheme.typography.bodySmall,

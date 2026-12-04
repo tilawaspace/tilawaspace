@@ -55,8 +55,9 @@ expect object PrayerAlarms {
     /** Replace all scheduled alerts. [alerts] = (epoch millis, title, body). */
     fun schedule(alerts: List<Triple<Long, String, String>>)
     fun cancelAll()
-    /** Sound at prayer time: [full] plays the adhan recording ([file] on the phone, else [url]); otherwise a notification sound. */
-    fun setSound(full: Boolean, file: String?, url: String?)
+    /** Sound at prayer time: [full] plays the adhan recording ([file] on the phone, else [url]); otherwise a
+     *  notification sound. [fajrFile]/[fajrUrl]: the Fajr adhan (null = the same voice at Fajr). */
+    fun setSound(full: Boolean, file: String?, url: String?, fajrFile: String?, fajrUrl: String?)
 }
 
 /** Asks for location access; calls back with (lat, lng) or null. */
