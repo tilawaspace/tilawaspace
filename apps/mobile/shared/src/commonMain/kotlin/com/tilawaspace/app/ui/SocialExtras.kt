@@ -324,7 +324,7 @@ fun InstitutionsScreen() {
     AutoLoad(pager, list)
     ScreenFrame(title = t(T5.institutions)) { padding ->
         LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { OutlinedTextField(q, { q = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50), leadingIcon = { Icon(Icons.Outlined.Search, null) }, placeholder = { Text(t(T3.search)) }) }
+            item { SearchField(q, { q = it }, t(T3.search)) }
             items(pager.items, key = { it.id }) { i ->
                 Card(Modifier.clickable { nav.push(Screen.Profile(i.username)) }) {
                     ListRow(null) {

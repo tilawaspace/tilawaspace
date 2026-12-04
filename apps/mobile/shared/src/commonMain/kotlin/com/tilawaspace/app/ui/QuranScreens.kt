@@ -91,14 +91,7 @@ fun QuranScreen(contentPadding: PaddingValues) {
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item {
-            OutlinedTextField(
-                value = query, onValueChange = { query = it }, singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, t(T.cancel)) } },
-                placeholder = { Text(t(T.searchSurah)) },
-                shape = RoundedCornerShape(50),
-                modifier = Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 4.dp),
-            )
+            SearchField(query, { query = it }, t(T.searchSurah), Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp))
         }
         if (last != null && query.isBlank()) item {
             val s = SURAHS[last.first - 1]

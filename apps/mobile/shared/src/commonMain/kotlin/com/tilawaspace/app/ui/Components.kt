@@ -1,5 +1,9 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -178,4 +182,36 @@ fun SectionRow(content: @Composable () -> Unit) = Row(verticalAlignment = Alignm
 fun Modifier.mirrorInRtl(): Modifier {
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     return if (rtl) this.then(Modifier.graphicsLayer(scaleX = -1f)) else this
+}
+
+/** Compact one-line search field (46 dp) used on every search screen; the hint never wraps. */
+@Composable
+fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    val c = Tilawa.colors
+    var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.foundation.text.BasicTextField(
+        value = value, onValueChange = onValueChange, singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.text),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(c.brand),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+        modifier = modifier.fillMaxWidth().height(46.dp).onFocusChanged { focused = it.isFocused },
+        decorationBox = { inner ->
+            Row(
+                Modifier.fillMaxSize().clip(RoundedCornerShape(50)).background(c.surface)
+                    .border(if (focused) 1.5.dp else 1.dp, if (focused) c.brand else c.border, RoundedCornerShape(50))
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(androidx.compose.material.icons.Icons.Outlined.Search, null, tint = c.muted, modifier = Modifier.size(20.dp))
+                Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) Text(placeholder, color = c.muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    inner()
+                }
+                if (value.isNotEmpty()) Icon(
+                    androidx.compose.material.icons.Icons.Outlined.Close, t(T.cancel), tint = c.muted,
+                    modifier = Modifier.size(20.dp).clip(CircleShape).clickable { onValueChange("") },
+                )
+            }
+        },
+    )
 }

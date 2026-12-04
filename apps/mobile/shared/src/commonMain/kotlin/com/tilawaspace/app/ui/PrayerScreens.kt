@@ -273,10 +273,7 @@ private fun CityPicker(onDismiss: () -> Unit, onPick: (City) -> Unit) {
         title = { Text(t(T.chooseCity)) },
         text = {
             Column {
-                OutlinedTextField(
-                    q, { q = it }, singleLine = true, leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                    placeholder = { Text(t(T.search)) }, modifier = Modifier.fillMaxWidth(),
-                )
+                SearchField(q, { q = it }, t(T.search))
                 Spacer(Modifier.height(8.dp))
                 val list = cities
                 when {

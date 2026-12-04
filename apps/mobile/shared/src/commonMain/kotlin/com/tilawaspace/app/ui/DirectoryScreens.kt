@@ -157,12 +157,7 @@ fun SearchScreen() {
     ScreenFrame(title = t(T3.search)) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                OutlinedTextField(
-                    q, { q = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50),
-                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                    trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Outlined.Close, null) } },
-                    placeholder = { Text(t(T3.searchHint)) },
-                )
+                SearchField(q, { q = it }, t(T3.searchHint))
             }
             val r = result
             if (loading && r == null) item { Loading(kind = SkeletonKind.Rows, count = 6) }
@@ -230,10 +225,7 @@ fun TeachersScreen() {
         LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        q, { q = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50),
-                        leadingIcon = { Icon(Icons.Outlined.Search, null) }, placeholder = { Text(t(T3.teachersHint)) },
-                    )
+                    SearchField(q, { q = it }, t(T3.teachersHint))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         SPECIALIZATIONS.forEach { (k, v) -> FilterChip(spec == k, { spec = if (spec == k) null else k }, label = { Text(t(v)) }) }
                     }
@@ -309,7 +301,7 @@ fun OpportunitiesScreen() {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 90.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(q, { q = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50), leadingIcon = { Icon(Icons.Outlined.Search, null) }, placeholder = { Text(t(T3.searchHint)) })
+                        SearchField(q, { q = it }, t(T3.search))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilterChip(type == null, { type = null }, label = { Text(t(T3.all)) })
                             OPP_TYPES.forEach { (k, v) -> FilterChip(type == k, { type = if (type == k) null else k }, label = { Text(t(v)) }) }
