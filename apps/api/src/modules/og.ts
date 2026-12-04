@@ -9,7 +9,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Router } from "express";
-import { Resvg } from "@resvg/resvg-js";
+import { createRequire } from "node:module";
+
+// The renderer is a native module: load it lazily so a server where it can't load still starts
+// (cards then fall back to the site cover image).
+type ResvgCtor = typeof import("@resvg/resvg-js").Resvg;
+let resvg: ResvgCtor | null | undefined;
+function Resvg(): ResvgCtor {
+  if (resvg === undefined) {
+    try { resvg = (createRequire(import.meta.url)("@resvg/resvg-js") as typeof import("@resvg/resvg-js")).Resvg; }
+    catch (e) { console.error("resvg unavailable", e); resvg = null; }
+  }
+  if (!resvg) throw new Error("resvg unavailable");
+  return resvg;
+}
 import { prisma } from "../lib/prisma.js";
 import { config } from "../config.js";
 import { SURAHS } from "../data/surahs.js";
@@ -61,7 +74,7 @@ function surahLine(p: OgPost): string | null {
 function textWidth(text: string, size: number, weight: number): number {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="200"><text x="10" y="120" font-family="IBM Plex Sans Arabic" font-size="${size}" font-weight="${weight}" direction="rtl">${esc(text)}</text></svg>`;
   try {
-    const box = new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "IBM Plex Sans Arabic" } }).innerBBox();
+    const box = new (Resvg())(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "IBM Plex Sans Arabic" } }).innerBBox();
     return box ? Math.ceil(box.width) : text.length * size * 0.5;
   } catch { return text.length * size * 0.5; }
 }
@@ -135,7 +148,7 @@ ogRouter.get("/og/post/:file", async (req, res) => {
   const file = path.join(OG_DIR(), `${post.id}-${post.updatedAt.getTime()}-v2.png`);
   if (!fs.existsSync(file)) {
     try {
-      const png = new Resvg(cardSvg(post), { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "IBM Plex Sans Arabic" }, fitTo: { mode: "width", value: 1200 } }).render().asPng();
+      const png = new (Resvg())(cardSvg(post), { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "IBM Plex Sans Arabic" }, fitTo: { mode: "width", value: 1200 } }).render().asPng();
       fs.mkdirSync(OG_DIR(), { recursive: true });
       fs.writeFileSync(file, png);
     } catch (e) {

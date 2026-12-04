@@ -41,17 +41,20 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [startFailed, setStartFailed] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<number | null>(null);
 
   // Start: get a ticket from the server, then count down.
   useEffect(() => {
     let alive = true;
+    setStartFailed(false); setError(null);
     api<{ ticket: string; waitSeconds: number; siteKey: string | null }>("/downloads/apk/start", { method: "POST", body: {} })
       .then((r) => { if (alive) { setTicket(r.ticket); setSiteKey(r.siteKey); setLeft(r.waitSeconds || WAIT); } })
-      .catch(() => alive && setError(ar ? "تعذّر بدء التحميل، أعد تحميل الصفحة." : "Couldn't start the download. Reload the page."));
+      .catch(() => { if (alive) { setStartFailed(true); setError(ar ? "تعذّر الاتصال بالخادم لبدء التحميل." : "Couldn't reach the server to start the download."); } });
     return () => { alive = false; };
-  }, [ar]);
+  }, [ar, attempt]);
   useEffect(() => {
     if (!ticket || left <= 0) return;
     const id = window.setTimeout(() => setLeft((n) => n - 1), 1000);
@@ -90,7 +93,7 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
   const pct = ((WAIT - Math.max(left, 0)) / WAIT) * 100;
   return (
     <div className="apk-secure">
-      {left > 0 ? (
+      {startFailed ? null : left > 0 ? (
         <div className="apk-countdown" role="timer" aria-live="polite">
           <div className="apk-ring" style={{ ["--p" as string]: `${pct}%` }}>
             <span dir="ltr">{left}</span>
@@ -111,6 +114,7 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
         </>
       )}
       {error && <p className="small danger-text">{error}</p>}
+      {startFailed && <button type="button" className="btn btn-ghost" onClick={() => setAttempt((n) => n + 1)}>{ar ? "حاول مرة أخرى" : "Try again"}</button>}
     </div>
   );
 }
