@@ -99,7 +99,17 @@ suspend fun Api.inviteGuardian(studentId: String, username: String) =
 suspend fun Api.childOverview(id: String): ChildOverview = client.get("kids/children/$id/overview") { auth() }.read()
 
 // ── Utilities ──
-suspend fun Api.daily(): Daily = client.get("utilities/daily").read()
+/** Verse + remembrance of the day and the azkar list. The last answer is kept (a few KB) so the
+ *  home card and the azkar screen also work offline; a fresh answer replaces it. */
+suspend fun Api.daily(): Daily {
+    if (Demo.on) return client.get("utilities/daily").read()
+    return try {
+        client.get("utilities/daily").read<Daily>().also { d -> runCatching { AppState.setPref("daily.v1", json.encodeToString(Daily.serializer(), d)) } }
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        AppState.pref("daily.v1")?.let { runCatching { json.decodeFromString(Daily.serializer(), it) }.getOrNull() } ?: throw e
+    }
+}
 
 // ── Kids extras ──
 suspend fun Api.updateChild(id: String, name: String, birthYear: Int?, gender: String?, avatar: String, goal: String?): Child =

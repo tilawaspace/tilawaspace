@@ -1965,3 +1965,11 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .apk-recaptcha { height: 0; margin: 0; }
 .grecaptcha-badge { z-index: 40; }
 @media (max-width: 860px) { .grecaptcha-badge { bottom: calc(76px + env(safe-area-inset-bottom)) !important; } }
+
+/* Adhan voice picker (Prayer & Quran page) */
+.adhan-voices { display: grid; gap: 6px; margin-top: 10px; max-width: 460px; }
+.adhan-voice { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.adhan-voice.active { border-color: var(--primary, #0f5f4a); background: color-mix(in srgb, var(--primary, #0f5f4a) 7%, var(--surface)); }
+.adhan-voice label { cursor: pointer; }
+.adhan-settings + .qibla + .btn { margin-top: 12px; }
+.adhan-settings + .qibla { margin-top: 22px; padding-top: 20px; border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }

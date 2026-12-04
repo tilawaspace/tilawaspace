@@ -101,6 +101,9 @@ object Prayer {
             }
         }
         PrayerAlarms.schedule(alerts)
+        // The adhan sound: tell the alarm side which recording to play, and keep it on the phone.
+        Adhan.apply()
+        if (Adhan.full) runCatching { Adhan.ensureDownloaded() }
         return alerts.size
     }
 

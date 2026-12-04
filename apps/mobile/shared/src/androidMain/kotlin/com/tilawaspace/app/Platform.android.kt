@@ -423,6 +423,11 @@ actual object PrayerAlarms {
         reschedule(ctx)
     }
 
+    actual fun setSound(full: Boolean, file: String?, url: String?) {
+        AndroidPlatform.context.getSharedPreferences(AdhanService.PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("full", full).putString("file", file).putString("url", url).apply()
+    }
+
     actual fun cancelAll() {
         val ctx = AndroidPlatform.context
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -487,6 +492,10 @@ class AdhanReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED, "android.intent.action.MY_PACKAGE_REPLACED",
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> PrayerAlarms.reschedule(ctx)
             else -> {
+                val title = intent.getStringExtra("title") ?: ""
+                val body = intent.getStringExtra("body") ?: ""
+                // Full adhan with sound (default); a plain alert if that is off or the system refuses.
+                if (AdhanService.isFull(ctx) && AdhanService.start(ctx, title, body)) return
                 PrayerAlarms.ensureChannel(ctx)
                 val n = NotificationCompat.Builder(ctx, PrayerAlarms.CHANNEL)
                     .setSmallIcon(AndroidPlatform.notificationIcon(ctx))

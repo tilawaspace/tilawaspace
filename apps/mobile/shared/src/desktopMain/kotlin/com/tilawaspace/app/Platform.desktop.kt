@@ -48,6 +48,7 @@ actual object PrayerAlarms {
     actual fun requestPermission() {}
     actual fun schedule(alerts: List<Triple<Long, String, String>>) { println("prayer alerts: ${alerts.size}") }
     actual fun cancelAll() {}
+    actual fun setSound(full: Boolean, file: String?, url: String?) {}
 }
 
 @Composable

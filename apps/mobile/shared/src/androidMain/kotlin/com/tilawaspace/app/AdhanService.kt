@@ -1,0 +1,127 @@
+package com.tilawaspace.app
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+
+/**
+ * Plays the full adhan at prayer time (like dedicated prayer apps): a foreground service with a
+ * notification that has a "Stop" button. Plays on the alarm stream so it is heard even when media
+ * volume is low. Source: the recording saved on the phone, else the website link, else the phone's
+ * alarm sound. Stops by itself at the end, on "Stop", or when the notification is swiped away.
+ */
+class AdhanService : Service() {
+    private var player: MediaPlayer? = null
+    private var wake: PowerManager.WakeLock? = null
+    private var focus: AudioFocusRequest? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
+        val title = intent?.getStringExtra("title") ?: ""
+        val body = intent?.getStringExtra("body") ?: ""
+        ensureChannel(this)
+        val stop = PendingIntent.getService(this, 8101, Intent(this, AdhanService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val ar = arabic()
+        val n = NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(AndroidPlatform.notificationIcon(this))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setContentIntent(AndroidPlatform.launchIntent(this))
+            .setDeleteIntent(stop)
+            .addAction(0, if (ar) "إيقاف الأذان" else "Stop adhan", stop)
+            .setOngoing(false)
+            .build()
+        runCatching {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, n, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+        }.onFailure { stopSelf(); return START_NOT_STICKY }
+        play()
+        return START_NOT_STICKY
+    }
+
+    private fun play() {
+        player?.release()
+        wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tilawa:adhan").apply { acquire(10 * 60_000L) }
+        val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build().also { am.requestAudioFocus(it) }
+        }
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val sources = listOfNotNull(prefs.getString("file", null), prefs.getString("url", null))
+            .map { Uri.parse(it) } + listOfNotNull(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+        start(sources, attrs)
+    }
+
+    /** Try each source in turn until one plays. */
+    private fun start(sources: List<Uri>, attrs: AudioAttributes) {
+        val uri = sources.firstOrNull() ?: run { stopSelf(); return }
+        val mp = MediaPlayer()
+        player = mp
+        runCatching {
+            mp.setAudioAttributes(attrs)
+            mp.setDataSource(this, uri)
+            mp.setOnPreparedListener { it.start() }
+            mp.setOnCompletionListener { stopSelf() }
+            mp.setOnErrorListener { p, _, _ -> p.release(); if (player === p) start(sources.drop(1), attrs); true }
+            mp.prepareAsync()
+        }.onFailure { mp.release(); start(sources.drop(1), attrs) }
+    }
+
+    override fun onDestroy() {
+        runCatching { player?.stop() }
+        player?.release(); player = null
+        if (Build.VERSION.SDK_INT >= 26) focus?.let { (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
+        runCatching { if (wake?.isHeld == true) wake?.release() }
+        super.onDestroy()
+    }
+
+    companion object {
+        internal const val PREFS = "adhan_sound"
+        private const val CHANNEL = "adhan_play"
+        private const val NOTIFICATION_ID = 8100
+        private const val ACTION_STOP = "com.tilawaspace.ADHAN_STOP"
+
+        /** The adhan channel itself is silent: the recording is the sound. */
+        private fun ensureChannel(ctx: Context) {
+            if (Build.VERSION.SDK_INT < 26) return
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            if (nm.getNotificationChannel(CHANNEL) != null) return
+            val ar = arabic()
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, if (ar) "الأذان" else "Adhan", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = if (ar) "تشغيل الأذان بالصوت عند دخول وقت الصلاة" else "Plays the adhan when each prayer time begins"
+                setSound(null, null)
+                enableVibration(true)
+            })
+        }
+
+        fun isFull(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("full", true)
+
+        /** Starts the adhan; false when the system refused (then the caller shows a normal alert). */
+        fun start(ctx: Context, title: String, body: String): Boolean = runCatching {
+            val i = Intent(ctx, AdhanService::class.java).putExtra("title", title).putExtra("body", body)
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+        }.isSuccess
+    }
+}
+
+private fun arabic() = runCatching { com.tilawaspace.app.data.AppState.lang.value == "ar" }.getOrDefault(true)

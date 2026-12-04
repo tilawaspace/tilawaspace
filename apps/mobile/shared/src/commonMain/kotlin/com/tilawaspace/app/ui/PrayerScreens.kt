@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import com.tilawaspace.app.data.Adhan
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -210,6 +212,7 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                 }
             }
             note?.let { Text(it, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
+            if (alerts) AdhanSoundCard()
             // Asr calculation.
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -387,5 +390,64 @@ private fun QiblaDial(l: Pair<Double, Double>, heading: Double?) {
             } else {
                 Text(t(T.qiblaHint), textAlign = TextAlign.Center, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodyMedium)
             }
+    }
+}
+
+
+/** Adhan sound: full adhan or a notification only, and the voice (with a preview). */
+@Composable
+private fun AdhanSoundCard() {
+    val ar = isAr()
+    val c = Tilawa.colors
+    val scope = rememberCoroutineScope()
+    val preview = remember { com.tilawaspace.app.AudioPlayer() }
+    DisposableEffect(Unit) { onDispose { preview.release() } }
+    val playingUrl by preview.playingUrl.collectAsState()
+    val downloading by Adhan.downloading.collectAsState()
+    var full by remember { mutableStateOf(Adhan.full) }
+    var voice by remember { mutableStateOf(Adhan.voice) }
+    var failed by remember { mutableStateOf(false) }
+    // Keep the chosen recording on the phone so the adhan also plays offline.
+    LaunchedEffect(voice, full) { Adhan.apply(); if (full) failed = !Adhan.ensureDownloaded(voice) }
+
+    Card {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(if (ar) "صوت الأذان" else "Adhan sound", fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = full, onClick = { full = true; Adhan.full = true }, label = { Text(if (ar) "الأذان كاملًا بالصوت" else "Full adhan") })
+                FilterChip(selected = !full, onClick = { full = false; Adhan.full = false; preview.pause() }, label = { Text(if (ar) "إشعار فقط" else "Notification only") })
+            }
+            if (full) {
+                Adhan.voices.forEach { v ->
+                    val url = Adhan.url(v.id)
+                    val isPlaying = playingUrl == url
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { voice = v.id; Adhan.voice = v.id }.padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(selected = voice == v.id, onClick = { voice = v.id; Adhan.voice = v.id })
+                        Column(Modifier.weight(1f)) {
+                            Text(if (ar) v.ar else v.en, style = MaterialTheme.typography.bodyLarge)
+                            when {
+                                downloading == v.id -> Text(if (ar) "جارٍ الحفظ على الجهاز…" else "Saving to the phone…", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                                Adhan.isDownloaded(v.id) -> Text(if (ar) "محفوظ — يعمل بدون إنترنت" else "Saved — works offline", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        // Preview: listen before choosing.
+                        androidx.compose.material3.IconButton(onClick = { if (isPlaying) preview.pause() else preview.play(url) }) {
+                            Icon(if (isPlaying) PhF.Stop else PhF.Play, if (ar) "استماع" else "Preview", tint = c.brand)
+                        }
+                    }
+                }
+                if (failed && downloading == null) Text(
+                    if (ar) "تعذّر حفظ الأذان على الجهاز الآن، سيُشغَّل من الإنترنت وسنعيد المحاولة لاحقًا." else "Couldn't save the adhan to the phone now; it will play online and we'll retry later.",
+                    color = c.muted, style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    if (ar) "يُشغَّل الأذان على مستوى صوت المنبّه، ويمكنك إيقافه من الإشعار." else "The adhan plays at alarm volume; stop it from the notification.",
+                    color = c.muted, style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
     }
 }

@@ -47,6 +47,12 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- Plays the full adhan at prayer time (started by AdhanReceiver from the exact alarm). -->
+        <service
+            android:name=".AdhanService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- Home-screen widgets -->
         <receiver android:name=".PrayerWidget" android:exported="false" android:label="@string/widget_prayer_name">
             <intent-filter>

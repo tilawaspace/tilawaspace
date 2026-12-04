@@ -14,6 +14,22 @@ import { useSiteSettings } from "../lib/site";
 import { nextPrayer, prayerParams, savedCity, savedCoords, savedMadhab, useNow, usePrayerTimes, type PrayerKey } from "../lib/prayer";
 
 const ENABLED_KEY = "tilawa.adhan";
+const VOICE_KEY = "tilawa.adhan.voice";
+
+/** The adhan recordings (public/adhan/{id}.mp3) — the same voices as the app. */
+export const ADHAN_VOICES: Array<{ id: string; ar: string; en: string }> = [
+  { id: "makkah", ar: "أذان الحرم المكي", en: "Masjid al-Haram (Makkah)" },
+  { id: "madinah", ar: "أذان المسجد النبوي", en: "Al-Masjid an-Nabawi (Madinah)" },
+  { id: "alaqsa", ar: "أذان المسجد الأقصى", en: "Al-Aqsa Mosque" },
+  { id: "egypt", ar: "أذان مصري", en: "Egyptian adhan" },
+  { id: "mishary", ar: "مشاري العفاسي", en: "Mishary Alafasy" },
+];
+export const adhanVoice = () => {
+  try { const v = localStorage.getItem(VOICE_KEY); if (v && (v === "site" || ADHAN_VOICES.some((x) => x.id === v))) return v; } catch { /* ignore */ }
+  return ADHAN_VOICES[0].id;
+};
+/** The recording for a voice ("site" = the one set by the admin, when there is one). */
+export const adhanUrl = (voice: string, siteUrl?: string) => (voice === "site" && siteUrl ? siteUrl : `/adhan/${voice === "site" ? ADHAN_VOICES[0].id : voice}.mp3`);
 const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
 // ── Shared player ────────────────────────────────────────────────────
@@ -63,13 +79,18 @@ function chime() {
   } catch { /* no audio */ }
 }
 
+let current: string | null = null;
 export async function playAdhan(url?: string) {
   if (!url) return chime();
   const a = player();
   a.muted = false;
   a.src = url;
-  try { await a.play(); } catch { setPlaying(false); }
+  current = url;
+  // A recording that can't load (missing file, offline): the soft chime instead of silence.
+  a.onerror = () => { if (current === url) { setPlaying(false); chime(); } };
+  try { await a.play(); } catch (e) { setPlaying(false); if ((e as Error).name !== "NotAllowedError") chime(); }
 }
+export const playingUrl = () => (playing ? current : null);
 export const stopAdhan = () => { audio?.pause(); setPlaying(false); };
 export const useAdhanPlaying = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => playing, () => false);
 
@@ -91,7 +112,7 @@ const playedKey = (date: string, k: PrayerKey) => `tilawa.adhan.played.${date}.$
 export function AdhanWatcher() {
   const { data, next } = usePrayerNow();
   const { links } = useSiteSettings();
-  const url = links?.media?.adhan || undefined;
+  const url = adhanUrl(adhanVoice(), links?.media?.adhan || undefined);
   const current = next?.current;
   const since = next?.currentSince ?? Infinity;
   useEffect(() => {
@@ -121,7 +142,7 @@ export function PrayerNowBanner() {
         <strong>{t("adhan.now", { name: tx("prayer", next.current) })}</strong>
         <span className="small">{t("adhan.since", { time: data.times[next.current].local, min: mins })} · <Link to="/utilities">{t("util.prayerTimes")}</Link></span>
       </div>
-      <button type="button" className="btn btn-sm prayer-now-btn" onClick={() => (isPlaying ? stopAdhan() : void playAdhan(links?.media?.adhan || undefined))}>
+      <button type="button" className="btn btn-sm prayer-now-btn" onClick={() => (isPlaying ? stopAdhan() : void playAdhan(adhanUrl(adhanVoice(), links?.media?.adhan || undefined)))}>
         {isPlaying ? <><Pause size={16} weight="fill" /> {t("adhan.stop")}</> : <><Play size={16} weight="fill" /> {t("adhan.play")}</>}
       </button>
       <button type="button" className="btn-icon prayer-now-close" onClick={() => { stopAdhan(); setClosed(id); }} aria-label={t("common.close")}><X size={18} /></button>
@@ -129,14 +150,43 @@ export function PrayerNowBanner() {
   );
 }
 
-/** Prayer page: turn the automatic adhan on or off for this browser. */
+/** Prayer page: the automatic adhan on/off for this browser, and the voice (listen before choosing). */
 export function AdhanToggle() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const ar = lang === "ar";
+  const { links } = useSiteSettings();
+  const siteUrl = links?.media?.adhan || undefined;
   const [on, setOn] = useState(adhanEnabled);
+  const [voice, setVoice] = useState(adhanVoice);
+  const isPlaying = useAdhanPlaying();
+  const voices = [...ADHAN_VOICES, ...(siteUrl ? [{ id: "site", ar: "أذان الموقع", en: "Site adhan" }] : [])];
+  const pick = (v: string) => { setVoice(v); try { localStorage.setItem(VOICE_KEY, v); } catch { /* ignore */ } if (isPlaying) stopAdhan(); };
   return (
-    <label className="row gap-sm small adhan-toggle">
-      <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); try { localStorage.setItem(ENABLED_KEY, e.target.checked ? "on" : "off"); } catch { /* ignore */ } if (!e.target.checked) stopAdhan(); }} />
-      {on ? <Bell size={16} /> : <SpeakerSimpleSlash size={16} />} {t("adhan.auto")}
-    </label>
+    <div className="adhan-settings">
+      <label className="row gap-sm small adhan-toggle">
+        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); try { localStorage.setItem(ENABLED_KEY, e.target.checked ? "on" : "off"); } catch { /* ignore */ } if (!e.target.checked) stopAdhan(); }} />
+        {on ? <Bell size={16} /> : <SpeakerSimpleSlash size={16} />} {t("adhan.auto")}
+      </label>
+      {on && (
+        <div className="adhan-voices" role="radiogroup" aria-label={ar ? "صوت الأذان" : "Adhan voice"}>
+          <span className="small muted">{ar ? "صوت الأذان" : "Adhan voice"}</span>
+          {voices.map((v) => {
+            const url = adhanUrl(v.id, siteUrl);
+            const playingThis = isPlaying && playingUrl() === url;
+            return (
+              <div key={v.id} className={`adhan-voice ${voice === v.id ? "active" : ""}`}>
+                <label className="row gap-sm grow">
+                  <input type="radio" name="adhan-voice" checked={voice === v.id} onChange={() => pick(v.id)} />
+                  <span>{ar ? v.ar : v.en}</span>
+                </label>
+                <button type="button" className="btn-icon" onClick={() => (playingThis ? stopAdhan() : void playAdhan(url))} aria-label={playingThis ? t("adhan.stop") : (ar ? "استماع" : "Listen")}>
+                  {playingThis ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
