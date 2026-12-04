@@ -5,5 +5,8 @@
     <!-- Push notifications (use "production" for App Store builds; Xcode sets it when archiving). -->
     <key>aps-environment</key>
     <string>development</string>
+    <!-- Shared with the widget extension (prayer times and remembrances). -->
+    <key>com.apple.security.application-groups</key>
+    <array><string>group.com.tilawaspace.app</string></array>
 </dict>
 </plist>

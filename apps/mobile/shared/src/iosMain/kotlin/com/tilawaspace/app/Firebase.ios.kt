@@ -9,6 +9,8 @@ interface IosServices {
     /** Shows Google sign-in; the result comes back through [IosBridge.googleResult]. */
     fun googleSignIn()
     fun googleSignOut()
+    /** WidgetCenter.reloadAllTimelines() (WidgetKit is Swift-only). */
+    fun reloadWidgets()
 }
 
 /**
@@ -17,6 +19,9 @@ interface IosServices {
  */
 object IosBridge {
     var services: IosServices? = null
+        set(v) { field = v; v?.reloadWidgets() }
+    /** Firebase is configured (GoogleService-Info.plist present): push and Google sign-in work. */
+    var firebaseReady: Boolean = false
     private var pendingGoogle: ((String?, String?) -> Unit)? = null
 
     /** Firebase gave this iPhone's FCM token. */
@@ -41,11 +46,22 @@ object IosBridge {
 
 actual object PushPlatform {
     actual val name: String = "IOS"
-    actual fun requestToken() { IosBridge.services?.requestPush() }
+    actual fun requestToken() { if (IosBridge.firebaseReady) IosBridge.services?.requestPush() }
 }
 
 actual object GoogleAuth {
-    actual val available: Boolean get() = IosBridge.services != null
+    actual val available: Boolean get() = IosBridge.firebaseReady && IosBridge.services != null
     actual fun signIn(onResult: (idToken: String?, error: String?) -> Unit) = IosBridge.startGoogle(onResult)
     actual fun signOut() { IosBridge.services?.googleSignOut() }
+}
+
+/** Widget data goes to the App Group shared with the widget extension (iosApp/iosWidget). */
+actual object Widgets {
+    private const val GROUP = "group.com.tilawaspace.app"
+    actual fun savePrayerTimes(json: String) = save("prayer", json)
+    actual fun saveAzkar(json: String) = save("azkar", json)
+    private fun save(key: String, json: String) {
+        platform.Foundation.NSUserDefaults(suiteName = GROUP).setObject(json, forKey = key)
+        IosBridge.services?.reloadWidgets()
+    }
 }

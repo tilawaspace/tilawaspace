@@ -6,6 +6,7 @@ import FirebaseCore
 import FirebaseMessaging
 import FirebaseAuth
 import GoogleSignIn
+import WidgetKit
 
 /// App delegate: push notifications (Firebase Cloud Messaging over APNs), Google sign-in through
 /// Firebase Auth, and notification taps. Everything Firebase-related only switches on when
@@ -19,8 +20,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             FirebaseApp.configure()
             firebaseReady = true
             Messaging.messaging().delegate = self
-            IosBridge.shared.services = self
+            IosBridge.shared.firebaseReady = true
         }
+        // Widgets work without Firebase; push and Google sign-in check firebaseReady.
+        IosBridge.shared.services = self
         return true
     }
 
@@ -33,8 +36,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func googleSignIn() { DispatchQueue.main.async { self.startGoogleSignIn() } }
 
     func googleSignOut() {
+        guard firebaseReady else { return }
         try? Auth.auth().signOut()
         GIDSignIn.sharedInstance.signOut()
+    }
+
+    func reloadWidgets() {
+        if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     private func registerForPush() {
@@ -120,7 +128,15 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .onOpenURL { url in _ = GIDSignIn.sharedInstance.handle(url) }
+                .onOpenURL { url in
+                    // Widgets: tilawaspace://open?link=/prayer
+                    if url.scheme == "tilawaspace" {
+                        let link = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "link" })?.value
+                        if let link = link { IosBridge.shared.openLink(link: link) }
+                    } else {
+                        _ = GIDSignIn.sharedInstance.handle(url)
+                    }
+                }
         }
     }
 }

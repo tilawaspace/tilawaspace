@@ -24,6 +24,8 @@ targets:
       - path: iosApp
         excludes: ["iosApp.entitlements"]
     dependencies:
+      - target: TilawaWidgets
+        embed: true
       - package: Firebase
         product: FirebaseMessaging
       - package: Firebase
@@ -57,10 +59,29 @@ targets:
           if [ -f "$GSI" ] && [ -f "$PLIST" ]; then
             RCID=$(/usr/libexec/PlistBuddy -c "Print :REVERSED_CLIENT_ID" "$GSI" 2>/dev/null || true)
             if [ -n "$RCID" ]; then
-              /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PLIST" 2>/dev/null || true
-              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST"
-              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST"
-              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
-              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $RCID" "$PLIST"
+              # Index 0 is the app's own "tilawaspace" scheme (Info.plist); Google's goes after it.
+              /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes:1" "$PLIST" 2>/dev/null || true
+              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" "$PLIST"
+              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" "$PLIST"
+              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string $RCID" "$PLIST"
             fi
           fi
+  TilawaWidgets:
+    # Home-screen widgets: prayer times with a countdown, and a remembrance.
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: iosWidget
+        excludes: ["iosWidget.entitlements", "Info.plist"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tilawaspace.app.widgets
+        PRODUCT_NAME: TilawaWidgets
+        INFOPLIST_FILE: iosWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: iosWidget/iosWidget.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework

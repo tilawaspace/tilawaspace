@@ -92,3 +92,12 @@ expect fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier)
 
 /** JPEG bytes of an image drawn in the app (text cards). */
 expect fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int = 90): ByteArray
+
+/**
+ * Home-screen widgets (Android app widgets · iOS WidgetKit). The app hands them small JSON
+ * snapshots: upcoming prayer times and a list of remembrances; widgets work offline from these.
+ */
+expect object Widgets {
+    fun savePrayerTimes(json: String)
+    fun saveAzkar(json: String)
+}

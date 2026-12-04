@@ -1,5 +1,10 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -95,7 +100,40 @@ private val SPEEDS = listOf(1f, 1.25f, 1.5f, 2f, 0.75f)
 /** Chosen playback speed (shared by all audio players in the app). */
 private var audioSpeed by mutableStateOf(1f)
 
-/** Audio player for posts, messages and reviews: play/pause, seek bar, time and length, ±10 s, speed. */
+/** Thin progress bar: tap or drag to seek (fills from the reading start side, RTL aware). */
+@Composable
+private fun SeekBar(fraction: Float, enabled: Boolean, onSeeking: (Float) -> Unit, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val brand = Tilawa.colors.brand
+    val track = Tilawa.colors.border
+    var width by remember { mutableStateOf(1f) }
+    fun frac(x: Float) = (if (rtl) 1f - x / width else x / width).coerceIn(0f, 1f)
+    androidx.compose.foundation.Canvas(
+        modifier.height(28.dp)
+            .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+            .then(if (!enabled) Modifier else Modifier
+                .pointerInput(rtl) { detectTapGestures { onSeek(frac(it.x)) } }
+                .pointerInput(rtl) {
+                    var last = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { last = frac(it.x); onSeeking(last) },
+                        onDragEnd = { onSeek(last) },
+                        onDragCancel = { onSeek(last) },
+                    ) { change, _ -> last = frac(change.position.x); onSeeking(last) }
+                }),
+    ) {
+        val y = size.height / 2
+        val h = 4.dp.toPx()
+        val f = fraction.coerceIn(0f, 1f)
+        drawRoundRect(track, androidx.compose.ui.geometry.Offset(0f, y - h / 2), androidx.compose.ui.geometry.Size(size.width, h), androidx.compose.ui.geometry.CornerRadius(h))
+        val filled = size.width * f
+        val x0 = if (rtl) size.width - filled else 0f
+        drawRoundRect(brand, androidx.compose.ui.geometry.Offset(x0, y - h / 2), androidx.compose.ui.geometry.Size(filled, h), androidx.compose.ui.geometry.CornerRadius(h))
+        if (enabled) drawCircle(brand, 6.dp.toPx(), androidx.compose.ui.geometry.Offset(if (rtl) size.width - filled else filled, y))
+    }
+}
+
+/** Audio player for posts, messages and reviews: play/pause, seek bar, time and length, speed. */
 @Composable
 fun AudioRow(url: String) {
     val audio = LocalAudio.current
@@ -115,38 +153,34 @@ fun AudioRow(url: String) {
         }
         if (!isLoaded) position = 0
     }
-    Surface(shape = RoundedCornerShape(18.dp), color = Tilawa.colors.surface2, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                FilledIconButton(
-                    onClick = { if (isPlaying) audio.pause() else { audio.setSpeed(audioSpeed); audio.play(url) } },
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),
-                ) {
-                    Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (isPlaying) t(T.pause) else t(T.play))
-                }
-                androidx.compose.material3.Slider(
-                    value = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                    onValueChange = { if (isLoaded && duration > 0) dragging = it },
-                    onValueChangeFinished = { dragging?.let { f -> audio.seekTo((f * duration).toLong()); position = (f * duration).toLong() }; dragging = null },
-                    enabled = isLoaded && duration > 0,
-                    modifier = Modifier.weight(1f),
-                    colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Tilawa.colors.brand, activeTrackColor = Tilawa.colors.brand),
-                )
+    Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.surface2, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledIconButton(
+                onClick = { if (isPlaying) audio.pause() else { audio.setSpeed(audioSpeed); audio.play(url) } },
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),
+                modifier = Modifier.size(38.dp),
+            ) {
+                Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (isPlaying) t(T.pause) else t(T.play), modifier = Modifier.size(22.dp))
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val shown = dragging?.let { (it * duration).toLong() } ?: position
-                Text("\u2066${clock(shown)} / ${if (duration > 0) clock(duration) else "--:--"}\u2069", color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-                if (isLoaded) {
-                    Text("−10", color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { val p = (audio.positionMs() - 10_000).coerceAtLeast(0); audio.seekTo(p); position = p })
-                    Text("+10", color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { val p = (audio.positionMs() + 10_000).coerceAtMost(duration.takeIf { it > 0 } ?: Long.MAX_VALUE); audio.seekTo(p); position = p })
-                }
-                Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.brandSoft, modifier = Modifier.clickable {
-                    audioSpeed = SPEEDS[(SPEEDS.indexOf(audioSpeed) + 1) % SPEEDS.size]
-                    audio.setSpeed(audioSpeed)
-                }) {
-                    Text("${if (audioSpeed % 1f == 0f) audioSpeed.toInt() else audioSpeed}×", color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
-                }
-            }
+            SeekBar(
+                fraction = dragging ?: if (duration > 0) position.toFloat() / duration else 0f,
+                enabled = isLoaded && duration > 0,
+                onSeeking = { dragging = it },
+                onSeek = { f -> val ms = (f * duration).toLong(); audio.seekTo(ms); position = ms; dragging = null },
+                modifier = Modifier.weight(1f),
+            )
+            val shown = dragging?.let { (it * duration).toLong() } ?: position
+            Text(
+                "\u2066${clock(shown)} / ${if (duration > 0) clock(duration) else "--:--"}\u2069",
+                color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
+                "${if (audioSpeed % 1f == 0f) audioSpeed.toInt() else audioSpeed}×",
+                color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Tilawa.colors.brandSoft)
+                    .clickable { audioSpeed = SPEEDS[(SPEEDS.indexOf(audioSpeed) + 1) % SPEEDS.size]; audio.setSpeed(audioSpeed) }
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            )
         }
     }
 }

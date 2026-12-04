@@ -74,3 +74,8 @@ actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
 actual fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int): ByteArray =
     org.jetbrains.skia.Image.makeFromBitmap(bitmap.asSkiaBitmap())
         .encodeToData(org.jetbrains.skia.EncodedImageFormat.JPEG, quality)?.bytes ?: ByteArray(0)
+
+actual object Widgets {
+    actual fun savePrayerTimes(json: String) {}
+    actual fun saveAzkar(json: String) {}
+}

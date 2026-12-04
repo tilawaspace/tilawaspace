@@ -29,6 +29,14 @@
         <key>UIColorName</key>
         <string>AccentColor</string>
     </dict>
+    <!-- tilawaspace://open?link=/prayer — used by the widgets to open a screen. -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLSchemes</key>
+            <array><string>tilawaspace</string></array>
+        </dict>
+    </array>
     <key>NSMicrophoneUsageDescription</key>
     <string>لتسجيل تلاوتك ونشرها في المجتمع.</string>
     <key>NSLocationWhenInUseUsageDescription</key>

@@ -1,0 +1,28 @@
+package com.tilawaspace.app
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+
+/** Widget data lives in "widgets" shared preferences; the providers are in androidApp. */
+actual object Widgets {
+    const val PREFS = "widgets"
+
+    actual fun savePrayerTimes(json: String) = save("prayer", json, "com.tilawaspace.app.PrayerWidget")
+    actual fun saveAzkar(json: String) = save("azkar", json, "com.tilawaspace.app.AzkarWidget")
+
+    private fun save(key: String, json: String, provider: String) {
+        val ctx = AndroidPlatform.context
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, json).apply()
+        refresh(ctx, provider)
+    }
+
+    /** Ask a widget provider to redraw all its widgets. */
+    fun refresh(ctx: Context, provider: String) {
+        val cn = ComponentName(ctx.packageName, provider)
+        val ids = runCatching { AppWidgetManager.getInstance(ctx).getAppWidgetIds(cn) }.getOrNull() ?: return
+        if (ids.isEmpty()) return
+        ctx.sendBroadcast(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setComponent(cn).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
+    }
+}

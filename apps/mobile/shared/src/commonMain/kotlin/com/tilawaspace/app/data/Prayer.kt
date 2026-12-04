@@ -57,13 +57,14 @@ object Prayer {
      */
     suspend fun scheduleAlerts(lang: String, days: Int = 10): Int {
         val p = place() ?: return 0
-        if (!alertsOn) { PrayerAlarms.cancelAll(); return 0 }
         val tz = runCatching { TimeZone.of(p.tz) }.getOrDefault(TimeZone.currentSystemDefault())
         val today = Clock.System.todayIn(tz)
         val all = coroutineScope {
             (0 until days).map { d -> async { runCatching { times(p, today.plus(DatePeriod(days = d)).toString(), lang) }.getOrNull() } }.awaitAll()
         }.filterNotNull()
-        if (all.isEmpty()) return 0
+        if (all.isEmpty()) { if (!alertsOn) PrayerAlarms.cancelAll(); return 0 }
+        saveWidget(p, all, lang)
+        if (!alertsOn) { PrayerAlarms.cancelAll(); return 0 }
         val now = Clock.System.now()
         val alerts = all.flatMap { day ->
             ALERT_NAMES.mapNotNull { name ->
@@ -77,6 +78,32 @@ object Prayer {
         }
         PrayerAlarms.schedule(alerts)
         return alerts.size
+    }
+
+    /** Snapshot for the home-screen widget: the next days' six times with their exact moments. */
+    private fun saveWidget(p: PrayerPlace, days: List<PrayerTimes>, lang: String) {
+        val json = kotlinx.serialization.json.buildJsonObject {
+            put("label", kotlinx.serialization.json.JsonPrimitive(p.label))
+            put("lang", kotlinx.serialization.json.JsonPrimitive(lang))
+            put("days", kotlinx.serialization.json.JsonArray(days.sortedBy { it.date }.map { d ->
+                kotlinx.serialization.json.buildJsonObject {
+                    put("date", kotlinx.serialization.json.JsonPrimitive(d.date))
+                    put("hijri", kotlinx.serialization.json.JsonPrimitive(d.hijri.formatted))
+                    put("times", kotlinx.serialization.json.JsonArray(ALL_NAMES.mapNotNull { n ->
+                        val t = d.times[n] ?: return@mapNotNull null
+                        val at = runCatching { Instant.parse(t.iso) }.getOrNull() ?: return@mapNotNull null
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("n", kotlinx.serialization.json.JsonPrimitive(n))
+                            put("ar", kotlinx.serialization.json.JsonPrimitive(nameAr(n)))
+                            put("en", kotlinx.serialization.json.JsonPrimitive(nameEn(n)))
+                            put("at", kotlinx.serialization.json.JsonPrimitive(at.toEpochMilliseconds()))
+                            put("local", kotlinx.serialization.json.JsonPrimitive(t.local))
+                        }
+                    }))
+                }
+            }))
+        }
+        runCatching { com.tilawaspace.app.Widgets.savePrayerTimes(json.toString()) }
     }
 
     fun nameAr(n: String) = when (n) {

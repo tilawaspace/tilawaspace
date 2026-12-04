@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">مجتمع تلاوة</string>
+    <string name="widget_prayer_name">مواقيت الصلاة</string>
+    <string name="widget_prayer_desc">مواقيت اليوم والوقت المتبقي على الصلاة القادمة</string>
+    <string name="widget_azkar_name">ذكر ودعاء</string>
+    <string name="widget_azkar_desc">ذكر أو دعاء — اضغط للتالي</string>
+    <string name="widget_next">الصلاة القادمة</string>
+    <string name="widget_open_app">افتح التطبيق لتحديد مدينتك</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.tilawaspace.app
 
+import com.tilawaspace.app.data.daily
 import androidx.compose.runtime.DisposableEffect
 import com.tilawaspace.app.data.DeepLinks
 import com.tilawaspace.app.data.Push
@@ -80,7 +81,18 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     val pendingLink by DeepLinks.pending.collectAsState()
     LaunchedEffect(pendingLink) { pendingLink?.let { navigator.openLink(it); DeepLinks.consumed() } }
     // Keep the adhan alerts topped up for the coming days each time the app opens.
-    LaunchedEffect(Unit) { runCatching { Prayer.scheduleAlerts(lang) } }
+    LaunchedEffect(Unit) {
+        runCatching { Prayer.scheduleAlerts(lang) }
+        // Remembrances for the widget.
+        runCatching { AppState.api.daily() }.onSuccess { d ->
+            val arr = kotlinx.serialization.json.JsonArray(d.azkar.map { z ->
+                kotlinx.serialization.json.buildJsonObject {
+                    put("ar", kotlinx.serialization.json.JsonPrimitive(z.ar)); put("en", kotlinx.serialization.json.JsonPrimitive(z.en)); put("count", kotlinx.serialization.json.JsonPrimitive(z.count))
+                }
+            })
+            Widgets.saveAzkar(kotlinx.serialization.json.buildJsonObject { put("lang", kotlinx.serialization.json.JsonPrimitive(lang)); put("items", arr) }.toString())
+        }
+    }
     // Each screen in the back stack keeps its state (tab, scroll position…) while another is on top.
     val saveable = rememberSaveableStateHolder()
     val keys = navigator.stack.map { it.toString() }
@@ -152,6 +164,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.Azkar -> AzkarScreen()
                         Screen.AiTasmee -> AiTasmeeScreen()
                         Screen.Zakat -> ZakatScreen()
+                        Screen.Prayer -> ScreenFrame(title = t(T.prayerTimes)) { padding -> PrayerScreen(padding) }
                         is Screen.GoogleComplete -> GoogleCompleteScreen(screen.signupToken, screen.name, screen.username)
                     }
                   }

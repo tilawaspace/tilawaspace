@@ -120,7 +120,7 @@ fun PrayerScreen(contentPadding: PaddingValues) {
         val p = place ?: return@LaunchedEffect
         error = false
         runCatching { Prayer.times(p, null, lang) }.onSuccess { times = it }.onFailure { error = true }
-        if (Prayer.alertsOn) Prayer.scheduleAlerts(lang)
+        Prayer.scheduleAlerts(lang) // also refreshes the home-screen widget
     }
     val locate = rememberLocationRequest { loc ->
         locating = false
