@@ -302,7 +302,10 @@ fun DailyCard() {
             Column(Modifier.fillMaxWidth().clickable { nav.push(Screen.Azkar) }.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("📿 ${t(T6.dailyZikr)}", Modifier.weight(1f), color = Tilawa.colors.brand, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
-                    Pill("\u2066×${d.zikr.count}\u2069", Tilawa.colors.brand, Tilawa.colors.brandSoft)
+                    // "×10" reads left to right in both languages, as on the website.
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                        Pill("×${d.zikr.count}", Tilawa.colors.brand, Tilawa.colors.brandSoft)
+                    }
                 }
                 Text(if (ar) d.zikr.ar else d.zikr.en, style = MaterialTheme.typography.bodyMedium, lineHeight = 26.sp)
             }
