@@ -96,7 +96,10 @@ fun ProfileScreen(username: String, asTab: Boolean = false, contentPadding: Padd
             body(PaddingValues(top = inner.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding()))
         }
     } else {
-        ScreenFrame(title = profile?.displayName ?: "") { body(it) }
+        // The ⋮ menu (share, report, block…) sits in the top bar, not on the cover.
+        ScreenFrame(title = profile?.displayName ?: "", actions = {
+            profile?.takeIf { it.username != me?.username }?.let { ProfileMenu(it.id, it.username) }
+        }) { body(it) }
     }
 }
 
@@ -105,10 +108,7 @@ private fun Header(p: Profile, isMe: Boolean, onFollow: (Boolean) -> Unit) {
     val nav = nav()
     Card {
       Column {
-        Box {
-            CoverImage(p.coverUrl)
-            Box(Modifier.align(Alignment.TopEnd).padding(4.dp).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), CircleShape)) { ProfileMenu(p.id, p.username) }
-        }
+        CoverImage(p.coverUrl)
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // The avatar overlaps the cover: a 52 dp slot with the 96 dp avatar growing upwards.
             Box(Modifier.height(52.dp), contentAlignment = Alignment.BottomCenter) {
