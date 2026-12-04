@@ -119,7 +119,8 @@ export function createApp() {
     optionalAuth,
     realtimeHandler,
   );
-  api.get("/health", (_req, res) => res.json({ status: "ok", name: "TilawaSpace API", version: "0.1.0" }));
+  // "recaptcha": whether both reCAPTCHA keys were loaded from .env (true/false only, never the keys).
+  api.get("/health", (_req, res) => res.json({ status: "ok", name: "TilawaSpace API", version: "0.1.0", recaptcha: Boolean(process.env.RECAPTCHA_SITE_KEY && process.env.RECAPTCHA_SECRET_KEY) }));
   api.use(requireVerifiedForWrites);
   api.use("/auth", authRouter);
   api.use("/geo", geoRouter);
