@@ -88,7 +88,7 @@ const en = {
   "feed.newPosts": "New posts",
   "feed.empty": "No posts yet. Be the first to share a recitation!",
   "feed.joinCta": "Join to share your recitation and receive feedback.",
-  "composer.placeholder": "Share a recitation, an achievement or a reflection…",
+  "composer.placeholder": "Share a recitation or a reflection…",
   "composer.type": "Post type",
   "composer.surah": "Surah",
   "composer.noSurah": "No surah",

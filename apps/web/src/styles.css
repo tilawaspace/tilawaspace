@@ -1892,3 +1892,7 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
   .store-badges .store-text small { font-size: 0.6rem; }
   .store-badges .store-text strong { font-size: 0.82rem; }
 }
+
+/* Folded composer: one tidy line (no wrapping, scrollbar or resize handle); the placeholder ends with "…" if it doesn't fit. */
+.composer textarea.composer-collapsed { resize: none; overflow: hidden; white-space: nowrap; height: auto; min-height: 0; line-height: 1.5; padding-block: 0.6em; border-radius: 999px; padding-inline: 1em; }
+.composer textarea.composer-collapsed::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

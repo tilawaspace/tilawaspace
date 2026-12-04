@@ -173,7 +173,7 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
       <div className="row gap">
         <Avatar user={user} size={44} />
         <textarea
-          className="grow"
+          className={`grow ${expanded ? "" : "composer-collapsed"}`}
           rows={expanded ? 3 : 1}
           placeholder={t("composer.placeholder")}
           value={content}
