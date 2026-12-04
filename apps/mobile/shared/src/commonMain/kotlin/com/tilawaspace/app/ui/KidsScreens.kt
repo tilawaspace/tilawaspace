@@ -302,8 +302,9 @@ private fun PinDialog(setting: Boolean, onDismiss: () -> Unit, onOk: () -> Unit)
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (setting) Text(t(T3.setPin), style = MaterialTheme.typography.bodySmall)
+                val pwPin = rememberPasswordVisibility()
                 OutlinedTextField(
-                    pin, { pin = it.filter(Char::isDigit).take(6) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                    pin, { pin = it.filter(Char::isDigit).take(6) }, singleLine = true, visualTransformation = pwPin.transformation, trailingIcon = pwPin.trailing,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
                 )
                 error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
@@ -614,8 +615,9 @@ private fun PinCard() {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(t(T3.setPin), style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text(t(T3.enterPin)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
-                    if (change) OutlinedTextField(password, { password = it }, label = { Text(t(T.password)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    val pwPin2 = rememberPasswordVisibility(); val pwPass = rememberPasswordVisibility()
+                    OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text(t(T3.enterPin)) }, singleLine = true, visualTransformation = pwPin2.transformation, trailingIcon = pwPin2.trailing, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
+                    if (change) OutlinedTextField(password, { password = it }, label = { Text(t(T.password)) }, singleLine = true, visualTransformation = pwPass.transformation, trailingIcon = pwPass.trailing, modifier = Modifier.fillMaxWidth())
                     error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
                 }
             },

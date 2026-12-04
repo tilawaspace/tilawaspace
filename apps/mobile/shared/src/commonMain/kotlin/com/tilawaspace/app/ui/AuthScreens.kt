@@ -57,9 +57,11 @@ internal fun AuthLayout(title: String, content: @Composable () -> Unit) {
 
 @Composable
 internal fun Field(value: String, onChange: (String) -> Unit, label: String, password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text) {
+    val pw = rememberPasswordVisibility()
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
-        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        visualTransformation = if (password) pw.transformation else androidx.compose.ui.text.input.VisualTransformation.None,
+        trailingIcon = if (password) pw.trailing else null,
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = ImeAction.Next),
         shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
     )

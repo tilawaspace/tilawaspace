@@ -361,8 +361,9 @@ fun SecurityScreen() {
     ScreenFrame(title = t(T4.security)) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTitle(t(T4.changePassword))
-            if (me.hasPassword) OutlinedTextField(current, { current = it }, label = { Text(t(T4.currentPassword)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(new, { new = it }, label = { Text(t(T4.newPassword)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            val pwCur = rememberPasswordVisibility(); val pwNew = rememberPasswordVisibility()
+            if (me.hasPassword) OutlinedTextField(current, { current = it }, label = { Text(t(T4.currentPassword)) }, singleLine = true, visualTransformation = pwCur.transformation, trailingIcon = pwCur.trailing, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(new, { new = it }, label = { Text(t(T4.newPassword)) }, singleLine = true, visualTransformation = pwNew.transformation, trailingIcon = pwNew.trailing, modifier = Modifier.fillMaxWidth())
             Button(enabled = new.length >= 8, onClick = {
                 error = null; note = null
                 scope.launch { runCatching { AppState.api.changePassword(current, new) }.onSuccess { note = changed; current = ""; new = ""; AppState.refreshMe() }.onFailure { error = it.message } }
@@ -395,10 +396,12 @@ fun SecurityScreen() {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(t(T4.deleteWarning))
+                    val pwDel = rememberPasswordVisibility()
                     OutlinedTextField(
                         confirm, { confirm = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                         label = { Text(if (me.hasPassword) t(T.password) else t(T4.typeUsername)) },
-                        visualTransformation = if (me.hasPassword) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+                        visualTransformation = if (me.hasPassword) pwDel.transformation else androidx.compose.ui.text.input.VisualTransformation.None,
+                        trailingIcon = if (me.hasPassword) pwDel.trailing else null,
                     )
                     err?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
                 }

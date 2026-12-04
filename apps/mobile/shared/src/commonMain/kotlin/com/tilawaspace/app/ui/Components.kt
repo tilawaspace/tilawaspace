@@ -217,3 +217,21 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
         },
     )
 }
+
+/** Show / hide toggle for a password field: `visualTransformation = pw.transformation, trailingIcon = pw.trailing`. */
+class PasswordVisibility(private val shown: androidx.compose.runtime.MutableState<Boolean>) {
+    val transformation: androidx.compose.ui.text.input.VisualTransformation
+        get() = if (shown.value) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation()
+    val trailing: @Composable () -> Unit = {
+        androidx.compose.material3.IconButton(onClick = { shown.value = !shown.value }) {
+            Icon(
+                if (shown.value) PhR.EyeSlash else PhR.Eye,
+                if (shown.value) t(Str("إخفاء كلمة المرور", "Hide password")) else t(Str("إظهار كلمة المرور", "Show password")),
+                tint = Tilawa.colors.muted,
+            )
+        }
+    }
+}
+
+@Composable
+fun rememberPasswordVisibility() = PasswordVisibility(androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) })
