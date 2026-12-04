@@ -61,7 +61,7 @@ private object TO {
     val downloaded = Str("تم التحميل", "Downloaded")
     val delete = Str("حذف", "Delete")
     val audio = Str("التلاوات الصوتية", "Recitations")
-    val audioHint = Str("اختر القارئ ثم حمّل السور التي تريد سماعها بدون إنترنت.", "Pick a reciter, then download the surahs you want to hear offline.")
+    val audioHint = Str("اختر القارئ ثم حمّل كل سورة تريد سماعها بدون إنترنت على حدة — السور المحمّلة تعمل بدون اتصال.", "Pick a reciter, then download each surah you want to hear offline — downloaded surahs play with no connection.")
     val all = Str("تحميل كل السور", "Download all surahs")
     val allNote = Str("المصحف كاملًا بصوت قارئ واحد يحتاج تقريبًا ٥٠٠–٩٠٠ ميجابايت. يُفضّل استخدام Wi-Fi.", "The whole Quran in one voice takes about 500–900 MB. Wi-Fi recommended.")
     val deleteAll = Str("حذف تلاوات هذا القارئ", "Delete this reciter's audio")
@@ -175,13 +175,9 @@ fun OfflineScreen() {
                         }
                         LinearProgressIndicator(progress = { surahCount / 114f }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)), color = c.gold, trackColor = c.border, drawStopIndicator = {})
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { Offline.downloadAll(reciter) }, enabled = surahCount < 114, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) {
-                            Icon(PhR.DownloadSimple, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t(TO.all), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (audioUsed > 0) OutlinedButton(onClick = { Offline.deleteReciter(reciter) }, shape = RoundedCornerShape(50)) { Icon(PhR.Trash, t(TO.deleteAll), tint = c.danger) }
+                    if (audioUsed > 0) OutlinedButton(onClick = { Offline.deleteReciter(reciter) }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth()) {
+                        Icon(PhR.Trash, null, tint = c.danger, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t(TO.deleteAll), color = c.danger)
                     }
-                    Text(t(TO.allNote), color = c.muted, style = MaterialTheme.typography.labelSmall)
                 }
             }
 

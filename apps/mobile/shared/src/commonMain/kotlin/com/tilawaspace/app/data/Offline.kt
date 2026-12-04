@@ -109,17 +109,6 @@ object Offline {
         }
     }
 
-    /** Queue every surah (they download a few at a time). */
-    fun downloadAll(r: Reciter) {
-        scope.launch {
-            for (s in 1..114) {
-                if (surahDownloaded(r, s)) continue
-                downloadSurah(r, s)
-                jobs[key(r, s)]?.join()
-            }
-        }
-    }
-
     fun cancel(r: Reciter, s: Int) { jobs.remove(key(r, s))?.cancel(); _audio.value = _audio.value - key(r, s) }
 
     fun deleteSurah(r: Reciter, s: Int) {
