@@ -5,6 +5,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,7 +87,7 @@ fun shimmerBrush(): androidx.compose.ui.graphics.Brush {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "shimmer")
     val x by t.animateFloat(
         initialValue = -600f, targetValue = 1400f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.LinearEasing)),
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween<Float>(1200, easing = androidx.compose.animation.core.LinearEasing)),
         label = "x",
     )
     return androidx.compose.ui.graphics.Brush.linearGradient(
