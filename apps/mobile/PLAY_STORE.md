@@ -66,6 +66,7 @@ Play Console → Test and release → App integrity, and add them (plus the uplo
 • المصحف بالرسم العثماني مع البحث في السور والآيات.
 • استمع بأصوات كبار القرّاء آيةً آية، ويستمر التشغيل في الخلفية مع التحكم من الإشعار وشاشة القفل.
 • حفظ موضع القراءة والعودة إليه في أي وقت.
+• القرآن بدون إنترنت: حمّل نص المصحف وتلاوات السور على جهازك لتقرأ وتستمع حتى بدون اتصال، ومواقيت الصلاة تعمل أيضًا بدون إنترنت.
 
 🕌 رفيق العبادة
 • مواقيت الصلاة حسب موقعك أو مدينتك، مع تنبيه الأذان في وقته حتى والتطبيق مغلق.
@@ -114,6 +115,7 @@ TilawaSpace is the Quran community: one place to share your recitation, learn fr
 • The Mushaf in Uthmani script with surah and verse search.
 • Listen to renowned reciters verse by verse; playback continues in the background with controls on the notification and lock screen.
 • Your reading position is saved so you can pick up where you left off.
+• Quran offline: download the text and surah recitations to read and listen with no connection — prayer times work offline too.
 
 🕌 Your daily worship companion
 • Prayer times for your location or city, with an adhan alert on time even when the app is closed.
