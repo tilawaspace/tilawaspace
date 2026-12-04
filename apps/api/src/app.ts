@@ -25,6 +25,7 @@ import { contactRouter } from "./modules/contact.js";
 import { analyticsRouter } from "./modules/analytics.js";
 import { appRedirect, settingsRouter } from "./modules/settings.js";
 import { downloadsRouter } from "./modules/downloads.js";
+import { ogRouter, postMeta, withMeta } from "./modules/og.js";
 import { messagesRouter } from "./modules/messages.js";
 import { reviewRouter } from "./modules/review.js";
 import { kidsRouter } from "./modules/kids.js";
@@ -125,6 +126,7 @@ export function createApp() {
   api.use("/analytics", analyticsRouter);
   api.use("/", settingsRouter);
   api.use("/", downloadsRouter);
+  api.use("/", ogRouter);
   api.use("/", contactRouter);
   api.use("/users", usersRouter);
   api.use("/posts", postsRouter);
@@ -171,6 +173,17 @@ export function createApp() {
     // The APK has no public direct link: it is downloaded through /download-apk (countdown + reCAPTCHA).
     app.use("/downloads", (req, res, next) => (/\.apk$/i.test(req.path) ? res.redirect(302, "/download-apk") : next()));
     app.use(express.static(webDist, { maxAge: "1h", index: false }));
+    // Shared post links: the page carries the post's own title, text and preview image (WhatsApp, Facebook, X…).
+    let indexHtml: string | null = null;
+    app.get(/^\/p\/([A-Za-z0-9_-]+)\/?$/, async (req, res, next) => {
+      try {
+        const meta = await postMeta(String((req.params as Record<string, string>)[0]));
+        if (!meta) return next();
+        indexHtml ??= fs.readFileSync(path.join(webDist, "index.html"), "utf8");
+        res.setHeader("Cache-Control", "no-cache");
+        res.type("html").send(withMeta(indexHtml, meta));
+      } catch { next(); }
+    });
     app.get(/^\/(?!api\/|uploads\/).*/, (_req, res) => {
       res.setHeader("Cache-Control", "no-cache");
       res.sendFile(path.join(webDist, "index.html"));

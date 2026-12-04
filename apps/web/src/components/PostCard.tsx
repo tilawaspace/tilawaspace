@@ -10,6 +10,7 @@ import type { Post } from "../lib/types";
 import { UserLink, useToast } from "./ui";
 import { PostMenu } from "./PostMenu";
 import { AudioPlayer } from "./AudioPlayer";
+import { ShareSheet } from "./ShareSheet";
 import { BookmarkSimple, ChatCircle, Heart, ShareFat, Star } from "@phosphor-icons/react";
 
 export function QuranRef({ surah, from, to }: { surah: number; from: number | null; to: number | null }) {
@@ -86,14 +87,8 @@ function PostCardImpl({ post, linkToDetail = true }: { post: Post; linkToDetail?
   });
 
   const requireLogin = (fn: () => void) => () => (user ? fn() : nav("/login"));
-  const share = async () => {
-    const url = `${location.origin}/p/${post.id}`;
-    if (navigator.share) await navigator.share({ url, title: "TilawaSpace" }).catch(() => {});
-    else {
-      await navigator.clipboard?.writeText(url);
-      toast.show(t("post.copied"));
-    }
-  };
+  const [sharing, setSharing] = useState(false);
+  const share = () => setSharing(true);
 
   return (
     <article className={`card post post-${post.type.toLowerCase()}`}>
@@ -126,6 +121,7 @@ function PostCardImpl({ post, linkToDetail = true }: { post: Post; linkToDetail?
             <Star size={20} /> <span>{t("post.evaluate")}{(live?.evaluations ?? post.evaluationCount) ? ` (${fmtNum(live?.evaluations ?? post.evaluationCount)})` : ""}</span>
           </Link>
         )}
+        {sharing && <ShareSheet post={post} onClose={() => setSharing(false)} />}
         <button className="act" onClick={share} aria-label={t("post.share")}>
           <ShareFat size={20} /> <span className="act-label">{t("post.share")}</span>
         </button>

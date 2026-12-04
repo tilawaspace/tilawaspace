@@ -282,7 +282,9 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
                 Action(PhR.ChatCircle, compact(comments), c.muted) { nav.push(Screen.PostDetail(post.id)) }
                 if (post.evaluationEnabled) Action(PhR.Star, if (evaluations > 0) "$evaluations" else t(T.evaluate), c.gold) { nav.push(Screen.PostDetail(post.id)) }
                 Spacer(Modifier.weight(1f))
-                Action(PhR.ShareFat, "", c.muted) { shareText("$SITE/p/${post.id}") }
+                var sharing by remember { mutableStateOf(false) }
+                Action(PhR.ShareFat, "", c.muted) { sharing = true }
+                if (sharing) PostShareSheet(post) { sharing = false }
                 Action(if (saved) PhF.BookmarkSimple else PhR.BookmarkSimple, "", if (saved) c.ok else c.muted) {
                     requireLogin {
                         val want = !saved
