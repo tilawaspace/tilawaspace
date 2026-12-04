@@ -109,11 +109,11 @@ fun MainScreen() {
                 actions = {
                     if (tab == 0) IconButton(onClick = { nav.push(Screen.Search) }) { Icon(PhR.MagnifyingGlass, t(T3.search)) }
                     if (tab == 0) IconButton(onClick = { if (me == null) nav.push(Screen.Login) else nav.push(Screen.Inbox) }) {
-                        if (unreadMsgs > 0) BadgedBox(badge = { Badge { Text("$unreadMsgs") } }) { Icon(PhR.ChatsCircle, t(T3.messages)) }
+                        if (unreadMsgs > 0) BadgedBox(badge = { CountBadge(unreadMsgs) }) { Icon(PhR.ChatsCircle, t(T3.messages)) }
                         else Icon(PhR.ChatsCircle, t(T3.messages))
                     }
                     if (tab == 0) IconButton(onClick = { if (me == null) nav.push(Screen.Login) else nav.push(Screen.Notifications) }) {
-                        if (unread > 0) BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
+                        if (unread > 0) BadgedBox(badge = { CountBadge(unread) }) {
                             Icon(PhR.Bell, t(T.notifications))
                         } else Icon(PhR.Bell, t(T.notifications))
                     }

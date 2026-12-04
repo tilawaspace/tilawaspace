@@ -132,7 +132,7 @@ fun InboxScreen() {
                 listOf(T3.inbox to unread.inbox, T3.requests to unread.requests).forEachIndexed { i, (label, n) ->
                     Tab(selected = folder == i, onClick = { folder = i }, text = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(t(label)); if (n > 0) Badge { Text("$n") }
+                            Text(t(label)); if (n > 0) CountBadge(n)
                         }
                     })
                 }

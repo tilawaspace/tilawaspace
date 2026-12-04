@@ -243,3 +243,12 @@ class PasswordVisibility(private val shown: androidx.compose.runtime.MutableStat
 
 @Composable
 fun rememberPasswordVisibility() = PasswordVisibility(androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) })
+
+
+/** Unread counter: strong red with white bold digits, readable in light and dark mode. */
+@Composable
+fun CountBadge(n: Int) {
+    androidx.compose.material3.Badge(containerColor = androidx.compose.ui.graphics.Color(0xFFE5484D), contentColor = androidx.compose.ui.graphics.Color.White) {
+        Text(if (n > 99) "99+" else "$n", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    }
+}
