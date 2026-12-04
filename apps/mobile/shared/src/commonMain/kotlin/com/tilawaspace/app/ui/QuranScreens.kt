@@ -1,5 +1,8 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.withLink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -93,6 +96,21 @@ fun QuranScreen(contentPadding: PaddingValues) {
         item {
             SearchField(query, { query = it }, t(T.searchSurah), Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp))
         }
+        if (query.isBlank()) item {
+            // Offline downloads
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp, 8.dp, 16.dp, 0.dp).clip(RoundedCornerShape(14.dp)).background(Tilawa.colors.goldSoft)
+                    .clickable { nav.push(Screen.Offline) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(PhR.CloudArrowDown, null, tint = Tilawa.colors.gold, modifier = Modifier.size(26.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t(Str("القرآن بدون إنترنت", "Quran offline")), fontWeight = FontWeight.SemiBold)
+                    Text(t(Str("حمّل المصحف والتلاوات على جهازك", "Download the text and recitations")), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Text(if (ar) "‹" else "›", color = Tilawa.colors.muted, fontSize = 20.sp)
+            }
+        }
         if (last != null && query.isBlank()) item {
             val s = SURAHS[last.first - 1]
             Surface(
@@ -130,9 +148,12 @@ fun QuranScreen(contentPadding: PaddingValues) {
     }
 }
 
+private const val AYAHS_PER_BLOCK = 8
+
 /** Reading a surah with the Madinah Mushaf text and ayah-by-ayah recitation. */
 @Composable
 fun SurahScreen(number: Int, startAyah: Int) {
+    val nav = nav()
     val surah = SURAHS[number - 1]
     val ar = isAr()
     var text by remember(number) { mutableStateOf<SurahText?>(null) }
@@ -158,16 +179,16 @@ fun SurahScreen(number: Int, startAyah: Int) {
         }.onFailure { error = it.message ?: "" }
     }
     LaunchedEffect(text) {
-        if (text != null && startAyah > 1) listState.scrollToItem(headerCount + startAyah - 1)
+        if (text != null && startAyah > 1) listState.scrollToItem(headerCount + (startAyah - 1) / AYAHS_PER_BLOCK)
         if (text != null) AppState.setPref("lastRead", "$number:$startAyah")
     }
     // Follow the recitation.
     LaunchedEffect(current) {
         val c = current ?: return@LaunchedEffect
         if (c.surah == number && text != null && !c.basmala) {
-            val idx = headerCount + c.ayah - 1
+            val idx = headerCount + (c.ayah - 1) / AYAHS_PER_BLOCK
             val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }
-            if (idx !in visible.drop(1).dropLast(1)) listState.animateScrollToItem(idx)
+            if (idx !in visible) listState.animateScrollToItem(idx)
         }
     }
     var reciterMenu by remember { mutableStateOf(false) }
@@ -175,6 +196,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
     ScreenFrame(
         title = if (ar) "سورة ${surah.nameAr}" else surah.nameTranslit,
         actions = {
+            IconButton(onClick = { nav.push(Screen.Offline) }) { Icon(PhR.CloudArrowDown, t(Str("القرآن بدون إنترنت", "Quran offline"))) }
             IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(18); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassMinus, t(T.fontSize)) }
             IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(44); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassPlus, t(T.fontSize)) }
             Box {
@@ -225,23 +247,30 @@ fun SurahScreen(number: Int, startAyah: Int) {
                                     modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp, 16.dp, 12.dp),
                                 )
                             }
-                            itemsIndexed(tx.ayahs) { i, ayah ->
-                                val n = i + 1
-                                val active = current?.surah == number && current?.ayah == n && current?.basmala == false
-                                Box(
-                                    Modifier.fillMaxWidth()
-                                        .background(if (active) Tilawa.colors.brandSoft else Color.Transparent)
-                                        .clickable { QuranPlayer.play(number, n) }
-                                        .padding(horizontal = 18.dp, vertical = 10.dp),
-                                ) {
-                                    Text(
-                                        "$ayah ۝${arabicDigits(n)}",
-                                        fontFamily = quranFont(), fontSize = fontSize.sp, lineHeight = (fontSize * 1.9).sp,
-                                        textAlign = TextAlign.Justify, color = Tilawa.colors.text,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
+                            // Mushaf layout: the ayahs follow each other in one flowing text, each ending with its marker.
+                            // Split in blocks of AYAHS_PER_BLOCK so long surahs stay smooth and can scroll to the recited ayah.
+                            itemsIndexed(tx.ayahs.indices.chunked(AYAHS_PER_BLOCK)) { _, block ->
+                                val brand = Tilawa.colors.brand
+                                val soft = Tilawa.colors.brandSoft
+                                val textColor = Tilawa.colors.text
+                                val annotated = androidx.compose.ui.text.buildAnnotatedString {
+                                    block.forEach { i ->
+                                        val n = i + 1
+                                        val active = current?.surah == number && current?.ayah == n && current?.basmala == false
+                                        withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("ayah-$n") { QuranPlayer.play(number, n) }) {
+                                            withStyle(androidx.compose.ui.text.SpanStyle(color = if (active) brand else textColor, background = if (active) soft else Color.Transparent)) {
+                                                append(tx.ayahs[i])
+                                            }
+                                            append("\u00A0")
+                                            withStyle(androidx.compose.ui.text.SpanStyle(color = brand)) { append("\u06DD${arabicDigits(n)}") }
+                                            append(" ")
+                                        }
+                                    }
                                 }
-                                HorizontalDivider(color = Tilawa.colors.border.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 18.dp))
+                                Text(
+                                    annotated, fontFamily = quranFont(), fontSize = fontSize.sp, lineHeight = (fontSize * 2.0).sp,
+                                    textAlign = TextAlign.Justify, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
+                                )
                             }
                         }
                     }

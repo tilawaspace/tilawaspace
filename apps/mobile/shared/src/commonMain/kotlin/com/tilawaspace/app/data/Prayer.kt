@@ -48,8 +48,32 @@ object Prayer {
         get() = AppState.pref("prayer.alerts") == "1"
         set(v) { AppState.setPref("prayer.alerts", if (v) "1" else null) }
 
-    suspend fun times(p: PrayerPlace, date: String? = null, lang: String): PrayerTimes =
-        AppState.api.prayerTimes(p.cityId, p.lat, p.lng, p.tz, madhab, date, lang)
+    /**
+     * Prayer times for a day. Every day fetched is kept on the device (the next 30 days are fetched in the
+     * background when online), so prayer times and the adhan keep working without internet.
+     */
+    suspend fun times(p: PrayerPlace, date: String? = null, lang: String): PrayerTimes {
+        val day = date ?: Clock.System.todayIn(runCatching { TimeZone.of(p.tz) }.getOrDefault(TimeZone.currentSystemDefault())).toString()
+        val key = cacheKey(p, day, lang)
+        return runCatching { AppState.api.prayerTimes(p.cityId, p.lat, p.lng, p.tz, madhab, day, lang) }
+            .onSuccess { t -> runCatching { AppState.setPref(key, json.encodeToString(PrayerTimes.serializer(), t)) } }
+            .getOrElse { e -> cached(p, day, lang) ?: throw e }
+    }
+
+    private fun cacheKey(p: PrayerPlace, day: String, lang: String) =
+        "pt:${(p.lat * 1000).toInt()},${(p.lng * 1000).toInt()}:$madhab:$lang:$day"
+
+    fun cached(p: PrayerPlace, day: String, lang: String): PrayerTimes? =
+        AppState.pref(cacheKey(p, day, lang))?.let { runCatching { json.decodeFromString(PrayerTimes.serializer(), it) }.getOrNull() }
+
+    /** Fetch (only the missing) next [days] days so they're available offline. */
+    suspend fun prefetch(lang: String, days: Int = 30) {
+        val p = place() ?: return
+        val tz = runCatching { TimeZone.of(p.tz) }.getOrDefault(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(tz)
+        val missing = (0 until days).map { today.plus(DatePeriod(days = it)).toString() }.filter { cached(p, it, lang) == null }
+        missing.chunked(6).forEach { batch -> coroutineScope { batch.map { d -> async { runCatching { times(p, d, lang) } } }.awaitAll() } }
+    }
 
     /**
      * Schedule the adhan alerts of the next [days] days. Called when alerts are turned on and every

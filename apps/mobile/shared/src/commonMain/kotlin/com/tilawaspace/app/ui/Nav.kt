@@ -60,6 +60,7 @@ sealed interface Screen {
     data object Zakat : Screen
     data object Prayer : Screen
     data class Legal(val kind: String) : Screen
+    data object Offline : Screen
     data class GoogleComplete(val signupToken: String, val name: String, val username: String) : Screen
 }
 
@@ -154,6 +155,7 @@ class Navigator {
             r == "institutions" -> push(Screen.Institutions)
             r == "azkar" -> push(Screen.Azkar)
             r == "zakat" -> push(Screen.Zakat)
+            r == "offline" -> push(Screen.Offline)
             r.startsWith("opportunity:") -> push(Screen.OpportunityDetail(r.removePrefix("opportunity:")))
             r.startsWith("profile:") -> push(Screen.Profile(r.removePrefix("profile:")))
             r.startsWith("kidsmode:") -> push(Screen.KidsMode(r.removePrefix("kidsmode:")))

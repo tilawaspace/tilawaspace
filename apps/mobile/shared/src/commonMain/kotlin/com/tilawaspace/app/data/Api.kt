@@ -1,5 +1,6 @@
 package com.tilawaspace.app.data
 
+import io.ktor.client.statement.readRawBytes
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
@@ -139,6 +140,9 @@ class Api(private val token: () -> String?) {
     // ── Quran & prayer ──
     /** Uthmani text of one surah, served with the website (/quran/N.json). */
     suspend fun surahText(n: Int): SurahText = client.get("$SITE/quran/$n.json").read()
+    suspend fun surahTextRaw(n: Int): String = client.get("$SITE/quran/$n.json").also { if (it.status.value >= 400) throw ApiException(it.status.value, null, "HTTP ${it.status.value}") }.bodyAsText()
+    /** Raw bytes of any URL (offline audio downloads). */
+    suspend fun download(url: String): ByteArray = client.get(url).also { if (it.status.value >= 400) throw ApiException(it.status.value, null, "HTTP ${it.status.value}") }.readRawBytes()
 
     suspend fun cities(): List<City> = client.get("utilities/cities").read<CityList>().cities
 

@@ -101,3 +101,16 @@ expect object Widgets {
     fun savePrayerTimes(json: String)
     fun saveAzkar(json: String)
 }
+
+/** App-private files (offline Quran text and audio). Names are relative paths like "quran/audio/x/001001.mp3". */
+expect object LocalFiles {
+    fun write(name: String, bytes: ByteArray)
+    fun read(name: String): ByteArray?
+    fun exists(name: String): Boolean
+    /** Deletes a file or a whole folder. */
+    fun delete(name: String)
+    /** Total size in bytes of a file or folder. */
+    fun size(name: String): Long
+    /** A "file://…" URL the audio player can open. */
+    fun url(name: String): String
+}

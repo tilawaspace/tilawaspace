@@ -39,7 +39,15 @@ fun ayahAudio(r: Reciter, surah: Int, ayah: Int): List<String> {
 object QuranText {
     private val cache = mutableMapOf<Int, SurahText>()
     private val lock = Mutex()
-    suspend fun get(n: Int): SurahText = lock.withLock { cache[n] } ?: AppState.api.surahText(n).also { t -> lock.withLock { cache[n] = t } }
+    suspend fun get(n: Int): SurahText = lock.withLock { cache[n] } ?: load(n).also { t -> lock.withLock { cache[n] = t } }
+
+    /** From the device when downloaded (or read before), otherwise from the site — then kept for offline reading. */
+    private suspend fun load(n: Int): SurahText {
+        Offline.localText(n)?.let { return it }
+        val raw = AppState.api.surahTextRaw(n)
+        runCatching { com.tilawaspace.app.LocalFiles.write(Offline.textName(n), raw.encodeToByteArray()) }
+        return json.decodeFromString(SurahText.serializer(), raw)
+    }
 }
 
 /** Where the reader is: [basmala] = the basmala recited before ayah 1. */
@@ -76,7 +84,8 @@ object QuranPlayer {
     private fun start(ref: AyahRef, source: Int = 0) {
         _current.value = ref
         _failed.value = false
-        val urls = if (ref.basmala) ayahAudio(reciter, 1, 1) else ayahAudio(reciter, ref.surah, ref.ayah)
+        val urls = (if (ref.basmala) Offline.localAudio(reciter, 1, 1) else Offline.localAudio(reciter, ref.surah, ref.ayah)).let { listOfNotNull(it) } +
+            (if (ref.basmala) ayahAudio(reciter, 1, 1) else ayahAudio(reciter, ref.surah, ref.ayah))
         val u = urls.getOrNull(source) ?: run { _playing.value = false; _failed.value = true; return }
         url = u
         _playing.value = true

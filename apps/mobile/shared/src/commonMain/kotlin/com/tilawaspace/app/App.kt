@@ -83,6 +83,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     // Keep the adhan alerts topped up for the coming days each time the app opens.
     LaunchedEffect(Unit) {
         runCatching { Prayer.scheduleAlerts(lang) }
+        runCatching { Prayer.prefetch(lang) }
         // Remembrances for the widget.
         runCatching { AppState.api.daily() }.onSuccess { d ->
             val arr = kotlinx.serialization.json.JsonArray(d.azkar.map { z ->
@@ -173,6 +174,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.Zakat -> ZakatScreen()
                         Screen.Prayer -> ScreenFrame(title = t(T.prayerTimes)) { padding -> PrayerScreen(padding) }
                         is Screen.Legal -> com.tilawaspace.app.ui.LegalScreen(screen.kind)
+                        Screen.Offline -> com.tilawaspace.app.ui.OfflineScreen()
                         is Screen.GoogleComplete -> GoogleCompleteScreen(screen.signupToken, screen.name, screen.username)
                     }
                   }

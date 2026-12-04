@@ -2772,6 +2772,224 @@ object PhR {
         }
     
     private var _eyeSlash: ImageVector? = null
+
+    val DownloadSimple: ImageVector
+        get() {
+            if (_downloadSimple != null) {
+                return _downloadSimple!!
+            }
+            _downloadSimple = Builder(name = "DownloadSimple", defaultWidth = 24.0.dp, defaultHeight =
+                    24.0.dp, viewportWidth = 256.0f, viewportHeight = 256.0f).apply {
+                path(fill = SolidColor(Color(0xFF000000)), stroke = null, strokeLineWidth = 0.0f,
+                        strokeLineCap = Butt, strokeLineJoin = Miter, strokeLineMiter = 4.0f,
+                        pathFillType = NonZero) {
+                    moveTo(224.0f, 144.0f)
+                    verticalLineToRelative(64.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, true, -8.0f, 8.0f)
+                    lineTo(40.0f, 216.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, true, -8.0f, -8.0f)
+                    lineTo(32.0f, 144.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, true, 16.0f, 0.0f)
+                    verticalLineToRelative(56.0f)
+                    lineTo(208.0f, 200.0f)
+                    lineTo(208.0f, 144.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, true, 16.0f, 0.0f)
+                    close()
+                    moveTo(122.34f, 149.66f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, 11.32f, 0.0f)
+                    lineToRelative(40.0f, -40.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, -11.32f, -11.32f)
+                    lineTo(136.0f, 124.69f)
+                    lineTo(136.0f, 32.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, -16.0f, 0.0f)
+                    verticalLineToRelative(92.69f)
+                    lineTo(93.66f, 98.34f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, -11.32f, 11.32f)
+                    close()
+                }
+            }
+            .build()
+            return _downloadSimple!!
+        }
+    
+    private var _downloadSimple: ImageVector? = null
+
+    val CheckCircle: ImageVector
+        get() {
+            if (_checkCircle != null) {
+                return _checkCircle!!
+            }
+            _checkCircle = Builder(name = "CheckCircle", defaultWidth = 24.0.dp, defaultHeight =
+                    24.0.dp, viewportWidth = 256.0f, viewportHeight = 256.0f).apply {
+                path(fill = SolidColor(Color(0xFF000000)), stroke = null, strokeLineWidth = 0.0f,
+                        strokeLineCap = Butt, strokeLineJoin = Miter, strokeLineMiter = 4.0f,
+                        pathFillType = NonZero) {
+                    moveTo(173.66f, 98.34f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, true, 0.0f, 11.32f)
+                    lineToRelative(-56.0f, 56.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, true, -11.32f, 0.0f)
+                    lineToRelative(-24.0f, -24.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, true, 11.32f, -11.32f)
+                    lineTo(112.0f, 148.69f)
+                    lineToRelative(50.34f, -50.35f)
+                    arcTo(8.0f, 8.0f, 0.0f, false, true, 173.66f, 98.34f)
+                    close()
+                    moveTo(232.0f, 128.0f)
+                    arcTo(104.0f, 104.0f, 0.0f, true, true, 128.0f, 24.0f)
+                    arcTo(104.11f, 104.11f, 0.0f, false, true, 232.0f, 128.0f)
+                    close()
+                    moveTo(216.0f, 128.0f)
+                    arcToRelative(88.0f, 88.0f, 0.0f, true, false, -88.0f, 88.0f)
+                    arcTo(88.1f, 88.1f, 0.0f, false, false, 216.0f, 128.0f)
+                    close()
+                }
+            }
+            .build()
+            return _checkCircle!!
+        }
+    
+    private var _checkCircle: ImageVector? = null
+
+    val CloudArrowDown: ImageVector
+        get() {
+            if (_cloudArrowDown != null) {
+                return _cloudArrowDown!!
+            }
+            _cloudArrowDown = Builder(name = "CloudArrowDown", defaultWidth = 24.0.dp, defaultHeight =
+                    24.0.dp, viewportWidth = 256.0f, viewportHeight = 256.0f).apply {
+                path(fill = SolidColor(Color(0xFF000000)), stroke = null, strokeLineWidth = 0.0f,
+                        strokeLineCap = Butt, strokeLineJoin = Miter, strokeLineMiter = 4.0f,
+                        pathFillType = NonZero) {
+                    moveTo(248.0f, 128.0f)
+                    arcToRelative(87.34f, 87.34f, 0.0f, false, true, -17.6f, 52.81f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, true, true, -12.8f, -9.62f)
+                    arcTo(71.34f, 71.34f, 0.0f, false, false, 232.0f, 128.0f)
+                    arcToRelative(72.0f, 72.0f, 0.0f, false, false, -144.0f, 0.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, true, -16.0f, 0.0f)
+                    arcToRelative(88.0f, 88.0f, 0.0f, false, true, 3.29f, -23.88f)
+                    curveTo(74.2f, 104.0f, 73.1f, 104.0f, 72.0f, 104.0f)
+                    arcToRelative(48.0f, 48.0f, 0.0f, false, false, 0.0f, 96.0f)
+                    lineTo(96.0f, 200.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, true, 0.0f, 16.0f)
+                    lineTo(72.0f, 216.0f)
+                    arcTo(64.0f, 64.0f, 0.0f, true, true, 81.29f, 88.68f)
+                    arcTo(88.0f, 88.0f, 0.0f, false, true, 248.0f, 128.0f)
+                    close()
+                    moveTo(178.34f, 170.34f)
+                    lineTo(160.0f, 188.69f)
+                    lineTo(160.0f, 128.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, -16.0f, 0.0f)
+                    verticalLineToRelative(60.69f)
+                    lineToRelative(-18.34f, -18.35f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, -11.32f, 11.32f)
+                    lineToRelative(32.0f, 32.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, 11.32f, 0.0f)
+                    lineToRelative(32.0f, -32.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, -11.32f, -11.32f)
+                    close()
+                }
+            }
+            .build()
+            return _cloudArrowDown!!
+        }
+    
+    private var _cloudArrowDown: ImageVector? = null
+
+    val WifiSlash: ImageVector
+        get() {
+            if (_wifiSlash != null) {
+                return _wifiSlash!!
+            }
+            _wifiSlash = Builder(name = "WifiSlash", defaultWidth = 24.0.dp, defaultHeight = 24.0.dp,
+                    viewportWidth = 256.0f, viewportHeight = 256.0f).apply {
+                path(fill = SolidColor(Color(0xFF000000)), stroke = null, strokeLineWidth = 0.0f,
+                        strokeLineCap = Butt, strokeLineJoin = Miter, strokeLineMiter = 4.0f,
+                        pathFillType = NonZero) {
+                    moveTo(213.92f, 210.62f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, true, true, -11.84f, 10.76f)
+                    lineToRelative(-52.0f, -57.15f)
+                    arcToRelative(60.0f, 60.0f, 0.0f, false, false, -57.41f, 7.24f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, true, true, -9.42f, -12.93f)
+                    arcTo(75.43f, 75.43f, 0.0f, false, true, 128.0f, 144.0f)
+                    curveToRelative(1.28f, 0.0f, 2.55f, 0.0f, 3.82f, 0.1f)
+                    lineTo(104.9f, 114.49f)
+                    arcTo(108.0f, 108.0f, 0.0f, false, false, 61.0f, 135.31f)
+                    arcTo(8.0f, 8.0f, 0.0f, false, true, 49.73f, 134.0f)
+                    arcTo(8.0f, 8.0f, 0.0f, false, true, 51.0f, 122.77f)
+                    arcToRelative(124.27f, 124.27f, 0.0f, false, true, 41.71f, -21.66f)
+                    lineTo(69.37f, 75.4f)
+                    arcToRelative(155.43f, 155.43f, 0.0f, false, false, -40.29f, 24.0f)
+                    arcTo(8.0f, 8.0f, 0.0f, false, true, 18.92f, 87.0f)
+                    arcTo(171.87f, 171.87f, 0.0f, false, true, 58.0f, 62.86f)
+                    lineTo(42.08f, 45.38f)
+                    arcTo(8.0f, 8.0f, 0.0f, true, true, 53.92f, 34.62f)
+                    close()
+                    moveTo(128.0f, 192.0f)
+                    arcToRelative(12.0f, 12.0f, 0.0f, true, false, 12.0f, 12.0f)
+                    arcTo(12.0f, 12.0f, 0.0f, false, false, 128.0f, 192.0f)
+                    close()
+                    moveTo(237.08f, 87.0f)
+                    arcTo(172.3f, 172.3f, 0.0f, false, false, 106.0f, 49.4f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, true, false, 2.0f, 15.87f)
+                    arcTo(158.33f, 158.33f, 0.0f, false, true, 128.0f, 64.0f)
+                    arcToRelative(156.25f, 156.25f, 0.0f, false, true, 98.92f, 35.37f)
+                    arcTo(8.0f, 8.0f, 0.0f, false, false, 237.08f, 87.0f)
+                    close()
+                    moveTo(195.0f, 135.31f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, 11.24f, -1.3f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, -1.3f, -11.24f)
+                    arcToRelative(124.25f, 124.25f, 0.0f, false, false, -51.73f, -24.2f)
+                    arcTo(8.0f, 8.0f, 0.0f, true, false, 150.0f, 114.24f)
+                    arcTo(108.12f, 108.12f, 0.0f, false, true, 195.0f, 135.31f)
+                    close()
+                }
+            }
+            .build()
+            return _wifiSlash!!
+        }
+    
+    private var _wifiSlash: ImageVector? = null
+
+    val StopCircle: ImageVector
+        get() {
+            if (_stopCircle != null) {
+                return _stopCircle!!
+            }
+            _stopCircle = Builder(name = "StopCircle", defaultWidth = 24.0.dp, defaultHeight = 24.0.dp,
+                    viewportWidth = 256.0f, viewportHeight = 256.0f).apply {
+                path(fill = SolidColor(Color(0xFF000000)), stroke = null, strokeLineWidth = 0.0f,
+                        strokeLineCap = Butt, strokeLineJoin = Miter, strokeLineMiter = 4.0f,
+                        pathFillType = NonZero) {
+                    moveTo(128.0f, 24.0f)
+                    arcTo(104.0f, 104.0f, 0.0f, true, false, 232.0f, 128.0f)
+                    arcTo(104.11f, 104.11f, 0.0f, false, false, 128.0f, 24.0f)
+                    close()
+                    moveTo(128.0f, 216.0f)
+                    arcToRelative(88.0f, 88.0f, 0.0f, true, true, 88.0f, -88.0f)
+                    arcTo(88.1f, 88.1f, 0.0f, false, true, 128.0f, 216.0f)
+                    close()
+                    moveTo(160.0f, 88.0f)
+                    lineTo(96.0f, 88.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, -8.0f, 8.0f)
+                    verticalLineToRelative(64.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, 8.0f, 8.0f)
+                    horizontalLineToRelative(64.0f)
+                    arcToRelative(8.0f, 8.0f, 0.0f, false, false, 8.0f, -8.0f)
+                    lineTo(168.0f, 96.0f)
+                    arcTo(8.0f, 8.0f, 0.0f, false, false, 160.0f, 88.0f)
+                    close()
+                    moveTo(152.0f, 152.0f)
+                    lineTo(104.0f, 152.0f)
+                    lineTo(104.0f, 104.0f)
+                    horizontalLineToRelative(48.0f)
+                    close()
+                }
+            }
+            .build()
+            return _stopCircle!!
+        }
+    
+    private var _stopCircle: ImageVector? = null
 }
 
 /** Fill weight (selected / active state). */
