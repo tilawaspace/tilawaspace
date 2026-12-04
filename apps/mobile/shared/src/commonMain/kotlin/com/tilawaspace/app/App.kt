@@ -95,6 +95,8 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     }
     // Each screen in the back stack keeps its state (tab, scroll position…) while another is on top.
     val saveable = rememberSaveableStateHolder()
+    // First launch: the introduction (with accepting the terms). Skipped when opened for a specific screen (widget, link).
+    var introDone by remember { mutableStateOf(AppState.pref("introDone") == "1" || !route.isNullOrBlank()) }
     val keys = navigator.stack.map { it.toString() }
     var known by remember { mutableStateOf(setOf<String>()) }
     LaunchedEffect(keys) {
@@ -109,6 +111,10 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
         LocalAudio provides audio,
     ) {
         TilawaTheme(theme) {
+            if (!introDone) {
+                com.tilawaspace.app.ui.IntroScreen(onDone = { AppState.setPref("introDone", "1"); introDone = true })
+                return@TilawaTheme
+            }
             PlatformBackHandler(enabled = navigator.canGoBack) { navigator.pop() }
             Box(Modifier.fillMaxSize().background(Tilawa.colors.bg)) {
                 AnimatedContent(targetState = navigator.current, transitionSpec = { fadeIn() togetherWith fadeOut() }) { screen ->

@@ -112,6 +112,7 @@ class Navigator {
         val r = route?.trim().orEmpty()
         if (r.isEmpty()) return
         when {
+            r == "home" -> {}
             r == "quran" -> startTab = 1
             r.startsWith("prayer") -> {
                 startTab = 3
