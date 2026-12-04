@@ -70,7 +70,7 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
       widget.current = window.grecaptcha.render(box.current, {
         sitekey: siteKey,
         size: "invisible",
-        badge: "inline",
+        badge: "bottomright", // Google's usual floating badge in the corner
         callback: (tok: string) => void fetchLink(tok),
         "error-callback": () => { setBusy(false); setError(ar ? "تعذّر التحقق. حاول مرة أخرى." : "Verification failed. Try again."); },
       });
