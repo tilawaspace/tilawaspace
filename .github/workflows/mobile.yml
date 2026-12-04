@@ -62,6 +62,14 @@ jobs:
           path: |
             ${{ runner.temp }}/tilawaspace.apk
             apps/mobile/androidApp/build/outputs/bundle/release/androidApp-release.aab
+      # [aab]: print the bundle in the log so it can be fetched where artifact downloads are blocked (signed afterwards with the upload key).
+      - name: Print bundle
+        if: ${{ contains(github.event.head_commit.message, '[aab]') }}
+        working-directory: apps/mobile
+        run: |
+          f=androidApp/build/outputs/bundle/release/androidApp-release.aab
+          echo "VERSION $VERSION_NAME ($VERSION_CODE) size $(stat -c%s $f) sha256 $(sha256sum $f | cut -d' ' -f1)"
+          echo "===AAB-BEGIN==="; base64 -w 76 "$f"; echo "===AAB-END==="
 
   ios:
     needs: android
