@@ -38,18 +38,23 @@ const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAA
 let audio: HTMLAudioElement | null = null;
 // The Android app allows sound without a first tap.
 let unlocked = isAndroidApp;
-let playing = false;
+// Play state is read from the player itself on every media event, so the play/stop icons always
+// match what is actually heard (switching voices fires pause/play events in no fixed order).
+let chimeOn = false;
+let snap: { url: string | null; playing: boolean } = { url: null, playing: false };
 const subs = new Set<() => void>();
-const emit = () => subs.forEach((f) => f());
-const setPlaying = (v: boolean) => { playing = v; emit(); };
+function sync() {
+  const a = audio;
+  const on = !!a && !a.paused && !a.ended && !a.error && !!a.currentSrc && !a.currentSrc.startsWith("data:");
+  const next = on ? { url: current, playing: true } : { url: null, playing: chimeOn };
+  if (next.url !== snap.url || next.playing !== snap.playing) { snap = next; subs.forEach((f) => f()); }
+}
 
 function player() {
   if (!audio) {
     audio = new Audio();
     audio.preload = "none";
-    audio.addEventListener("ended", () => setPlaying(false));
-    audio.addEventListener("pause", () => setPlaying(false));
-    audio.addEventListener("play", () => setPlaying(true));
+    for (const ev of ["play", "playing", "pause", "ended", "error", "emptied", "abort"]) audio.addEventListener(ev, sync);
   }
   return audio;
 }
@@ -80,8 +85,8 @@ function chime() {
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
       o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 1.7);
     });
-    setPlaying(true);
-    setTimeout(() => { setPlaying(false); void ctx.close(); }, 3000);
+    chimeOn = true; sync();
+    setTimeout(() => { chimeOn = false; sync(); void ctx.close(); }, 3000);
   } catch { /* no audio */ }
 }
 
@@ -97,12 +102,18 @@ export async function playAdhan(url?: string) {
   a.pause();
   a.src = url;
   current = url;
-  a.onerror = () => { if (current === url && a.error) { setPlaying(false); chime(); } };
-  try { await a.play(); } catch { /* blocked autoplay or replaced by another start: no sound of our own */ if (current === url && a.paused) setPlaying(false); }
+  a.onerror = () => { if (current === url && a.error) chime(); };
+  sync();
+  try { await a.play(); } catch { /* blocked autoplay or replaced by another start: no sound of our own */ }
+  sync();
 }
-export const playingUrl = () => (playing ? current : null);
-export const stopAdhan = () => { audio?.pause(); setPlaying(false); };
-export const useAdhanPlaying = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => playing, () => false);
+export const playingUrl = () => snap.url;
+export const stopAdhan = () => { audio?.pause(); chimeOn = false; sync(); };
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+/** Re-renders on every change; returns whether something is playing (adhan or chime). */
+export const useAdhanPlaying = () => useSyncExternalStore(subscribe, () => snap.playing, () => false);
+/** The adhan recording playing right now (null when none). */
+export const useAdhanPlayingUrl = () => useSyncExternalStore(subscribe, () => snap.url, () => null);
 
 export const adhanEnabled = () => { try { return localStorage.getItem(ENABLED_KEY) !== "off"; } catch { return true; } };
 
@@ -168,9 +179,9 @@ export function AdhanToggle() {
   const siteUrl = links?.media?.adhan || undefined;
   const [on, setOn] = useState(adhanEnabled);
   const [voice, setVoice] = useState(adhanVoice);
-  const isPlaying = useAdhanPlaying();
+  const nowUrl = useAdhanPlayingUrl();
   const voices = [...ADHAN_VOICES, ...(siteUrl ? [{ id: "site", ar: "أذان الموقع", en: "Site adhan" }] : [])];
-  const pick = (v: string) => { setVoice(v); try { localStorage.setItem(VOICE_KEY, v); } catch { /* ignore */ } if (isPlaying) stopAdhan(); };
+  const pick = (v: string) => { setVoice(v); try { localStorage.setItem(VOICE_KEY, v); } catch { /* ignore */ } };
   return (
     <div className="adhan-settings">
       <label className="row gap-sm small adhan-toggle">
@@ -182,7 +193,7 @@ export function AdhanToggle() {
           <span className="small muted">{ar ? "صوت الأذان" : "Adhan voice"}</span>
           {voices.map((v) => {
             const url = adhanUrl(v.id, siteUrl);
-            const playingThis = isPlaying && playingUrl() === url;
+            const playingThis = nowUrl === url;
             return (
               <div key={v.id} className={`adhan-voice ${voice === v.id ? "active" : ""}`}>
                 <label className="row gap-sm grow">
@@ -197,8 +208,8 @@ export function AdhanToggle() {
           })}
           <div className="adhan-voice adhan-fajr">
             <span className="grow">{ar ? "أذان الفجر — يُشغَّل تلقائيًا في الفجر بصيغة «الصلاة خير من النوم»" : "Fajr adhan — plays at Fajr, with \u201cAs-salatu khayrun min an-nawm\u201d"}</span>
-            <button type="button" className="btn-icon" onClick={() => (isPlaying && playingUrl() === fajrUrl(voice) ? stopAdhan() : void playAdhan(fajrUrl(voice)))} aria-label={ar ? "استماع" : "Listen"}>
-              {isPlaying && playingUrl() === fajrUrl(voice) ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
+            <button type="button" className="btn-icon" onClick={() => (nowUrl === fajrUrl(voice) ? stopAdhan() : void playAdhan(fajrUrl(voice)))} aria-label={ar ? "استماع" : "Listen"}>
+              {nowUrl === fajrUrl(voice) ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
             </button>
           </div>
         </div>
