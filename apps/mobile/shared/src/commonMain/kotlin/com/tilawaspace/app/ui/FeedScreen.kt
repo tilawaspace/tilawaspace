@@ -41,16 +41,20 @@ import com.tilawaspace.app.data.Post
 /** Home: the ranked "for you" feed (posts from your country first) and "following". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedScreen(contentPadding: PaddingValues) {
+fun FeedScreen(contentPadding: PaddingValues, list: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), refreshSignal: Int = 0) {
     val me by AppState.me.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val scopeName = if (tab == 0 || me == null) "all" else "following"
     val pager = remember(scopeName, me?.id) { Pager<Post>(scope, { it.id }) { AppState.api.feed(scopeName, it) } }
-    val list = rememberLazyListState()
     AutoLoad(pager, list)
     // Live: a pill appears when others publish; tap to see the new posts.
     var newPosts by remember(scopeName) { mutableStateOf(0) }
+    // Back on a scrolled feed: scroll to the top and check for new posts.
+    var handledSignal by remember { androidx.compose.runtime.mutableIntStateOf(refreshSignal) }
+    LaunchedEffect(refreshSignal) {
+        if (refreshSignal != handledSignal) { handledSignal = refreshSignal; newPosts = 0; list.animateScrollToItem(0); pager.refresh() }
+    }
     LaunchedEffect(scopeName) {
         Realtime.events.collect { e -> if (e.type == "newPost" && e.authorId != me?.id && scopeName == "all") newPosts++ }
     }

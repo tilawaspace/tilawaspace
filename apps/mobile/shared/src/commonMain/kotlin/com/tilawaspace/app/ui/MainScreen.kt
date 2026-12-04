@@ -63,6 +63,13 @@ fun MainScreen() {
     var tab by rememberSaveable { mutableIntStateOf(nav.startTab) }
     var unread by remember { mutableIntStateOf(0) }
     var feedKey by remember { mutableIntStateOf(0) }
+    val feedList = androidx.compose.runtime.key(feedKey) { androidx.compose.foundation.lazy.rememberLazyListState() }
+    var feedRefresh by remember { mutableIntStateOf(0) }
+    val feedScrolled = feedList.firstVisibleItemIndex > 0 || feedList.firstVisibleItemScrollOffset > 0
+    // System back: other tab → Home; Home scrolled down → top + refresh; Home at the top → leave the app.
+    com.tilawaspace.app.PlatformBackHandler(enabled = !nav.canGoBack && (tab != 0 || feedScrolled)) {
+        if (tab != 0) tab = 0 else feedRefresh++
+    }
     val scope = rememberCoroutineScope()
     var unreadMsgs by remember { mutableIntStateOf(0) }
     fun refreshUnread() {
@@ -144,7 +151,7 @@ fun MainScreen() {
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             when (tab) {
-                0 -> androidx.compose.runtime.key(feedKey) { FeedScreen(padding) }
+                0 -> androidx.compose.runtime.key(feedKey) { FeedScreen(padding, feedList, feedRefresh) }
                 1 -> QuranScreen(padding)
                 3 -> PrayerScreen(padding)
                 4 -> me?.let { ProfileScreen(it.username, asTab = true, contentPadding = padding) }
