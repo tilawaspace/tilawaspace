@@ -5,7 +5,8 @@ import morgan from "morgan";
 import compression from "compression";
 import { realtimeHandler } from "./lib/realtime.js";
 import { optionalAuth } from "./middleware/auth.js";
-import { sitemapHandler } from "./modules/sitemap.js";
+import { sitemapHandler, sitemapPartHandler } from "./modules/sitemap.js";
+import { pageMeta, renderMeta } from "./modules/seo.js";
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
@@ -151,6 +152,7 @@ export function createApp() {
   app.use("/api/v1", api);
   app.get("/app", appRedirect);
   app.get("/sitemap.xml", sitemapHandler);
+  app.get(/^\/sitemaps\/(pages|quran|profiles|posts)\.xml$/, sitemapPartHandler);
   // Android App Links: tilawaspace.com links open in the app. ANDROID_CERT_SHA256 holds the
   // SHA-256 fingerprint(s) of the app's signing certificate (comma-separated).
   app.get("/.well-known/assetlinks.json", (_req, res) => {
@@ -175,11 +177,13 @@ export function createApp() {
     // The APK has no public direct link: it is downloaded through /download-apk (countdown + reCAPTCHA).
     app.use("/downloads", (req, res, next) => (/\.apk$/i.test(req.path) ? res.redirect(302, "/download-apk") : next()));
     app.use(express.static(webDist, { maxAge: "1h", index: false }));
-    // Shared post links: the page carries the post's own title, text and preview image (WhatsApp, Facebook, X…).
+    // Every public page is served with its own title, description, canonical link, preview tags and
+    // structured data (posts, surahs, profiles, opportunities, fixed pages); private pages get noindex.
     let indexHtml: string | null = null;
-    app.get(/^\/p\/([A-Za-z0-9_-]+)\/?$/, async (req, res, next) => {
+    app.get(/^\/(?!api\/|uploads\/|assets\/).*/, async (req, res, next) => {
       try {
-        const meta = await postMeta(String((req.params as Record<string, string>)[0]));
+        const post = /^\/p\/([A-Za-z0-9_-]+)\/?$/.exec(req.path);
+        const meta = post ? await postMeta(post[1]) : await pageMeta(req.path).then((m) => (m ? renderMeta(m) : null));
         if (!meta) return next();
         indexHtml ??= fs.readFileSync(path.join(webDist, "index.html"), "utf8");
         res.setHeader("Cache-Control", "no-cache");

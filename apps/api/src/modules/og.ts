@@ -130,11 +130,11 @@ function cardSvg(p: OgPost): string {
 </svg>`;
 }
 
-async function findPost(id: string): Promise<(OgPost & { mediaUrl: string | null; updatedAt: Date }) | null> {
+async function findPost(id: string): Promise<(OgPost & { mediaUrl: string | null; updatedAt: Date; createdAt: Date }) | null> {
   return prisma.post.findFirst({
     where: { id, isHidden: false, visibility: "PUBLIC" },
     select: {
-      id: true, type: true, content: true, mediaUrl: true, mediaKind: true, surahNumber: true, ayahFrom: true, ayahTo: true, updatedAt: true,
+      id: true, type: true, content: true, mediaUrl: true, mediaKind: true, surahNumber: true, ayahFrom: true, ayahTo: true, updatedAt: true, createdAt: true,
       author: { select: { displayName: true, username: true, isVerified: true } },
     },
   });
@@ -189,6 +189,38 @@ export async function postMeta(id: string): Promise<string | null> {
     `<meta name="twitter:title" content="${esc(title)}" />`,
     `<meta name="twitter:description" content="${esc(desc)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
+    `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
+    `<meta property="article:published_time" content="${p.createdAt.toISOString()}" />`,
+    `<meta property="article:modified_time" content="${p.updatedAt.toISOString()}" />`,
+    `<script type="application/ld+json">${JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "SocialMediaPosting",
+          "@id": url,
+          url,
+          headline: title.slice(0, 110),
+          ...(p.content ? { articleBody: p.content.slice(0, 2000) } : {}),
+          datePublished: p.createdAt.toISOString(),
+          dateModified: p.updatedAt.toISOString(),
+          inLanguage: "ar",
+          image,
+          author: { "@type": "Person", name: p.author.displayName, url: `${site()}/u/${p.author.username}` },
+          publisher: { "@id": `${site()}/#org` },
+          isPartOf: { "@id": `${site()}/#website` },
+          ...(p.mediaKind === "AUDIO" && p.mediaUrl ? { audio: { "@type": "AudioObject", contentUrl: abs(p.mediaUrl), name: title } } : {}),
+          ...(p.mediaKind === "VIDEO" && p.mediaUrl ? { video: { "@type": "VideoObject", contentUrl: abs(p.mediaUrl), name: title, description: desc || title, thumbnailUrl: `${site()}/api/v1/og/post/${p.id}.png`, uploadDate: p.createdAt.toISOString() } } : {}),
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "مجتمع تلاوة", item: `${site()}/` },
+            { "@type": "ListItem", position: 2, name: p.author.displayName, item: `${site()}/u/${p.author.username}` },
+            { "@type": "ListItem", position: 3, name: title.slice(0, 80), item: url },
+          ],
+        },
+      ],
+    }).replace(/</g, "\\u003c")}</script>`,
   ];
   return tags.join("\n    ");
 }
@@ -197,7 +229,7 @@ export async function postMeta(id: string): Promise<string | null> {
 export function withMeta(html: string, meta: string): string {
   const cleaned = html
     .replace(/<title>[\s\S]*?<\/title>/, "")
-    .replace(/<meta (?:name|property)="(?:description|og:[^"]+|twitter:[^"]+)"[^>]*>\s*/g, "")
+    .replace(/<meta (?:name|property)="(?:description|robots|og:[^"]+|twitter:[^"]+)"[^>]*>\s*/g, "")
     .replace(/<link rel="canonical"[^>]*>\s*/g, "");
   return cleaned.replace("</head>", `    ${meta}\n  </head>`);
 }
