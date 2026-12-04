@@ -1,5 +1,8 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -147,8 +150,9 @@ object T4 {
 }
 
 private val SUBJECTS = linkedMapOf(
-    "GENERAL" to Str("عام", "General"), "SUPPORT" to Str("دعم فني", "Support"), "REPORT" to Str("إبلاغ", "Report"),
-    "TEACHERS" to Str("المعلمون", "Teachers"), "PARTNERSHIP" to Str("شراكة", "Partnership"), "SUGGESTION" to Str("اقتراح", "Suggestion"),
+    "GENERAL" to Str("سؤال عام", "General question"), "SUPPORT" to Str("دعم فني", "Technical support"),
+    "REPORT" to Str("الإبلاغ عن مشكلة أو إساءة", "Report a problem or abuse"), "TEACHERS" to Str("المعلمون والمراكز", "Teachers & institutions"),
+    "PARTNERSHIP" to Str("تعاون / تطوع", "Partnership / volunteering"), "SUGGESTION" to Str("اقتراح", "Suggestion"),
 )
 
 /** Picks a photo, re-encodes it and uploads it; calls back with the uploaded URL. */
@@ -462,7 +466,23 @@ fun ContactScreen() {
             if (done) Text(t(T4.sent), color = Tilawa.colors.brand, style = MaterialTheme.typography.titleMedium) else {
             OutlinedTextField(name, { name = it.take(120) }, label = { Text(t(T4.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(email, { email = it.trim().take(200) }, label = { Text(t(T.email)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
-            Labeled(t(T4.subject)) { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { SUBJECTS.forEach { (k, v) -> FilterChip(subject == k, { subject = k }, label = { Text(t(v)) }) } } }
+            // A drop-down list, like the website's select.
+            var subjectMenu by remember { mutableStateOf(false) }
+            Box(Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    t(SUBJECTS.getValue(subject)), {}, readOnly = true, singleLine = true, label = { Text(t(T4.subject)) },
+                    trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) }, modifier = Modifier.fillMaxWidth(),
+                )
+                Box(Modifier.matchParentSize().padding(top = 8.dp).clickable { subjectMenu = true })
+                DropdownMenu(subjectMenu, { subjectMenu = false }) {
+                    SUBJECTS.forEach { (k, v) ->
+                        DropdownMenuItem(
+                            text = { Text(t(v), color = if (k == subject) Tilawa.colors.brand else Tilawa.colors.text, fontWeight = if (k == subject) FontWeight.SemiBold else null) },
+                            onClick = { subject = k; subjectMenu = false },
+                        )
+                    }
+                }
+            }
             OutlinedTextField(message, { message = it.take(5000) }, label = { Text(t(T4.message)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp))
             error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
             Button(enabled = name.isNotBlank() && email.contains("@") && message.trim().length >= 10, modifier = Modifier.fillMaxWidth(), onClick = {
