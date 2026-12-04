@@ -170,7 +170,7 @@ fun IntroScreen(onDone: () -> Unit) {
                     Box(
                         Modifier.fillMaxSize().graphicsLayer { alpha = 1f - off * 0.6f; scaleX = 1f - off * 0.15f; scaleY = 1f - off * 0.15f },
                         contentAlignment = Alignment.Center,
-                    ) { Illustration(PAGES[i]) }
+                    ) { IntroArt(i, ar) }
                 }
             }
         }
