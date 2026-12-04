@@ -209,6 +209,9 @@ jobs:
           script: |
             adb install -r "$(find apk -name tilawaspace.apk | head -1)"
             mkdir -p play
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
             adb shell pm grant com.tilawaspace.app android.permission.POST_NOTIFICATIONS || true
             adb shell settings put system time_12_24 24 || true
             for L in ar en; do for dev in phone tab7 tab10; do case $dev in phone) adb shell wm size reset; adb shell wm density reset;; tab7) adb shell wm size 1200x1920; adb shell wm density 240;; tab10) adb shell wm size 1600x2560; adb shell wm density 320;; esac; adb shell pm clear com.tilawaspace.app; adb shell pm grant com.tilawaspace.app android.permission.POST_NOTIFICATIONS || true; adb shell am start -n com.tilawaspace.app/.MainActivity; sleep 22; [ $L = en ] && { adb shell am force-stop com.tilawaspace.app; adb shell "am start -n com.tilawaspace.app/.MainActivity --es open 'en|intro'"; sleep 14; }; adb exec-out screencap -p > "play/$L-$dev-intro.png"; for r in demo\|home demo\|post:d1 surah:36 prayer@21.4225,39.8262,Asia/Riyadh,Makkah azkar zakat demo\|teachers kidsmode:demo; do n=$(echo "$r" | cut -d@ -f1 | tr ':|' '--'); adb shell am force-stop com.tilawaspace.app; adb shell "am start -n com.tilawaspace.app/.MainActivity --es open '$L|$r'"; sleep 14; adb exec-out screencap -p > "play/$L-$dev-$n.png"; done; done; done
