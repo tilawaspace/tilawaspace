@@ -96,7 +96,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     // Each screen in the back stack keeps its state (tab, scroll position…) while another is on top.
     val saveable = rememberSaveableStateHolder()
     // First launch: the introduction (with accepting the terms). Skipped when opened for a specific screen (widget, link).
-    var introDone by remember { mutableStateOf(AppState.pref("introDone") == "1" || !route.isNullOrBlank()) }
+    var introDone by remember { mutableStateOf(AppState.pref("introDone") == "1" || (!route.isNullOrBlank() && !route.endsWith("intro"))) }
     val keys = navigator.stack.map { it.toString() }
     var known by remember { mutableStateOf(setOf<String>()) }
     LaunchedEffect(keys) {

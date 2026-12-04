@@ -109,7 +109,11 @@ class Navigator {
      * e.g. "quran", "prayer", "surah:36", "qibla", "prayer@30.0444,31.2357,Africa/Cairo,Cairo".
      */
     fun openRoute(route: String?) {
-        val r = route?.trim().orEmpty()
+        var r = route?.trim().orEmpty()
+        // "en|home" / "ar|home": open in that language (used for store screenshots).
+        if (r.length > 3 && r[2] == '|' && r.take(2) in setOf("ar", "en")) {
+            com.tilawaspace.app.data.AppState.setLang(r.take(2)); r = r.drop(3)
+        }
         if (r.isEmpty()) return
         when {
             r == "home" -> {}
