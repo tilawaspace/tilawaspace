@@ -76,7 +76,7 @@ export function ShareSheet({ post, onClose }: { post: Post; onClose: () => void 
         </div>
         {/* What the link preview will look like */}
         <div className="share-preview">
-          <img src={preview} alt="" loading="eager" decoding="async" />
+          <img src={preview} alt="" loading="eager" decoding="async" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/brand/tilawaspace-cover-1200x630.png"; }} />
           <div className="share-preview-meta">
             <small dir="ltr">tilawaspace.com</small>
             <strong dir="auto">{headline}</strong>

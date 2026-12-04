@@ -57,6 +57,15 @@ function surahLine(p: OgPost): string | null {
   return `سورة ${s.nameAr}${range}`;
 }
 
+/** Width in px of a line of text as rendered with our fonts (Arabic shaping included). */
+function textWidth(text: string, size: number, weight: number): number {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="200"><text x="10" y="120" font-family="IBM Plex Sans Arabic" font-size="${size}" font-weight="${weight}" direction="rtl">${esc(text)}</text></svg>`;
+  try {
+    const box = new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "IBM Plex Sans Arabic" } }).innerBBox();
+    return box ? Math.ceil(box.width) : text.length * size * 0.5;
+  } catch { return text.length * size * 0.5; }
+}
+
 function cardSvg(p: OgPost): string {
   const W = 1200, H = 630, R = W - 80; // right edge for RTL text
   const name = esc(p.author.displayName);
@@ -76,7 +85,10 @@ function cardSvg(p: OgPost): string {
     : p.mediaKind === "VIDEO"
     ? `<g transform="translate(80 ${H - 185})"><circle cx="45" cy="45" r="45" fill="#E8C877"/><path d="M33 26 L64 45 L33 64 Z" fill="#0b3d30"/></g>`
     : "";
-  const verified = p.author.isVerified ? `<circle cx="${R - 8}" cy="142" r="16" fill="#ffffff"/><circle cx="${R - 8}" cy="142" r="13" fill="#0f5f4a"/><path d="M${R - 15} 142 l5 5 l9 -10" stroke="#E8C877" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : "";
+  // Verified badge right after the name (its real rendered width is measured, so it never overlaps).
+  const nameW = p.author.isVerified ? textWidth(p.author.displayName, 40, 700) : 0;
+  const bx = R - 104 - nameW - 26;
+  const verified = p.author.isVerified ? `<circle cx="${bx}" cy="94" r="17" fill="#E8C877"/><path d="M${bx - 8} 94 l6 6 l11 -12" stroke="#0b3d30" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#157a5e"/><stop offset="0.55" stop-color="#0f5f4a"/><stop offset="1" stop-color="#083a2d"/></linearGradient>
@@ -119,11 +131,17 @@ ogRouter.get("/og/post/:file", async (req, res) => {
   const id = String(req.params.file).replace(/\.png$/, "");
   const post = await findPost(id);
   if (!post) return res.redirect(302, "/brand/tilawaspace-cover-1200x630.png");
-  const file = path.join(OG_DIR(), `${post.id}-${post.updatedAt.getTime()}.png`);
+  // "v2" in the name: bump it when the design changes so cached cards are redrawn.
+  const file = path.join(OG_DIR(), `${post.id}-${post.updatedAt.getTime()}-v2.png`);
   if (!fs.existsSync(file)) {
-    const png = new Resvg(cardSvg(post), { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "IBM Plex Sans Arabic" }, fitTo: { mode: "width", value: 1200 } }).render().asPng();
-    fs.mkdirSync(OG_DIR(), { recursive: true });
-    fs.writeFileSync(file, png);
+    try {
+      const png = new Resvg(cardSvg(post), { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "IBM Plex Sans Arabic" }, fitTo: { mode: "width", value: 1200 } }).render().asPng();
+      fs.mkdirSync(OG_DIR(), { recursive: true });
+      fs.writeFileSync(file, png);
+    } catch (e) {
+      console.error("og image", e);
+      return res.redirect(302, "/brand/tilawaspace-cover-1200x630.png");
+    }
   }
   res.setHeader("Cache-Control", "public, max-age=86400");
   res.type("png").sendFile(file);
