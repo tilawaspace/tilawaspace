@@ -417,8 +417,8 @@ fun NewOpportunityScreen() {
             OutlinedTextField(desc, { desc = it.take(5000) }, label = { Text(t(T3.description)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp))
             OutlinedTextField(city, { city = it.take(80) }, label = { Text(t(T3.city)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(contact, { contact = it.take(500) }, label = { Text(t(T3.contact)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T3.free), Modifier.weight(1f)); Switch(free, { free = it }) }
-            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T3.online), Modifier.weight(1f)); Switch(online, { online = it }) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T3.free), Modifier.weight(1f)); AppSwitch(free, { free = it }) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T3.online), Modifier.weight(1f)); AppSwitch(online, { online = it }) }
             error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
             Button(
                 enabled = !busy && title.trim().length >= 3 && desc.isNotBlank(), modifier = Modifier.fillMaxWidth(),

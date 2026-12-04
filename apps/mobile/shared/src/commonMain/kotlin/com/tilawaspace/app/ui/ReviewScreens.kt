@@ -393,7 +393,7 @@ fun ReviewerSettingsScreen() {
             var error by remember { mutableStateOf<String?>(null) }
             Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (!info.eligible) Text(t(T3.notEligible)) else {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T3.availableToReview), Modifier.weight(1f)); Switch(available, { available = it }) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T3.availableToReview), Modifier.weight(1f)); AppSwitch(available, { available = it }) }
                 Labeled(t(T3.service)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         SERVICES.forEach { (k, v) -> FilterChip(k in services, { if (k in services) services.remove(k) else services.add(k) }, label = { Text(t(v)) }) }

@@ -226,10 +226,10 @@ fun EditProfileScreen() {
                     listOf("EVERYONE" to T4.everyone, "FOLLOWING" to T4.followingOnly, "NOBODY" to T4.nobody).forEach { (k, v) -> FilterChip(msgPrivacy == k, { msgPrivacy = k }, label = { Text(t(v)) }) }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T4.privateAccount), Modifier.weight(1f)); Switch(isPrivate, { isPrivate = it }) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T4.privateAccount), Modifier.weight(1f)); AppSwitch(isPrivate, { isPrivate = it }) }
             OutlinedTextField(cEmail, { cEmail = it.take(200) }, label = { Text(t(T4.contactEmail)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
             OutlinedTextField(cPhone, { cPhone = it.take(50) }, label = { Text(t(T4.contactPhone)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T4.showContact), Modifier.weight(1f)); Switch(showContact, { showContact = it }) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T4.showContact), Modifier.weight(1f)); AppSwitch(showContact, { showContact = it }) }
             error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
             Button(
                 enabled = name.isNotBlank() && !busy && !uploading, modifier = Modifier.fillMaxWidth(),
@@ -283,7 +283,7 @@ fun TeacherProfileScreen() {
             Labeled(t(T3.online)) { toggles(MODES, modes) }
             Labeled(t(T3.students)) { toggles(ageLabels, ages) }
             OutlinedTextField(langs, { langs = it.take(300) }, label = { Text(t(T4.languages)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T3.free), Modifier.weight(1f)); Switch(free, { free = it }) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text(t(T3.free), Modifier.weight(1f)); AppSwitch(free, { free = it }) }
             if (!free) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(pMin, { pMin = it.filter(Char::isDigit).take(6) }, label = { Text(t(T4.priceFrom)) }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 OutlinedTextField(pMax, { pMax = it.filter(Char::isDigit).take(6) }, label = { Text(t(T4.priceTo)) }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -330,7 +330,7 @@ fun NotificationPrefsScreen() {
             ).forEachIndexed { i, (label, on) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(t(label), Modifier.weight(1f))
-                    Switch(on, { v ->
+                    AppSwitch(on, { v ->
                         save(when (i) {
                             0 -> prefs.copy(push = v); 1 -> prefs.copy(social = v); 2 -> prefs.copy(reviews = v); 3 -> prefs.copy(teaching = v)
                             4 -> prefs.copy(messages = v); 5 -> prefs.copy(email = v); else -> prefs.copy(announcements = v)

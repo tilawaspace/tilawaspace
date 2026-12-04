@@ -311,7 +311,14 @@ actual fun rememberLocationRequest(onResult: (Pair<Double, Double>?) -> Unit): (
     m.desiredAccuracy = kCLLocationAccuracyKilometer
     when (m.authorizationStatus) {
         kCLAuthorizationStatusAuthorizedWhenInUse, kCLAuthorizationStatusAuthorizedAlways -> m.requestLocation()
-        kCLAuthorizationStatusDenied, kCLAuthorizationStatusRestricted -> d.onLocation(null)
+        kCLAuthorizationStatusDenied, kCLAuthorizationStatusRestricted -> {
+            // Access was refused earlier: take the user to the app's settings to allow it.
+            NSURL.URLWithString(platform.UIKit.UIApplicationOpenSettingsURLString)?.let {
+                UIApplication.sharedApplication.openURL(it, options = emptyMap<Any?, Any>(), completionHandler = null)
+            }
+            d.onLocation(null)
+        }
+        // Not asked yet (or location services off: iOS then shows its own "Turn On Location Services" prompt).
         else -> m.requestWhenInUseAuthorization() // the delegate continues once the user answers
     }
 }

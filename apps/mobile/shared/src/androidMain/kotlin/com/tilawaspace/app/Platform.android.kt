@@ -403,19 +403,66 @@ internal fun AndroidPlatform.isReady() = runCatching { context }.isSuccess
 
 @Composable
 actual fun rememberLocationRequest(onResult: (Pair<Double, Double>?) -> Unit): () -> Unit {
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted.values.any { it }) currentLocation(onResult) else onResult(null)
+    // Step 2: location switched off on the phone → the system dialog turns it on without leaving the app.
+    val enableLocation = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
+        if (res.resultCode == Activity.RESULT_OK) currentLocation(onResult) else onResult(null)
+    }
+    fun ensureLocationOn() {
+        val act = AndroidPlatform.activity?.get()
+        val gmsOk = runCatching {
+            com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(AndroidPlatform.context) == com.google.android.gms.common.ConnectionResult.SUCCESS
+        }.getOrDefault(false)
+        if (act == null || !gmsOk) {
+            // No Google Play services (e.g. Huawei): open the location settings when it is off.
+            val lm = AndroidPlatform.context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val on = runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(true)
+            if (on) currentLocation(onResult)
+            else {
+                runCatching { AndroidPlatform.context.startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                onResult(null)
+            }
+            return
+        }
+        val request = com.google.android.gms.location.LocationSettingsRequest.Builder()
+            .addLocationRequest(com.google.android.gms.location.LocationRequest.Builder(com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY, 10_000).build())
+            .setAlwaysShow(true)
+            .build()
+        com.google.android.gms.location.LocationServices.getSettingsClient(act).checkLocationSettings(request)
+            .addOnSuccessListener { currentLocation(onResult) }
+            .addOnFailureListener { e ->
+                if (e is com.google.android.gms.common.api.ResolvableApiException) {
+                    runCatching { enableLocation.launch(androidx.activity.result.IntentSenderRequest.Builder(e.resolution).build()) }.onFailure { onResult(null) }
+                } else currentLocation(onResult)
+            }
+    }
+    // Step 1: permission.
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted.values.any { it }) ensureLocationOn() else onResult(null)
     }
     return {
         val ctx = AndroidPlatform.context
         val has = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (has) currentLocation(onResult)
-        else launcher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+        if (has) ensureLocationOn()
+        else permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
     }
 }
 
 @SuppressLint("MissingPermission")
 private fun currentLocation(onResult: (Pair<Double, Double>?) -> Unit) {
+    val ctx = AndroidPlatform.context
+    // Fused location (Google Play services) first: quick and accurate; the platform LocationManager otherwise.
+    val fused = runCatching { com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(ctx) }.getOrNull()
+    if (fused != null) {
+        runCatching {
+            fused.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+                .addOnSuccessListener { loc -> if (loc != null) onResult(loc.latitude to loc.longitude) else platformLocation(onResult) }
+                .addOnFailureListener { platformLocation(onResult) }
+        }.onFailure { platformLocation(onResult) }
+    } else platformLocation(onResult)
+}
+
+@SuppressLint("MissingPermission")
+private fun platformLocation(onResult: (Pair<Double, Double>?) -> Unit) {
     val ctx = AndroidPlatform.context
     val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)

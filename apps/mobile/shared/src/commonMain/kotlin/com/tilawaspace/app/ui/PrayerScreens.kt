@@ -196,7 +196,7 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                         Text(t(T.adhanAlerts), fontWeight = FontWeight.SemiBold)
                         Text(t(T.adhanAlertsHint), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                     }
-                    Switch(
+                    AppSwitch(
                         checked = alerts,
                         onCheckedChange = { on ->
                             alerts = on; Prayer.alertsOn = on
@@ -206,7 +206,6 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                                 note = if (on && n > 0) scheduledText else null
                             }
                         },
-                        colors = SwitchDefaults.colors(checkedTrackColor = Tilawa.colors.brand),
                     )
                 }
             }
@@ -248,12 +247,14 @@ fun PrayerScreen(contentPadding: PaddingValues) {
 
 @Composable
 private fun PlaceButtons(onCity: () -> Unit, onLocate: () -> Unit, locating: Boolean) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedButton(onClick = onCity, modifier = Modifier.weight(1f)) {
-            Icon(Icons.Outlined.LocationCity, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.chooseCity), maxLines = 1)
+    // Stacked full-width buttons so the labels never get cut off.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onLocate, enabled = !locating, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Outlined.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp))
+            Text(if (locating) t(Str("جارٍ تحديد موقعك…", "Finding your location…")) else t(T.useMyLocation))
         }
-        OutlinedButton(onClick = onLocate, enabled = !locating, modifier = Modifier.weight(1f)) {
-            Icon(Icons.Outlined.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.useMyLocation), maxLines = 1)
+        OutlinedButton(onClick = onCity, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Outlined.LocationCity, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp)); Text(t(T.chooseCity))
         }
     }
 }
@@ -327,7 +328,12 @@ fun QiblaScreen() {
                     Text(t(T.locationFailed), textAlign = TextAlign.Center)
                     OutlinedButton(onClick = { failed = false; locate() }) { Text(t(T.useMyLocation)) }
                 } else Loading()
-            } else QiblaDial(l, heading)
+            } else {
+                QiblaDial(l, heading)
+                OutlinedButton(onClick = { failed = false; locate() }) {
+                    Icon(Icons.Outlined.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp)); Text(t(Str("حدد موقعي", "Use my location")))
+                }
+            }
         }
     }
 }

@@ -193,7 +193,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
             if (canBeCard) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (ar) "نشر النص كصورة" else "Post the text as an image", Modifier.weight(1f))
-                    Switch(asCard, { asCard = it }, colors = SwitchDefaults.colors(checkedTrackColor = Tilawa.colors.brand))
+                    AppSwitch(asCard, { asCard = it })
                 }
                 if (useCard) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -287,7 +287,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
             if (isRecitation) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(t(T.enableEvaluation), Modifier.weight(1f))
-                    Switch(evaluation, { evaluation = it }, colors = SwitchDefaults.colors(checkedTrackColor = Tilawa.colors.brand))
+                    AppSwitch(evaluation, { evaluation = it })
                 }
                 if ((attachment?.kind != "AUDIO" && attachment?.kind != "VIDEO") || surah == null) Text(needsAudio, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
             }

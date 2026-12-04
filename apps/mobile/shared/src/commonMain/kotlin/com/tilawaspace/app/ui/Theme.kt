@@ -67,11 +67,20 @@ fun TilawaTheme(theme: String, content: @Composable () -> Unit) {
         surface = b.surface, onSurface = b.text, surfaceVariant = b.surface2, onSurfaceVariant = b.muted, outline = b.border,
         outlineVariant = b.border, error = b.danger, primaryContainer = b.brandSoft, onPrimaryContainer = b.text,
         surfaceContainer = b.surface, surfaceContainerHigh = b.surface2, surfaceContainerLow = b.surface,
+        // Selected chips, switches and tabs use the brand colours (not Material's default purple).
+        secondaryContainer = b.brandSoft, onSecondaryContainer = b.brand, onSecondary = Color(0xFF241B05),
+        tertiary = b.gold, tertiaryContainer = b.goldSoft, onTertiaryContainer = b.text,
+        surfaceContainerHighest = Color(0xFF2A3632), surfaceContainerLowest = b.bg, surfaceTint = Color.Transparent,
+        inversePrimary = b.brand,
     ) else lightColorScheme(
         primary = b.brand, onPrimary = Color.White, secondary = b.gold, background = b.bg, onBackground = b.text,
         surface = b.surface, onSurface = b.text, surfaceVariant = b.surface2, onSurfaceVariant = b.muted, outline = b.border,
         outlineVariant = b.border, error = b.danger, primaryContainer = b.brandSoft, onPrimaryContainer = b.brand,
         surfaceContainer = b.surface, surfaceContainerHigh = b.surface2, surfaceContainerLow = b.surface,
+        secondaryContainer = b.brandSoft, onSecondaryContainer = b.brand, onSecondary = Color.White,
+        tertiary = b.gold, tertiaryContainer = b.goldSoft, onTertiaryContainer = b.text,
+        surfaceContainerHighest = Color(0xFFE9E6DD), surfaceContainerLowest = Color.White, surfaceTint = Color.Transparent,
+        inversePrimary = Color(0xFF8FD3BA),
     )
     val f = uiFont()
     val base = Typography()
@@ -88,7 +97,23 @@ fun TilawaTheme(theme: String, content: @Composable () -> Unit) {
         labelMedium = base.labelMedium.copy(fontFamily = f),
         labelSmall = base.labelSmall.copy(fontFamily = f),
     )
-    CompositionLocalProvider(LocalBrand provides b) {
+    CompositionLocalProvider(LocalBrand provides b, LocalSwitchColors provides switchColors(b)) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)
     }
+}
+
+
+/** Switch colours that read clearly in both states (off = grey thumb on a light track with a visible border). */
+@Composable
+private fun switchColors(b: Brand) = androidx.compose.material3.SwitchDefaults.colors(
+    checkedThumbColor = Color.White, checkedTrackColor = b.brand, checkedBorderColor = b.brand,
+    uncheckedThumbColor = b.muted, uncheckedTrackColor = b.surface2, uncheckedBorderColor = b.muted,
+)
+
+val LocalSwitchColors = staticCompositionLocalOf<androidx.compose.material3.SwitchColors?> { null }
+
+/** The app's switch (use instead of Material's Switch). */
+@Composable
+fun AppSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    androidx.compose.material3.Switch(checked, onCheckedChange, modifier, colors = LocalSwitchColors.current ?: androidx.compose.material3.SwitchDefaults.colors())
 }
