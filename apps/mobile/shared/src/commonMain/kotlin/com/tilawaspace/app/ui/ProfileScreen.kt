@@ -1,6 +1,16 @@
 package com.tilawaspace.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -103,57 +113,81 @@ fun ProfileScreen(username: String, asTab: Boolean = false, contentPadding: Padd
     }
 }
 
+/** Profile header laid out like the website: gradient/photo cover, a card overlapping it, the avatar at the start with the actions beside it. */
 @Composable
 private fun Header(p: Profile, isMe: Boolean, onFollow: (Boolean) -> Unit) {
     val nav = nav()
-    Card {
-      Column {
+    val c = Tilawa.colors
+    val scope = rememberCoroutineScope()
+    var chatError by remember { mutableStateOf<String?>(null) }
+    val shape = RoundedCornerShape(14.dp)
+    Box(Modifier.fillMaxWidth()) {
         CoverImage(p.coverUrl)
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // The avatar overlaps the cover: a 52 dp slot with the 96 dp avatar growing upwards.
-            Box(Modifier.height(52.dp), contentAlignment = Alignment.BottomCenter) {
-                Box(Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).background(Tilawa.colors.surface, CircleShape).padding(4.dp)) {
-                    Avatar(p.displayName, p.avatarUrl, size = 88.dp)
+        // Not a clipped Card: the avatar sticks out over the cover.
+        Column(
+            Modifier.fillMaxWidth().padding(top = 80.dp).background(c.surface, shape).border(1.dp, c.border, shape).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                // 88 dp avatar (with its 4 dp ring), 50 dp of it above the card.
+                Box(Modifier.height(38.dp), contentAlignment = Alignment.BottomStart) {
+                    Box(
+                        Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
+                            .shadow(4.dp, CircleShape).background(c.surface, CircleShape).padding(4.dp),
+                    ) { Avatar(p.displayName, p.avatarUrl, size = 80.dp) }
+                }
+                Spacer(Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val small = Modifier.heightIn(min = 36.dp)
+                    val pad = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
+                    if (isMe) {
+                        OutlinedButton(onClick = { nav.push(Screen.EditProfile) }, modifier = small, contentPadding = pad) { Text(t(T4.editProfile)) }
+                    } else {
+                        if (p.isFollowing) OutlinedButton(onClick = { onFollow(false) }, modifier = small, contentPadding = pad) { Text(t(T.unfollow)) }
+                        else Button(onClick = { onFollow(true) }, modifier = small, contentPadding = pad) { Text(t(T.follow)) }
+                        if (p.canMessage) OutlinedButton(onClick = { openChat(scope, nav, p.id) { chatError = it } }, modifier = small, contentPadding = pad) {
+                            Icon(PhR.ChatCircle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t(T3.message))
+                        }
+                    }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(p.displayName, style = MaterialTheme.typography.titleLarge)
-                if (p.isVerified) VerifiedBadge(20.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(p.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (p.isVerified) VerifiedBadge(20.dp)
+                    if (p.isTeacher) Chip(t(T.teacher), gold = true)
+                    if (p.accountType == "INSTITUTION") Chip(t(T.institution))
+                }
+                val place = listOfNotNull(p.city, p.country).filter { it.isNotBlank() }.joinToString("، ")
+                Text("⁦@${p.username}⁩" + (if (place.isNotEmpty()) "  ·  $place" else ""), color = c.muted, style = MaterialTheme.typography.bodyMedium)
+                p.teacherProfile?.headline?.takeIf { p.isTeacher && it.isNotBlank() }?.let { Text(it, fontWeight = FontWeight.SemiBold) }
+                p.bio?.takeIf { it.isNotBlank() }?.let { Text(it, Modifier.padding(top = 4.dp)) }
+                listOfNotNull(p.contactEmail, p.contactPhone).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), color = c.muted, style = MaterialTheme.typography.bodySmall) }
+                chatError?.let { Text(it, color = c.danger, style = MaterialTheme.typography.bodySmall) }
             }
-            Text("@${p.username}", color = Tilawa.colors.muted)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (p.isTeacher) Chip(t(T.teacher), gold = true)
-                if (p.accountType == "INSTITUTION") Chip(t(T.institution))
+            // Stats in a bordered strip with dividers, as on the website.
+            val sm = RoundedCornerShape(9.dp)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(sm).border(1.dp, c.border, sm)) {
+                Stat(compact(p.stats.posts), t(T.posts), Modifier.weight(1f))
+                Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
+                Stat(compact(p.stats.followers), t(T.followers), Modifier.weight(1f).clickable { nav.push(Screen.FollowList(p.username, "followers")) })
+                Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
+                Stat(compact(p.stats.following), t(T.followingCount), Modifier.weight(1f).clickable { nav.push(Screen.FollowList(p.username, "following")) })
             }
-            p.bio?.takeIf { it.isNotBlank() }?.let { Text(it, textAlign = TextAlign.Center) }
-            listOfNotNull(p.city, p.country).takeIf { it.isNotEmpty() }?.let { Text("📍 " + it.joinToString(" · "), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
-            listOfNotNull(p.contactEmail, p.contactPhone).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
             p.reputation?.takeIf { it.score > 0 }?.let { r ->
                 Text(
                     (if (LocalLang.current == "ar") "السمعة ${r.score}/100" else "Reputation ${r.score}/100") + (r.recitation.communityAverage?.let { " · ★ $it" } ?: ""),
-                    color = Tilawa.colors.gold, style = MaterialTheme.typography.bodySmall,
+                    color = c.gold, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Stat(compact(p.stats.posts), t(T.posts))
-                Box(Modifier.clickable { nav.push(Screen.FollowList(p.username, "followers")) }) { Stat(compact(p.stats.followers), t(T.followers)) }
-                Box(Modifier.clickable { nav.push(Screen.FollowList(p.username, "following")) }) { Stat(compact(p.stats.following), t(T.followingCount)) }
-            }
-            if (isMe) OutlinedButton(onClick = { nav.push(Screen.EditProfile) }, modifier = Modifier.fillMaxWidth()) { Text(t(T4.editProfile)) }
-            if (!isMe) {
-                if (p.isFollowing) OutlinedButton(onClick = { onFollow(false) }, modifier = Modifier.fillMaxWidth()) { Text(t(T.unfollow)) }
-                else Button(onClick = { onFollow(true) }, modifier = Modifier.fillMaxWidth()) { Text(t(T.follow)) }
-                if (p.canMessage) MessageButton(p, Modifier.fillMaxWidth())
-            }
         }
-      }
     }
 }
 
 @Composable
-private fun Stat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier.padding(vertical = 10.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-        Text(label, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+        Text(label, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
 }

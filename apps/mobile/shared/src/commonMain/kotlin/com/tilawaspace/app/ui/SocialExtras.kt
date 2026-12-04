@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -202,8 +203,12 @@ fun ProfileMenu(userId: String, username: String) {
 
 /** Cover photo strip at the top of a profile. */
 @Composable
-fun CoverImage(url: String?) {
-    Box(Modifier.fillMaxWidth().aspectRatio(3f).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).background(Tilawa.colors.brand)) {
+fun CoverImage(url: String?, modifier: Modifier = Modifier.fillMaxWidth().height(120.dp)) {
+    // As on the website: a brand → gold gradient (135°) until the member adds a cover photo.
+    Box(
+        modifier.clip(RoundedCornerShape(14.dp))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Tilawa.colors.brand, Tilawa.colors.gold))),
+    ) {
         if (url != null) AsyncImage(mediaUrl(url), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
 }
