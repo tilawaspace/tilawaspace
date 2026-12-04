@@ -58,6 +58,7 @@ sealed interface Screen {
     data object AiTasmee : Screen
     data object Zakat : Screen
     data object Prayer : Screen
+    data class Legal(val kind: String) : Screen
     data class GoogleComplete(val signupToken: String, val name: String, val username: String) : Screen
 }
 
@@ -88,6 +89,8 @@ class Navigator {
             "opportunities" -> parts.getOrNull(1)?.let { Screen.OpportunityDetail(it) } ?: Screen.Opportunities
             "certificates" -> Screen.CertificateCheck(parts.getOrNull(1) ?: "")
             "settings" -> Screen.Settings
+            "terms" -> Screen.Legal("terms")
+            "privacy" -> Screen.Legal("privacy")
             "zakat" -> Screen.Zakat
             "azkar" -> Screen.Azkar
             "prayer", "utilities" -> Screen.Prayer

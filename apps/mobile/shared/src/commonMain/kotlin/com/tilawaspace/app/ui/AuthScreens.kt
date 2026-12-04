@@ -122,7 +122,7 @@ fun RegisterScreen() {
         Field(password, { password = it }, t(T.password), password = true)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Checkbox(checked = agree, onCheckedChange = { agree = it })
-            TextButton(onClick = { openUrl("$SITE/terms") }) { Text(t(T.agree), style = MaterialTheme.typography.bodySmall) }
+            TextButton(onClick = { nav.push(Screen.Legal("terms")) }) { Text(t(T.agree), style = MaterialTheme.typography.bodySmall) }
         }
         error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
         Button(

@@ -17,6 +17,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tilawaspace.app.data.AppState
@@ -64,13 +67,20 @@ fun SettingsScreen() {
             Card {
                 Column(Modifier.padding(8.dp)) {
                     TextButton(onClick = { nav.push(Screen.Contact) }, modifier = Modifier.fillMaxWidth()) { Text(t(T4.contactUs)) }
-                    TextButton(onClick = { openUrl(SITE) }, modifier = Modifier.fillMaxWidth()) { Text(t(T.openWebsite)) }
-                    TextButton(onClick = { openUrl("$SITE/privacy") }, modifier = Modifier.fillMaxWidth()) { Text(t(T.privacy)) }
-                    TextButton(onClick = { openUrl("$SITE/terms") }, modifier = Modifier.fillMaxWidth()) { Text(t(T.terms)) }
+                    TextButton(onClick = { nav.push(Screen.Legal("terms")) }, modifier = Modifier.fillMaxWidth()) { Text(t(T.terms)) }
+                    TextButton(onClick = { nav.push(Screen.Legal("privacy")) }, modifier = Modifier.fillMaxWidth()) { Text(t(T.privacy)) }
                 }
             }
             if (me != null) {
-                OutlinedButton(onClick = { AppState.signOut(); nav.resetToMain() }, modifier = Modifier.fillMaxWidth()) { Text(t(T.logout), color = Tilawa.colors.danger) }
+                var confirmLogout by remember { mutableStateOf(false) }
+                OutlinedButton(onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth()) { Text(t(T.logout), color = Tilawa.colors.danger) }
+                if (confirmLogout) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmLogout = false },
+                    title = { Text(t(T.logout)) },
+                    text = { Text(t(Str("هل تريد تسجيل الخروج من حسابك على هذا الجهاز؟", "Do you want to log out of your account on this device?"))) },
+                    confirmButton = { androidx.compose.material3.Button(onClick = { confirmLogout = false; AppState.signOut(); nav.resetToMain() }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Tilawa.colors.danger)) { Text(t(T.logout)) } },
+                    dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(t(T.cancel)) } },
+                )
             }
         }
     }

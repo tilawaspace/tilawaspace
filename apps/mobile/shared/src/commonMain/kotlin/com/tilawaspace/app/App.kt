@@ -171,6 +171,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.AiTasmee -> AiTasmeeScreen()
                         Screen.Zakat -> ZakatScreen()
                         Screen.Prayer -> ScreenFrame(title = t(T.prayerTimes)) { padding -> PrayerScreen(padding) }
+                        is Screen.Legal -> com.tilawaspace.app.ui.LegalScreen(screen.kind)
                         is Screen.GoogleComplete -> GoogleCompleteScreen(screen.signupToken, screen.name, screen.username)
                     }
                   }

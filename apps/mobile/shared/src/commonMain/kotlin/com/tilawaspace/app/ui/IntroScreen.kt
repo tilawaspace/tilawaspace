@@ -55,8 +55,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tilawaspace.app.data.AppState
-import com.tilawaspace.app.data.SITE
-import com.tilawaspace.app.openUrl
+import com.tilawaspace.app.PlatformBackHandler
 import com.tilawaspace.shared.res.Res
 import com.tilawaspace.shared.res.logo
 import kotlinx.coroutines.launch
@@ -117,6 +116,19 @@ fun IntroScreen(onDone: () -> Unit) {
     val pager = rememberPagerState { PAGES.size }
     val scope = rememberCoroutineScope()
     var agreed by remember { mutableStateOf(false) }
+    // Terms / privacy open inside the app, over the intro.
+    var doc by remember { mutableStateOf<String?>(null) }
+    doc?.let { kind ->
+        PlatformBackHandler(enabled = true) { doc = null }
+        Column(Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(WindowInsets.statusBars)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.IconButton(onClick = { doc = null }) { Icon(PhR.X, t(Str("إغلاق", "Close"))) }
+                Text(legalDoc(kind).title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.navigationBars)) { LegalDocView(kind) }
+        }
+        return
+    }
     val last = pager.currentPage == PAGES.lastIndex
 
     Column(Modifier.fillMaxSize().background(c.bg)) {
@@ -208,8 +220,8 @@ fun IntroScreen(onDone: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium, color = c.text,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 2.dp)) {
-                            Text(t(TI.terms) + " ↗", Modifier.clickable { openUrl("$SITE/terms") }, color = c.muted, style = MaterialTheme.typography.labelSmall)
-                            Text(t(TI.privacy) + " ↗", Modifier.clickable { openUrl("$SITE/privacy") }, color = c.muted, style = MaterialTheme.typography.labelSmall)
+                            Text(t(TI.terms), Modifier.clickable { doc = "terms" }, color = c.brand, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            Text(t(TI.privacy), Modifier.clickable { doc = "privacy" }, color = c.brand, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
