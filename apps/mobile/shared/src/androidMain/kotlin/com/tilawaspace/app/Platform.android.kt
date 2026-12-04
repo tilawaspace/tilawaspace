@@ -1,6 +1,18 @@
 package com.tilawaspace.app
 
 import android.Manifest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import com.tilawaspace.app.data.sharedAudio
+import com.tilawaspace.app.data.MediaInfo
+import androidx.media.app.NotificationCompat.MediaStyle
+import android.support.v4.media.session.PlaybackStateCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.MediaMetadataCompat
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
@@ -141,8 +153,8 @@ actual class AudioPlayer actual constructor() {
 
     actual fun pause() {
         runCatching { player?.pause() }
+        // The service stays, showing a paused notification with a play button.
         _playing.value = null
-        PlaybackService.stop(AndroidPlatform.context)
     }
 
     actual fun release() {
@@ -151,33 +163,129 @@ actual class AudioPlayer actual constructor() {
     }
 }
 
-/** Foreground service that keeps the recitation playing while the app is in the background. */
+/**
+ * Foreground service that keeps the recitation playing while the app is in the background.
+ * Its media notification (and the lock screen) shows the surah, ayah and reciter, with play/pause, next/previous and close.
+ */
 class PlaybackService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var session: MediaSessionCompat? = null
+    private var foreground = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val nm = getSystemService(NotificationManager::class.java)
+    override fun onCreate() {
+        super.onCreate()
+        running = true
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, if (isArabic()) "التلاوة" else "Recitation", NotificationManager.IMPORTANCE_LOW))
+            getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(NotificationChannel(CHANNEL, if (isArabic()) "التلاوة" else "Recitation", NotificationManager.IMPORTANCE_LOW))
         }
-        val n = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(AndroidPlatform.notificationIcon(this))
-            .setContentTitle(if (isArabic()) "مجتمع تلاوة" else "TilawaSpace")
-            .setContentText(if (isArabic()) "التلاوة قيد التشغيل" else "Recitation playing")
-            .setContentIntent(AndroidPlatform.launchIntent(this))
-            .setOngoing(true)
-            .setSilent(true)
-            .build()
-        runCatching {
-            if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-            else startForeground(ID, n)
-        }.onFailure { stopSelf() }
+        session = MediaSessionCompat(this, "tilawa").apply {
+            setCallback(object : MediaSessionCompat.Callback() {
+                override fun onPlay() = MediaInfo.play()
+                override fun onPause() = MediaInfo.pause()
+                override fun onSkipToNext() = MediaInfo.next()
+                override fun onSkipToPrevious() = MediaInfo.previous()
+                override fun onStop() = MediaInfo.stop()
+            })
+            isActive = true
+        }
+        // Start in the foreground right away (required within a few seconds of startForegroundService).
+        show(MediaInfo.info.value, true)
+        scope.launch {
+            combine(MediaInfo.info, sharedAudio.playingUrl) { info, url -> info to (url != null) }.collect { (info, playing) -> show(info, playing) }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_TOGGLE -> MediaInfo.toggle()
+            ACTION_NEXT -> MediaInfo.next()
+            ACTION_PREV -> MediaInfo.previous()
+            ACTION_STOP -> { MediaInfo.stop(); stopSelf() }
+            ACTION_DISMISS -> stopSelf()
+        }
         return START_NOT_STICKY
+    }
+
+    private fun action(a: String, code: Int): PendingIntent =
+        PendingIntent.getService(this, code, Intent(this, PlaybackService::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    private fun show(info: MediaInfo.Info?, playing: Boolean) {
+        val ar = isArabic()
+        val title = info?.title ?: if (ar) "مجتمع تلاوة" else "TilawaSpace"
+        val sub = info?.subtitle ?: if (ar) "التلاوة قيد التشغيل" else "Recitation playing"
+        val quran = info?.quran == true
+        session?.setMetadata(
+            MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, sub)
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, if (ar) "مجتمع تلاوة" else "TilawaSpace")
+                .build(),
+        )
+        var actions = PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_STOP
+        if (quran) actions = actions or PlaybackStateCompat.ACTION_SKIP_TO_NEXT or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+        session?.setPlaybackState(
+            PlaybackStateCompat.Builder().setActions(actions)
+                .setState(if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1f)
+                .build(),
+        )
+        val b = NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(AndroidPlatform.notificationIcon(this))
+            .setContentTitle(title)
+            .setContentText(sub)
+            .setSubText(if (ar) "مجتمع تلاوة" else "TilawaSpace")
+            .setContentIntent(AndroidPlatform.launchIntent(this))
+            .setDeleteIntent(action(ACTION_DISMISS, 5))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(playing)
+            .setSilent(true)
+        if (quran) b.addAction(android.R.drawable.ic_media_previous, if (ar) "السابقة" else "Previous", action(ACTION_PREV, 1))
+        b.addAction(
+            if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
+            if (playing) (if (ar) "إيقاف مؤقت" else "Pause") else (if (ar) "تشغيل" else "Play"),
+            action(ACTION_TOGGLE, 2),
+        )
+        if (quran) b.addAction(android.R.drawable.ic_media_next, if (ar) "التالية" else "Next", action(ACTION_NEXT, 3))
+        b.addAction(android.R.drawable.ic_menu_close_clear_cancel, if (ar) "إغلاق" else "Close", action(ACTION_STOP, 4))
+        b.setStyle(
+            MediaStyle().setMediaSession(session?.sessionToken)
+                .setShowActionsInCompactView(*(if (quran) intArrayOf(0, 1, 2) else intArrayOf(0))),
+        )
+        val n = b.build()
+        if (playing) {
+            runCatching {
+                if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                else startForeground(ID, n)
+                foreground = true
+            }.onFailure { if (!foreground) stopSelf() }
+        } else {
+            // Paused: keep the notification (with a play button) but let the user swipe it away.
+            if (foreground) {
+                if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_DETACH) else @Suppress("DEPRECATION") stopForeground(false)
+                foreground = false
+            }
+            runCatching { getSystemService(NotificationManager::class.java).notify(ID, n) }
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        session?.release(); session = null
+        runCatching { getSystemService(NotificationManager::class.java).cancel(ID) }
+        running = false
+        super.onDestroy()
     }
 
     companion object {
         private const val CHANNEL = "playback"
         private const val ID = 7001
+        private const val ACTION_TOGGLE = "tilawa.media.TOGGLE"
+        private const val ACTION_NEXT = "tilawa.media.NEXT"
+        private const val ACTION_PREV = "tilawa.media.PREV"
+        private const val ACTION_STOP = "tilawa.media.STOP"
+        private const val ACTION_DISMISS = "tilawa.media.DISMISS"
         private var running = false
         fun start(ctx: Context) {
             if (running) return

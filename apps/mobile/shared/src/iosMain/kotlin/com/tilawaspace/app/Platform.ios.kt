@@ -129,6 +129,7 @@ actual class AudioPlayer actual constructor() {
         // Plays with the silent switch on and keeps playing in the background (UIBackgroundModes: audio).
         AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, error = null)
         AVAudioSession.sharedInstance().setActive(true, error = null)
+        IosNowPlaying.setup()
         if (player == null || loaded != url) {
             clear()
             val u = NSURL.URLWithString(url) ?: run { onDone(false); return }

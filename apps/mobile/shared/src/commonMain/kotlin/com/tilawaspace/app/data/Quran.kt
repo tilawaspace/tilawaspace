@@ -80,6 +80,7 @@ object QuranPlayer {
         val u = urls.getOrNull(source) ?: run { _playing.value = false; _failed.value = true; return }
         url = u
         _playing.value = true
+        MediaInfo.quran(ref.surah, if (ref.basmala) 0 else ref.ayah, reciter)
         if (!ref.basmala) AppState.setPref("lastRead", "${ref.surah}:${ref.ayah}")
         sharedAudio.play(u) { ok ->
             if (_current.value != ref || url != u) return@play
@@ -110,7 +111,7 @@ object QuranPlayer {
         if (a in 1..max) start(AyahRef(c.surah, a))
     }
 
-    fun stop() { sharedAudio.release(); _playing.value = false; _current.value = null; url = null }
+    fun stop() { sharedAudio.release(); _playing.value = false; _current.value = null; url = null; MediaInfo.clear() }
 
     /** Another audio (e.g. a post) took over the player. */
     fun syncWith(playingUrl: String?) {
@@ -134,10 +135,53 @@ object NowPlaying {
     private val _visible = MutableStateFlow<Map<String, Int>>(emptyMap())
     val visible: StateFlow<Map<String, Int>> = _visible
 
-    fun started(url: String, title: String) { _title.value = title }
+    fun started(url: String, title: String) { _title.value = title; MediaInfo.post(title) }
     fun shown(url: String) { _visible.value = _visible.value + (url to ((_visible.value[url] ?: 0) + 1)) }
     fun hidden(url: String) {
         val n = (_visible.value[url] ?: 1) - 1
         _visible.value = if (n > 0) _visible.value + (url to n) else _visible.value - url
+    }
+}
+
+
+/**
+ * What the system media notification / lock screen shows (surah · ayah · reciter, or the post audio),
+ * and the actions its buttons run.
+ */
+object MediaInfo {
+    data class Info(val title: String, val subtitle: String, val quran: Boolean)
+
+    private val _info = MutableStateFlow<Info?>(null)
+    val info: StateFlow<Info?> = _info
+
+    private val ar get() = AppState.lang.value == "ar"
+
+    fun quran(surah: Int, ayah: Int, reciter: Reciter) {
+        val s = SURAHS.getOrNull(surah - 1)
+        val name = if (ar) "سورة ${s?.nameAr ?: surah}" else "Surah ${s?.nameTranslit ?: surah}"
+        val a = if (ayah == 0) (if (ar) "البسملة" else "Basmala") else if (ar) "الآية $ayah" else "Ayah $ayah"
+        _info.value = Info("$name · $a", if (ar) reciter.ar else reciter.en, quran = true)
+    }
+
+    fun post(title: String) {
+        _info.value = Info(title.ifBlank { if (ar) "تلاوة" else "Recitation" }, if (ar) "مجتمع تلاوة" else "TilawaSpace", quran = false)
+    }
+
+    fun clear() { _info.value = null }
+
+    fun toggle() {
+        if (_info.value?.quran == true) { QuranPlayer.toggle(); return }
+        val u = sharedAudio.loadedUrl.value ?: return
+        if (sharedAudio.playingUrl.value != null) sharedAudio.pause() else sharedAudio.play(u)
+    }
+
+    fun play() { if (sharedAudio.playingUrl.value == null) toggle() }
+    fun pause() { if (sharedAudio.playingUrl.value != null) toggle() }
+    fun next() { if (_info.value?.quran == true) QuranPlayer.skip(1) }
+    fun previous() { if (_info.value?.quran == true) QuranPlayer.skip(-1) }
+
+    fun stop() {
+        if (_info.value?.quran == true) QuranPlayer.stop() else sharedAudio.release()
+        clear()
     }
 }

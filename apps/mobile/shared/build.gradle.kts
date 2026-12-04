@@ -72,6 +72,8 @@ kotlin {
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
                 // Turning location on from inside the app (the system "Turn on location?" dialog) and fused location.
                 implementation("com.google.android.gms:play-services-location:21.3.0")
+                // Media-style playback notification + lock-screen controls.
+                implementation("androidx.media:media:1.7.0")
             }
         }
         iosMain.dependencies {
