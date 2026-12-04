@@ -299,11 +299,12 @@ fun DailyCard() {
             Text("✨ " + t(T6.dailyAyah), color = Tilawa.colors.gold, fontWeight = FontWeight.Bold)
             text.data?.let { Text(it, fontFamily = quranFont(), fontSize = 22.sp, lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
             Text("${if (ar) "سورة ${d.ayah.surah.nameAr}" else d.ayah.surah.nameTranslit} · ${d.ayah.ayah}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Azkar) }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("📿 ${t(T6.dailyZikr)}: ", color = Tilawa.colors.brand, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
-                Text(if (ar) d.zikr.ar else d.zikr.en, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.width(8.dp))
-                Pill("×${d.zikr.count}", Tilawa.colors.brand, Tilawa.colors.brandSoft)
+            Column(Modifier.fillMaxWidth().clickable { nav.push(Screen.Azkar) }.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📿 ${t(T6.dailyZikr)}", Modifier.weight(1f), color = Tilawa.colors.brand, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                    Pill("\u2066×${d.zikr.count}\u2069", Tilawa.colors.brand, Tilawa.colors.brandSoft)
+                }
+                Text(if (ar) d.zikr.ar else d.zikr.en, style = MaterialTheme.typography.bodyMedium, lineHeight = 26.sp)
             }
         }
     }
