@@ -1,6 +1,7 @@
 import { askConfirm } from "./ConfirmDialog";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { ImageSquare, Microphone, Paperclip, X } from "@phosphor-icons/react";
 import { api, kindOf, type UploadResult } from "../lib/api";
 import { useI18n } from "../lib/i18n";
@@ -171,17 +172,21 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
       }}
     >
       <div className="row gap">
-        <Avatar user={user} size={44} />
-        <textarea
-          className={`grow ${expanded ? "" : "composer-collapsed"}`}
-          rows={expanded ? 3 : 1}
-          placeholder={t("composer.placeholder")}
-          value={content}
-          onFocus={() => setExpanded(true)}
-          onChange={(e) => setContent(e.target.value)}
-          maxLength={5000}
-          dir="auto"
-        />
+        <Link to={`/u/${user.username}`} className="composer-avatar" aria-label={t("nav.profile")}><Avatar user={user} size={44} /></Link>
+        <div className="composer-field grow">
+          <textarea
+            className={expanded ? "" : "composer-collapsed"}
+            rows={expanded ? 3 : 1}
+            placeholder={expanded ? t("composer.placeholder") : ""}
+            aria-label={t("composer.placeholder")}
+            value={content}
+            onFocus={() => setExpanded(true)}
+            onChange={(e) => setContent(e.target.value)}
+            maxLength={5000}
+            dir="auto"
+          />
+          {!expanded && !content && <ComposerHint hints={t("composer.hints").split("|")} />}
+        </div>
       </div>
       {expanded && (
         <div className="stack mt">
@@ -291,5 +296,20 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
       )}
       {toast.node}
     </form>
+  );
+}
+
+/** Folded composer prompt: short hints that take turns, sliding up — each fits a narrow phone on one line. */
+function ComposerHint({ hints }: { hints: string[] }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (hints.length < 2 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setI((n) => (n + 1) % hints.length), 3200);
+    return () => window.clearInterval(id);
+  }, [hints.length]);
+  return (
+    <span className="composer-hint" aria-hidden>
+      <span key={i} className="composer-hint-text">{hints[i % hints.length]}</span>
+    </span>
   );
 }
