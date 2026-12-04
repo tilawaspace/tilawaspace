@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -299,7 +301,9 @@ fun DailyCard() {
             Text("${if (ar) "سورة ${d.ayah.surah.nameAr}" else d.ayah.surah.nameTranslit} · ${d.ayah.ayah}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Azkar) }.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("📿 ${t(T6.dailyZikr)}: ", color = Tilawa.colors.brand, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
-                Text(if (ar) d.zikr.ar else d.zikr.en, Modifier.weight(1f), maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                Text(if (ar) d.zikr.ar else d.zikr.en, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.width(8.dp))
+                Pill("×${d.zikr.count}", Tilawa.colors.brand, Tilawa.colors.brandSoft)
             }
         }
     }
