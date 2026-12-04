@@ -10,7 +10,7 @@ iosApp/iosApp.xcodeproj/
 iosApp/build/
 xcuserdata/
 DerivedData/
-androidApp/google-services.json
+# androidApp/google-services.json is committed: Firebase config, not a secret (keys are restricted to the app package + SHA)
 *.jks
 *.keystore
 keystore.properties

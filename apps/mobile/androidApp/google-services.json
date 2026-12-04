@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "883949813451",
+    "project_id": "tilawaspace-2cd4f",
+    "storage_bucket": "tilawaspace-2cd4f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:883949813451:android:866e4a9d3dfc175672e54e",
+        "android_client_info": {
+          "package_name": "com.tilawaspace.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "883949813451-dp29b8jjnehrl89hoofmqqvo3pfqonug.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJQ2hP6eiF9UpSMfztK6ABt9PHEIvkoyU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "883949813451-dp29b8jjnehrl89hoofmqqvo3pfqonug.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
