@@ -204,13 +204,13 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(androidx.compose.material.icons.PhR.MagnifyingGlass, null, tint = c.muted, modifier = Modifier.size(20.dp))
+                Icon(PhR.MagnifyingGlass, null, tint = c.muted, modifier = Modifier.size(20.dp))
                 Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) Text(placeholder, color = c.muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     inner()
                 }
                 if (value.isNotEmpty()) Icon(
-                    androidx.compose.material.icons.PhR.X, t(T.cancel), tint = c.muted,
+                    PhR.X, t(T.cancel), tint = c.muted,
                     modifier = Modifier.size(20.dp).clip(CircleShape).clickable { onValueChange("") },
                 )
             }
