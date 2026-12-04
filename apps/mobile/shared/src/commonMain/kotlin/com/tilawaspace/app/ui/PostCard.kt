@@ -135,7 +135,7 @@ fun AudioRow(url: String) {
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val shown = dragging?.let { (it * duration).toLong() } ?: position
-                Text("${clock(shown)} / ${if (duration > 0) clock(duration) else "--:--"}", color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                Text("\u2066${clock(shown)} / ${if (duration > 0) clock(duration) else "--:--"}\u2069", color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                 if (isLoaded) {
                     Text("−10", color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { val p = (audio.positionMs() - 10_000).coerceAtLeast(0); audio.seekTo(p); position = p })
                     Text("+10", color = Tilawa.colors.brand, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { val p = (audio.positionMs() + 10_000).coerceAtMost(duration.takeIf { it > 0 } ?: Long.MAX_VALUE); audio.seekTo(p); position = p })
