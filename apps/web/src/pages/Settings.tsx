@@ -1,3 +1,4 @@
+import { PasswordInput } from "../components/PasswordInput";
 import { askConfirm, showNotice } from "../components/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -347,9 +348,9 @@ function SecurityForm({ me }: { me: Me }) {
         <strong>{me.hasPassword ? t("settings.changePassword") : t("settings.setPassword")}</strong>
         {!me.hasPassword && <p className="small muted">{t("settings.setPasswordHint")}</p>}
         {me.hasPassword && (
-          <Field label={t("settings.currentPassword")}><input type="password" required autoComplete="current-password" value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} /></Field>
+          <Field label={t("settings.currentPassword")}><PasswordInput required autoComplete="current-password" value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} /></Field>
         )}
-        <Field label={t("settings.newPassword")}><input type="password" required minLength={8} autoComplete="new-password" value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} /></Field>
+        <Field label={t("settings.newPassword")}><PasswordInput required minLength={8} autoComplete="new-password" value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} /></Field>
         <SaveBar m={m} />
       </form>
       <DeleteAccount me={me} />
@@ -386,7 +387,7 @@ function DeleteAccount({ me }: { me: Me }) {
         <form className="stack" onSubmit={(e) => { e.preventDefault(); void askConfirm({ message: t("account.deleteFinal"), danger: true, confirmLabel: t("account.deleteTitle") }).then((ok) => ok && del.mutate()); }}>
           <Field label={me.hasPassword ? t("account.confirmPassword") : t("account.confirmUsername", { username: me.username })}>
             {me.hasPassword
-              ? <input type="password" required autoComplete="current-password" value={value} onChange={(e) => setValue(e.target.value)} />
+              ? <PasswordInput required autoComplete="current-password" value={value} onChange={(e) => setValue(e.target.value)} />
               : <input required dir="ltr" autoCapitalize="none" value={value} onChange={(e) => setValue(e.target.value)} />}
           </Field>
           <ErrorBox error={del.error} />

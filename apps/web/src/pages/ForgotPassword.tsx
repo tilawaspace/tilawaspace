@@ -1,3 +1,4 @@
+import { PasswordInput } from "../components/PasswordInput";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export function ForgotPasswordPage() {
             <Field label={t("verify.code")}>
               <input className="code-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" />
             </Field>
-            <Field label={t("settings.newPassword")}><input type="password" required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+            <Field label={t("settings.newPassword")}><PasswordInput required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
             <ErrorBox error={reset.error} />
             <button className="btn btn-primary" disabled={code.length !== 6 || pw.length < 8 || reset.isPending}>{t("forgot.reset")}</button>
             <button type="button" className="btn-link small" onClick={() => { setStep("email"); setCode(""); }}>{t("forgot.again")}</button>

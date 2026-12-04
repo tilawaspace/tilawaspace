@@ -1850,3 +1850,11 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 @keyframes confirm-fade { from { opacity: 0; } }
 @keyframes confirm-pop { from { opacity: 0; transform: scale(0.94) translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .confirm-backdrop, .modal.confirm { animation: none; } }
+
+/* ── Password show / hide ── */
+.pw-wrap { position: relative; display: block; width: 100%; }
+.pw-wrap > input { width: 100%; padding-inline-end: 44px; }
+.pw-toggle { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--muted); border-radius: 8px; cursor: pointer; }
+.pw-toggle:hover { color: var(--brand); background: var(--brand-50); }
+.pw-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }

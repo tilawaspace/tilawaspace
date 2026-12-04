@@ -1,3 +1,4 @@
+import { PasswordInput } from "../../components/PasswordInput";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -112,7 +113,7 @@ export function PinDialog({ open, onClose, onSet, hasPin }: { open: boolean; onC
       <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
         <p className="muted small">{t("kids.pinHelp")}</p>
         <Field label={t("kids.pin")}><input className="code-input" inputMode="numeric" maxLength={6} dir="ltr" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••" autoFocus /></Field>
-        {hasPin && <Field label={t("auth.password")}><input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>}
+        {hasPin && <Field label={t("auth.password")}><PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>}
         <ErrorBox error={m.error} />
         <button className="btn btn-primary" disabled={pin.length < 4 || m.isPending}>{t("common.save")}</button>
       </form>

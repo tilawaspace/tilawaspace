@@ -1,3 +1,4 @@
+import { PasswordInput } from "../components/PasswordInput";
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { googleIdToken, isPopupBlocked, isPopupCancel, track } from "../lib/firebase";
@@ -105,7 +106,7 @@ export function LoginPage() {
           <input autoComplete="username" required value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} />
         </Field>
         <Field label={t("auth.password")}>
-          <input type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <PasswordInput autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </Field>
         <div className="row between small"><span /><Link to="/forgot-password">{t("forgot.link")}</Link></div>
         <ErrorBox error={m.error} />
@@ -152,7 +153,7 @@ export function RegisterPage() {
         <Field label={t("auth.displayName")}><input required maxLength={80} value={form.displayName} onChange={set("displayName")} /></Field>
         <Field label={t("auth.username")}><input required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.]+" dir="ltr" value={form.username} onChange={set("username")} /></Field>
         <Field label={t("auth.email")}><input type="email" required dir="ltr" autoComplete="email" value={form.email} onChange={set("email")} /></Field>
-        <Field label={t("auth.password")}><input type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={set("password")} /></Field>
+        <Field label={t("auth.password")}><PasswordInput required minLength={8} autoComplete="new-password" value={form.password} onChange={set("password")} /></Field>
         {form.accountType === "PERSONAL" && (
           <Field label={t("auth.gender")}>
             <Select value={form.gender} onChange={set("gender")}>
