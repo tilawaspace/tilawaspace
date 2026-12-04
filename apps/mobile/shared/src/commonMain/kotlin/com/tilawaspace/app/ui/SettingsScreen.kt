@@ -55,7 +55,7 @@ fun SettingsScreen() {
                     Text(t(T4.account), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     listOfNotNull(
                         T4.editProfile to Screen.EditProfile,
-                        if (me.accountType == "INSTITUTION") Str("بيانات المؤسسة", "Institution details") to Screen.InstitutionProfile else T4.teacherProfile to Screen.TeacherProfile,
+                        if (me?.accountType == "INSTITUTION") Str("بيانات المؤسسة", "Institution details") to Screen.InstitutionProfile else T4.teacherProfile to Screen.TeacherProfile,
                         T3.reviewerSettings to Screen.ReviewerSettings,
                         T4.notifSettings to Screen.NotificationPrefs,
                         T4.security to Screen.Security,
