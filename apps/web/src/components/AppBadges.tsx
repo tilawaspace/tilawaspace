@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { siAndroid, siApple, siGoogleplay, siHuawei } from "simple-icons";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -49,7 +50,9 @@ function ComingSoon({ store, onClose }: { store: Store; onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const name = t(store.name);
-  return (
+  // Rendered at the end of <body>: inside the "More" sheet (which is animated with a transform) a fixed
+  // overlay would be positioned and clipped by the sheet, making the close button and backdrop hard to hit.
+  return createPortal(
     <div className="modal-backdrop soon-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="soon-card" role="dialog" aria-modal="true" aria-labelledby="soon-title">
         <button type="button" className="btn-icon soon-close" onClick={onClose} aria-label={t("common.close")}><X size={18} /></button>
@@ -59,7 +62,8 @@ function ComingSoon({ store, onClose }: { store: Store; onClose: () => void }) {
         <p className="muted">{t("store.soonText", { store: name })}</p>
         <button type="button" className="btn btn-primary soon-cta" onClick={onClose} autoFocus>{t("store.soonCta")}</button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -75,7 +79,7 @@ export function InstallButton() {
         <span className="store-ico pwa"><PlusSquare size={20} weight="bold" /></span>
         <span className="store-text"><small>{t("install.small")}</small><strong>{t("install.name")}</strong></span>
       </button>
-      {steps && (
+      {steps && createPortal(
         <div className="modal-backdrop soon-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setSteps(false)}>
           <div className="soon-card" role="dialog" aria-modal="true" aria-labelledby="ios-title">
             <button type="button" className="btn-icon soon-close" onClick={() => setSteps(false)} aria-label={t("common.close")}><X size={18} /></button>
@@ -88,7 +92,8 @@ export function InstallButton() {
             </ol>
             <button type="button" className="btn btn-primary soon-cta" onClick={() => setSteps(false)}>{t("install.ok")}</button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

@@ -829,7 +829,9 @@ a.list-row:hover { background: var(--surface-2); }
   padding: 6px 14px 6px 6px; padding-inline: 6px 14px; text-decoration: none !important; box-shadow: var(--shadow);
   transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
-.store-badge:hover { border-color: var(--brand); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15, 95, 74, 0.12); }
+@media (hover: hover) { .store-badge:hover { border-color: var(--brand); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15, 95, 74, 0.12); } }
+.store-badge { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.store-badge:active { border-color: var(--brand); }
 .store-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex-shrink: 0; }
 .store-ico.android { background: linear-gradient(135deg, #01875f, #34a853); }
 .store-ico.ios { background: #1d1d1f; }
@@ -1896,3 +1898,7 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 /* Folded composer: one tidy line (no wrapping, scrollbar or resize handle); the placeholder ends with "…" if it doesn't fit. */
 .composer textarea.composer-collapsed { resize: none; overflow: hidden; white-space: nowrap; height: auto; min-height: 0; line-height: 1.5; padding-block: 0.6em; border-radius: 999px; padding-inline: 1em; }
 .composer textarea.composer-collapsed::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* "Coming soon" dialog: above everything, with a large close button. */
+.soon-backdrop { z-index: 90; }
+.soon-close { width: 44px; height: 44px; top: 8px; inset-inline-end: 8px; z-index: 1; touch-action: manipulation; }
