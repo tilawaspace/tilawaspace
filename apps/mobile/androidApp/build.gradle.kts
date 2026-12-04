@@ -12,6 +12,7 @@ if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google
 val keystoreProps = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
+val appVersion = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 fun signing(key: String, env: String): String? = keystoreProps.getProperty(key) ?: System.getenv(env)
 
 android {
@@ -22,8 +23,9 @@ android {
         applicationId = "com.tilawaspace.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "1.0.0"
+        // One place for the version: apps/mobile/version.properties.
+        versionCode = appVersion.getProperty("versionCode").trim().toInt()
+        versionName = appVersion.getProperty("versionName").trim()
     }
 
     signingConfigs {

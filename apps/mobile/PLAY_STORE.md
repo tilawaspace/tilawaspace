@@ -24,7 +24,7 @@ Add these repository secrets (GitHub → Settings → Secrets and variables → 
 Then every **Mobile apps** workflow run produces a signed `androidApp-release.aab`
 (artifact `tilawaspace-android-1.0.<run>`). Upload that `.aab` to Play.
 
-> Always upload from the **Mobile apps** workflow: `versionCode` is its run number and must only go up.
+> The version lives in `apps/mobile/version.properties` (first release: **1.0.1, code 1**). Raise `versionCode` by 1 before every Play upload.
 
 Local builds instead: create `apps/mobile/keystore.properties`
 (`storeFile=…`, `storePassword=…`, `keyAlias=upload`, `keyPassword=…`) and run `./gradlew :androidApp:bundleRelease`.

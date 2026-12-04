@@ -47,9 +47,9 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-          VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
+          VERSION_NAME=$(grep ^versionName= version.properties | cut -d= -f2 | tr -d ' ')
+          VERSION_CODE=$(grep ^versionCode= version.properties | cut -d= -f2 | tr -d ' ')
           if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"; export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"; echo "Signing: release key"; else echo "Signing: temporary debug key (add the ANDROID_KEYSTORE_* secrets)"; fi
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then echo "$GOOGLE_SERVICES_JSON" | base64 -d > androidApp/google-services.json; fi
           chmod +x gradlew

@@ -29,11 +29,12 @@ jobs:
     defaults:
       run:
         working-directory: apps/mobile
-    env:
-      VERSION_CODE: ${{ github.run_number }}
-      VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+      - name: Version (apps/mobile/version.properties)
+        run: |
+          echo "VERSION_NAME=$(grep ^versionName= version.properties | cut -d= -f2 | tr -d ' ')" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(grep ^versionCode= version.properties | cut -d= -f2 | tr -d ' ')" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
