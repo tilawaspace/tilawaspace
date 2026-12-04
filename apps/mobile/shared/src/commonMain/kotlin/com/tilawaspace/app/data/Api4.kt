@@ -85,7 +85,7 @@ suspend fun Api.monthlyReport(scope: String, enrollmentId: String, month: String
     }
     return client.get(path) { auth() }.read<ReportEnvelope>().report
 }
-suspend fun Api.studentsOfMonth(): List<StudentOfMonth> = client.get("workspace/student-of-month") { auth() }.read<SomList>().items
+suspend fun Api.studentsOfMonth(): List<StudentOfMonth> = if (Demo.on) Demo.studentsOfMonth() else client.get("workspace/student-of-month") { auth() }.read<SomList>().items
 suspend fun Api.setStudentOfMonth(month: String, enrollmentId: String, reason: String?) =
     client.put("workspace/student-of-month/$month") { auth(); contentType(ContentType.Application.Json); setBody(body("enrollmentId" to enrollmentId, "reason" to omitIfNull(reason?.takeIf { it.isNotBlank() }))) }.ok()
 suspend fun Api.createGroup(name: String) = client.post("workspace/groups") { auth(); contentType(ContentType.Application.Json); setBody(body("name" to name)) }.ok()

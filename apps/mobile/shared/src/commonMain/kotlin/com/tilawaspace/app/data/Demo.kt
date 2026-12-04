@@ -92,4 +92,51 @@ object Demo {
             tc("mahmoud_r", "الشيخ محمود رمضان", "Sheikh Mahmoud Ramadan", "إجازة برواية حفص — تصحيح التلاوة", "Ijazah in Hafs — recitation correction", "طنطا", "Tanta", listOf("RECITATION", "IJAZAH"), listOf("ONLINE"), false, 120, 250, 4.8, 77),
         )
     }
+
+    // ── Recitation review (تسميع) ──
+    fun reviewers(): List<Reviewer> {
+        fun r(id: String, a: String, e: String, city: String, cityEn: String, services: List<String>, done: Int, rating: Double, n: Int) =
+            Reviewer(ReviewerUser(id, id, s(a, e), isTeacher = true, isVerified = true, city = s(city, cityEn)), services, completed = done, rating = rating, ratingCount = n)
+        return listOf(
+            r("sh_yusuf", "الشيخ يوسف الحسيني", "Sheikh Yusuf Al-Husseini", "القاهرة", "Cairo", listOf("HIFZ_TEST", "CORRECTION"), 342, 4.9, 128),
+            r("maryam_q", "أ. مريم عبدالله", "Ms. Maryam Abdullah", "الإسكندرية", "Alexandria", listOf("REVISION", "CORRECTION"), 215, 4.8, 96),
+            r("ahmed_n", "الشيخ أحمد النجار", "Sheikh Ahmed El-Naggar", "الجيزة", "Giza", listOf("HIFZ_TEST", "REVISION"), 498, 4.9, 211),
+            r("khadija_s", "أ. خديجة سالم", "Ms. Khadija Salem", "المنصورة", "Mansoura", listOf("CORRECTION"), 120, 4.7, 64),
+        )
+    }
+
+    // ── Teacher / center workspace ──
+    private fun inDays(d: Int, h: Int) = (Clock.System.now() + (d * 24 * 60 + h * 60).minutes).toString()
+    fun dashboard(): Dashboard = Dashboard(
+        students = StudentCounts(total = 38, active = 34, pending = 4), groups = 3,
+        attendanceThisMonth = AttendanceStats(total = 120, rate = 94),
+        upcomingLessons = listOf(
+            Lesson("l1", s("حلقة حفظ جزء عمّ", "Juz' Amma memorization circle"), startsAt = inDays(0, 3), durationMin = 60, group = NamedRef("g1", s("مجموعة الفجر", "Fajr group"))),
+            Lesson("l2", s("تصحيح تلاوة — سورة الملك", "Recitation correction — Al-Mulk"), startsAt = inDays(1, 2), durationMin = 45, enrollment = StudentRef("e1", s("يوسف أحمد", "Yusuf Ahmed"))),
+            Lesson("l3", s("مراجعة أحكام النون الساكنة", "Noon sakinah rules review"), startsAt = inDays(2, 5), durationMin = 60, group = NamedRef("g2", s("مجموعة الأطفال", "Kids group"))),
+        ),
+        recentAssessments = listOf(
+            Assessment("a1", date = ago(60 * 20).take(10), memorization = 9, recitation = 9, tajweed = 8, enrollment = StudentRef("e1", s("يوسف أحمد", "Yusuf Ahmed"))),
+            Assessment("a2", date = ago(60 * 26).take(10), memorization = 10, recitation = 9, tajweed = 9, enrollment = StudentRef("e2", s("مريم خالد", "Maryam Khaled"))),
+            Assessment("a3", date = ago(60 * 48).take(10), memorization = 8, recitation = 8, tajweed = 9, enrollment = StudentRef("e3", s("عمر حسن", "Omar Hassan"))),
+        ),
+    )
+    fun studentsOfMonth(): List<StudentOfMonth> {
+        val now = Clock.System.now().toString()
+        return listOf(StudentOfMonth("s1", now.take(7), s("أتمّ حفظ جزء عمّ بإتقان", "Memorized Juz' Amma with excellence"), StudentRef("e2", s("مريم خالد", "Maryam Khaled"))))
+    }
+    fun students(): List<Enrollment> = listOf(
+        Enrollment("e1", s("يوسف أحمد", "Yusuf Ahmed"), group = NamedRef("g1", s("مجموعة الفجر", "Fajr group"))),
+        Enrollment("e2", s("مريم خالد", "Maryam Khaled"), group = NamedRef("g2", s("مجموعة الأطفال", "Kids group"))),
+        Enrollment("e3", s("عمر حسن", "Omar Hassan"), group = NamedRef("g1", s("مجموعة الفجر", "Fajr group"))),
+    )
+
+    // ── Parents: children ──
+    fun children(): List<Child> = listOf(
+        Child("k1", s("آدم", "Adam"), age = 8, gender = "MALE", avatar = "rocket", activeTeachers = 1,
+            rewards = Rewards(totalStars = 186, streak = 9, gamesPlayed = 42, memorized = 14, badges = listOf(KidBadge("FIRST_GAME", true), KidBadge("STREAK_7", true), KidBadge("SURAH_10", true)))),
+        Child("k2", s("نور", "Nour"), age = 6, gender = "FEMALE", avatar = "flower", activeTeachers = 1,
+            rewards = Rewards(totalStars = 124, streak = 5, gamesPlayed = 30, memorized = 9, badges = listOf(KidBadge("FIRST_GAME", true), KidBadge("STREAK_3", true)))),
+    )
 }
+

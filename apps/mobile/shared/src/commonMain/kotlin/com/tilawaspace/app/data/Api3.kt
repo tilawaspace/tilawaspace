@@ -105,8 +105,8 @@ suspend fun Api.evaluate(postId: String, scores: Map<String, Int>, comment: Stri
 }.ok()
 
 // ── Recitation review (تسميع) ──
-suspend fun Api.reviewers(service: String?): List<Reviewer> = client.get("review/reviewers") { auth(); service?.let { parameter("service", it) } }.read<ReviewerList>().data
-suspend fun Api.reviewerMe(): ReviewerMe = client.get("review/reviewers/me") { auth() }.read()
+suspend fun Api.reviewers(service: String?): List<Reviewer> = if (Demo.on) Demo.reviewers().filter { service == null || service in it.services } else client.get("review/reviewers") { auth(); service?.let { parameter("service", it) } }.read<ReviewerList>().data
+suspend fun Api.reviewerMe(): ReviewerMe = if (Demo.on) ReviewerMe() else client.get("review/reviewers/me") { auth() }.read()
 suspend fun Api.updateReviewerMe(isAvailable: Boolean, services: List<String>, maxOpen: Int, note: String?) = client.put("review/reviewers/me") {
     auth(); contentType(ContentType.Application.Json)
     setBody(body("isAvailable" to isAvailable, "services" to services, "maxOpen" to maxOpen, "note" to note?.takeIf { it.isNotBlank() }))
@@ -130,7 +130,7 @@ suspend fun Api.reviewAction(id: String, action: String, payload: JsonObject = J
 suspend fun Api.reviewSummary(): ReviewSummary = client.get("review/summary") { auth() }.read()
 
 // ── Kids ──
-suspend fun Api.children(): List<Child> = client.get("kids/children") { auth() }.read<ChildList>().children
+suspend fun Api.children(): List<Child> = if (Demo.on) Demo.children() else client.get("kids/children") { auth() }.read<ChildList>().children
 suspend fun Api.child(id: String): ChildEnvelope = client.get("kids/children/$id") { auth() }.read()
 suspend fun Api.addChild(name: String, birthYear: Int?, gender: String?, avatar: String): Child = client.post("kids/children") {
     auth(); contentType(ContentType.Application.Json)
@@ -144,20 +144,20 @@ suspend fun Api.setChildSurah(id: String, n: Int, status: String?) = client.put(
 suspend fun Api.saveGame(id: String, game: String, score: Int, total: Int): GameResult = client.post("kids/children/$id/games") {
     auth(); contentType(ContentType.Application.Json); setBody(body("game" to game, "score" to score, "total" to total))
 }.read()
-suspend fun Api.hasPin(): Boolean = client.get("kids/pin") { auth() }.read<HasPin>().hasPin
+suspend fun Api.hasPin(): Boolean = if (Demo.on) true else client.get("kids/pin") { auth() }.read<HasPin>().hasPin
 suspend fun Api.setPin(pin: String, password: String?) = client.put("kids/pin") {
     auth(); contentType(ContentType.Application.Json); setBody(body("pin" to pin, "password" to omitIfNull(password)))
 }.ok()
 suspend fun Api.verifyPin(pin: String) = client.post("kids/pin/verify") { auth(); contentType(ContentType.Application.Json); setBody(body("pin" to pin)) }.ok()
-suspend fun Api.guardianInvitations(): List<GuardianInvitation> = client.get("kids/invitations") { auth() }.read<Invitations>().invitations
+suspend fun Api.guardianInvitations(): List<GuardianInvitation> = if (Demo.on) emptyList() else client.get("kids/invitations") { auth() }.read<Invitations>().invitations
 suspend fun Api.respondGuardian(enrollmentId: String, accept: Boolean, childId: String?) = client.post("kids/invitations/$enrollmentId/respond") {
     auth(); contentType(ContentType.Application.Json); setBody(body("accept" to accept, "childId" to omitIfNull(childId)))
 }.ok()
 
 // ── Teacher workspace ──
-suspend fun Api.dashboard(): Dashboard = client.get("workspace/dashboard") { auth() }.read()
+suspend fun Api.dashboard(): Dashboard = if (Demo.on) Demo.dashboard() else client.get("workspace/dashboard") { auth() }.read()
 suspend fun Api.groups(): List<Group> = client.get("workspace/groups") { auth() }.read<GroupList>().groups
-suspend fun Api.students(q: String? = null): List<Enrollment> = client.get("workspace/students") { auth(); q?.takeIf { it.isNotBlank() }?.let { parameter("q", it) } }.read<StudentList>().students
+suspend fun Api.students(q: String? = null): List<Enrollment> = if (Demo.on) Demo.students() else client.get("workspace/students") { auth(); q?.takeIf { it.isNotBlank() }?.let { parameter("q", it) } }.read<StudentList>().students
 suspend fun Api.student(id: String): Enrollment = client.get("workspace/students/$id") { auth() }.read<StudentEnvelope>().student
 /** With [username] an invitation goes to that member; otherwise an offline student record is created. */
 suspend fun Api.addStudent(studentName: String?, username: String?, target: String?): Enrollment = client.post("workspace/students") {
