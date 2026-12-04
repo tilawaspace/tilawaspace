@@ -14,7 +14,7 @@
                 android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:textColor="@color/pw_text" android:textSize="26sp" android:textStyle="bold"
                 android:includeFontPadding="false" android:layoutDirection="ltr" android:maxLines="1" />
         </LinearLayout>
-        <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" android:minHeight="6dp" />
+        <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" android:minHeight="6dp" />
         <LinearLayout android:id="@+id/details" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                 <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/pw_ic_crescent" />
@@ -44,7 +44,7 @@
             <TextView android:id="@+id/nextName" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:textColor="@color/pw_muted" android:textSize="16sp" android:maxLines="1" />
             <TextView android:id="@+id/nextTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/pw_muted" android:textSize="16sp" android:maxLines="1" android:layoutDirection="ltr" />
         </LinearLayout>
-        <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+        <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
         <TextView android:id="@+id/left" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:textColor="@color/pw_muted" android:textSize="13sp" android:maxLines="1" />
         <Chronometer android:id="@+id/countdown" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="right" android:layoutDirection="ltr"
             android:textColor="@color/pw_text" android:textSize="26sp" android:textStyle="bold" android:includeFontPadding="false" android:fontFeatureSettings="tnum" />

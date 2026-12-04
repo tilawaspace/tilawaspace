@@ -55,7 +55,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :shared:desktopTest :androidApp:assembleRelease :androidApp:bundleRelease
+          ./gradlew --no-daemon :shared:desktopTest :androidApp:lintRelease :androidApp:assembleRelease :androidApp:bundleRelease
           cp androidApp/build/outputs/apk/release/androidApp-release.apk "$RUNNER_TEMP/tilawaspace.apk"
       - uses: actions/upload-artifact@v4
         with:

@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "883949813451-qg5882sme6212g1p7kjsr3c8fs7ik4a1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tilawaspace.app",
+            "certificate_hash": "9ca3ca17320e2114eeff9158ea78030fcc0f631e"
+          }
+        },
+        {
           "client_id": "883949813451-dp29b8jjnehrl89hoofmqqvo3pfqonug.apps.googleusercontent.com",
           "client_type": 3
         }

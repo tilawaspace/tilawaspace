@@ -40,6 +40,12 @@ android {
         }
     }
 
+    // CI runs lint for the checks that break a release outright (e.g. a view the home-screen widgets can't use).
+    lint {
+        checkOnly += setOf("RemoteViewLayout", "MissingClass", "MissingPermission")
+        abortOnError = true
+        checkReleaseBuilds = false
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
