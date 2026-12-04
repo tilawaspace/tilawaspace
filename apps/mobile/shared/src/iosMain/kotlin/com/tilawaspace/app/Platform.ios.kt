@@ -28,6 +28,7 @@ import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentTime
+import platform.AVFoundation.duration
 import platform.AVFoundation.rate
 import platform.AVFoundation.seekToTime
 import platform.CoreMedia.CMTimeGetSeconds
