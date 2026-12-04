@@ -170,7 +170,13 @@ fun IntroScreen(onDone: () -> Unit) {
                     Box(
                         Modifier.fillMaxSize().graphicsLayer { alpha = 1f - off * 0.6f; scaleX = 1f - off * 0.15f; scaleY = 1f - off * 0.15f },
                         contentAlignment = Alignment.Center,
-                    ) { IntroArt(i, ar) }
+                    ) {
+                        // The art is drawn for ~320dp: scale it to the space (small phones, tablets, unfolded foldables).
+                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            val k = (minOf(maxWidth.value, maxHeight.value) / 320f).coerceIn(0.75f, 1.7f)
+                            Box(Modifier.graphicsLayer { scaleX = k; scaleY = k }) { IntroArt(i, ar) }
+                        }
+                    }
                 }
             }
         }
