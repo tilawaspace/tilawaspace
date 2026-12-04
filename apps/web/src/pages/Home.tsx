@@ -91,9 +91,11 @@ export function HomePage() {
         <section className="hero card">
           <h1>{t("auth.welcome")}</h1>
           <p>{t("auth.welcomeText")}</p>
-          <div className="row wrap gap-sm">
+          <div className="hero-actions">
             <Link to="/register" className="btn btn-primary">{t("nav.register")}</Link>
-            <Link to="/teachers" className="btn btn-ghost">{t("teachers.title")}</Link>
+            <Link to="/teachers" className="btn btn-ghost">
+              <span className="hero-long">{t("teachers.title")}</span><span className="hero-short">{t("teachers.findShort")}</span>
+            </Link>
           </div>
         </section>
       )}
