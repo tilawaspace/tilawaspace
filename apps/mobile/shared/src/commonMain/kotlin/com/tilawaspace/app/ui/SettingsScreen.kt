@@ -53,9 +53,9 @@ fun SettingsScreen() {
             if (me != null) Card {
                 Column(Modifier.padding(vertical = 6.dp)) {
                     Text(t(T4.account), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                    listOf(
+                    listOfNotNull(
                         T4.editProfile to Screen.EditProfile,
-                        T4.teacherProfile to Screen.TeacherProfile,
+                        if (me.accountType == "INSTITUTION") Str("بيانات المؤسسة", "Institution details") to Screen.InstitutionProfile else T4.teacherProfile to Screen.TeacherProfile,
                         T3.reviewerSettings to Screen.ReviewerSettings,
                         T4.notifSettings to Screen.NotificationPrefs,
                         T4.security to Screen.Security,

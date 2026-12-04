@@ -19,6 +19,7 @@ private suspend inline fun <reified T> Api.sendJson(method: String, path: String
 }
 
 // ── Profile & settings ──
+suspend fun Api.saveInstitution(fields: JsonObject) { sendJson<JsonObject>("PUT", "institutions/me", fields) }
 suspend fun Api.updateMe(fields: JsonObject): Me = sendJson<MeEnvelope>("PATCH", "users/me", fields).user
 suspend fun Api.deleteAccount(password: String?, confirm: String?) =
     client.delete("users/me") { auth(); contentType(ContentType.Application.Json); setBody(body("password" to omitIfNull(password), "confirm" to omitIfNull(confirm))) }.ok()

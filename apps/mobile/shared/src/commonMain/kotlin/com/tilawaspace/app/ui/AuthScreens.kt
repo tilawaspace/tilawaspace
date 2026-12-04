@@ -111,15 +111,22 @@ fun RegisterScreen() {
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var accountType by remember { mutableStateOf("PERSONAL") }
+    var gender by remember { mutableStateOf<String?>(null) }
+    var country by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
     var agree by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     AuthLayout(t(T.register)) {
+        AccountTypePicker(accountType) { accountType = it }
         Field(name, { name = it }, t(T.displayName))
         Field(username, { username = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.lowercase() }, t(T.username))
         Field(email, { email = it.trim() }, t(T.email), keyboard = KeyboardType.Email)
         Field(password, { password = it }, t(T.password), password = true)
+        if (accountType == "PERSONAL") GenderPicker(gender) { gender = it }
+        CountryCityFields(country, city, { country = it }, { city = it })
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Checkbox(checked = agree, onCheckedChange = { agree = it })
             TextButton(onClick = { nav.push(Screen.Legal("terms")) }) { Text(t(T.agree), style = MaterialTheme.typography.bodySmall) }
@@ -129,7 +136,12 @@ fun RegisterScreen() {
             onClick = {
                 busy = true; error = null
                 scope.launch {
-                    runCatching { AppState.api.register(name.trim(), username, email, password, lang) }
+                    runCatching {
+                        AppState.api.register(
+                            name.trim(), username, email, password, lang, accountType,
+                            gender.takeIf { accountType == "PERSONAL" }, country.ifBlank { null }, city.ifBlank { null },
+                        )
+                    }
                         .onSuccess { AppState.signIn(it); nav.replace(Screen.VerifyEmail) }
                         .onFailure { error = it.message }
                     busy = false

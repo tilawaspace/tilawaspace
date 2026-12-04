@@ -71,6 +71,7 @@ import com.tilawaspace.app.data.saveTeacherProfile
 import com.tilawaspace.app.data.stopTeaching
 import com.tilawaspace.app.data.unlinkGoogle
 import com.tilawaspace.app.data.updateMe
+import com.tilawaspace.app.data.saveInstitution
 import com.tilawaspace.app.data.updatePrefs
 import com.tilawaspace.app.data.verificationRequests
 import com.tilawaspace.app.imageToJpeg
@@ -185,6 +186,8 @@ fun EditProfileScreen() {
     var country by remember { mutableStateOf(me.country ?: "") }
     var city by remember { mutableStateOf(me.city ?: "") }
     var gender by remember { mutableStateOf(me.gender) }
+    var languages by remember { mutableStateOf(me.languages.joinToString(", ")) }
+    var interests by remember { mutableStateOf(me.interests.joinToString(", ")) }
     var isPrivate by remember { mutableStateOf(me.isPrivate) }
     var msgPrivacy by remember { mutableStateOf(me.messagePrivacy ?: "EVERYONE") }
     var cEmail by remember { mutableStateOf(me.contactEmail ?: "") }
@@ -215,16 +218,10 @@ fun EditProfileScreen() {
             if (cover != null) TextButton(onClick = { cover = null }) { Text("${t(T.remove)} · ${t(T4.cover)}") }
             OutlinedTextField(name, { name = it.take(80) }, label = { Text(t(T.displayName)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(bio, { bio = it.take(1000) }, label = { Text(t(T4.bio)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(country, { country = it.take(80) }, label = { Text(t(T4.country)) }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(city, { city = it.take(80) }, label = { Text(t(T4.city)) }, singleLine = true, modifier = Modifier.weight(1f))
-            }
-            Labeled(t(T4.gender)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(gender == "MALE", { gender = "MALE" }, label = { Text(t(T4.male)) })
-                    FilterChip(gender == "FEMALE", { gender = "FEMALE" }, label = { Text(t(T4.female)) })
-                }
-            }
+            CountryCityFields(country, city, { country = it }, { city = it })
+            if (me.accountType != "INSTITUTION") GenderPicker(gender) { gender = it }
+            OutlinedTextField(languages, { languages = it.take(300) }, label = { Text(t(Str("اللغات (افصل بفاصلة)", "Languages (comma separated)"))) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(interests, { interests = it.take(300) }, label = { Text(t(Str("الاهتمامات (افصل بفاصلة)", "Interests (comma separated)"))) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Labeled(t(T4.whoCanMessage)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("EVERYONE" to T4.everyone, "FOLLOWING" to T4.followingOnly, "NOBODY" to T4.nobody).forEach { (k, v) -> FilterChip(msgPrivacy == k, { msgPrivacy = k }, label = { Text(t(v)) }) }
@@ -245,6 +242,8 @@ fun EditProfileScreen() {
                                 "displayName" to name.trim(), "bio" to bio.trim().ifBlank { null }, "avatarUrl" to avatar, "coverUrl" to cover,
                                 "country" to country.trim().ifBlank { null }, "city" to city.trim().ifBlank { null }, "gender" to gender,
                                 "isPrivate" to isPrivate, "messagePrivacy" to msgPrivacy,
+                                "languages" to languages.split(',', '،').map { it.trim() }.filter { it.isNotEmpty() },
+                                "interests" to interests.split(',', '،').map { it.trim() }.filter { it.isNotEmpty() },
                                 "contactEmail" to cEmail.trim().ifBlank { null }, "contactPhone" to cPhone.trim().ifBlank { null }, "showContact" to showContact,
                             ))
                         }.onSuccess { AppState.refreshMe(); nav.pop() }.onFailure { error = it.message }
@@ -523,5 +522,51 @@ fun ForgotPasswordScreen() {
             error = null
             scope.launch { runCatching { AppState.api.resetPassword(email, code, pass) }.onSuccess { nav.replace(Screen.Login) }.onFailure { error = it.message } }
         }) { Text(t(T4.changePassword)) }
+    }
+}
+
+
+/** Institution details (address, website, programs, registration, social links) — as on the website's settings. */
+@Composable
+fun InstitutionProfileScreen() {
+    val nav = nav()
+    val scope = rememberCoroutineScope()
+    val me = AppState.me.collectAsState().value ?: return
+    val ip = me.institutionProfile
+    var address by remember { mutableStateOf(ip?.address ?: "") }
+    var website by remember { mutableStateOf(ip?.website ?: "") }
+    var programs by remember { mutableStateOf(ip?.programs ?: "") }
+    var registration by remember { mutableStateOf(ip?.registrationInfo ?: "") }
+    var social by remember { mutableStateOf(ip?.socialLinks?.entries?.joinToString("\n") { "${it.key}=${it.value}" } ?: "") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    ScreenFrame(title = t(Str("بيانات المؤسسة", "Institution details"))) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(address, { address = it.take(300) }, label = { Text(t(Str("العنوان", "Address"))) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(website, { website = it.trim().take(300) }, label = { Text(t(Str("الموقع الإلكتروني", "Website"))) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(programs, { programs = it.take(4000) }, label = { Text(t(Str("البرامج والحلقات", "Programs"))) }, modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp))
+            OutlinedTextField(registration, { registration = it.take(2000) }, label = { Text(t(Str("طريقة التسجيل", "How to register"))) }, modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp))
+            OutlinedTextField(
+                social, { social = it.take(2000) }, label = { Text(t(Str("روابط التواصل (سطر لكل رابط: الاسم=الرابط)", "Social links (one per line: name=url)"))) },
+                placeholder = { Text("facebook=https://facebook.com/…") }, modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp),
+            )
+            error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
+            Button(
+                enabled = !busy, modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    busy = true; error = null
+                    scope.launch {
+                        runCatching {
+                            val links = social.lines().mapNotNull { l -> l.split('=', limit = 2).takeIf { it.size == 2 && it[0].isNotBlank() }?.let { it[0].trim() to it[1].trim() } }.toMap()
+                            AppState.api.saveInstitution(body(
+                                "address" to address.trim().ifBlank { null }, "website" to website.ifBlank { null },
+                                "programs" to programs.trim().ifBlank { null }, "registrationInfo" to registration.trim().ifBlank { null }, "socialLinks" to links,
+                            ))
+                        }.onSuccess { AppState.refreshMe(); nav.pop() }.onFailure { error = it.message }
+                        busy = false
+                    }
+                },
+            ) { Text(t(T.save)) }
+        }
     }
 }

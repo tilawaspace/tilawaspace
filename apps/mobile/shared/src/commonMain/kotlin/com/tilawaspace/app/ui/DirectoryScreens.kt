@@ -157,7 +157,7 @@ fun SearchScreen() {
     ScreenFrame(title = t(T3.search)) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                SearchField(q, { q = it }, t(T3.searchHint))
+                SearchField(q, { q = it }, t(T3.searchHint), autoFocus = true)
             }
             val r = result
             if (loading && r == null) item { Loading(kind = SkeletonKind.Rows, count = 6) }

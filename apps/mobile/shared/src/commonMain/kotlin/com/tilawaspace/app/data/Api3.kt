@@ -209,7 +209,11 @@ suspend fun Api.googleLogin(idToken: String): GoogleResult = client.post("auth/g
     contentType(ContentType.Application.Json); setBody(body("idToken" to idToken))
 }.read()
 
-suspend fun Api.googleComplete(signupToken: String, username: String, displayName: String, locale: String): AuthResponse = client.post("auth/google/complete") {
+suspend fun Api.googleComplete(
+    signupToken: String, username: String, displayName: String, locale: String,
+    accountType: String = "PERSONAL", gender: String? = null, country: String? = null, city: String? = null,
+): AuthResponse = client.post("auth/google/complete") {
     contentType(ContentType.Application.Json)
-    setBody(body("signupToken" to signupToken, "username" to username, "displayName" to displayName, "locale" to locale))
+    setBody(body("signupToken" to signupToken, "username" to username, "displayName" to displayName, "locale" to locale,
+        "accountType" to accountType, "gender" to (gender ?: Omit), "country" to (country ?: Omit), "city" to (city ?: Omit)))
 }.read()

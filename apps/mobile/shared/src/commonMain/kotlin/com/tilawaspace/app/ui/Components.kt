@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.clickable
@@ -188,15 +189,22 @@ fun Modifier.mirrorInRtl(): Modifier {
 
 /** Compact one-line search field (46 dp) used on every search screen; the hint never wraps. */
 @Composable
-fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, autoFocus: Boolean = false) {
     val c = Tilawa.colors
     var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // autoFocus: put the cursor in the field and open the keyboard as soon as the screen appears.
+    val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(150)
+        runCatching { focus.requestFocus(); keyboard?.show() }
+    }
     androidx.compose.foundation.text.BasicTextField(
         value = value, onValueChange = onValueChange, singleLine = true,
         textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.text),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(c.brand),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-        modifier = modifier.fillMaxWidth().height(46.dp).onFocusChanged { focused = it.isFocused },
+        modifier = modifier.fillMaxWidth().height(46.dp).focusRequester(focus).onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->
             Row(
                 Modifier.fillMaxSize().clip(RoundedCornerShape(50)).background(c.surface)

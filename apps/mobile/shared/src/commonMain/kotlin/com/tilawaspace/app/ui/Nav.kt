@@ -41,6 +41,7 @@ sealed interface Screen {
     data class LearningDetail(val id: String) : Screen
     data object EditProfile : Screen
     data object TeacherProfile : Screen
+    data object InstitutionProfile : Screen
     data object NotificationPrefs : Screen
     data object Security : Screen
     data object Verification : Screen

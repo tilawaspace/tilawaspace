@@ -154,6 +154,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         is Screen.LearningDetail -> LearningDetailScreen(screen.id)
                         Screen.EditProfile -> EditProfileScreen()
                         Screen.TeacherProfile -> TeacherProfileScreen()
+                        Screen.InstitutionProfile -> com.tilawaspace.app.ui.InstitutionProfileScreen()
                         Screen.NotificationPrefs -> NotificationPrefsScreen()
                         Screen.Security -> SecurityScreen()
                         Screen.Verification -> VerificationScreen()

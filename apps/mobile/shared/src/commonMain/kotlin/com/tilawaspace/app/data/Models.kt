@@ -18,6 +18,15 @@ data class UserSummary(
 )
 
 @Serializable
+data class MyInstitutionProfile(
+    val address: String? = null,
+    val website: String? = null,
+    val programs: String? = null,
+    val registrationInfo: String? = null,
+    val socialLinks: Map<String, String>? = null,
+)
+
+@Serializable
 data class Me(
     val id: String,
     val username: String,
@@ -44,6 +53,9 @@ data class Me(
     val googleLinked: Boolean = false,
     val teacherProfile: TeacherProfile? = null,
     val notificationPrefs: NotificationPrefs? = null,
+    val languages: List<String> = emptyList(),
+    val interests: List<String> = emptyList(),
+    val institutionProfile: MyInstitutionProfile? = null,
 ) {
     fun summary() = UserSummary(id, username, displayName, avatarUrl, accountType, isTeacher, isVerified)
 }

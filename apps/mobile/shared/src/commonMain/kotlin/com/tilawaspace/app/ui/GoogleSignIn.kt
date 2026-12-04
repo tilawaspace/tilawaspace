@@ -84,12 +84,19 @@ fun GoogleCompleteScreen(signupToken: String, name: String, username: String) {
     val lang = LocalLang.current
     var displayName by remember { mutableStateOf(name) }
     var user by remember { mutableStateOf(username) }
+    var accountType by remember { mutableStateOf("PERSONAL") }
+    var gender by remember { mutableStateOf<String?>(null) }
+    var country by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
     var agree by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     AuthLayout(t(completeTitle)) {
+        AccountTypePicker(accountType) { accountType = it }
         Field(displayName, { displayName = it }, t(T.displayName))
         Field(user, { user = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.lowercase() }, t(T.username))
+        if (accountType == "PERSONAL") GenderPicker(gender) { gender = it }
+        CountryCityFields(country, city, { country = it }, { city = it })
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Checkbox(checked = agree, onCheckedChange = { agree = it })
             TextButton(onClick = { nav.push(Screen.Legal("terms")) }) { Text(t(T.agree), style = MaterialTheme.typography.bodySmall) }
@@ -100,7 +107,7 @@ fun GoogleCompleteScreen(signupToken: String, name: String, username: String) {
             onClick = {
                 busy = true; error = null
                 scope.launch {
-                    runCatching { AppState.api.googleComplete(signupToken, user, displayName.trim(), lang) }
+                    runCatching { AppState.api.googleComplete(signupToken, user, displayName.trim(), lang, accountType, gender.takeIf { accountType == "PERSONAL" }, country.ifBlank { null }, city.ifBlank { null }) }
                         .onSuccess { AppState.signIn(it); if (it.user.emailVerified) nav.resetToMain() else nav.replace(Screen.VerifyEmail) }
                         .onFailure { error = it.message }
                     busy = false

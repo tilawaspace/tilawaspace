@@ -69,12 +69,16 @@ class Api(private val token: () -> String?) {
     suspend fun login(login: String, password: String): AuthResponse =
         client.post("auth/login") { contentType(ContentType.Application.Json); setBody(buildJsonObject { put("login", login); put("password", password) }) }.read()
 
-    suspend fun register(displayName: String, username: String, email: String, password: String, locale: String): AuthResponse =
+    suspend fun register(
+        displayName: String, username: String, email: String, password: String, locale: String,
+        accountType: String = "PERSONAL", gender: String? = null, country: String? = null, city: String? = null,
+    ): AuthResponse =
         client.post("auth/register") {
             contentType(ContentType.Application.Json)
             setBody(buildJsonObject {
                 put("displayName", displayName); put("username", username); put("email", email)
-                put("password", password); put("locale", locale)
+                put("password", password); put("locale", locale); put("accountType", accountType)
+                gender?.let { put("gender", it) }; country?.let { put("country", it) }; city?.let { put("city", it) }
             })
         }.read()
 
