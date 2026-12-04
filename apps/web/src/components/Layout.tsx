@@ -180,6 +180,7 @@ export function Layout() {
           </form>
         )}
       </header>
+      <div className="topbar-spacer" aria-hidden />
       {user && !user.emailVerified && loc.pathname !== "/verify-email" && (
         <div className="verify-banner">
           <span>✉️ {t("verify.banner")}</span>

@@ -176,8 +176,11 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 /* ── Layout ── */
 .topbar {
-  position: sticky;
+  /* Fixed (not sticky): mobile browsers move sticky bars down while their address bar hides,
+     leaving a gap above. A fixed bar stays glued to the top; .topbar-spacer keeps its room. */
+  position: fixed;
   top: 0;
+  inset-inline: 0;
   z-index: 20;
   /* Edge-to-edge screens (notch, Android status bar): the bar's background fills the area
      behind the status bar and its content starts below it. */
@@ -189,6 +192,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   border-block-end: 1px solid var(--border);
   min-height: calc(var(--topbar-h) + var(--safe-top));
 }
+.topbar-spacer { height: calc(var(--topbar-h) + var(--safe-top)); flex-shrink: 0; }
 .topbar-inner {
   max-width: 1280px;
   margin: 0 auto;
@@ -1871,3 +1875,20 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
   .hero-actions .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px; justify-content: center; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 420px) { .hero-long { display: none; } .hero-short { display: inline; } }
+
+/* Store buttons: same width, two per row; one per row on very small screens. */
+.store-badges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.store-badges .store-badge { width: 100%; min-width: 0; box-sizing: border-box; }
+.store-badges .store-text { min-width: 0; }
+.store-badges .store-text small, .store-badges .store-text strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 340px) { .store-badges { grid-template-columns: minmax(0, 1fr); } }
+
+/* Unread counters: the same strong red with white bold digits in light and dark mode, ringed to stand out on any bar. */
+.bell .dot { background: #e5484d; color: #fff; font-weight: 700; line-height: 1; padding-inline: 4px; box-shadow: 0 0 0 2px var(--surface); font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) {
+  .store-badges .store-badge { gap: 7px; padding-block: 5px; padding-inline: 5px 8px; border-radius: 12px; }
+  .store-badges .store-ico { width: 28px; height: 28px; border-radius: 8px; }
+  .store-badges .store-ico svg { width: 16px; height: 16px; }
+  .store-badges .store-text small { font-size: 0.6rem; }
+  .store-badges .store-text strong { font-size: 0.82rem; }
+}
