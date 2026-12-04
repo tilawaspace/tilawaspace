@@ -8,6 +8,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.util.SizeF
+import android.os.Bundle
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -25,9 +28,17 @@ private fun openApp(ctx: Context, link: String, code: Int): PendingIntent {
  */
 class PrayerWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
-        val views = build(ctx)
-        ids.forEach { manager.updateAppWidget(it, views) }
+        ids.forEach { manager.updateAppWidget(it, views(ctx, manager, it)) }
     }
+
+    override fun onAppWidgetOptionsChanged(ctx: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+        manager.updateAppWidget(id, views(ctx, manager, id))
+    }
+
+    /** Full layout, or just the header when the widget is only one row tall. */
+    private fun views(ctx: Context, manager: AppWidgetManager, id: Int): RemoteViews =
+        if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(SizeF(150f, 40f) to build(ctx, true), SizeF(150f, 100f) to build(ctx, false)))
+        else build(ctx, manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120) in 1..99)
 
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == ACTION_TICK || intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
@@ -44,20 +55,21 @@ class PrayerWidget : AppWidgetProvider() {
         ctx, 7311, Intent(ctx, PrayerWidget::class.java).setAction(ACTION_TICK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    private fun build(ctx: Context): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.widget_prayer)
-        v.setOnClickPendingIntent(R.id.root, openApp(ctx, "/prayer", 7310))
+    private fun build(ctx: Context, compact: Boolean): RemoteViews {
         val raw = prefs(ctx).getString("prayer", null)
         val data = raw?.let { runCatching { JSONObject(it) }.getOrNull() }
+        // The app's language (not the phone's), so the widget never mixes Arabic and English.
+        val ar = data?.optString("lang", "ar")?.let { it == "ar" } ?: (java.util.Locale.getDefault().language == "ar")
+        val v = RemoteViews(ctx.packageName, if (ar) R.layout.widget_prayer else R.layout.widget_prayer_ltr)
+        v.setOnClickPendingIntent(R.id.root, openApp(ctx, "/prayer", 7310))
         val now = System.currentTimeMillis()
         if (data == null) {
-            v.setTextViewText(R.id.label, ctx.getString(R.string.widget_prayer_name))
-            v.setTextViewText(R.id.next, ctx.getString(R.string.widget_open_app))
-            v.setViewVisibility(R.id.countdown, View.GONE)
+            v.setTextViewText(R.id.label, if (ar) "مواقيت الصلاة" else "Prayer times")
+            v.setTextViewText(R.id.next, if (ar) "افتح التطبيق لتحديد مدينتك" else "Open the app to set your city")
+            v.setViewVisibility(R.id.countBox, View.GONE)
             v.setViewVisibility(R.id.row, View.GONE)
             return v
         }
-        val ar = data.optString("lang", "ar") == "ar"
         val days = data.optJSONArray("days")
         // All future prayer moments (sunrise is shown in the list but isn't a "next prayer").
         data class T(val n: String, val name: String, val at: Long, val local: String, val date: String)
@@ -75,8 +87,11 @@ class PrayerWidget : AppWidgetProvider() {
         // The day shown: the day of the next prayer (after isha it shows tomorrow).
         val shownDate = next?.date ?: all.lastOrNull()?.date
         val shown = all.filter { it.date == shownDate && it.n != "sunrise" }
-        v.setTextViewText(R.id.label, data.optString("label"))
-        v.setViewVisibility(R.id.row, View.VISIBLE)
+        val place = data.optString("label")
+        val nextWord = if (ar) "الصلاة القادمة" else "Next prayer"
+        v.setTextViewText(R.id.label, if (place.isNotBlank()) "$nextWord · $place" else nextWord)
+        v.setTextViewText(R.id.left, if (ar) "متبقي" else "Starts in")
+        v.setViewVisibility(R.id.row, if (compact) View.GONE else View.VISIBLE)
         val cells = listOf(R.id.cell0, R.id.cell1, R.id.cell2, R.id.cell3, R.id.cell4)
         val names = listOf(R.id.name0, R.id.name1, R.id.name2, R.id.name3, R.id.name4)
         val timeIds = listOf(R.id.time0, R.id.time1, R.id.time2, R.id.time3, R.id.time4)
@@ -88,12 +103,12 @@ class PrayerWidget : AppWidgetProvider() {
             v.setTextViewText(names[i], t.name)
             v.setTextViewText(timeIds[i], t.local)
             v.setInt(cells[i], "setBackgroundResource", if (isNext) R.drawable.widget_chip_next else R.drawable.widget_chip)
-            v.setTextColor(names[i], if (isNext) 0xFF3D2C00.toInt() else 0xFFCFE6DD.toInt())
+            v.setTextColor(names[i], if (isNext) 0xFF4A3500.toInt() else 0xFFBFDCD0.toInt())
             v.setTextColor(timeIds[i], if (isNext) 0xFF0A4536.toInt() else 0xFFFFFFFF.toInt())
         }
         if (next != null) {
-            v.setTextViewText(R.id.next, "${ctx.getString(R.string.widget_next)}: ${next.name} ${next.local}")
-            v.setViewVisibility(R.id.countdown, View.VISIBLE)
+            v.setTextViewText(R.id.next, "${next.name}  ${next.local}")
+            v.setViewVisibility(R.id.countBox, View.VISIBLE)
             v.setChronometerCountDown(R.id.countdown, true)
             v.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + (next.at - now), null, true)
             // Redraw right after the prayer time to move to the following prayer.
@@ -101,8 +116,8 @@ class PrayerWidget : AppWidgetProvider() {
                 (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, next.at + 1000, tick(ctx))
             }
         } else {
-            v.setTextViewText(R.id.next, ctx.getString(R.string.widget_open_app))
-            v.setViewVisibility(R.id.countdown, View.GONE)
+            v.setTextViewText(R.id.next, if (ar) "افتح التطبيق لتحديث المواقيت" else "Open the app to refresh")
+            v.setViewVisibility(R.id.countBox, View.GONE)
         }
         return v
     }
@@ -127,9 +142,12 @@ class AzkarWidget : AppWidgetProvider() {
     }
 
     private fun build(ctx: Context): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.widget_azkar)
         val data = prefs(ctx).getString("azkar", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         val ar = data?.optString("lang", "ar") != "en"
+        val v = RemoteViews(ctx.packageName, if (ar) R.layout.widget_azkar else R.layout.widget_azkar_ltr)
+        v.setTextViewText(R.id.title, if (ar) "📿 ذكر ودعاء" else "📿 Remembrance")
+        v.setTextViewText(R.id.brand, if (ar) "مجتمع تلاوة" else "TilawaSpace")
+        v.setTextViewText(R.id.nextBtn, if (ar) "التالي ↻" else "Next ↻")
         val items = data?.optJSONArray("items")
         val list = buildList {
             for (i in 0 until (items?.length() ?: 0)) items!!.getJSONObject(i).let { add(Triple(it.optString("ar"), it.optString("en"), it.optInt("count", 1))) }
@@ -138,7 +156,8 @@ class AzkarWidget : AppWidgetProvider() {
         val idx = ((hour + prefs(ctx).getInt("azkar.offset", 0)) % list.size).toInt()
         val (zAr, zEn, count) = list[idx]
         v.setTextViewText(R.id.zikr, if (ar) zAr else zEn.ifBlank { zAr })
-        v.setTextViewText(R.id.count, if (count > 1) (if (ar) "$count مرات" else "$count times") else "")
+        v.setTextViewText(R.id.count, "×$count")
+        v.setViewVisibility(R.id.count, if (count > 1) View.VISIBLE else View.GONE)
         v.setOnClickPendingIntent(R.id.zikr, openApp(ctx, "/azkar", 7320))
         v.setOnClickPendingIntent(R.id.nextBtn, PendingIntent.getBroadcast(ctx, 7321, Intent(ctx, AzkarWidget::class.java).setAction(ACTION_NEXT), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         return v
