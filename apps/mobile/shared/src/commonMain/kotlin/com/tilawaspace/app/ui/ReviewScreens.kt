@@ -116,7 +116,7 @@ fun ReviewScreen() {
                         val list = st.data
                         when {
                             list == null && st.error != null -> item { ErrorState(t(T.loadError)) { st.reload() } }
-                            list == null -> item { Loading() }
+                            list == null -> item { Loading(kind = SkeletonKind.Block, count = 3) }
                             list.isEmpty() -> item { EmptyState(t(T3.noResults)) }
                             else -> items(list, key = { it.user.id }) { r ->
                                 Card {
@@ -156,7 +156,7 @@ fun ReviewScreen() {
                         val list = st.data
                         when {
                             list == null && st.error != null -> item { ErrorState(t(T.loadError)) { st.reload() } }
-                            list == null -> item { Loading() }
+                            list == null -> item { Loading(kind = SkeletonKind.Rows, count = 5) }
                             list.isEmpty() -> item { EmptyState(t(T3.noResults)) }
                             else -> items(list, key = { it.id }) { r ->
                                 val other = if (role == "member") r.reviewer else r.member
@@ -254,7 +254,7 @@ fun ReviewRequestScreen(id: String) {
         val req = r
         when {
             failed -> Box(Modifier.padding(padding)) { ErrorState(t(T.loadError)) { failed = false; reload++ } }
-            req == null -> Loading(Modifier.padding(padding))
+            req == null -> Loading(Modifier.padding(padding).padding(16.dp), kind = SkeletonKind.Block, count = 2)
             else -> Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val iAmMember = req.member.id == me?.id
                 val other = if (iAmMember) req.reviewer else req.member

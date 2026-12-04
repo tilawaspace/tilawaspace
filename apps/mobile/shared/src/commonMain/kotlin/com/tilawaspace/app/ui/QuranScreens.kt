@@ -253,7 +253,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
                         }
                     }
                     error != null -> ErrorState(t(T.loadError)) { reload++ }
-                    else -> Loading(Modifier.fillMaxSize())
+                    else -> Loading(Modifier.fillMaxSize(), kind = SkeletonKind.Text, count = 6)
                 }
             }
             val c = current
@@ -288,11 +288,11 @@ fun PlayerBar(surah: Int, ayah: Int, playing: Boolean, failed: Boolean, insetBot
                 )
             }
             // Previous / next follow reading order (right-to-left in Arabic).
-            IconButton(onClick = { QuranPlayer.skip(-1) }) { Icon(Icons.Filled.SkipPrevious, null) }
+            IconButton(onClick = { QuranPlayer.skip(-1) }) { Icon(Icons.Filled.SkipPrevious, null, Modifier.mirrorInRtl()) }
             FilledIconButton(onClick = { QuranPlayer.toggle() }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand)) {
                 Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) t(T.pause) else t(T.play))
             }
-            IconButton(onClick = { QuranPlayer.skip(1) }) { Icon(Icons.Filled.SkipNext, null) }
+            IconButton(onClick = { QuranPlayer.skip(1) }) { Icon(Icons.Filled.SkipNext, null, Modifier.mirrorInRtl()) }
             IconButton(onClick = { QuranPlayer.stop() }) { Icon(Icons.Outlined.Close, t(T.stop)) }
         }
     }

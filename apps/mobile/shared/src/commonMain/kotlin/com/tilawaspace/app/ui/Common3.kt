@@ -56,7 +56,7 @@ fun <T> Loaded(st: LoadState<T>, modifier: Modifier = Modifier.fillMaxSize(), co
     when {
         d != null -> content(d)
         st.error != null -> Box(modifier) { ErrorState(t(T.loadError)) { st.reload() } }
-        else -> Loading(modifier)
+        else -> Loading(modifier.padding(16.dp), kind = SkeletonKind.Block, count = 3)
     }
 }
 

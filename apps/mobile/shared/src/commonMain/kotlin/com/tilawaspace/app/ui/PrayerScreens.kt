@@ -165,7 +165,7 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                     } else if (error) {
                         Text(t(T.loadError), color = Color.White)
                         TextButton(onClick = { reload++ }) { Text(t(T.retry), color = Gold) }
-                    } else Loading()
+                    } else Loading(kind = SkeletonKind.Text, count = 1)
                 }
             }
             if (tm != null) Card {
@@ -292,7 +292,7 @@ private fun CityPicker(onDismiss: () -> Unit, onPick: (City) -> Unit) {
                         }
                     }
                     failed -> Text(t(T.loadError), color = Tilawa.colors.danger)
-                    else -> Loading()
+                    else -> Loading(kind = SkeletonKind.Rows, count = 6)
                 }
             }
         },
@@ -327,7 +327,7 @@ fun QiblaScreen() {
                 if (failed) {
                     Text(t(T.locationFailed), textAlign = TextAlign.Center)
                     OutlinedButton(onClick = { failed = false; locate() }) { Text(t(T.useMyLocation)) }
-                } else Loading()
+                } else Loading(kind = SkeletonKind.Block, count = 1)
             } else {
                 QiblaDial(l, heading)
                 OutlinedButton(onClick = { failed = false; locate() }) {

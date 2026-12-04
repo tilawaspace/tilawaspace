@@ -221,7 +221,7 @@ fun FollowListScreen(username: String, kind: String) {
             items(pager.items, key = { it.id }) { u -> UserRow(u) { nav.push(Screen.Profile(u.username)) } }
             item {
                 when {
-                    pager.loading -> Loading()
+                    pager.loading -> Loading(kind = SkeletonKind.Rows, count = if (pager.items.isEmpty()) 8 else 1)
                     pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
                     pager.endReached && pager.items.isEmpty() -> EmptyState(t(T3.noResults))
                 }
@@ -255,7 +255,7 @@ fun SavedScreen() {
             items(pager.items, key = { it.id }) { PostCard(it) }
             item {
                 when {
-                    pager.loading -> Loading()
+                    pager.loading -> Loading(count = if (pager.items.isEmpty()) 3 else 1)
                     pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
                     pager.endReached && pager.items.isEmpty() -> EmptyState(t(T3.noResults))
                 }
@@ -303,7 +303,7 @@ fun ExplorePostsScreen() {
             items(pager.items, key = { it.id }) { PostCard(it) }
             item {
                 when {
-                    pager.loading -> Loading()
+                    pager.loading -> Loading(count = if (pager.items.isEmpty()) 3 else 1)
                     pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
                     pager.endReached && pager.items.isEmpty() -> EmptyState(t(T3.noResults))
                 }
@@ -340,7 +340,7 @@ fun InstitutionsScreen() {
             }
             item {
                 when {
-                    pager.loading -> Loading()
+                    pager.loading -> Loading(kind = SkeletonKind.Rows, count = if (pager.items.isEmpty()) 6 else 1)
                     pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
                     pager.endReached && pager.items.isEmpty() -> EmptyState(t(T3.noResults))
                 }

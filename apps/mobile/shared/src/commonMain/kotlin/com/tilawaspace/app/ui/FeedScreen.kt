@@ -85,7 +85,7 @@ fun FeedScreen(contentPadding: PaddingValues, list: androidx.compose.foundation.
                 items(pager.items, key = { it.id }) { PostCard(it) }
                 item {
                     when {
-                        pager.loading && !pager.refreshing -> Loading()
+                        pager.loading && !pager.refreshing -> Loading(count = if (pager.items.isEmpty()) 3 else 1)
                         pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
                         pager.endReached && pager.items.isEmpty() -> EmptyState(t(T.emptyFeed))
                     }

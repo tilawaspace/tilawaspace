@@ -165,7 +165,7 @@ fun SearchScreen() {
                 )
             }
             val r = result
-            if (loading && r == null) item { Loading() }
+            if (loading && r == null) item { Loading(kind = SkeletonKind.Rows, count = 6) }
             if (r != null) {
                 if (r.users.isEmpty() && r.posts.isEmpty() && r.opportunities.isEmpty() && r.surahs.isEmpty()) item { EmptyState(t(T3.noResults)) }
                 if (r.surahs.isNotEmpty()) {
@@ -246,7 +246,7 @@ fun TeachersScreen() {
             items(pager.items, key = { it.id }) { TeacherRow(it) }
             item {
                 when {
-                    pager.loading -> Loading()
+                    pager.loading -> Loading(kind = SkeletonKind.Block, count = if (pager.items.isEmpty()) 4 else 1)
                     pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
                     pager.endReached && pager.items.isEmpty() -> EmptyState(t(T3.noResults))
                 }
@@ -319,7 +319,7 @@ fun OpportunitiesScreen() {
                 items(pager.items, key = { it.id }) { OpportunityCard(it) }
                 item {
                     when {
-                        pager.loading -> Loading()
+                        pager.loading -> Loading(count = if (pager.items.isEmpty()) 3 else 1)
                         pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
                         pager.endReached && pager.items.isEmpty() -> EmptyState(t(T3.noResults))
                     }

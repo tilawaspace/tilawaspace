@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,10 +71,70 @@ fun Chip(text: String, gold: Boolean = false, modifier: Modifier = Modifier) {
 
 private val Color6B4E10 = androidx.compose.ui.graphics.Color(0xFF7A5A14)
 
+/** Shapes of the loading placeholders. */
+enum class SkeletonKind { Posts, Rows, Text, Block }
+
+/** Shimmering brush shared by all skeleton shapes. */
 @Composable
-fun Loading(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = Tilawa.colors.brand, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
+fun shimmerBrush(): androidx.compose.ui.graphics.Brush {
+    val base = Tilawa.colors.border.copy(alpha = 0.55f)
+    val light = Tilawa.colors.surface2
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "shimmer")
+    val x by t.animateFloat(
+        initialValue = -600f, targetValue = 1400f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "x",
+    )
+    return androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(base, light, base),
+        start = androidx.compose.ui.geometry.Offset(x, 0f), end = androidx.compose.ui.geometry.Offset(x + 400f, 120f),
+    )
+}
+
+@Composable
+fun SkeletonBox(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(8.dp), brush: androidx.compose.ui.graphics.Brush = shimmerBrush()) {
+    Box(modifier.clip(shape).background(brush))
+}
+
+/**
+ * Loading placeholder in the shape of the content (skeleton with shimmer) — used everywhere
+ * instead of a spinner. [count] = how many items to sketch.
+ */
+@Composable
+fun Loading(modifier: Modifier = Modifier, kind: SkeletonKind = SkeletonKind.Posts, count: Int = 2) {
+    val brush = shimmerBrush()
+    Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        repeat(count) { i ->
+            when (kind) {
+                SkeletonKind.Posts -> Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SkeletonBox(Modifier.size(44.dp), CircleShape, brush)
+                            Column(Modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SkeletonBox(Modifier.fillMaxWidth(0.45f).height(12.dp), brush = brush)
+                                SkeletonBox(Modifier.fillMaxWidth(0.3f).height(10.dp), brush = brush)
+                            }
+                        }
+                        SkeletonBox(Modifier.fillMaxWidth().height(12.dp), brush = brush)
+                        SkeletonBox(Modifier.fillMaxWidth(0.8f).height(12.dp), brush = brush)
+                        if (i % 2 == 0) SkeletonBox(Modifier.fillMaxWidth().height(44.dp), RoundedCornerShape(50), brush)
+                    }
+                }
+                SkeletonKind.Rows -> Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SkeletonBox(Modifier.size(42.dp), CircleShape, brush)
+                    Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SkeletonBox(Modifier.fillMaxWidth(if (i % 2 == 0) 0.6f else 0.45f).height(12.dp), brush = brush)
+                        SkeletonBox(Modifier.fillMaxWidth(0.35f).height(10.dp), brush = brush)
+                    }
+                }
+                SkeletonKind.Text -> Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SkeletonBox(Modifier.fillMaxWidth().height(18.dp), brush = brush)
+                    SkeletonBox(Modifier.fillMaxWidth(0.9f).height(18.dp), brush = brush)
+                    SkeletonBox(Modifier.fillMaxWidth(0.7f).height(18.dp), brush = brush)
+                }
+                SkeletonKind.Block -> SkeletonBox(Modifier.fillMaxWidth().height(if (i == 0) 150.dp else 90.dp), RoundedCornerShape(18.dp), brush)
+            }
+        }
     }
 }
 
@@ -102,3 +165,11 @@ fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 
 @Composable
 fun SectionRow(content: @Composable () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+
+
+/** Flips a directional icon in right-to-left layouts (for icons without an AutoMirrored version). */
+@Composable
+fun Modifier.mirrorInRtl(): Modifier {
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    return if (rtl) this.then(Modifier.graphicsLayer(scaleX = -1f)) else this
+}

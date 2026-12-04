@@ -80,7 +80,7 @@ fun TeacherSection(p: Profile, isMe: Boolean) {
             }
             val list = reviews.data
             when {
-                list == null -> Loading()
+                list == null -> Loading(kind = SkeletonKind.Rows, count = 2)
                 list.isEmpty() -> Text(t(T3.noResults), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                 else -> {
                     val avg = list.map { it.rating }.average()
@@ -143,7 +143,7 @@ fun EvaluationsSection(post: Post) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(t(T3.evaluations), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             val data = st.data
-            if (data == null) Loading() else {
+            if (data == null) Loading(kind = SkeletonKind.Rows, count = 2) else {
                 data.summary.teachers?.let { SummaryBlock(t(T3.teachersEval), it) }
                 data.summary.community?.let { SummaryBlock(t(T3.community), it) }
                 data.evaluations.take(10).forEach { e ->

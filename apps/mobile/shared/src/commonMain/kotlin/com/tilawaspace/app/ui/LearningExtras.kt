@@ -166,7 +166,7 @@ fun CertificateCheckScreen(ref: String) {
                     CertificateCard(r.certificate)
                 }
                 st.error != null -> Text(t(T3.noResults), color = Tilawa.colors.danger)
-                else -> Loading()
+                else -> Loading(kind = SkeletonKind.Block, count = 1)
             }
         }
     }

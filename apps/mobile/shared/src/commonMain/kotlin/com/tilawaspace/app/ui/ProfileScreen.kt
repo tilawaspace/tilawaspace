@@ -74,14 +74,14 @@ fun ProfileScreen(username: String, asTab: Boolean = false, contentPadding: Padd
                         scope.launch { runCatching { AppState.api.follow(p.id, on) }.onFailure { profile = p } }
                     }
                     error != null -> ErrorState(error!!) { scope.launch { load() } }
-                    else -> Loading()
+                    else -> Loading(kind = SkeletonKind.Block, count = 1)
                 }
             }
             profile?.takeIf { it.teacherProfile != null && it.isTeacher }?.let { p -> item { TeacherSection(p, isMe = me?.username == p.username) } }
             items(pager.items, key = { it.id }) { PostCard(it) }
             item {
                 when {
-                    pager.loading -> Loading()
+                    pager.loading -> Loading(count = if (pager.items.isEmpty()) 3 else 1)
                     pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
                     pager.endReached && pager.items.isEmpty() -> EmptyState(t(T.emptyFeed))
                 }

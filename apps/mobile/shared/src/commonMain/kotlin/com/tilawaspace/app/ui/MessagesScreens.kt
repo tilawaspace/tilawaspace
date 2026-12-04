@@ -139,7 +139,7 @@ fun InboxScreen() {
             }
             when {
                 failed -> ErrorState(t(T.loadError)) { failed = false; retry++ }
-                !loaded -> Loading()
+                !loaded -> Loading(kind = SkeletonKind.Rows, count = 7)
                 items.isEmpty() -> EmptyState(t(T3.noMessages))
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(items, key = { it.id }) { c ->
@@ -275,7 +275,7 @@ fun ChatScreen(id: String) {
             Box(Modifier.weight(1f)) {
                 when {
                     loadFailed -> ErrorState(t(T.loadError)) { nav.replace(Screen.Chat(id)) }
-                    c == null -> Loading()
+                    c == null -> Loading(kind = SkeletonKind.Rows, count = 5)
                     else -> LazyColumn(
                         state = list, reverseLayout = true, modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp),

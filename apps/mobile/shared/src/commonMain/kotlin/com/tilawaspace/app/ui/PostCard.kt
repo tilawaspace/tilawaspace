@@ -29,7 +29,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -84,7 +84,7 @@ fun QuranRef(surah: Int, from: Int?, to: Int?) {
     }
     Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.brandSoft) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Outlined.MenuBook, null, tint = Tilawa.colors.brand, modifier = Modifier.size(16.dp))
+            Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = Tilawa.colors.brand, modifier = Modifier.size(16.dp))
             Text(name + range, style = MaterialTheme.typography.bodySmall, color = Tilawa.colors.brand, fontFamily = quranFont())
         }
     }

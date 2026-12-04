@@ -89,7 +89,7 @@ fun PostDetailScreen(id: String) {
                     when {
                         post != null -> PostCard(post!!, openDetail = false)
                         error != null -> ErrorState(error!!) { scope.launch { load() } }
-                        else -> Loading()
+                        else -> Loading(count = 1)
                     }
                 }
                 post?.let { p -> if (p.evaluationEnabled) item { EvaluationsSection(p) } }

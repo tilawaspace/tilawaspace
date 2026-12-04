@@ -100,7 +100,7 @@ fun NotificationsScreen(contentPadding: PaddingValues, onChanged: () -> Unit) {
                 }
                 item {
                     when {
-                        pager.loading && !pager.refreshing -> Loading()
+                        pager.loading && !pager.refreshing -> Loading(kind = SkeletonKind.Rows, count = if (pager.items.isEmpty()) 8 else 1)
                         pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
                         pager.endReached && pager.items.isEmpty() -> EmptyState(t(T.noNotifications))
                     }

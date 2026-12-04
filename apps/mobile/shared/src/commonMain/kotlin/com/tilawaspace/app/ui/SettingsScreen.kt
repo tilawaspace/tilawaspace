@@ -58,7 +58,7 @@ fun SettingsScreen() {
                         T4.security to Screen.Security,
                         T4.verification to Screen.Verification,
                         T4.saved to Screen.Saved,
-                    ).forEach { (label, screen) -> ListRow({ nav.push(screen) }) { Text(t(label), Modifier.weight(1f)); Text("›", color = Tilawa.colors.muted) } }
+                    ).forEach { (label, screen) -> ListRow({ nav.push(screen) }) { Text(t(label), Modifier.weight(1f)); Text(if (isAr()) "‹" else "›", color = Tilawa.colors.muted) } }
                 }
             }
             Card {

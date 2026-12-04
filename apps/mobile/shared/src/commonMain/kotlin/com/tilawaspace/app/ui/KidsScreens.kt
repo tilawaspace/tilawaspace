@@ -133,7 +133,7 @@ fun KidsScreen() {
                 val list = kids.data
                 when {
                     list == null && kids.error != null -> item { ErrorState(t(T.loadError)) { kids.reload() } }
-                    list == null -> item { Loading() }
+                    list == null -> item { Loading(kind = SkeletonKind.Block, count = 2) }
                     list.isEmpty() -> item { EmptyState(t(T3.kidsHint)) { Button(onClick = { adding = true }) { Text(t(T3.addChild)) } } }
                     else -> items(list, key = { it.id }) { c ->
                         Card(Modifier.clickable { nav.push(Screen.Child(c.id)) }) {
@@ -390,7 +390,7 @@ fun KidsModeScreen(childId: String) {
                 lastResult?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Tilawa.colors.brand, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 listOf(
                     Triple("LISTEN", "🎧", T7.listen),
-                    Triple("SURAH_ORDER", "🔢", T3.gameSurahOrder), Triple("NEXT_SURAH", "➡️", T3.gameNextSurah),
+                    Triple("SURAH_ORDER", "🔢", T3.gameSurahOrder), Triple("NEXT_SURAH", if (ar) "⬅️" else "➡️", T3.gameNextSurah),
                     Triple("AYAH_COUNT", "📖", T3.gameAyahCount), Triple("MEMORY_MATCH", "🃏", Str("بطاقات الذاكرة", "Memory match")),
                     Triple("COUNTING", "🍎", T3.gameCounting),
                     Triple("LETTERS", "🔤", Str("الحروف", "Letters")), Triple("PATTERNS", "🔁", Str("الأنماط", "Patterns")),
