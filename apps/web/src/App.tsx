@@ -44,6 +44,7 @@ const LearningPage = lazy(() => import("./pages/Learning").then((m) => ({ defaul
 const EnrollmentPage = lazy(() => import("./pages/Learning").then((m) => ({ default: m.EnrollmentPage })));
 const TermsPage = lazy(() => import("./pages/Legal").then((m) => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import("./pages/Legal").then((m) => ({ default: m.PrivacyPage })));
+const DeleteAccountPage = lazy(() => import("./pages/Legal").then((m) => ({ default: m.DeleteAccountPage })));
 
 export function App() {
   return (
@@ -77,6 +78,7 @@ export function App() {
         <Route path="contact" element={<ContactPage />} />
         <Route path="terms" element={<TermsPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
+        <Route path="delete-account" element={<DeleteAccountPage />} />
         <Route path="verify-email" element={<RequireAuth><VerifyEmailPage /></RequireAuth>} />
         <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="saved" element={<RequireAuth><SavedPage /></RequireAuth>} />

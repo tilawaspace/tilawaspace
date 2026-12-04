@@ -171,3 +171,36 @@ jobs:
         with:
           name: android-screenshots
           path: shots
+
+  # Raw, full-resolution screenshots for the Google Play listing (phone + 7" and 10" tablets). Add [play] to the commit message.
+  play-shots:
+    needs: android
+    if: ${{ contains(github.event.head_commit.message, '[play]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tilawaspace-android-*
+          path: apk
+          merge-multiple: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Capture
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r "$(find apk -name tilawaspace.apk | head -1)"
+            mkdir -p play
+            adb shell pm grant com.tilawaspace.app android.permission.POST_NOTIFICATIONS || true
+            adb shell settings put system time_12_24 24 || true
+            for dev in phone tab7 tab10; do case $dev in phone) adb shell wm size reset; adb shell wm density reset;; tab7) adb shell wm size 1200x1920; adb shell wm density 240;; tab10) adb shell wm size 1600x2560; adb shell wm density 320;; esac; adb shell pm clear com.tilawaspace.app; adb shell pm grant com.tilawaspace.app android.permission.POST_NOTIFICATIONS || true; adb shell am start -n com.tilawaspace.app/.MainActivity; sleep 22; adb exec-out screencap -p > "play/$dev-intro.png"; for r in home surah:36 prayer@21.4225,39.8262,Asia/Riyadh,Makkah azkar zakat hub profile:tilawaspace kidsmode:demo teachers; do n=$(echo "$r" | cut -d@ -f1 | tr ':' '-'); adb shell am force-stop com.tilawaspace.app; adb shell am start -n com.tilawaspace.app/.MainActivity --es open "$r"; sleep 14; adb exec-out screencap -p > "play/$dev-$n.png"; done; done
+            adb shell wm size reset; adb shell wm density reset
+            for f in play/*.png; do convert "$f" -quality 90 "${f%.png}.jpg" 2>/dev/null || true; done
+            for f in play/*.jpg; do n=$(basename "$f" .jpg); echo "===SHOT-BEGIN $n==="; base64 -w 76 "$f"; echo "===SHOT-END $n==="; done
