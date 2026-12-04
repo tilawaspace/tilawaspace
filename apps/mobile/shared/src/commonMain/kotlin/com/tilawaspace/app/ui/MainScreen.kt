@@ -1,5 +1,11 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.unit.dp
+import com.tilawaspace.shared.res.logo
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
 import com.tilawaspace.app.data.sharedAudio
 import com.tilawaspace.app.data.NowPlaying
 import com.tilawaspace.app.data.Realtime
@@ -96,6 +102,41 @@ fun MainScreen() {
     val quranNow by QuranPlayer.current.collectAsState()
     val quranPlaying by QuranPlayer.playing.collectAsState()
     val quranFailed by QuranPlayer.failed.collectAsState()
+    val onTab: (Int) -> Unit = { i ->
+        when {
+            i == 2 -> if (me == null) nav.push(Screen.Login) else nav.push(Screen.Compose)
+            i == 4 && me == null -> nav.push(Screen.Login)
+            i == 0 && tab == 0 -> feedKey++ // tap Home again: back to the top, fresh
+            else -> tab = i
+        }
+    }
+    // Large screens (tablets, unfolded foldables, wide split-screen windows): a navigation rail on the side
+    // instead of the bottom bar, and the content kept to a readable width. Recomputed live on fold/resize.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val wide = maxWidth >= 600.dp
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+    if (wide) androidx.compose.material3.NavigationRail(
+        containerColor = Tilawa.colors.surface,
+        header = {
+            androidx.compose.foundation.Image(
+                org.jetbrains.compose.resources.painterResource(com.tilawaspace.shared.res.Res.drawable.logo), null,
+                Modifier.padding(top = 12.dp, bottom = 8.dp).size(40.dp),
+            )
+        },
+        modifier = Modifier.fillMaxHeight(),
+    ) {
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        tabs.forEachIndexed { i, tb ->
+            androidx.compose.material3.NavigationRailItem(
+                selected = tab == i, onClick = { onTab(i) },
+                icon = { Icon(if (tab == i) tb.selectedIcon else tb.icon, null) },
+                label = { Text(t(tb.label), maxLines = 1) },
+                colors = androidx.compose.material3.NavigationRailItemDefaults.colors(selectedIconColor = Tilawa.colors.brand, selectedTextColor = Tilawa.colors.brand, indicatorColor = Tilawa.colors.brandSoft),
+            )
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+    }
+    Box(Modifier.weight(1f).fillMaxHeight()) {
     Scaffold(
         containerColor = Tilawa.colors.bg,
         topBar = {
@@ -124,7 +165,8 @@ fun MainScreen() {
             )
         },
         bottomBar = {
-          Column {
+          // Without the bottom bar (wide screens) the mini players keep clear of the system navigation bar.
+          Column(if (wide) Modifier.navigationBarsPadding() else Modifier) {
             // Post audio scrolled off screen → sticky mini player (it takes the place of the Quran bar).
             val loadedUrl by sharedAudio.loadedUrl.collectAsState()
             val onScreen by NowPlaying.visible.collectAsState()
@@ -136,18 +178,11 @@ fun MainScreen() {
                     nav.push(Screen.Surah(c.surah, if (c.basmala) 1 else c.ayah))
                 }
             }
-            NavigationBar(containerColor = Tilawa.colors.surface) {
+            if (!wide) NavigationBar(containerColor = Tilawa.colors.surface) {
                 tabs.forEachIndexed { i, tb ->
                     NavigationBarItem(
                         selected = tab == i,
-                        onClick = {
-                            when {
-                                i == 2 -> if (me == null) nav.push(Screen.Login) else nav.push(Screen.Compose)
-                                i == 4 && me == null -> nav.push(Screen.Login)
-                                i == 0 && tab == 0 -> feedKey++ // tap Home again: back to the top, fresh
-                                else -> tab = i
-                            }
-                        },
+                        onClick = { onTab(i) },
                         icon = { Icon(if (tab == i) tb.selectedIcon else tb.icon, null) },
                         label = { Text(t(tb.label), maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Tilawa.colors.brand, selectedTextColor = Tilawa.colors.brand, indicatorColor = Tilawa.colors.brandSoft),
@@ -157,7 +192,7 @@ fun MainScreen() {
           }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize()) {
+        AdaptiveWidth {
             when (tab) {
                 0 -> androidx.compose.runtime.key(feedKey) { FeedScreen(padding, feedList, feedRefresh) }
                 1 -> QuranScreen(padding)
@@ -165,5 +200,8 @@ fun MainScreen() {
                 4 -> me?.let { ProfileScreen(it.username, asTab = true, contentPadding = padding) }
             }
         }
+    }
+    }
+    }
     }
 }

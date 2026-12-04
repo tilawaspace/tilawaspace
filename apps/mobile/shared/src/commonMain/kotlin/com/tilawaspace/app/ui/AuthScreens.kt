@@ -43,6 +43,8 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 internal fun AuthLayout(title: String, content: @Composable () -> Unit) {
     ScreenFrame(title = "") { padding ->
+      // Forms stay phone-width on tablets and unfolded foldables.
+      AdaptiveWidth(maxWidth = 520.dp) {
         Column(
             Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -52,6 +54,7 @@ internal fun AuthLayout(title: String, content: @Composable () -> Unit) {
             Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             content()
         }
+      }
     }
 }
 

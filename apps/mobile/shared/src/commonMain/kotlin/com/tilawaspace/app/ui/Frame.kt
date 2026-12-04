@@ -1,5 +1,9 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,6 +34,20 @@ fun ScreenFrame(title: String, actions: @Composable () -> Unit = {}, content: @C
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Tilawa.colors.surface),
             )
         },
-        content = content,
+        content = { padding -> AdaptiveWidth { content(padding) } },
     )
+}
+
+/** Widest content column on tablets, foldables and wide split-screen windows (phones are narrower anyway). */
+val ContentMaxWidth = 840.dp
+
+/**
+ * Keeps content readable on large screens: centred, at most [ContentMaxWidth] wide (bars and backgrounds stay
+ * full width). Adapts live when a foldable opens or a split-screen window is resized.
+ */
+@Composable
+fun AdaptiveWidth(maxWidth: androidx.compose.ui.unit.Dp = ContentMaxWidth, content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+        androidx.compose.foundation.layout.Box(Modifier.widthIn(max = maxWidth).fillMaxSize()) { content() }
+    }
 }
