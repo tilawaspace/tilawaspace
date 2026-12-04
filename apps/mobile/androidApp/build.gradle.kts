@@ -17,12 +17,12 @@ fun signing(key: String, env: String): String? = keystoreProps.getProperty(key) 
 
 android {
     namespace = "com.tilawaspace.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.tilawaspace.app"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         // One place for the version: apps/mobile/version.properties.
         versionCode = appVersion.getProperty("versionCode").trim().toInt()
         versionName = appVersion.getProperty("versionName").trim()

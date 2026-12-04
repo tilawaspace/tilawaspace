@@ -99,7 +99,7 @@ if (withAndroid) {
     // Configured without AGP types so this script also compiles when AGP is absent (-PnoAndroid).
     extensions.getByName("android").withGroovyBuilder {
         setProperty("namespace", "com.tilawaspace.shared")
-        setProperty("compileSdk", 35)
+        setProperty("compileSdk", 36)
         "defaultConfig" { setProperty("minSdk", 24) }
         "compileOptions" {
             setProperty("sourceCompatibility", JavaVersion.VERSION_17)

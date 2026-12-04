@@ -8,7 +8,7 @@ buildscript {
     }
     dependencies {
         if (withAndroid) {
-            classpath("com.android.tools.build:gradle:8.7.3")
+            classpath("com.android.tools.build:gradle:8.10.1")
             classpath("com.google.gms:google-services:4.4.2")
         }
     }
