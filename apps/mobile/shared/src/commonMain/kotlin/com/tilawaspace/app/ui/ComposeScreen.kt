@@ -214,14 +214,14 @@ fun ComposeScreen(onPublished: () -> Unit) {
             when {
                 recording -> Surface(shape = RoundedCornerShape(16.dp), color = Tilawa.colors.surface2, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.Filled.FiberManualRecord, null, tint = Tilawa.colors.danger)
+                        Icon(PhF.Record, null, tint = Tilawa.colors.danger)
                         Text("${t(T.recording)}  ${mmss(seconds)}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                        IconButton(onClick = { recorder.cancel(); recording = false }) { Icon(Icons.Outlined.Close, t(T.cancel)) }
+                        IconButton(onClick = { recorder.cancel(); recording = false }) { Icon(PhR.X, t(T.cancel)) }
                         Button(onClick = {
                             val bytes = recorder.stop()
                             recording = false
                             if (bytes != null) attachment = Attachment(bytes, "recording.m4a", "audio/mp4", "AUDIO", "$recordedLabel · ${mmss(seconds)}")
-                        }) { Icon(Icons.Filled.Stop, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.stop)) }
+                        }) { Icon(PhF.Stop, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.stop)) }
                     }
                 }
                 att != null -> Box(Modifier.fillMaxWidth()) {
@@ -231,27 +231,27 @@ fun ComposeScreen(onPublished: () -> Unit) {
                     } else {
                         Surface(shape = RoundedCornerShape(16.dp), color = Tilawa.colors.brandSoft, modifier = Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Icon(if (att.kind == "VIDEO") Icons.Outlined.Videocam else Icons.Outlined.GraphicEq, null, tint = Tilawa.colors.brand)
+                                Icon(if (att.kind == "VIDEO") PhR.VideoCamera else PhR.Waveform, null, tint = Tilawa.colors.brand)
                                 Text(att.label, color = Tilawa.colors.brand, maxLines = 1, modifier = Modifier.weight(1f).padding(end = 36.dp))
                             }
                         }
                     }
                     Surface(shape = CircleShape, color = Tilawa.colors.surface, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
-                        IconButton(onClick = { attachment = null }, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Close, t(T.remove)) }
+                        IconButton(onClick = { attachment = null }, modifier = Modifier.size(36.dp)) { Icon(PhR.X, t(T.remove)) }
                     }
                 }
                 else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!isRecitation) OutlinedButton(onClick = { pickImage.launch() }) {
-                        Icon(Icons.Outlined.Image, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.attachPhoto))
+                        Icon(PhR.ImageSquare, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.attachPhoto))
                     }
                     OutlinedButton(onClick = { pickVideo.launch() }) {
-                        Icon(Icons.Outlined.Videocam, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(if (ar) "فيديو" else "Video")
+                        Icon(PhR.VideoCamera, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(if (ar) "فيديو" else "Video")
                     }
                     OutlinedButton(onClick = { askMic() }) {
-                        Icon(Icons.Outlined.Mic, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.record))
+                        Icon(PhR.Microphone, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.record))
                     }
                     OutlinedButton(onClick = { pickAudio.launch() }) {
-                        Icon(Icons.Outlined.LibraryMusic, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.attachAudio))
+                        Icon(PhR.FileAudio, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.attachAudio))
                     }
                 }
             }

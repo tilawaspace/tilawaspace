@@ -131,7 +131,7 @@ fun PostMenu(post: Post, content: String, onEdited: (String) -> Unit, onDeleted:
     var reporting by remember { mutableStateOf(false) }
     val mine = me?.id == post.author.id
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, null, tint = Tilawa.colors.muted) }
+        IconButton(onClick = { open = true }) { Icon(PhR.DotsThreeVertical, null, tint = Tilawa.colors.muted) }
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(text = { Text(t(T5.copyLink)) }, onClick = { open = false; shareText("https://tilawaspace.com/p/${post.id}") })
             if (mine) {
@@ -181,7 +181,7 @@ fun ProfileMenu(userId: String, username: String) {
     var reporting by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, null) }
+        IconButton(onClick = { open = true }) { Icon(PhR.DotsThreeVertical, null) }
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(text = { Text(t(T5.copyLink)) }, onClick = { open = false; shareText("https://tilawaspace.com/u/$username") })
             if (me != null && me?.id != userId) {

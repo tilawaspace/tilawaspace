@@ -198,12 +198,12 @@ fun EditProfileScreen() {
                 Box(Modifier.fillMaxWidth().aspectRatio(3f).clip(RoundedCornerShape(16.dp)).background(Tilawa.colors.brandSoft).clickable { pickCover() }, contentAlignment = Alignment.Center) {
                     if (cover != null) AsyncImage(mediaUrl(cover), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     Row(Modifier.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.CameraAlt, null, tint = Color.White, modifier = Modifier.size(18.dp)); Text("  " + t(T4.cover), color = Color.White)
+                        Icon(PhR.Camera, null, tint = Color.White, modifier = Modifier.size(18.dp)); Text("  " + t(T4.cover), color = Color.White)
                     }
                 }
                 Box(Modifier.align(Alignment.BottomStart).offset(x = 16.dp, y = 36.dp).clickable { pickAvatar() }) {
                     Box(Modifier.size(88.dp).background(Tilawa.colors.surface, CircleShape).padding(4.dp)) { Avatar(name, avatar, size = 80.dp) }
-                    Icon(Icons.Outlined.CameraAlt, t(T4.avatar), tint = Color.White, modifier = Modifier.align(Alignment.BottomEnd).background(Tilawa.colors.brand, CircleShape).padding(6.dp).size(16.dp))
+                    Icon(PhR.Camera, t(T4.avatar), tint = Color.White, modifier = Modifier.align(Alignment.BottomEnd).background(Tilawa.colors.brand, CircleShape).padding(6.dp).size(16.dp))
                 }
             }
             Box(Modifier.size(28.dp))

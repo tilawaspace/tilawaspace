@@ -97,7 +97,7 @@ fun ReviewScreen() {
     var service by remember { mutableStateOf<String?>(null) }
     ScreenFrame(
         title = t(T3.review),
-        actions = { if (eligible) IconButton(onClick = { nav.push(Screen.ReviewerSettings) }) { Icon(Icons.Outlined.Settings, t(T3.reviewerSettings)) } },
+        actions = { if (eligible) IconButton(onClick = { nav.push(Screen.ReviewerSettings) }) { Icon(PhR.Gear, t(T3.reviewerSettings)) } },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             val tabs = if (eligible) listOf(T3.reviewers, T3.myRequests, T3.incoming) else listOf(T3.reviewers, T3.myRequests)
@@ -350,7 +350,7 @@ private fun SubmitRecording(busy: Boolean, onSend: (ByteArray, String, String) -
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(t(T3.sendRecording), fontWeight = FontWeight.Bold)
             if (recording) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Filled.FiberManualRecord, null, tint = Tilawa.colors.danger)
+                Icon(PhF.Record, null, tint = Tilawa.colors.danger)
                 Text("${t(T.recording)} ${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}", Modifier.weight(1f))
                 Button(onClick = { recording = false; recorder.stop()?.let { onSend(it, "recitation.m4a", "audio/mp4") } }) { Text(t(T.stop)) }
             } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

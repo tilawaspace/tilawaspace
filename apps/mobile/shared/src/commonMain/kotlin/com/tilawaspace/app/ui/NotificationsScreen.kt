@@ -58,7 +58,7 @@ fun NotificationsScreen(contentPadding: PaddingValues, onChanged: () -> Unit) {
         actions = {
             IconButton(onClick = {
                 scope.launch { runCatching { AppState.api.markAllRead() }.onSuccess { pager.update { n -> n.copy(readAt = n.readAt ?: "read") }; onChanged() } }
-            }) { Icon(Icons.Outlined.DoneAll, t(T.markAllRead)) }
+            }) { Icon(PhR.Checks, t(T.markAllRead)) }
         },
     ) { inner ->
         PullToRefreshBox(isRefreshing = pager.refreshing, onRefresh = { pager.refresh(); onChanged() }, modifier = Modifier.fillMaxSize().padding(top = inner.calculateTopPadding())) {
@@ -95,7 +95,7 @@ fun NotificationsScreen(contentPadding: PaddingValues, onChanged: () -> Unit) {
                         IconButton(onClick = {
                             pager.remove { it.id == n.id }
                             scope.launch { runCatching { AppState.api.deleteNotification(n.id) }; onChanged() }
-                        }) { Icon(Icons.Outlined.DeleteOutline, t(T.delete), tint = Tilawa.colors.muted) }
+                        }) { Icon(PhR.Trash, t(T.delete), tint = Tilawa.colors.muted) }
                     }
                 }
                 item {

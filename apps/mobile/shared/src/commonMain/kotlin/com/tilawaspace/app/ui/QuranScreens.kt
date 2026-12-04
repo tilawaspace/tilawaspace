@@ -100,7 +100,7 @@ fun QuranScreen(contentPadding: PaddingValues) {
                 modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp).clickable { nav.push(Screen.Surah(last.first, last.second)) },
             ) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = Color(0xFFE9C46A), modifier = Modifier.size(32.dp))
+                    Icon(PhR.BookOpenText, null, tint = Color(0xFFE9C46A), modifier = Modifier.size(32.dp))
                     Column(Modifier.weight(1f)) {
                         Text(t(T.continueReading), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
                         Text(
@@ -175,10 +175,10 @@ fun SurahScreen(number: Int, startAyah: Int) {
     ScreenFrame(
         title = if (ar) "سورة ${surah.nameAr}" else surah.nameTranslit,
         actions = {
-            IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(18); AppState.setPref("quranFont", "$fontSize") }) { Icon(Icons.Outlined.ZoomOut, t(T.fontSize)) }
-            IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(44); AppState.setPref("quranFont", "$fontSize") }) { Icon(Icons.Outlined.ZoomIn, t(T.fontSize)) }
+            IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(18); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassMinus, t(T.fontSize)) }
+            IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(44); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassPlus, t(T.fontSize)) }
             Box {
-                IconButton(onClick = { reciterMenu = true }) { Icon(Icons.Outlined.RecordVoiceOver, t(T.reciter)) }
+                IconButton(onClick = { reciterMenu = true }) { Icon(PhR.UserSound, t(T.reciter)) }
                 DropdownMenu(expanded = reciterMenu, onDismissRequest = { reciterMenu = false }) {
                     RECITERS.forEach { r ->
                         DropdownMenuItem(
@@ -210,7 +210,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
                                             modifier = Modifier.clickable { QuranPlayer.play(number, 1) },
                                         ) {
                                             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(Icons.Filled.PlayArrow, null, tint = Color.White)
+                                                Icon(PhF.Play, null, tint = Color.White)
                                                 Spacer(Modifier.width(6.dp))
                                                 Text(t(T.playSurah), color = Color.White)
                                             }
@@ -281,12 +281,12 @@ fun PlayerBar(surah: Int, ayah: Int, playing: Boolean, failed: Boolean, insetBot
                 )
             }
             // Previous / next follow reading order (right-to-left in Arabic).
-            IconButton(onClick = { QuranPlayer.skip(-1) }) { Icon(Icons.Filled.SkipPrevious, null, Modifier.mirrorInRtl()) }
+            IconButton(onClick = { QuranPlayer.skip(-1) }) { Icon(PhF.SkipBack, null, Modifier.mirrorInRtl()) }
             FilledIconButton(onClick = { QuranPlayer.toggle() }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand)) {
-                Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) t(T.pause) else t(T.play))
+                Icon(if (playing) PhF.Pause else PhF.Play, if (playing) t(T.pause) else t(T.play))
             }
-            IconButton(onClick = { QuranPlayer.skip(1) }) { Icon(Icons.Filled.SkipNext, null, Modifier.mirrorInRtl()) }
-            IconButton(onClick = { QuranPlayer.stop() }) { Icon(Icons.Outlined.Close, t(T.stop)) }
+            IconButton(onClick = { QuranPlayer.skip(1) }) { Icon(PhF.SkipForward, null, Modifier.mirrorInRtl()) }
+            IconButton(onClick = { QuranPlayer.stop() }) { Icon(PhR.X, t(T.stop)) }
         }
     }
 }

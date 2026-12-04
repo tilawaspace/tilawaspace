@@ -262,7 +262,7 @@ fun ChatScreen(id: String) {
     val c = conv
     ScreenFrame(
         title = c?.other?.displayName ?: "",
-        actions = { IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.DeleteOutline, t(T3.deleteConversation)) } },
+        actions = { IconButton(onClick = { confirmDelete = true }) { Icon(PhR.Trash, t(T3.deleteConversation)) } },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             if (c != null) Row(
@@ -325,21 +325,21 @@ fun ChatScreen(id: String) {
                         }
                         !c.canSend -> Text(if (c.reason == "AWAITING_ACCEPTANCE") t(T3.awaiting) else t(T3.cannotSend), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                         recording -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Filled.FiberManualRecord, null, tint = Tilawa.colors.danger)
+                            Icon(PhF.Record, null, tint = Tilawa.colors.danger)
                             Text("${t(T.recording)} ${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}", Modifier.weight(1f))
-                            IconButton(onClick = { recorder.cancel(); recording = false }) { Icon(Icons.Outlined.Close, t(T.cancel)) }
+                            IconButton(onClick = { recorder.cancel(); recording = false }) { Icon(PhR.X, t(T.cancel)) }
                             FilledIconButton(onClick = {
                                 recording = false
                                 recorder.stop()?.let { send(null, it, "voice.m4a", "audio/mp4") }
-                            }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand)) { Icon(Icons.Filled.Stop, t(T.stop)) }
+                            }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand)) { Icon(PhF.Stop, t(T.stop)) }
                         }
                         else -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            IconButton(onClick = { pickImage.launch() }, enabled = !sending) { Icon(Icons.Outlined.Image, t(T.attachPhoto)) }
+                            IconButton(onClick = { pickImage.launch() }, enabled = !sending) { Icon(PhR.ImageSquare, t(T.attachPhoto)) }
                             OutlinedTextField(
                                 text, { text = it.take(4000) }, placeholder = { Text(t(T3.typeMessage)) },
                                 modifier = Modifier.weight(1f), shape = RoundedCornerShape(24.dp), maxLines = 5,
                             )
-                            if (text.isBlank()) IconButton(onClick = { askMic() }, enabled = !sending) { Icon(Icons.Outlined.Mic, t(T.record)) }
+                            if (text.isBlank()) IconButton(onClick = { askMic() }, enabled = !sending) { Icon(PhR.Microphone, t(T.record)) }
                             else FilledIconButton(
                                 onClick = { send(text.trim()) }, enabled = !sending,
                                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),

@@ -89,7 +89,7 @@ fun QuranRef(surah: Int, from: Int?, to: Int?) {
     }
     Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.brandSoft) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = Tilawa.colors.brand, modifier = Modifier.size(16.dp))
+            Icon(PhR.BookOpenText, null, tint = Tilawa.colors.brand, modifier = Modifier.size(16.dp))
             Text(name + range, style = MaterialTheme.typography.bodySmall, color = Tilawa.colors.brand, fontFamily = quranFont())
         }
     }
@@ -167,7 +167,7 @@ fun AudioRow(url: String, title: String = "") {
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),
                 modifier = Modifier.size(38.dp),
             ) {
-                Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = if (isPlaying) t(T.pause) else t(T.play), modifier = Modifier.size(22.dp))
+                Icon(if (isPlaying) PhF.Pause else PhF.Play, contentDescription = if (isPlaying) t(T.pause) else t(T.play), modifier = Modifier.size(22.dp))
             }
             SeekBar(
                 fraction = dragging ?: if (duration > 0) position.toFloat() / duration else 0f,
@@ -266,7 +266,7 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
             }
             HorizontalDivider(color = c.border)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Action(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, compact(likes), if (liked) c.like else c.muted) {
+                Action(if (liked) PhF.Heart else PhR.Heart, compact(likes), if (liked) c.like else c.muted) {
                     requireLogin {
                         val want = !liked
                         liked = want; likes = (likes + if (want) 1 else -1).coerceAtLeast(0)
@@ -279,11 +279,11 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
                         }
                     }
                 }
-                Action(Icons.Outlined.ChatBubbleOutline, compact(comments), c.muted) { nav.push(Screen.PostDetail(post.id)) }
-                if (post.evaluationEnabled) Action(Icons.Outlined.StarOutline, if (evaluations > 0) "$evaluations" else t(T.evaluate), c.gold) { nav.push(Screen.PostDetail(post.id)) }
+                Action(PhR.ChatCircle, compact(comments), c.muted) { nav.push(Screen.PostDetail(post.id)) }
+                if (post.evaluationEnabled) Action(PhR.Star, if (evaluations > 0) "$evaluations" else t(T.evaluate), c.gold) { nav.push(Screen.PostDetail(post.id)) }
                 Spacer(Modifier.weight(1f))
-                Action(Icons.AutoMirrored.Outlined.Send, "", c.muted) { shareText("$SITE/p/${post.id}") }
-                Action(if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "", if (saved) c.ok else c.muted) {
+                Action(PhR.ShareFat, "", c.muted) { shareText("$SITE/p/${post.id}") }
+                Action(if (saved) PhF.BookmarkSimple else PhR.BookmarkSimple, "", if (saved) c.ok else c.muted) {
                     requireLogin {
                         val want = !saved
                         saved = want
@@ -315,7 +315,7 @@ fun VideoBox(url: String) {
     ) {
         if (playing) com.tilawaspace.app.VideoPlayer(url, Modifier.fillMaxSize(), paused = onScreen < 0.5f)
         else Box(Modifier.fillMaxSize().clickable { playing = true }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.PlayArrow, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(64.dp))
+            Icon(PhF.Play, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(64.dp))
         }
     }
 }
@@ -345,7 +345,7 @@ fun PostAudioBar(url: String, title: String) {
                 drawStopIndicator = {},
             )
             Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.GraphicEq, null, tint = Tilawa.colors.brand)
+                Icon(PhR.Waveform, null, tint = Tilawa.colors.brand)
                 Column(Modifier.weight(1f)) {
                     Text(title.ifBlank { t(T.play) }, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Text("\u2066${clock(position)} / ${if (duration > 0) clock(duration) else "--:--"}\u2069", color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall)
@@ -353,8 +353,8 @@ fun PostAudioBar(url: String, title: String) {
                 FilledIconButton(
                     onClick = { if (isPlaying) audio.pause() else audio.play(url) },
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand), modifier = Modifier.size(38.dp),
-                ) { Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, modifier = Modifier.size(22.dp)) }
-                IconButton(onClick = { audio.release() }) { Icon(Icons.Outlined.Close, t(T.stop)) }
+                ) { Icon(if (isPlaying) PhF.Pause else PhF.Play, null, modifier = Modifier.size(22.dp)) }
+                IconButton(onClick = { audio.release() }) { Icon(PhR.X, t(T.stop)) }
             }
         }
     }

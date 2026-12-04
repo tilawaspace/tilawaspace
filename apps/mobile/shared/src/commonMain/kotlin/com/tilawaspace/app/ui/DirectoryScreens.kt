@@ -92,23 +92,23 @@ fun HubScreen() {
     val nav = nav()
     val me by AppState.me.collectAsState()
     val items = buildList {
-        add(HubItem(Icons.Outlined.Search, T3.search, null, Screen.Search, needsLogin = false))
-        add(HubItem(Icons.Outlined.School, T3.teachers, T3.teachersHint, Screen.Teachers, needsLogin = false))
-        add(HubItem(Icons.Outlined.Explore, T5.explorePosts, null, Screen.ExplorePosts, needsLogin = false))
-        add(HubItem(Icons.Outlined.Event, T3.opportunities, T3.opportunitiesHint, Screen.Opportunities, needsLogin = false))
-        add(HubItem(Icons.Outlined.AccountBalance, T5.institutions, T5.institutionsHint, Screen.Institutions, needsLogin = false))
-        add(HubItem(Icons.Outlined.Email, T3.messages, null, Screen.Inbox))
-        add(HubItem(Icons.Outlined.Mic, T3.review, T3.reviewHint, Screen.Review))
-        add(HubItem(Icons.AutoMirrored.Outlined.MenuBook, T3.myLearning, T3.myLearningHint, Screen.Learning))
-        add(HubItem(Icons.Outlined.ChildCare, T3.kids, T3.kidsHint, Screen.Kids))
-        if (me?.isTeacher == true) add(HubItem(Icons.Outlined.Work, T3.workspace, T3.workspaceHint, Screen.Workspace))
-        add(HubItem(Icons.Outlined.Bookmarks, T4.saved, null, Screen.Saved))
-        add(HubItem(Icons.Outlined.AutoAwesome, T6.aiTitle, null, Screen.AiTasmee, needsLogin = false))
-        add(HubItem(Icons.Outlined.WbSunny, T6.azkar, null, Screen.Azkar, needsLogin = false))
-        add(HubItem(Icons.Outlined.Calculate, Str("حاسبة الزكاة", "Zakat calculator"), Str("المال والذهب والتجارة والزروع والأنعام والفطر", "Money, gold, trade, crops, livestock, fitr"), Screen.Zakat, needsLogin = false))
-        add(HubItem(Icons.Outlined.Explore, T.qibla, null, Screen.Qibla, needsLogin = false))
-        add(HubItem(Icons.Outlined.ContactSupport, T4.contactUs, null, Screen.Contact, needsLogin = false))
-        add(HubItem(Icons.Outlined.Settings, T.settings, null, Screen.Settings, needsLogin = false))
+        add(HubItem(PhR.MagnifyingGlass, T3.search, null, Screen.Search, needsLogin = false))
+        add(HubItem(PhR.ChalkboardTeacher, T3.teachers, T3.teachersHint, Screen.Teachers, needsLogin = false))
+        add(HubItem(PhR.Compass, T5.explorePosts, null, Screen.ExplorePosts, needsLogin = false))
+        add(HubItem(PhR.Lightbulb, T3.opportunities, T3.opportunitiesHint, Screen.Opportunities, needsLogin = false))
+        add(HubItem(PhR.Buildings, T5.institutions, T5.institutionsHint, Screen.Institutions, needsLogin = false))
+        add(HubItem(PhR.ChatsCircle, T3.messages, null, Screen.Inbox))
+        add(HubItem(PhR.Headphones, T3.review, T3.reviewHint, Screen.Review))
+        add(HubItem(PhR.GraduationCap, T3.myLearning, T3.myLearningHint, Screen.Learning))
+        add(HubItem(PhR.Baby, T3.kids, T3.kidsHint, Screen.Kids))
+        if (me?.isTeacher == true) add(HubItem(PhR.Briefcase, T3.workspace, T3.workspaceHint, Screen.Workspace))
+        add(HubItem(PhR.BookmarkSimple, T4.saved, null, Screen.Saved))
+        add(HubItem(PhR.Sparkle, T6.aiTitle, null, Screen.AiTasmee, needsLogin = false))
+        add(HubItem(PhR.Sun, T6.azkar, null, Screen.Azkar, needsLogin = false))
+        add(HubItem(PhR.Coins, Str("حاسبة الزكاة", "Zakat calculator"), Str("المال والذهب والتجارة والزروع والأنعام والفطر", "Money, gold, trade, crops, livestock, fitr"), Screen.Zakat, needsLogin = false))
+        add(HubItem(PhR.Compass, T.qibla, null, Screen.Qibla, needsLogin = false))
+        add(HubItem(PhR.EnvelopeSimple, T4.contactUs, null, Screen.Contact, needsLogin = false))
+        add(HubItem(PhR.Gear, T.settings, null, Screen.Settings, needsLogin = false))
     }
     ScreenFrame(title = t(T3.explore)) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -168,7 +168,7 @@ fun SearchScreen() {
                     items(r.surahs, key = { "s${it.number}" }) { s ->
                         Card(Modifier.clickable { nav.push(Screen.Surah(s.number, 1)) }) {
                             ListRow(null) {
-                                Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = Tilawa.colors.brand)
+                                Icon(PhR.BookOpenText, null, tint = Tilawa.colors.brand)
                                 Text(if (ar) "سورة ${s.nameAr}" else s.nameTranslit, Modifier.weight(1f))
                                 Text("${s.ayahs} ${t(T.ayahCount)}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                             }
@@ -320,7 +320,7 @@ fun OpportunitiesScreen() {
             if (canPublish) FloatingActionButton(
                 onClick = { nav.push(Screen.NewOpportunity) }, containerColor = Tilawa.colors.brand,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-            ) { Icon(Icons.Outlined.Add, t(T3.newOpportunity), tint = androidx.compose.ui.graphics.Color.White) }
+            ) { Icon(PhR.Plus, t(T3.newOpportunity), tint = androidx.compose.ui.graphics.Color.White) }
         }
     }
 }

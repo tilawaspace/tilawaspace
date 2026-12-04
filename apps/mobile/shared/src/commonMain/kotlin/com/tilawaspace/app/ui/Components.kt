@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -59,7 +60,7 @@ fun Avatar(name: String, url: String?, size: Dp = 44.dp, modifier: Modifier = Mo
 
 @Composable
 fun VerifiedBadge(size: Dp = 16.dp) {
-    Icon(Icons.Filled.Verified, contentDescription = null, tint = Tilawa.colors.brand, modifier = Modifier.size(size))
+    Icon(PhF.SealCheck, contentDescription = null, tint = Tilawa.colors.brand, modifier = Modifier.size(size))
 }
 
 @Composable
@@ -203,13 +204,13 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(androidx.compose.material.icons.Icons.Outlined.Search, null, tint = c.muted, modifier = Modifier.size(20.dp))
+                Icon(androidx.compose.material.icons.PhR.MagnifyingGlass, null, tint = c.muted, modifier = Modifier.size(20.dp))
                 Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) Text(placeholder, color = c.muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     inner()
                 }
                 if (value.isNotEmpty()) Icon(
-                    androidx.compose.material.icons.Icons.Outlined.Close, t(T.cancel), tint = c.muted,
+                    androidx.compose.material.icons.PhR.X, t(T.cancel), tint = c.muted,
                     modifier = Modifier.size(20.dp).clip(CircleShape).clickable { onValueChange("") },
                 )
             }

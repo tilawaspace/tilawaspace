@@ -247,7 +247,7 @@ private fun StudentsTab() {
             }
         }
         FloatingActionButton(onClick = { adding = true }, containerColor = Tilawa.colors.brand, modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)) {
-            Icon(Icons.Outlined.Add, t(T3.addStudent), tint = Color.White)
+            Icon(PhR.Plus, t(T3.addStudent), tint = Color.White)
         }
     }
     if (adding) {
@@ -334,7 +334,7 @@ private fun LessonsTab() {
             }
         }
         FloatingActionButton(onClick = { nav.push(Screen.NewLesson) }, containerColor = Tilawa.colors.brand, modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)) {
-            Icon(Icons.Outlined.Add, t(T3.addLesson), tint = Color.White)
+            Icon(PhR.Plus, t(T3.addLesson), tint = Color.White)
         }
     }
 }

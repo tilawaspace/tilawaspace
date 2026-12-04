@@ -87,11 +87,11 @@ fun MainScreen() {
     LaunchedEffect(me?.id) { Realtime.events.collect { if (it.type == "notification" || it.type == "message" || it.type == "read") refreshUnread() } }
 
     val tabs = listOf(
-        Tab(T.home, Icons.Outlined.Home, Icons.Filled.Home),
-        Tab(T.quran, Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Filled.MenuBook),
-        Tab(T.newPost, Icons.Outlined.AddCircleOutline, Icons.Filled.AddCircle),
-        Tab(T.prayer, Icons.Outlined.Schedule, Icons.Filled.Schedule),
-        Tab(T.profile, Icons.Outlined.Person, Icons.Filled.Person),
+        Tab(T.home, PhR.House, PhF.House),
+        Tab(T.quran, PhR.BookOpenText, PhF.BookOpenText),
+        Tab(T.newPost, PhR.PlusCircle, PhF.PlusCircle),
+        Tab(T.prayer, PhR.Mosque, PhF.Mosque),
+        Tab(T.profile, PhR.User, PhF.User),
     )
     val quranNow by QuranPlayer.current.collectAsState()
     val quranPlaying by QuranPlayer.playing.collectAsState()
@@ -107,18 +107,18 @@ fun MainScreen() {
                     )
                 },
                 actions = {
-                    if (tab == 0) IconButton(onClick = { nav.push(Screen.Search) }) { Icon(Icons.Outlined.Search, t(T3.search)) }
+                    if (tab == 0) IconButton(onClick = { nav.push(Screen.Search) }) { Icon(PhR.MagnifyingGlass, t(T3.search)) }
                     if (tab == 0) IconButton(onClick = { if (me == null) nav.push(Screen.Login) else nav.push(Screen.Inbox) }) {
-                        if (unreadMsgs > 0) BadgedBox(badge = { Badge { Text("$unreadMsgs") } }) { Icon(Icons.Outlined.Email, t(T3.messages)) }
-                        else Icon(Icons.Outlined.Email, t(T3.messages))
+                        if (unreadMsgs > 0) BadgedBox(badge = { Badge { Text("$unreadMsgs") } }) { Icon(PhR.ChatsCircle, t(T3.messages)) }
+                        else Icon(PhR.ChatsCircle, t(T3.messages))
                     }
                     if (tab == 0) IconButton(onClick = { if (me == null) nav.push(Screen.Login) else nav.push(Screen.Notifications) }) {
                         if (unread > 0) BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
-                            Icon(Icons.Outlined.Notifications, t(T.notifications))
-                        } else Icon(Icons.Outlined.Notifications, t(T.notifications))
+                            Icon(PhR.Bell, t(T.notifications))
+                        } else Icon(PhR.Bell, t(T.notifications))
                     }
-                    if (tab == 3) IconButton(onClick = { nav.push(Screen.Qibla) }) { Icon(Icons.Outlined.Explore, t(T.qibla)) }
-                    IconButton(onClick = { nav.push(Screen.Hub) }) { Icon(Icons.Outlined.Apps, t(T3.explore)) }
+                    if (tab == 3) IconButton(onClick = { nav.push(Screen.Qibla) }) { Icon(PhR.Compass, t(T.qibla)) }
+                    IconButton(onClick = { nav.push(Screen.Hub) }) { Icon(PhR.DotsNine, t(T3.explore)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Tilawa.colors.surface),
             )

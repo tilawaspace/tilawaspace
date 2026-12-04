@@ -84,7 +84,7 @@ fun Stars(value: Int, max: Int = 5, size: Dp = 18.dp, onChange: ((Int) -> Unit)?
     Row {
         for (i in 1..max) {
             Icon(
-                if (i <= value) Icons.Filled.Star else Icons.Outlined.StarOutline, null,
+                if (i <= value) PhF.Star else PhR.Star, null,
                 tint = Tilawa.colors.gold,
                 modifier = Modifier.size(size).then(if (onChange != null) Modifier.clickable { onChange(i) } else Modifier),
             )

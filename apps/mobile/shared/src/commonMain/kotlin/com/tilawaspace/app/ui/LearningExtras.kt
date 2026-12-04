@@ -188,7 +188,7 @@ fun WsCertificatesScreen() {
                     items(list, key = { it.id }) { c -> CertificateCard(c) { scope.launch { runCatching { AppState.api.revokeCertificate(c.id) }; st.reload() } } }
                 }
             }
-            FloatingActionButton(onClick = { issuing = true }, containerColor = Tilawa.colors.brand, modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)) { Icon(Icons.Outlined.Add, t(T6.issue), tint = Color.White) }
+            FloatingActionButton(onClick = { issuing = true }, containerColor = Tilawa.colors.brand, modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)) { Icon(PhR.Plus, t(T6.issue), tint = Color.White) }
         }
     }
     if (issuing) {

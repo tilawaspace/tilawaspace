@@ -152,7 +152,7 @@ fun KidsScreen() {
                 }
             }
             FloatingActionButton(onClick = { adding = true }, containerColor = Tilawa.colors.brand, modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)) {
-                Icon(Icons.Outlined.Add, t(T3.addChild), tint = Color.White)
+                Icon(PhR.Plus, t(T3.addChild), tint = Color.White)
             }
         }
     }
@@ -224,8 +224,8 @@ fun ChildScreen(id: String) {
     ScreenFrame(
         title = st.data?.child?.name ?: t(T3.kids),
         actions = {
-            IconButton(onClick = { editing = true }) { Icon(Icons.Outlined.Edit, t(T5.edit)) }
-            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.DeleteOutline, t(T3.delete)) }
+            IconButton(onClick = { editing = true }) { Icon(PhR.PencilSimple, t(T5.edit)) }
+            IconButton(onClick = { confirmDelete = true }) { Icon(PhR.Trash, t(T3.delete)) }
         },
     ) { padding ->
         Loaded(st, Modifier.fillMaxSize().padding(padding)) { env ->

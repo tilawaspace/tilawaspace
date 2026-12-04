@@ -90,8 +90,8 @@ fun ProfileScreen(username: String, asTab: Boolean = false, contentPadding: Padd
     }
     if (asTab) {
         ScreenFrame(title = t(T.profile), actions = {
-            IconButton(onClick = { nav.push(Screen.Hub) }) { Icon(Icons.Outlined.Apps, t(T3.explore)) }
-            IconButton(onClick = { nav.push(Screen.Settings) }) { Icon(Icons.Outlined.Settings, t(T.settings)) }
+            IconButton(onClick = { nav.push(Screen.Hub) }) { Icon(PhR.DotsNine, t(T3.explore)) }
+            IconButton(onClick = { nav.push(Screen.Settings) }) { Icon(PhR.Gear, t(T.settings)) }
         }) { inner ->
             body(PaddingValues(top = inner.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding()))
         }
