@@ -56,7 +56,9 @@ object QuranPlayer {
     val playing: StateFlow<Boolean> = _playing
     private val _failed = MutableStateFlow(false)
     val failed: StateFlow<Boolean> = _failed
-    private var url: String? = null
+    /** The audio URL of the ayah being recited (to tell Quran audio from post audio). */
+    var url: String? = null
+        private set
 
     val reciter: Reciter get() = RECITERS.firstOrNull { it.id == AppState.pref("reciter") } ?: RECITERS[0]
 
@@ -118,5 +120,24 @@ object QuranPlayer {
     fun lastRead(): Pair<Int, Int>? = AppState.pref("lastRead")?.split(":")?.let { p ->
         val s = p.getOrNull(0)?.toIntOrNull(); val a = p.getOrNull(1)?.toIntOrNull()
         if (s != null && a != null && s in 1..114) s to a else null
+    }
+}
+
+
+/**
+ * Post / message audio that is playing: its title, and which audio players are on screen right now.
+ * When the playing one scrolls away, a mini player sticks above the bottom tabs (like the Quran player).
+ */
+object NowPlaying {
+    private val _title = MutableStateFlow("")
+    val title: StateFlow<String> = _title
+    private val _visible = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val visible: StateFlow<Map<String, Int>> = _visible
+
+    fun started(url: String, title: String) { _title.value = title }
+    fun shown(url: String) { _visible.value = _visible.value + (url to ((_visible.value[url] ?: 0) + 1)) }
+    fun hidden(url: String) {
+        val n = (_visible.value[url] ?: 1) - 1
+        _visible.value = if (n > 0) _visible.value + (url to n) else _visible.value - url
     }
 }

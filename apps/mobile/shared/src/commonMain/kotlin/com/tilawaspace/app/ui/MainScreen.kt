@@ -1,5 +1,7 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.sharedAudio
+import com.tilawaspace.app.data.NowPlaying
 import com.tilawaspace.app.data.Realtime
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -123,7 +125,13 @@ fun MainScreen() {
         },
         bottomBar = {
           Column {
-            quranNow?.let { c ->
+            // Post audio scrolled off screen → sticky mini player (it takes the place of the Quran bar).
+            val loadedUrl by sharedAudio.loadedUrl.collectAsState()
+            val onScreen by NowPlaying.visible.collectAsState()
+            val postTitle by NowPlaying.title.collectAsState()
+            val postUrl = loadedUrl?.takeIf { it != QuranPlayer.url }
+            if (postUrl != null && postUrl !in onScreen) PostAudioBar(postUrl, postTitle)
+            else quranNow?.let { c ->
                 PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, quranPlaying, quranFailed, insetBottom = false) {
                     nav.push(Screen.Surah(c.surah, if (c.basmala) 1 else c.ayah))
                 }

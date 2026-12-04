@@ -88,7 +88,7 @@ expect object GoogleAuth {
 
 /** Native video player with controls (Android VideoView · iOS AVPlayerViewController). */
 @Composable
-expect fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier)
+expect fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean = false)
 
 /** JPEG bytes of an image drawn in the app (text cards). */
 expect fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int = 90): ByteArray

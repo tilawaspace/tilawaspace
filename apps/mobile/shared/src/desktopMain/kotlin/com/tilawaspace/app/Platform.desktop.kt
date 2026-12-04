@@ -67,7 +67,7 @@ actual object GoogleAuth {
 }
 
 @Composable
-actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
+actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean) {
     androidx.compose.material3.TextButton(onClick = { openUrl(url) }, modifier = modifier) { androidx.compose.material3.Text("▶ $url") }
 }
 

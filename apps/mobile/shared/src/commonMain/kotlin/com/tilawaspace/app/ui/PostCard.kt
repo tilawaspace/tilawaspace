@@ -1,5 +1,10 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -135,8 +140,10 @@ private fun SeekBar(fraction: Float, enabled: Boolean, onSeeking: (Float) -> Uni
 
 /** Audio player for posts, messages and reviews: play/pause, seek bar, time and length, speed. */
 @Composable
-fun AudioRow(url: String) {
+fun AudioRow(url: String, title: String = "") {
     val audio = LocalAudio.current
+    // On screen: the sticky mini player hides; scrolled away: it shows.
+    DisposableEffect(url) { com.tilawaspace.app.data.NowPlaying.shown(url); onDispose { com.tilawaspace.app.data.NowPlaying.hidden(url) } }
     val playing by audio.playingUrl.collectAsState()
     val loaded by audio.loadedUrl.collectAsState()
     val isPlaying = playing == url
@@ -156,7 +163,7 @@ fun AudioRow(url: String) {
     Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.surface2, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledIconButton(
-                onClick = { if (isPlaying) audio.pause() else { audio.setSpeed(audioSpeed); audio.play(url) } },
+                onClick = { if (isPlaying) audio.pause() else { com.tilawaspace.app.data.NowPlaying.started(url, title); audio.setSpeed(audioSpeed); audio.play(url) } },
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),
                 modifier = Modifier.size(38.dp),
             ) {
@@ -254,7 +261,7 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
                     modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).clip(RoundedCornerShape(12.dp))
                         .then(if (openDetail) Modifier.clickable { nav.push(Screen.PostDetail(post.id)) } else Modifier),
                 )
-                "AUDIO" -> if (media != null) AudioRow(media)
+                "AUDIO" -> if (media != null) AudioRow(media, post.author.displayName + (post.surahNumber?.let { n -> com.tilawaspace.app.data.SURAHS.getOrNull(n - 1)?.let { " · " + if (lang == "ar") "سورة ${it.nameAr}" else it.nameTranslit } } ?: ""))
                 "VIDEO" -> if (media != null) VideoBox(media)
             }
             HorizontalDivider(color = c.border)
@@ -296,10 +303,59 @@ private fun Modifier.square() = this.aspectRatio(1f)
 @Composable
 fun VideoBox(url: String) {
     var playing by remember(url) { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color.Black), contentAlignment = Alignment.Center) {
-        if (playing) com.tilawaspace.app.VideoPlayer(url, Modifier.fillMaxSize())
+    // How much of the video is on screen; below half (scrolled away) it pauses.
+    var onScreen by remember(url) { mutableStateOf(1f) }
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color.Black)
+            .onGloballyPositioned { c ->
+                val h = c.size.height.toFloat()
+                onScreen = if (h > 0) (c.boundsInWindow().height / h).coerceIn(0f, 1f) else 0f
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (playing) com.tilawaspace.app.VideoPlayer(url, Modifier.fillMaxSize(), paused = onScreen < 0.5f)
         else Box(Modifier.fillMaxSize().clickable { playing = true }, contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.PlayArrow, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(64.dp))
+        }
+    }
+}
+
+
+/** Sticky mini player for post audio that has scrolled off screen. */
+@Composable
+fun PostAudioBar(url: String, title: String) {
+    val audio = LocalAudio.current
+    val playing by audio.playingUrl.collectAsState()
+    val isPlaying = playing == url
+    var position by remember(url) { mutableStateOf(0L) }
+    var duration by remember(url) { mutableStateOf(0L) }
+    LaunchedEffect(url, isPlaying) {
+        while (true) {
+            position = audio.positionMs(); audio.durationMs().takeIf { it > 0 }?.let { duration = it }
+            if (!isPlaying) break
+            kotlinx.coroutines.delay(500)
+        }
+    }
+    Surface(color = Tilawa.colors.surface, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
+        Column {
+            // Thin progress line along the top edge.
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f },
+                modifier = Modifier.fillMaxWidth().height(2.dp), color = Tilawa.colors.brand, trackColor = Tilawa.colors.border,
+                drawStopIndicator = {},
+            )
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.GraphicEq, null, tint = Tilawa.colors.brand)
+                Column(Modifier.weight(1f)) {
+                    Text(title.ifBlank { t(T.play) }, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text("\u2066${clock(position)} / ${if (duration > 0) clock(duration) else "--:--"}\u2069", color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall)
+                }
+                FilledIconButton(
+                    onClick = { if (isPlaying) audio.pause() else audio.play(url) },
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand), modifier = Modifier.size(38.dp),
+                ) { Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, modifier = Modifier.size(22.dp)) }
+                IconButton(onClick = { audio.release() }) { Icon(Icons.Outlined.Close, t(T.stop)) }
+            }
         }
     }
 }

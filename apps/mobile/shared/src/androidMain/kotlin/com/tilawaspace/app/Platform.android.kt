@@ -509,7 +509,7 @@ actual fun imageToJpeg(bytes: ByteArray, maxSide: Int): ByteArray? = runCatching
 // ---------------------------------------------------------------- Video
 
 @Composable
-actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
+actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean) {
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { ctx ->
             android.widget.VideoView(ctx).apply {
@@ -517,13 +517,19 @@ actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
                 controls.setAnchorView(this)
                 setMediaController(controls)
                 setVideoURI(Uri.parse(url))
-                setOnPreparedListener { mp -> mp.isLooping = false; seekTo(1) } // show the first frame
+                setOnPreparedListener { mp -> mp.isLooping = false; if (!paused) start() }
+                // Other audio (a recitation) stops while the video plays.
+                sharedAudioPause()
             }
         },
+        // Scrolled out of view → pause.
+        update = { v -> if (paused && v.isPlaying) v.pause() },
         onRelease = { it.stopPlayback() },
         modifier = modifier,
     )
 }
+
+private fun sharedAudioPause() = runCatching { com.tilawaspace.app.data.sharedAudio.pause() }
 
 actual fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int): ByteArray =
     ByteArrayOutputStream().use { os -> bitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.JPEG, quality, os); os.toByteArray() }

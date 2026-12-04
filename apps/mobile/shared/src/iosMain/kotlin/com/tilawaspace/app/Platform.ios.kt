@@ -375,14 +375,18 @@ actual fun imageToJpeg(bytes: ByteArray, maxSide: Int): ByteArray? {
 // ---------------------------------------------------------------- Video
 
 @Composable
-actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier) {
+actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean) {
     androidx.compose.ui.viewinterop.UIKitViewController(
         factory = {
+            runCatching { com.tilawaspace.app.data.sharedAudio.pause() }
             platform.AVKit.AVPlayerViewController().apply {
                 NSURL.URLWithString(url)?.let { player = AVPlayer(uRL = it) }
+                if (!paused) player?.play()
             }
         },
         modifier = modifier,
+        // Scrolled out of view → pause.
+        update = { if (paused) it.player?.pause() },
         onRelease = { it.player?.pause() },
     )
 }
