@@ -1,3 +1,4 @@
+import { askConfirm } from "../components/ConfirmDialog";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
@@ -93,7 +94,7 @@ export function NotificationsPage() {
         actions={
           <div className="row gap-sm wrap">
             <button className="btn btn-ghost btn-sm" onClick={() => markAll.mutate()}><Checks size={16} /> {t("notif.markAll")}</button>
-            <button className="btn btn-ghost btn-sm danger-text" disabled={delAll.isPending} onClick={() => { if (window.confirm(t("notif.deleteAllConfirm"))) delAll.mutate(); }}><Trash size={16} /> {t("notif.deleteAll")}</button>
+            <button className="btn btn-ghost btn-sm danger-text" disabled={delAll.isPending} onClick={() => void askConfirm({ message: t("notif.deleteAllConfirm"), danger: true, confirmLabel: t("notif.deleteAll") }).then((ok) => ok && delAll.mutate())}><Trash size={16} /> {t("notif.deleteAll")}</button>
           </div>
         }
       />

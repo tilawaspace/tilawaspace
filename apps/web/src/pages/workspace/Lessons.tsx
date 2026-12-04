@@ -1,3 +1,4 @@
+import { askConfirm } from "../../components/ConfirmDialog";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
@@ -155,7 +156,7 @@ export function LessonsPage() {
                   {l.status === "SCHEDULED" && new Date(l.startsAt) > now && (
                     <>
                       <button className="btn btn-ghost" onClick={() => remind.mutate(l.id)}>🔔 {t("ws.remind")}</button>
-                      <button className="btn-link small danger" onClick={() => confirm(`${t("ws.cancelLesson")}?`) && update.mutate({ id: l.id, status: "CANCELLED" })}>{t("ws.cancelLesson")}</button>
+                      <button className="btn-link small danger" onClick={() => void askConfirm({ message: `${t("ws.cancelLesson")}?`, danger: true }).then((ok) => ok && update.mutate({ id: l.id, status: "CANCELLED" }))}>{t("ws.cancelLesson")}</button>
                     </>
                   )}
                 </div>

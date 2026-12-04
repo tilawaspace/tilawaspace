@@ -1,3 +1,4 @@
+import { askConfirm } from "../../components/ConfirmDialog";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -194,7 +195,7 @@ function GuardianCard({ s }: { s: Enrollment }) {
       {status === "LINKED" && s.guardianUser ? (
         <div className="row between wrap gap-sm">
           <span className="row gap-sm"><Avatar user={s.guardianUser} size={36} /> <span><strong>{s.guardianUser.displayName}</strong> <span className="muted small"><bdi dir="ltr">@{s.guardianUser.username}</bdi> · {t("kids.linked")}</span></span></span>
-          <button className="btn-link small danger" onClick={() => confirm(t("kids.confirmRemoveGuardian")) && remove.mutate()}>{t("common.delete")}</button>
+          <button className="btn-link small danger" onClick={() => void askConfirm({ message: t("kids.confirmRemoveGuardian"), danger: true }).then((ok) => ok && remove.mutate())}>{t("common.delete")}</button>
         </div>
       ) : status === "INVITED" && s.guardianUser ? (
         <div className="row between wrap gap-sm">
@@ -259,7 +260,7 @@ export function StudentDetailPage() {
         <div className="stack-sm entity-actions">
           <button className="btn btn-ghost btn-sm" onClick={() => setModal("edit")}>{t("common.edit")}</button>
           <button className="btn btn-ghost btn-sm" onClick={() => setModal("cert")}>🏅 {t("ws.issueCertificate")}</button>
-          <button className="btn-link small danger" onClick={() => confirm(t("common.confirmDelete")) && remove.mutate()}>{t("ws.remove")}</button>
+          <button className="btn-link small danger" onClick={() => void askConfirm({ message: t("common.confirmDelete"), danger: true }).then((ok) => ok && remove.mutate())}>{t("ws.remove")}</button>
         </div>
       </div>
 

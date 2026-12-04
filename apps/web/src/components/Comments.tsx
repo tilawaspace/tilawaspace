@@ -1,3 +1,4 @@
+import { askConfirm } from "./ConfirmDialog";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +43,7 @@ export function Comments({ post }: { post: Post }) {
       <div className="row gap-sm">
         {user && !nested && <button className="btn-link small" onClick={() => setReplyTo(c)}>{t("post.reply")}</button>}
         {user && (user.id === c.author.id || user.id === post.author.id || user.role !== "USER") ? (
-          <button className="btn-link small danger" onClick={() => confirm(t("common.confirmDelete")) && del.mutate(c.id)}>{t("common.delete")}</button>
+          <button className="btn-link small danger" onClick={() => void askConfirm({ message: t("common.confirmDelete"), danger: true }).then((ok) => ok && del.mutate(c.id))}>{t("common.delete")}</button>
         ) : (
           <ReportButton targetType="COMMENT" targetId={c.id} />
         )}

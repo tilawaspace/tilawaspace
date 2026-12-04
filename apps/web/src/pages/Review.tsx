@@ -1,3 +1,4 @@
+import { askConfirm } from "../components/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -401,7 +402,7 @@ export function RequestCard({ r, role }: { r: ReviewRequest; role: "member" | "r
           <button className="btn btn-ghost btn-sm" onClick={() => chat.mutate(other.id)}><ChatCircleText size={16} /> {t("chat.message")}</button>
         )}
         {role === "member" && (r.status === "PENDING" || r.status === "ACCEPTED") && (
-          <button className="btn-link small danger" onClick={() => confirm(t("rv.confirmCancel")) && act.mutate({ action: "cancel" })}>{t("rv.cancel")}</button>
+          <button className="btn-link small danger" onClick={() => void askConfirm({ message: t("rv.confirmCancel"), danger: true }).then((ok) => ok && act.mutate({ action: "cancel" }))}>{t("rv.cancel")}</button>
         )}
         {role === "reviewer" && r.status === "ACCEPTED" && (
           <button className="btn-link small danger" onClick={() => setDeclining(true)}>{t("rv.withdraw")}</button>

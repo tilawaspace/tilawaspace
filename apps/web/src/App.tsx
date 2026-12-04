@@ -1,3 +1,4 @@
+import { ConfirmHost } from "./components/ConfirmDialog";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Spinner } from "./components/ui";
@@ -49,6 +50,7 @@ const DeleteAccountPage = lazy(() => import("./pages/Legal").then((m) => ({ defa
 export function App() {
   return (
     <Suspense fallback={<Spinner kind="page" />}>
+    <ConfirmHost />
     <Routes>
       <Route path="/certificates/:ref" element={<CertificatePage />} />
       <Route path="/report/:scope/:id/:month" element={<RequireAuth><ReportPage /></RequireAuth>} />

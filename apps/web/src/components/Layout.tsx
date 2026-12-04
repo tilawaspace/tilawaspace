@@ -1,3 +1,4 @@
+import { askConfirm } from "./ConfirmDialog";
 import { Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -158,7 +159,7 @@ export function Layout() {
                     <div className="menu" role="menu">
                       <Link to={`/u/${user.username}`}>{t("nav.profile")}</Link>
                       <Link to="/settings">{t("nav.settings")}</Link>
-                      <button onClick={() => { logout(); nav("/"); }}>{t("nav.logout")}</button>
+                      <button onClick={() => void askConfirm({ title: t("nav.logout"), message: t("nav.logoutConfirm"), danger: true, confirmLabel: t("nav.logout") }).then((ok) => { if (ok) { logout(); nav("/"); } })}>{t("nav.logout")}</button>
                     </div>
                   )}
                 </div>

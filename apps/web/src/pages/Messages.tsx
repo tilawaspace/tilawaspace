@@ -1,3 +1,4 @@
+import { askConfirm } from "../components/ConfirmDialog";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -249,8 +250,8 @@ function Thread({ id }: { id: string }) {
           <button className="btn-icon" onClick={() => setMenu(menu === "head" ? null : "head")} aria-label={t("common.actions")}><DotsThreeVertical size={22} weight="bold" /></button>
           {menu === "head" && (
             <div className="menu" role="menu" onClick={() => setMenu(null)}>
-              <button onClick={() => confirm(t("chat.confirmDelete")) && removeConv.mutate()}><Trash size={16} /> {t("chat.deleteConversation")}</button>
-              <button onClick={() => confirm(t("chat.confirmBlock")) && block.mutate()}><Prohibit size={16} /> {t("profile.block")}</button>
+              <button onClick={() => void askConfirm({ message: t("chat.confirmDelete"), danger: true }).then((ok) => ok && removeConv.mutate())}><Trash size={16} /> {t("chat.deleteConversation")}</button>
+              <button onClick={() => void askConfirm({ message: t("chat.confirmBlock"), danger: true }).then((ok) => ok && block.mutate())}><Prohibit size={16} /> {t("profile.block")}</button>
             </div>
           )}
         </div>
@@ -299,7 +300,7 @@ function Thread({ id }: { id: string }) {
                 {!m.deleted && (
                   <div className="bubble-actions">
                     {mine ? (
-                      <button className="btn-icon" title={t("chat.unsend")} aria-label={t("chat.unsend")} onClick={() => confirm(t("chat.confirmUnsend")) && unsend.mutate(m.id)}><Trash size={15} /></button>
+                      <button className="btn-icon" title={t("chat.unsend")} aria-label={t("chat.unsend")} onClick={() => void askConfirm({ message: t("chat.confirmUnsend"), danger: true }).then((ok) => ok && unsend.mutate(m.id))}><Trash size={15} /></button>
                     ) : (
                       <ReportButton targetType="MESSAGE" targetId={m.id} className="btn-icon report-icon" label={<Flag size={15} />} />
                     )}
@@ -318,7 +319,7 @@ function Thread({ id }: { id: string }) {
           <div className="row wrap gap-sm">
             <button className="btn btn-primary btn-sm" onClick={() => accept.mutate()}>{t("learn.accept")}</button>
             <button className="btn btn-ghost btn-sm" onClick={() => removeConv.mutate()}>{t("common.delete")}</button>
-            <button className="btn btn-danger btn-sm" onClick={() => confirm(t("chat.confirmBlock")) && block.mutate()}><Prohibit size={14} /> {t("profile.block")}</button>
+            <button className="btn btn-danger btn-sm" onClick={() => void askConfirm({ message: t("chat.confirmBlock"), danger: true }).then((ok) => ok && block.mutate())}><Prohibit size={14} /> {t("profile.block")}</button>
           </div>
         </div>
       )}

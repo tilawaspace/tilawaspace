@@ -1,3 +1,4 @@
+import { askConfirm, showNotice } from "../components/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -371,7 +372,7 @@ function DeleteAccount({ me }: { me: Me }) {
       setTimeout(() => {
         logout();
         try { localStorage.removeItem("tilawa.me"); } catch { /* ignore */ }
-        window.alert(t("account.deleted"));
+        void showNotice(t("account.deleted"));
       }, 0);
     },
   });
@@ -382,7 +383,7 @@ function DeleteAccount({ me }: { me: Me }) {
       {!open ? (
         <button type="button" className="btn btn-danger-outline" onClick={() => setOpen(true)}><Trash size={17} /> {t("account.deleteButton")}</button>
       ) : (
-        <form className="stack" onSubmit={(e) => { e.preventDefault(); if (window.confirm(t("account.deleteFinal"))) del.mutate(); }}>
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); void askConfirm({ message: t("account.deleteFinal"), danger: true, confirmLabel: t("account.deleteTitle") }).then((ok) => ok && del.mutate()); }}>
           <Field label={me.hasPassword ? t("account.confirmPassword") : t("account.confirmUsername", { username: me.username })}>
             {me.hasPassword
               ? <input type="password" required autoComplete="current-password" value={value} onChange={(e) => setValue(e.target.value)} />

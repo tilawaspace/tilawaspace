@@ -1,3 +1,4 @@
+import { askConfirm } from "../../components/ConfirmDialog";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -84,7 +85,7 @@ function GroupsPanel({ active, onSelect }: { active: string; onSelect: (id: stri
             <button className={`pill ${active === g.id ? "active" : ""}`} onClick={() => onSelect(g.id)}>
               {g.name} <span className="muted small">({fmtNum(g._count?.enrollments ?? 0)})</span>
             </button>
-            <button className="btn-link small danger" onClick={() => confirm(t("common.confirmDelete")) && del.mutate(g.id)}>✕</button>
+            <button className="btn-link small danger" onClick={() => void askConfirm({ message: t("common.confirmDelete"), danger: true }).then((ok) => ok && del.mutate(g.id))}>✕</button>
           </div>
         ))}
       </div>

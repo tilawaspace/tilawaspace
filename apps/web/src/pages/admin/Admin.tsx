@@ -1,3 +1,4 @@
+import { askConfirm } from "../../components/ConfirmDialog";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -347,12 +348,12 @@ function Users({ initialCategory }: { initialCategory?: string }) {
                 </>
               )}
               {me?.role === "ADMIN" && u.id !== me.id && !u.isBanned && (
-                <Select className="select-sm" value={u.role} onChange={(e) => confirm(t("adm.confirmRole")) && patch.mutate({ id: u.id, body: { role: e.target.value } })} aria-label={t("adm.roleLabel")}>
+                <Select className="select-sm" value={u.role} onChange={(e) => void askConfirm({ message: t("adm.confirmRole") }).then((ok) => ok && patch.mutate({ id: u.id, body: { role: e.target.value } }))} aria-label={t("adm.roleLabel")}>
                   {(["USER", "MODERATOR", "ADMIN"] as const).map((r) => <option key={r} value={r}>{tx("adm.role", r)}</option>)}
                 </Select>
               )}
               {canModerate(u) && (u.isBanned ? (
-                <button className="btn btn-ghost btn-sm" onClick={() => confirm(t("adm.confirmUnban")) && unban.mutate(u.id)}><ArrowCounterClockwise size={16} /> {t("admin.unban")}</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => void askConfirm({ message: t("adm.confirmUnban") }).then((ok) => ok && unban.mutate(u.id))}><ArrowCounterClockwise size={16} /> {t("admin.unban")}</button>
               ) : (
                 <button className="btn btn-danger btn-sm" onClick={() => setBanTarget(u)}><Prohibit size={16} /> {t("admin.ban")}</button>
               ))}
@@ -416,7 +417,7 @@ function Content() {
               <button className="btn btn-ghost btn-sm" onClick={() => vis.mutate({ id: p.id, hide: !p.isHidden })}>
                 {p.isHidden ? <><Eye size={16} /> {t("adm.restore")}</> : <><EyeSlash size={16} /> {t("admin.hide")}</>}
               </button>
-              <button className="btn btn-danger btn-sm" onClick={() => confirm(t("adm.confirmDelete")) && del.mutate(p.id)}><Trash size={16} /> {t("common.delete")}</button>
+              <button className="btn btn-danger btn-sm" onClick={() => void askConfirm({ message: t("adm.confirmDelete"), danger: true }).then((ok) => ok && del.mutate(p.id))}><Trash size={16} /> {t("common.delete")}</button>
             </div>
           </div>
         )}

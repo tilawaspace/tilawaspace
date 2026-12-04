@@ -1837,3 +1837,16 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .zakat-result.due { background: color-mix(in srgb, var(--brand, #0f5f4a) 8%, transparent); border-color: color-mix(in srgb, var(--brand, #0f5f4a) 30%, transparent); }
 .zakat-amount { font-size: 1.05rem; margin-top: 4px; }
 .zakat-amount strong { color: var(--brand, #0f5f4a); font-size: 1.25rem; }
+
+/* ── Confirmation dialog (askConfirm / showNotice) ── */
+.confirm-backdrop { z-index: 80; animation: confirm-fade 0.15s ease-out; backdrop-filter: blur(2px); }
+.modal.confirm { width: min(400px, 100%); padding: 26px 22px 20px; align-items: center; text-align: center; gap: 8px; animation: confirm-pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.confirm-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-50); color: var(--brand); margin-bottom: 4px; }
+.confirm-danger .confirm-icon { background: var(--danger-50); color: var(--danger); }
+.modal.confirm h3 { margin: 0; font-size: 1.15rem; }
+.confirm-msg { color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; }
+.confirm-actions { display: flex; gap: 10px; width: 100%; margin-top: 14px; }
+.confirm-actions .btn { flex: 1; justify-content: center; }
+@keyframes confirm-fade { from { opacity: 0; } }
+@keyframes confirm-pop { from { opacity: 0; transform: scale(0.94) translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .confirm-backdrop, .modal.confirm { animation: none; } }

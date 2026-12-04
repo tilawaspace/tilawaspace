@@ -1,3 +1,4 @@
+import { askConfirm } from "../../components/ConfirmDialog";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -71,7 +72,7 @@ export function CertificatesPage() {
                 <span className="muted small d-block">{tx("cert", c.type)} · {fmtDate(c.issuedAt)} · <span dir="ltr">{c.refNumber}</span></span>
               </Link>
               {c.revoked ? <span className="tag">{t("ws.revoked")}</span> : (
-                <button className="btn-link small danger" onClick={() => confirm(`${t("ws.revoke")}?`) && revoke.mutate(c.id)}>{t("ws.revoke")}</button>
+                <button className="btn-link small danger" onClick={() => void askConfirm({ message: `${t("ws.revoke")}?`, danger: true }).then((ok) => ok && revoke.mutate(c.id))}>{t("ws.revoke")}</button>
               )}
             </div>
           ))}

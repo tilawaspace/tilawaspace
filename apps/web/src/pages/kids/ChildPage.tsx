@@ -1,3 +1,4 @@
+import { askConfirm } from "../../components/ConfirmDialog";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,7 +69,7 @@ function TeachersTab({ child, enrollments }: { child: Child; enrollments: KidEnr
           <div className="row wrap gap-sm">
             <Link to={`/report/kids/${child.id}~${e.id}/${month}`} className="btn btn-ghost btn-sm">{t("ws.monthlyReport")}</Link>
             <button className="btn btn-ghost btn-sm" onClick={() => chat.mutate(e.teacher.id)}><ChatCircleText size={16} /> {t("kids.messageTeacher")}</button>
-            <button className="btn-link small danger" onClick={() => confirm(t("kids.confirmUnlink")) && unlink.mutate(e.id)}><LinkBreak size={14} /> {t("kids.unlink")}</button>
+            <button className="btn-link small danger" onClick={() => void askConfirm({ message: t("kids.confirmUnlink"), danger: true }).then((ok) => ok && unlink.mutate(e.id))}><LinkBreak size={14} /> {t("kids.unlink")}</button>
           </div>
         </section>
       ))}
@@ -203,7 +204,7 @@ export function ChildPage() {
           <div className="card stack-sm">
             <strong className="danger">{t("kids.deleteChild")}</strong>
             <p className="small muted">{t("kids.deleteHint")}</p>
-            <div><button className="btn btn-danger btn-sm" onClick={() => confirm(t("kids.confirmDeleteChild", { name: child.name })) && del.mutate()}>{t("common.delete")}</button></div>
+            <div><button className="btn btn-danger btn-sm" onClick={() => void askConfirm({ message: t("kids.confirmDeleteChild", { name: child.name }), danger: true }).then((ok) => ok && del.mutate())}>{t("common.delete")}</button></div>
           </div>
         </div>
       )}

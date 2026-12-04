@@ -1,3 +1,4 @@
+import { askConfirm } from "./ConfirmDialog";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImageSquare, Microphone, Paperclip, X } from "@phosphor-icons/react";
@@ -96,8 +97,8 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
     return () => document.removeEventListener("mousedown", onDown);
   }, [expanded, collapsible, untouched]);
 
-  const cancel = () => {
-    if (!untouched && !window.confirm(t("composer.discardConfirm"))) return;
+  const cancel = async () => {
+    if (!untouched && !(await askConfirm({ message: t("composer.discardConfirm"), danger: true }))) return;
     if (media) uploads.dismiss(media.taskId);
     reset();
     (document.activeElement as HTMLElement | null)?.blur();
