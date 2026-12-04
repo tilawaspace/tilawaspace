@@ -24,6 +24,7 @@ import { geoRouter } from "./modules/geo.js";
 import { contactRouter } from "./modules/contact.js";
 import { analyticsRouter } from "./modules/analytics.js";
 import { appRedirect, settingsRouter } from "./modules/settings.js";
+import { downloadsRouter } from "./modules/downloads.js";
 import { messagesRouter } from "./modules/messages.js";
 import { reviewRouter } from "./modules/review.js";
 import { kidsRouter } from "./modules/kids.js";
@@ -44,7 +45,7 @@ export function createApp() {
         directives: {
           "default-src": ["'self'"],
           // Firebase: Analytics (gtag) and the Google sign-in helper.
-          "script-src": ["'self'", "https://www.googletagmanager.com", "https://apis.google.com"],
+          "script-src": ["'self'", "https://www.googletagmanager.com", "https://apis.google.com", "https://www.google.com/recaptcha/", "https://www.gstatic.com/recaptcha/"],
           "style-src": ["'self'", "'unsafe-inline'"],
           // blob: is needed to preview a recording or selected file before it is uploaded;
           // https: lets admins preview push images hosted elsewhere.
@@ -60,7 +61,7 @@ export function createApp() {
             "https://*.googletagmanager.com",
           ],
           // Google sign-in runs in a popup/iframe on the Firebase auth domain.
-          "frame-src": [`https://${FIREBASE_AUTH_DOMAIN}`, "https://accounts.google.com"],
+          "frame-src": [`https://${FIREBASE_AUTH_DOMAIN}`, "https://accounts.google.com", "https://www.google.com/recaptcha/", "https://recaptcha.google.com/recaptcha/"],
           "worker-src": ["'self'"],
           "manifest-src": ["'self'"],
           "object-src": ["'none'"],
@@ -123,6 +124,7 @@ export function createApp() {
   api.use("/geo", geoRouter);
   api.use("/analytics", analyticsRouter);
   api.use("/", settingsRouter);
+  api.use("/", downloadsRouter);
   api.use("/", contactRouter);
   api.use("/users", usersRouter);
   api.use("/posts", postsRouter);
@@ -166,6 +168,8 @@ export function createApp() {
       res.setHeader("Cache-Control", "no-cache");
       res.sendFile(path.join(webDist, "sw.js"));
     });
+    // The APK has no public direct link: it is downloaded through /download-apk (countdown + reCAPTCHA).
+    app.use("/downloads", (req, res, next) => (/\.apk$/i.test(req.path) ? res.redirect(302, "/download-apk") : next()));
     app.use(express.static(webDist, { maxAge: "1h", index: false }));
     app.get(/^\/(?!api\/|uploads\/).*/, (_req, res) => {
       res.setHeader("Cache-Control", "no-cache");

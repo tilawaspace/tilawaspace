@@ -1902,3 +1902,13 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 /* "Coming soon" dialog: above everything, with a large close button. */
 .soon-backdrop { z-index: 90; }
 .soon-close { width: 44px; height: 44px; top: 8px; inset-inline-end: 8px; z-index: 1; touch-action: manipulation; }
+
+/* Protected APK download: countdown ring, then reCAPTCHA, then the button. */
+.apk-secure { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.apk-countdown { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.apk-ring { --p: 0%; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(closest-side, var(--surface) 78%, transparent 80% 100%), conic-gradient(var(--brand) var(--p), var(--border) 0); transition: --p 1s linear; }
+.apk-ring span { font-size: 2rem; font-weight: 700; color: var(--brand); font-variant-numeric: tabular-nums; }
+.apk-captcha { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 78px; }
+.apk-captcha > div { transform-origin: center; }
+@media (max-width: 340px) { .apk-captcha > div { transform: scale(0.88); } }

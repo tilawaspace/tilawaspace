@@ -1,3 +1,4 @@
+import { SecureApkDownload } from "../components/SecureApkDownload";
 import { useEffect, useState } from "react";
 import { useI18n } from "../lib/i18n";
 import { useSiteSettings } from "../lib/site";
@@ -64,7 +65,10 @@ export function ApkPage() {
         <p className="muted">{t("apk.text")}</p>
         {url ? (
           <>
-            <a className="btn btn-primary apk-btn" href={url} download rel="noopener"><DownloadSimple size={20} weight="bold" /> {t("apk.download")}{sizeMb ? ` · ${sizeMb} MB` : ""}</a>
+            {/* Our own build: protected download (countdown + reCAPTCHA + one-time link). A link set by hand stays direct. */}
+            {url.endsWith("/download-apk")
+              ? <SecureApkDownload sizeMb={sizeMb} />
+              : <a className="btn btn-primary apk-btn" href={url} download rel="noopener"><DownloadSimple size={20} weight="bold" /> {t("apk.download")}{sizeMb ? ` · ${sizeMb} MB` : ""}</a>}
             {apk && (
               <dl className="apk-info">
                 {apk.versionName && <div><dt>{t("apk.version")}</dt><dd dir="ltr">{apk.versionName}{apk.versionCode != null ? ` (${apk.versionCode})` : ""}</dd></div>}

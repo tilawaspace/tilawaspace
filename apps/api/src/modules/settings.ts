@@ -83,7 +83,7 @@ export async function getLinks(): Promise<SiteLinks> {
   const fake = (v: string) => FAKE_APP_LINKS.has(v) || (!reviewed && v === OLD_PLAY_PLACEHOLDER);
   const apps = Object.fromEntries(Object.entries(links.apps).map(([k, v]) => [k, fake(v) ? "" : v])) as SiteLinks["apps"];
   // The deploy publishes the Android app with the site: offer it when no APK link was set by hand.
-  if (!apps.apk && builtApkExists()) apps.apk = `${config.appUrl.replace(/\/$/, "")}/downloads/tilawaspace.apk`;
+  if (!apps.apk && builtApkExists()) apps.apk = `${config.appUrl.replace(/\/$/, "")}/download-apk`;
   return { social: links.social, apps, media: links.media };
 }
 
