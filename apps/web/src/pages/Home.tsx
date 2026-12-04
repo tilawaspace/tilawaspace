@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp } from "@phosphor-icons/react";
@@ -130,15 +130,23 @@ function NewPostsPill({ scope, feedKey, myId }: { scope: string; feedKey: unknow
     staleTime: 0,
   });
   const top = latest.data?.data[0];
-  // Newest post already in the cached feed (the feed may be ranked, so look at all of it).
-  const feed = qc.getQueryData<{ pages: Array<Page<Post>> }>(feedKey);
-  const newestShown = feed?.pages.flatMap((p) => p.data).reduce((m, p) => (p.createdAt > m ? p.createdAt : m), "") ?? "";
-  if (!top || !newestShown || top.author.id === myId || top.createdAt <= newestShown) return null;
+  // Follow the cached feed live (it changes when it reloads), not just once.
+  const feed = useSyncExternalStore(
+    (cb) => qc.getQueryCache().subscribe(cb),
+    () => qc.getQueryData<{ pages: Array<Page<Post>> }>(feedKey),
+  );
+  // The post the member already brought in by tapping the button (stays hidden until something newer arrives).
+  const [seen, setSeen] = useState<string | null>(null);
+  const shown = feed?.pages.flatMap((p) => p.data) ?? [];
+  const newestShown = shown.reduce((m, p) => (p.createdAt > m ? p.createdAt : m), "");
+  const alreadyInFeed = !!top && shown.some((p) => p.id === top.id);
+  if (!top || !newestShown || top.id === seen || alreadyInFeed || top.author.id === myId || top.createdAt <= newestShown) return null;
   return (
     <button
       type="button"
       className="new-posts-pill"
       onClick={() => {
+        setSeen(top.id);
         window.scrollTo({ top: 0, behavior: "smooth" });
         void qc.resetQueries({ queryKey: feedKey });
       }}
