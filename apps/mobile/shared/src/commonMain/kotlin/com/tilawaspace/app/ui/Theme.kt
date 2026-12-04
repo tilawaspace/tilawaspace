@@ -29,17 +29,21 @@ data class Brand(
     val brand: Color, val brandSoft: Color, val gold: Color, val goldSoft: Color,
     val bg: Color, val surface: Color, val surface2: Color, val text: Color, val muted: Color,
     val border: Color, val danger: Color, val ok: Color, val like: Color,
+    /** Background of the sticky mini players: a very light grey, set apart from the white cards. */
+    val player: Color = surface2,
 )
 
 private val LightBrand = Brand(
     brand = Color(0xFF0F5F4A), brandSoft = Color(0xFFE8F3EF), gold = Color(0xFFC9A24A), goldSoft = Color(0xFFFAF3E1),
     bg = Color(0xFFF6F4EE), surface = Color.White, surface2 = Color(0xFFFAF9F5), text = Color(0xFF1D2723),
     muted = Color(0xFF66736D), border = Color(0xFFE4E0D5), danger = Color(0xFFB3261E), ok = Color(0xFF1E7B4F), like = Color(0xFFE0245E),
+    player = Color(0xFFF0F2EF),
 )
 private val DarkBrand = Brand(
     brand = Color(0xFF3FAE8A), brandSoft = Color(0xFF1C2E28), gold = Color(0xFFD9B867), goldSoft = Color(0xFF2F2A1A),
     bg = Color(0xFF0F1513), surface = Color(0xFF18221E), surface2 = Color(0xFF1D2824), text = Color(0xFFE6ECE9),
     muted = Color(0xFF93A29B), border = Color(0xFF2A3632), danger = Color(0xFFF2B8B5), ok = Color(0xFF6FD3A0), like = Color(0xFFFF6B8F),
+    player = Color(0xFF1F2B27),
 )
 
 val LocalBrand = staticCompositionLocalOf { LightBrand }

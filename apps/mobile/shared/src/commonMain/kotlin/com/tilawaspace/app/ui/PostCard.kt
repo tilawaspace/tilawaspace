@@ -336,7 +336,7 @@ fun PostAudioBar(url: String, title: String) {
             kotlinx.coroutines.delay(500)
         }
     }
-    Surface(color = Tilawa.colors.surface, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = Tilawa.colors.player, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
         Column {
             // Thin progress line along the top edge.
             androidx.compose.material3.LinearProgressIndicator(

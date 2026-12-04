@@ -260,24 +260,30 @@ fun SurahScreen(number: Int, startAyah: Int) {
 fun PlayerBar(surah: Int, ayah: Int, playing: Boolean, failed: Boolean, insetBottom: Boolean = true, onOpen: (() -> Unit)? = null) {
     val ar = isAr()
     val s = SURAHS[surah - 1]
-    Surface(color = Tilawa.colors.surface, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = Tilawa.colors.player, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+        Column {
+        // Hairline that separates the player from the content above it.
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Tilawa.colors.border))
         Row(
             (if (insetBottom) Modifier.navigationBarsPadding() else Modifier).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Column(Modifier.weight(1f).then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)) {
                 Text(
-                    when {
-                        ar && ayah > 0 -> "سورة ${s.nameAr} · الآية ${arabicDigits(ayah)}"
-                        ar -> "سورة ${s.nameAr}"
-                        ayah > 0 -> "${s.nameTranslit} · $ayah"
-                        else -> s.nameTranslit
-                    },
+                    if (ar) "سورة ${s.nameAr}" else s.nameTranslit,
                     fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
+                val reciter = if (ar) QuranPlayer.reciter.ar else QuranPlayer.reciter.en
                 Text(
-                    if (failed) t(T.audioFailed) else if (ar) QuranPlayer.reciter.ar else QuranPlayer.reciter.en,
-                    color = if (failed) Tilawa.colors.danger else Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                    when {
+                        failed -> t(T.audioFailed)
+                        ayah > 0 && ar -> "الآية ${arabicDigits(ayah)} · $reciter"
+                        ayah > 0 -> "Ayah $ayah · $reciter"
+                        else -> reciter
+                    },
+                    color = if (failed) Tilawa.colors.danger else Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
             // Previous / next follow reading order (right-to-left in Arabic).
@@ -287,6 +293,7 @@ fun PlayerBar(surah: Int, ayah: Int, playing: Boolean, failed: Boolean, insetBot
             }
             IconButton(onClick = { QuranPlayer.skip(1) }) { Icon(PhF.SkipForward, null, Modifier.mirrorInRtl()) }
             IconButton(onClick = { QuranPlayer.stop() }) { Icon(PhR.X, t(T.stop)) }
+        }
         }
     }
 }
