@@ -60,14 +60,21 @@ describe("reserved usernames", () => {
 });
 
 describe("sitemap, live updates and downloads", () => {
-  it("lists the main pages, surahs and public posts in /sitemap.xml", async () => {
+  it("serves a sitemap index and its parts: main pages, surahs, profiles and public posts", async () => {
     const a = await register();
     const id = (await api().post("/api/v1/posts").set(auth(a.token)).send({ content: "sitemap test" })).body.post.id;
     const r = await api().get("/sitemap.xml");
     expect(r.status).toBe(200);
     expect(r.headers["content-type"]).toMatch(/xml/);
-    expect(r.text).toContain("/quran/114</loc>");
-    expect(r.text).toContain("/teachers</loc>");
+    expect(r.text).toContain("<sitemapindex");
+    for (const part of ["pages", "quran", "profiles", "posts"]) expect(r.text).toContain(`/sitemaps/${part}.xml</loc>`);
+    const quran = await api().get("/sitemaps/quran.xml");
+    expect(quran.status).toBe(200);
+    expect(quran.text).toContain("/quran/114</loc>");
+    const pages = await api().get("/sitemaps/pages.xml");
+    expect(pages.text).toContain("/teachers</loc>");
+    expect((await api().get("/sitemaps/posts.xml")).status).toBe(200);
+    expect((await api().get("/sitemaps/nope.xml")).status).toBe(404);
     // Built once an hour: a post made in this test may or may not be in the cached copy.
     expect(typeof id).toBe("string");
   });
