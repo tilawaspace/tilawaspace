@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DownloadSimple, ShieldCheck } from "@phosphor-icons/react";
+import { DownloadSimple } from "@phosphor-icons/react";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 
@@ -135,11 +135,6 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
       )}
       {error && <p className="small danger-text">{error}</p>}
       <div ref={box} className="apk-recaptcha" />
-      {siteKey && (
-        <p className="apk-recaptcha-note"><ShieldCheck size={14} /> {ar ? "محمي بواسطة reCAPTCHA من Google — " : "Protected by reCAPTCHA — Google "}
-          <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer noopener">{ar ? "الخصوصية" : "Privacy"}</a> · <a href="https://policies.google.com/terms" target="_blank" rel="noreferrer noopener">{ar ? "الشروط" : "Terms"}</a>
-        </p>
-      )}
       {startFailed && <button type="button" className="btn btn-ghost" onClick={() => setAttempt((n) => n + 1)}>{ar ? "حاول مرة أخرى" : "Try again"}</button>}
     </div>
   );

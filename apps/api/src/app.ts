@@ -60,6 +60,7 @@ export function createApp() {
             "https://*.google-analytics.com",
             "https://*.analytics.google.com",
             "https://*.googletagmanager.com",
+            "https://www.google.com/recaptcha/",
           ],
           // Google sign-in runs in a popup/iframe on the Firebase auth domain.
           "frame-src": [`https://${FIREBASE_AUTH_DOMAIN}`, "https://accounts.google.com", "https://www.google.com/recaptcha/", "https://recaptcha.google.com/recaptcha/"],

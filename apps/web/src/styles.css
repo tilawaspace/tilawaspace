@@ -1960,7 +1960,7 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .share-more { display: flex; gap: 8px; margin-top: 10px; }
 .share-more .btn { flex: 1; justify-content: center; }
 
-/* Invisible reCAPTCHA: the badge is hidden (Google allows it with the attribution line shown instead). */
-.apk-recaptcha .grecaptcha-badge, .apk-recaptcha { visibility: hidden; height: 0; overflow: hidden; }
-.apk-recaptcha-note { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; font-size: 0.72rem; color: var(--muted); margin: 6px 0 0; }
-.apk-recaptcha-note a { color: inherit; text-decoration: underline; }
+/* Invisible reCAPTCHA: Google's own badge, shown inline under the download button (not floating over the page). */
+.apk-recaptcha { display: flex; justify-content: center; margin-top: 10px; }
+.apk-recaptcha:empty { display: none; }
+.apk-recaptcha .grecaptcha-badge { box-shadow: 0 1px 6px rgba(0,0,0,.12) !important; border-radius: 6px; overflow: hidden; }
