@@ -1398,7 +1398,7 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .store-links a:hover { color: var(--brand); }
 .store-links .sep { color: var(--muted); }
 .app-download { display: grid; place-items: center; text-align: center; padding-top: 20px; }
-.app-download-card { align-items: center; padding: 28px 20px; }
+.app-download-card { align-items: center; padding: 28px 20px; width: 100%; box-sizing: border-box; }
 .app-download-card h1 { margin: 6px 0 0; }
 .app-download-card .store-badges { justify-content: center; }
 

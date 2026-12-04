@@ -42,6 +42,7 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [file, setFile] = useState<{ url: string; until: number } | null>(null);
   const [startFailed, setStartFailed] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<number | null>(null);
@@ -79,9 +80,17 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
     if (!ticket) return;
     setBusy(true); setError(null);
     try {
-      const r = await api<{ url: string }>("/downloads/apk/token", { method: "POST", body: { ticket, captcha: captcha ?? undefined } });
+      // The signed link stays valid for a few minutes: reuse it for "download again" instead of a new countdown.
+      let url = file && file.until > Date.now() ? file.url : null;
+      if (!url) {
+        const r = await api<{ url: string; expiresIn?: number }>("/downloads/apk/token", { method: "POST", body: { ticket, captcha: captcha ?? undefined } });
+        url = r.url;
+        setFile({ url, until: Date.now() + Math.max(30, (r.expiresIn ?? 300) - 20) * 1000 });
+      }
       setDone(true);
-      window.location.href = r.url;
+      window.location.href = url;
+      // The browser shows its own download progress; the button is ready again after a moment.
+      window.setTimeout(() => setDone(false), 4000);
     } catch (e) {
       setError((e as Error).message);
       setCaptcha(null);
@@ -89,7 +98,7 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
     } finally { setBusy(false); }
   };
 
-  const ready = left <= 0 && (!siteKey || !!captcha);
+  const ready = left <= 0 && (!siteKey || !!captcha || (!!file && file.until > Date.now()));
   const pct = ((WAIT - Math.max(left, 0)) / WAIT) * 100;
   return (
     <div className="apk-secure">
@@ -102,14 +111,14 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
         </div>
       ) : (
         <>
-          {siteKey && (
+          {siteKey && !file && (
             <div className="apk-captcha">
               <p className="small muted row gap-sm" style={{ justifyContent: "center" }}><ShieldCheck size={18} /> {ar ? "أكّد أنك لست روبوتًا لبدء التحميل" : "Confirm you're not a robot to start the download"}</p>
               <div ref={box} />
             </div>
           )}
           <button className="btn btn-primary apk-btn" disabled={!ready || busy || done} onClick={() => void download()}>
-            <DownloadSimple size={20} weight="bold" /> {done ? (ar ? "جارٍ التحميل…" : "Downloading…") : t("apk.download")}{sizeMb && !done ? ` · ${sizeMb} MB` : ""}
+            <DownloadSimple size={20} weight="bold" /> {done ? (ar ? "بدأ التحميل ✓" : "Download started ✓") : file ? (ar ? "تحميل مرة أخرى" : "Download again") : t("apk.download")}{sizeMb && !done ? ` · ${sizeMb} MB` : ""}
           </button>
         </>
       )}
