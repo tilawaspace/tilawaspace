@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Prayer widget (light) -->
+    <color name="pw_bg">#EEF6F3</color>
+    <color name="pw_text">#10221C</color>
+    <color name="pw_muted">#4E615A</color>
+    <color name="pw_accent">#1F8A74</color>
+    <color name="pw_track">#B9DDD3</color>
+</resources>

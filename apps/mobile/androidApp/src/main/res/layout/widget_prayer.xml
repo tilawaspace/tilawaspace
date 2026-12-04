@@ -1,47 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Prayer widget (rtl). The header keeps its size; the five prayers share the remaining height (hidden when the widget is small). -->
+<!-- Prayer widget (rtl). Start: clock, Hijri + Gregorian dates, place. End: progress since the last prayer,
+     previous + next prayer and the countdown. The info column hides when the widget is narrow; the details
+     hide when it is short (see PrayerWidget). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_bg" android:orientation="vertical" android:paddingHorizontal="14dp" android:paddingVertical="12dp" android:layoutDirection="rtl">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-        <TextView android:id="@+id/icon" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/widget_icon_circle"
-            android:gravity="center" android:text="🕌" android:textSize="18sp" android:includeFontPadding="false" />
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:orientation="vertical">
-            <TextView android:id="@+id/label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFDCD0" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
-            <TextView android:id="@+id/next" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+    android:background="@drawable/pw_bg" android:orientation="horizontal" android:paddingHorizontal="18dp" android:paddingVertical="14dp"
+    android:layoutDirection="rtl" android:gravity="center_vertical">
+
+    <LinearLayout android:id="@+id/infoCol" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:id="@+id/dayIcon" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/pw_ic_sun" />
+            <TextClock android:id="@+id/clock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:textColor="@color/pw_text" android:textSize="26sp" android:textStyle="bold"
+                android:includeFontPadding="false" android:layoutDirection="ltr" android:maxLines="1" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/countBox" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:orientation="vertical" android:gravity="end">
-            <TextView android:id="@+id/left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFDCD0" android:textSize="11sp" android:maxLines="1" />
-            <Chronometer android:id="@+id/countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutDirection="ltr"
-                android:textColor="#E8C877" android:textSize="22sp" android:textStyle="bold" android:fontFeatureSettings="tnum" android:includeFontPadding="false" />
+        <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" android:minHeight="6dp" />
+        <LinearLayout android:id="@+id/details" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/pw_ic_crescent" />
+                <TextView android:id="@+id/hijri" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="@color/pw_text" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:orientation="horizontal" android:gravity="center_vertical">
+                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/pw_ic_calendar" />
+                <TextView android:id="@+id/greg" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="@color/pw_text" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:orientation="horizontal" android:gravity="center_vertical">
+                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/pw_ic_pin" />
+                <TextView android:id="@+id/place" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="@color/pw_text" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-    <LinearLayout android:id="@+id/row" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="40dp"
-        android:layout_marginTop="10dp" android:orientation="horizontal">
-        <LinearLayout android:id="@+id/cell0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:layout_marginHorizontal="3dp" android:background="@drawable/widget_chip" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
-            <TextView android:id="@+id/name0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFDCD0" android:textSize="11sp" android:maxLines="1" android:includeFontPadding="false" />
-            <TextView android:id="@+id/time0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" android:fontFeatureSettings="tnum" />
+
+    <LinearLayout android:id="@+id/prayCol" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.05" android:layout_marginStart="16dp" android:orientation="vertical">
+        <ProgressBar android:id="@+id/progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="12dp"
+            android:max="1000" android:progress="300" android:progressDrawable="@drawable/pw_progress" />
+        <LinearLayout android:id="@+id/prevRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:layout_width="7dp" android:layout_height="7dp" android:src="@drawable/pw_dot" />
+            <TextView android:id="@+id/prevName" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:textColor="@color/pw_text" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" />
+            <TextView android:id="@+id/prevTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/pw_text" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:layoutDirection="ltr" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/cell1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:layout_marginHorizontal="3dp" android:background="@drawable/widget_chip" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
-            <TextView android:id="@+id/name1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFDCD0" android:textSize="11sp" android:maxLines="1" android:includeFontPadding="false" />
-            <TextView android:id="@+id/time1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" android:fontFeatureSettings="tnum" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:layout_width="7dp" android:layout_height="7dp" android:src="@drawable/pw_dot" />
+            <TextView android:id="@+id/nextName" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:textColor="@color/pw_muted" android:textSize="16sp" android:maxLines="1" />
+            <TextView android:id="@+id/nextTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/pw_muted" android:textSize="16sp" android:maxLines="1" android:layoutDirection="ltr" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/cell2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:layout_marginHorizontal="3dp" android:background="@drawable/widget_chip" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
-            <TextView android:id="@+id/name2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFDCD0" android:textSize="11sp" android:maxLines="1" android:includeFontPadding="false" />
-            <TextView android:id="@+id/time2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" android:fontFeatureSettings="tnum" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/cell3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:layout_marginHorizontal="3dp" android:background="@drawable/widget_chip" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
-            <TextView android:id="@+id/name3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFDCD0" android:textSize="11sp" android:maxLines="1" android:includeFontPadding="false" />
-            <TextView android:id="@+id/time3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" android:fontFeatureSettings="tnum" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/cell4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:layout_marginHorizontal="3dp" android:background="@drawable/widget_chip" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
-            <TextView android:id="@+id/name4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BFDCD0" android:textSize="11sp" android:maxLines="1" android:includeFontPadding="false" />
-            <TextView android:id="@+id/time4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" android:fontFeatureSettings="tnum" />
-        </LinearLayout>
+        <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+        <TextView android:id="@+id/left" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:textColor="@color/pw_muted" android:textSize="13sp" android:maxLines="1" />
+        <Chronometer android:id="@+id/countdown" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="left" android:layoutDirection="ltr"
+            android:textColor="@color/pw_text" android:textSize="26sp" android:textStyle="bold" android:includeFontPadding="false" android:fontFeatureSettings="tnum" />
     </LinearLayout>
 </LinearLayout>
