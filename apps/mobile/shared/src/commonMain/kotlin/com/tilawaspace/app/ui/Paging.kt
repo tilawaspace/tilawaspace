@@ -24,9 +24,17 @@ import kotlinx.coroutines.launch
 class Pager<T>(
     private val scope: CoroutineScope,
     private val id: (T) -> String,
+    /** Items saved from last time, shown at once while the first page loads (or when offline). */
+    initial: List<T> = emptyList(),
+    /** Called with the fresh first page, to save it for next time. */
+    private val onFirstPage: ((List<T>) -> Unit)? = null,
     private val load: suspend (cursor: String?) -> Page<T>,
 ) {
-    val items = mutableStateListOf<T>()
+    val items = mutableStateListOf<T>().apply { addAll(initial) }
+    /** The list shows saved items that haven't been refreshed from the server yet. */
+    var stale by mutableStateOf(initial.isNotEmpty()); private set
+    /** The last refresh failed while saved items were on screen (no connection): they stay visible. */
+    var offline by mutableStateOf(false); private set
     var loading by mutableStateOf(false); private set
     var refreshing by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
@@ -34,16 +42,17 @@ class Pager<T>(
     private var cursor: String? = null
     private var job: Job? = null
 
-    fun refresh() {
+    /** [silent]: no pull-to-refresh spinner (used when saved items are already on screen at start). */
+    fun refresh(silent: Boolean = false) {
         job?.cancel()
-        refreshing = items.isNotEmpty()
+        refreshing = !silent && items.isNotEmpty()
         cursor = null
         endReached = false
         fetch(reset = true)
     }
 
     fun loadMore() {
-        if (loading || endReached || error != null) return
+        if (loading || endReached || error != null || stale) return
         fetch(reset = false)
     }
 
@@ -59,14 +68,23 @@ class Pager<T>(
         job = scope.launch {
             try {
                 val page = load(if (reset) null else cursor)
-                if (reset) items.clear()
-                val seen = items.map(id).toHashSet()
-                items.addAll(page.data.filter { seen.add(id(it)) })
+                if (reset) {
+                    // Swap in place: rows that are still there keep their position on screen.
+                    val fresh = page.data.distinctBy(id)
+                    items.clear(); items.addAll(fresh)
+                    stale = false; offline = false
+                    onFirstPage?.invoke(fresh)
+                } else {
+                    val seen = items.map(id).toHashSet()
+                    items.addAll(page.data.filter { seen.add(id(it)) })
+                }
                 cursor = page.nextCursor
                 endReached = page.nextCursor == null
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                error = e.message ?: "error"
+                // Saved items on screen and the first page failed: keep them and say we're offline.
+                if (reset && stale && items.isNotEmpty()) offline = true
+                else error = e.message ?: "error"
             } finally {
                 loading = false
                 refreshing = false
@@ -78,7 +96,7 @@ class Pager<T>(
 /** Load the first page once, then the next page when the list nears its end. */
 @Composable
 fun <T> AutoLoad(pager: Pager<T>, list: LazyListState) {
-    LaunchedEffect(pager) { if (pager.items.isEmpty()) pager.refresh() }
+    LaunchedEffect(pager) { if (pager.items.isEmpty()) pager.refresh() else if (pager.stale) pager.refresh(silent = true) }
     val nearEnd by remember(list) {
         derivedStateOf {
             val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0

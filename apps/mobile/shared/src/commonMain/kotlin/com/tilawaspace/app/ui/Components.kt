@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
@@ -252,3 +253,12 @@ fun CountBadge(n: Int) {
         Text(if (n > 99) "99+" else "$n", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
 }
+
+
+/** "Go to" chevron at the end of a row: points right in English and left in Arabic (auto-mirrored). */
+@androidx.compose.runtime.Composable
+fun RowChevron(tint: androidx.compose.ui.graphics.Color = Tilawa.colors.muted, size: androidx.compose.ui.unit.Dp = 22.dp) =
+    androidx.compose.material3.Icon(
+        androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+        tint = tint, modifier = androidx.compose.ui.Modifier.size(size),
+    )

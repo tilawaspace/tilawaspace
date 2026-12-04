@@ -186,10 +186,12 @@ private fun AnnouncementRow(n: NotificationItem, unread: Boolean, lang: String, 
             com.tilawaspace.app.data.mediaUrl(image), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
             modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(12.dp)),
         )
-        if (link != null) Text(
-            (if (ar) "فتح" else "Open") + "  ›",
-            Modifier.clip(RoundedCornerShape(50)).background(c.brandSoft).padding(horizontal = 14.dp, vertical = 6.dp),
-            color = c.brand, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge,
-        )
+        if (link != null) Row(
+            Modifier.clip(RoundedCornerShape(50)).background(c.brandSoft).padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(if (ar) "فتح" else "Open", color = c.brand, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+            RowChevron(tint = c.brand, size = 18.dp)
+        }
     }
 }

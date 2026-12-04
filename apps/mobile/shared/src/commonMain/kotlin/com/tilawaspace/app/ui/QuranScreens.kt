@@ -108,7 +108,7 @@ fun QuranScreen(contentPadding: PaddingValues) {
                     Text(t(Str("القرآن بدون إنترنت", "Quran offline")), fontWeight = FontWeight.SemiBold)
                     Text(t(Str("حمّل المصحف والتلاوات على جهازك", "Download the text and recitations")), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                 }
-                Text(if (ar) "‹" else "›", color = Tilawa.colors.muted, fontSize = 20.sp)
+                RowChevron()
             }
         }
         if (last != null && query.isBlank()) item {

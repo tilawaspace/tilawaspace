@@ -63,6 +63,7 @@ object AppState {
         // Stop pushing this member's notifications to this phone (uses the token before it's removed).
         token()?.let { Push.unregister(it) }
         runCatching { com.tilawaspace.app.GoogleAuth.signOut() }
+        FeedCache.clear(_me.value?.id)
         settings.remove(KEY_TOKEN)
         settings.remove(KEY_ME)
         _me.value = null

@@ -2,6 +2,12 @@ package com.tilawaspace.app.ui
 
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
+import com.tilawaspace.app.data.FeedCache
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import com.tilawaspace.app.data.Realtime
@@ -46,7 +52,13 @@ fun FeedScreen(contentPadding: PaddingValues, list: androidx.compose.foundation.
     var tab by rememberSaveable { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val scopeName = if (tab == 0 || me == null) "all" else "following"
-    val pager = remember(scopeName, me?.id) { Pager<Post>(scope, { it.id }) { AppState.api.feed(scopeName, it) } }
+    // Opens on the last saved posts (also offline), then swaps in fresh ones; only the newest few are kept.
+    val pager = remember(scopeName, me?.id) {
+        val uid = me?.id
+        Pager<Post>(scope, { it.id }, initial = FeedCache.load(scopeName, uid), onFirstPage = { FeedCache.save(scopeName, uid, it) }) {
+            AppState.api.feed(scopeName, it)
+        }
+    }
     AutoLoad(pager, list)
     // Live: a pill appears when others publish; tap to see the new posts.
     var newPosts by remember(scopeName) { mutableStateOf(0) }
@@ -80,6 +92,7 @@ fun FeedScreen(contentPadding: PaddingValues, list: androidx.compose.foundation.
                         }
                     }
                 }
+                if (pager.offline) item { OfflineFeedBanner { pager.refresh() } }
                 if (me == null && !com.tilawaspace.app.data.Demo.on) item { WelcomeCard() }
                 if (tab == 0) item { DailyCard() }
                 items(pager.items, key = { it.id }) { PostCard(it) }
@@ -91,6 +104,23 @@ fun FeedScreen(contentPadding: PaddingValues, list: androidx.compose.foundation.
                     }
                 }
             }
+        }
+    }
+}
+
+/** Shown above saved posts when the feed couldn't be refreshed. */
+@Composable
+private fun OfflineFeedBanner(onRetry: () -> Unit) {
+    val c = Tilawa.colors
+    val ar = LocalLang.current == "ar"
+    Surface(shape = RoundedCornerShape(14.dp), color = c.surface, border = androidx.compose.foundation.BorderStroke(1.dp, c.border), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(PhR.WifiSlash, null, tint = c.muted, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (ar) "لا يوجد اتصال بالإنترنت" else "You're offline", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                Text(if (ar) "تعرض آخر المنشورات المحفوظة" else "Showing the latest saved posts", color = c.muted, style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = onRetry) { Text(if (ar) "إعادة المحاولة" else "Retry") }
         }
     }
 }
