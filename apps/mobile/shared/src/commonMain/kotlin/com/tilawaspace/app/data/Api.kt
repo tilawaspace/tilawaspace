@@ -182,4 +182,7 @@ class Api(private val token: () -> String?) {
         client.post("notifications/read") { auth(); contentType(ContentType.Application.Json); setBody(JsonObject(emptyMap())) }.ok()
 
     suspend fun deleteNotification(id: String) = client.delete("notifications/$id") { auth() }.ok()
+
+    suspend fun markRead(ids: List<String>) =
+        client.post("notifications/read") { auth(); contentType(ContentType.Application.Json); setBody(buildJsonObject { put("ids", kotlinx.serialization.json.JsonArray(ids.map { kotlinx.serialization.json.JsonPrimitive(it) })) }) }.ok()
 }
