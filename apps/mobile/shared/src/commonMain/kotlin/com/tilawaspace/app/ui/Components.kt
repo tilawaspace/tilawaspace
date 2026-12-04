@@ -151,8 +151,14 @@ fun EmptyState(text: String, action: (@Composable () -> Unit)? = null) {
 }
 
 @Composable
-fun ErrorState(message: String, onRetry: () -> Unit) {
-    EmptyState(message) { TextButton(onClick = onRetry) { Text(t(T.retry)) } }
+fun ErrorState(message: String, detail: String? = null, onRetry: () -> Unit) {
+    EmptyState(message) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // The server's own message (e.g. "Session expired") helps the member and support.
+            detail?.takeIf { it.isNotBlank() && !it.startsWith("HTTP") }?.let { Text(it, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
+            TextButton(onClick = onRetry) { Text(t(T.retry)) }
+        }
+    }
 }
 
 @Composable

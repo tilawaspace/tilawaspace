@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -108,14 +109,14 @@ fun ReviewScreen() {
                     val st = rememberLoad(service) { AppState.api.reviewers(service) }
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                FilterChip(service == null, { service = null }, label = { Text(t(T3.all)) })
-                                SERVICES.forEach { (k, v) -> FilterChip(service == k, { service = k }, label = { Text(t(v)) }) }
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilterChip(service == null, { service = null }, label = { Text(t(T3.all), maxLines = 1, softWrap = false) })
+                                SERVICES.forEach { (k, v) -> FilterChip(service == k, { service = k }, label = { Text(t(v), maxLines = 1, softWrap = false) }) }
                             }
                         }
                         val list = st.data
                         when {
-                            list == null && st.error != null -> item { ErrorState(t(T.loadError)) { st.reload() } }
+                            list == null && st.error != null -> item { ErrorState(t(T.loadError), st.error) { st.reload() } }
                             list == null -> item { Loading(kind = SkeletonKind.Block, count = 3) }
                             list.isEmpty() -> item { EmptyState(t(T3.noResults)) }
                             else -> items(list, key = { it.user.id }) { r ->
@@ -155,7 +156,7 @@ fun ReviewScreen() {
                         }
                         val list = st.data
                         when {
-                            list == null && st.error != null -> item { ErrorState(t(T.loadError)) { st.reload() } }
+                            list == null && st.error != null -> item { ErrorState(t(T.loadError), st.error) { st.reload() } }
                             list == null -> item { Loading(kind = SkeletonKind.Rows, count = 5) }
                             list.isEmpty() -> item { EmptyState(t(T3.noResults)) }
                             else -> items(list, key = { it.id }) { r ->

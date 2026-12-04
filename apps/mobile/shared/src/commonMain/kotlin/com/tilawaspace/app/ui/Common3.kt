@@ -45,7 +45,17 @@ fun <T> rememberLoad(key: Any?, load: suspend () -> T): LoadState<T> {
     val st = remember(key) { LoadState<T>() }
     LaunchedEffect(key, st.version) {
         st.error = null
-        runCatching { load() }.onSuccess { st.data = it }.onFailure { st.error = it.message ?: "" }
+        // Retry once after a short pause (flaky mobile networks); a cancelled load is not an error.
+        for (attempt in 0..1) {
+            try {
+                st.data = load(); st.error = null; return@LaunchedEffect
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                st.error = e.message ?: e::class.simpleName ?: "error"
+                if (attempt == 0) kotlinx.coroutines.delay(1200)
+            }
+        }
     }
     return st
 }
@@ -55,7 +65,7 @@ fun <T> Loaded(st: LoadState<T>, modifier: Modifier = Modifier.fillMaxSize(), co
     val d = st.data
     when {
         d != null -> content(d)
-        st.error != null -> Box(modifier) { ErrorState(t(T.loadError)) { st.reload() } }
+        st.error != null -> Box(modifier) { ErrorState(t(T.loadError), detail = st.error) { st.reload() } }
         else -> Loading(modifier.padding(16.dp), kind = SkeletonKind.Block, count = 3)
     }
 }
