@@ -11,16 +11,21 @@ import kotlinx.coroutines.flow.StateFlow
  * files the site plays) and the chosen one is downloaded once so the adhan works without internet.
  */
 object Adhan {
-    data class Voice(val id: String, val ar: String, val en: String)
+    /** [fajr]: the recording played at Fajr — it must say "As-salatu khayrun min an-nawm". */
+    data class Voice(val id: String, val ar: String, val en: String, val fajr: String = FAJR)
 
     val voices = listOf(
         Voice("makkah", "أذان الحرم المكي", "Masjid al-Haram (Makkah)"),
         Voice("madinah", "أذان المسجد النبوي", "Al-Masjid an-Nabawi (Madinah)"),
+        Voice("egypt", "أذان مصري — عبد الباسط عبد الصمد", "Egyptian — Abdul Basit Abdus Samad", fajr = "egypt-fajr"),
+        Voice("mishary", "مشاري راشد العفاسي", "Mishary Rashid Alafasy", fajr = "mishary-fajr"),
         Voice("turkish", "أذان تركي", "Turkish adhan"),
     )
 
-    /** Fajr has its own adhan (with "As-salatu khayrun min an-nawm"). */
+    /** The general Fajr adhan, for voices without their own Fajr recording. */
     const val FAJR = "fajr"
+
+    fun fajrOf(id: String) = voices.firstOrNull { it.id == id }?.fajr ?: FAJR
 
     fun url(id: String) = "$SITE/adhan/$id.mp3"
     private fun file(id: String) = "adhan/$id.mp3"
@@ -34,11 +39,6 @@ object Adhan {
         get() = AppState.pref("adhan.mode") != "notify"
         set(v) { AppState.setPref("adhan.mode", if (v) null else "notify"); apply() }
 
-    /** Use the dedicated Fajr adhan at Fajr (on by default). */
-    var fajrSpecial: Boolean
-        get() = AppState.pref("adhan.fajr") != "0"
-        set(v) { AppState.setPref("adhan.fajr", if (v) null else "0"); apply() }
-
     fun isDownloaded(id: String) = LocalFiles.exists(file(id))
 
     private val _downloading = MutableStateFlow<String?>(null)
@@ -47,7 +47,7 @@ object Adhan {
     /** Keep the chosen recording (and the Fajr adhan) on the phone so they play offline; safe to call often. */
     suspend fun ensureDownloaded(id: String = voice): Boolean {
         val ok = download(id)
-        if (fajrSpecial) download(FAJR)
+        download(fajrOf(id)) // Fajr always has its own adhan
         return ok
     }
 
@@ -67,6 +67,7 @@ object Adhan {
     fun apply() {
         val id = voice
         fun local(v: String) = if (isDownloaded(v)) LocalFiles.url(file(v)) else null
-        PrayerAlarms.setSound(full, local(id), url(id), if (fajrSpecial) local(FAJR) else null, if (fajrSpecial) url(FAJR) else null)
+        val fajr = fajrOf(id)
+        PrayerAlarms.setSound(full, local(id), url(id), local(fajr), url(fajr))
     }
 }

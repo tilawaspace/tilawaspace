@@ -17,15 +17,15 @@ const ENABLED_KEY = "tilawa.adhan";
 const VOICE_KEY = "tilawa.adhan.voice";
 
 /** The adhan recordings (public/adhan/{id}.mp3) — the same voices as the app. */
-export const ADHAN_VOICES: Array<{ id: string; ar: string; en: string }> = [
+export const ADHAN_VOICES: Array<{ id: string; ar: string; en: string; fajr?: string }> = [
   { id: "makkah", ar: "أذان الحرم المكي", en: "Masjid al-Haram (Makkah)" },
   { id: "madinah", ar: "أذان المسجد النبوي", en: "Al-Masjid an-Nabawi (Madinah)" },
+  { id: "egypt", ar: "أذان مصري — عبد الباسط عبد الصمد", en: "Egyptian — Abdul Basit Abdus Samad", fajr: "egypt-fajr" },
+  { id: "mishary", ar: "مشاري راشد العفاسي", en: "Mishary Rashid Alafasy", fajr: "mishary-fajr" },
   { id: "turkish", ar: "أذان تركي", en: "Turkish adhan" },
 ];
-const FAJR_KEY = "tilawa.adhan.fajr";
-/** Fajr has its own adhan ("As-salatu khayrun min an-nawm"), on by default. */
-export const fajrSpecial = () => { try { return localStorage.getItem(FAJR_KEY) !== "off"; } catch { return true; } };
-const FAJR_URL = "/adhan/fajr.mp3";
+/** Fajr always plays its own adhan ("As-salatu khayrun min an-nawm"): the voice's own Fajr recording, else the general one. */
+export const fajrUrl = (voice: string) => `/adhan/${ADHAN_VOICES.find((v) => v.id === voice)?.fajr ?? "fajr"}.mp3`;
 export const adhanVoice = () => {
   try { const v = localStorage.getItem(VOICE_KEY); if (v && (v === "site" || ADHAN_VOICES.some((x) => x.id === v))) return v; } catch { /* ignore */ }
   return ADHAN_VOICES[0].id;
@@ -115,7 +115,7 @@ export function AdhanWatcher() {
   const { data, next } = usePrayerNow();
   const { links } = useSiteSettings();
   const current = next?.current;
-  const url = current === "fajr" && fajrSpecial() ? FAJR_URL : adhanUrl(adhanVoice(), links?.media?.adhan || undefined);
+  const url = current === "fajr" ? fajrUrl(adhanVoice()) : adhanUrl(adhanVoice(), links?.media?.adhan || undefined);
   const since = next?.currentSince ?? Infinity;
   useEffect(() => {
     if (!data || !current || since > 3 * 60_000 || !adhanEnabled()) return;
@@ -144,7 +144,7 @@ export function PrayerNowBanner() {
         <strong>{t("adhan.now", { name: tx("prayer", next.current) })}</strong>
         <span className="small">{t("adhan.since", { time: data.times[next.current].local, min: mins })} · <Link to="/utilities">{t("util.prayerTimes")}</Link></span>
       </div>
-      <button type="button" className="btn btn-sm prayer-now-btn" onClick={() => (isPlaying ? stopAdhan() : void playAdhan(next.current === "fajr" && fajrSpecial() ? FAJR_URL : adhanUrl(adhanVoice(), links?.media?.adhan || undefined)))}>
+      <button type="button" className="btn btn-sm prayer-now-btn" onClick={() => (isPlaying ? stopAdhan() : void playAdhan(next.current === "fajr" ? fajrUrl(adhanVoice()) : adhanUrl(adhanVoice(), links?.media?.adhan || undefined)))}>
         {isPlaying ? <><Pause size={16} weight="fill" /> {t("adhan.stop")}</> : <><Play size={16} weight="fill" /> {t("adhan.play")}</>}
       </button>
       <button type="button" className="btn-icon prayer-now-close" onClick={() => { stopAdhan(); setClosed(id); }} aria-label={t("common.close")}><X size={18} /></button>
@@ -160,7 +160,6 @@ export function AdhanToggle() {
   const siteUrl = links?.media?.adhan || undefined;
   const [on, setOn] = useState(adhanEnabled);
   const [voice, setVoice] = useState(adhanVoice);
-  const [fajr, setFajr] = useState(fajrSpecial);
   const isPlaying = useAdhanPlaying();
   const voices = [...ADHAN_VOICES, ...(siteUrl ? [{ id: "site", ar: "أذان الموقع", en: "Site adhan" }] : [])];
   const pick = (v: string) => { setVoice(v); try { localStorage.setItem(VOICE_KEY, v); } catch { /* ignore */ } if (isPlaying) stopAdhan(); };
@@ -188,13 +187,10 @@ export function AdhanToggle() {
               </div>
             );
           })}
-          <div className={`adhan-voice ${fajr ? "active" : ""}`}>
-            <label className="row gap-sm grow">
-              <input type="checkbox" checked={fajr} onChange={(e) => { setFajr(e.target.checked); try { localStorage.setItem(FAJR_KEY, e.target.checked ? "on" : "off"); } catch { /* ignore */ } }} />
-              <span>{ar ? "أذان الفجر الخاص («الصلاة خير من النوم»)" : "Special Fajr adhan (\u201cAs-salatu khayrun min an-nawm\u201d)"}</span>
-            </label>
-            <button type="button" className="btn-icon" onClick={() => (isPlaying && playingUrl() === FAJR_URL ? stopAdhan() : void playAdhan(FAJR_URL))} aria-label={ar ? "استماع" : "Listen"}>
-              {isPlaying && playingUrl() === FAJR_URL ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
+          <div className="adhan-voice adhan-fajr">
+            <span className="grow">{ar ? "أذان الفجر — يُشغَّل تلقائيًا في الفجر بصيغة «الصلاة خير من النوم»" : "Fajr adhan — plays at Fajr, with \u201cAs-salatu khayrun min an-nawm\u201d"}</span>
+            <button type="button" className="btn-icon" onClick={() => (isPlaying && playingUrl() === fajrUrl(voice) ? stopAdhan() : void playAdhan(fajrUrl(voice)))} aria-label={ar ? "استماع" : "Listen"}>
+              {isPlaying && playingUrl() === fajrUrl(voice) ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
             </button>
           </div>
         </div>
