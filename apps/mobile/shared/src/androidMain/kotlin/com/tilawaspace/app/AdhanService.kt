@@ -61,42 +61,52 @@ class AdhanService : Service() {
     }
 
     private fun play() {
-        player?.release()
-        wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tilawa:adhan").apply { acquire(10 * 60_000L) }
+        // One adhan at a time: a second start replaces the first cleanly (never two sounds together).
+        stopPlayer()
+        if (wake?.isHeld != true) {
+            wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tilawa:adhan").apply { acquire(10 * 60_000L) }
+        }
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        if (Build.VERSION.SDK_INT >= 26) {
+        if (Build.VERSION.SDK_INT >= 26 && focus == null) {
             focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build().also { am.requestAudioFocus(it) }
         }
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        // Fajr gets its own adhan; the alert titles are ours ("…صلاة الفجر" / "…for Fajr").
-        val fajr = isFajr
-        val sources = listOfNotNull(
-            if (fajr) prefs.getString("fajrFile", null) else null, if (fajr) prefs.getString("fajrUrl", null) else null,
-            prefs.getString("file", null), prefs.getString("url", null),
-        )
-            .map { Uri.parse(it) } + listOfNotNull(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+        // Fajr always plays its Fajr adhan ("الصلاة خير من النوم"); the alert titles are ours ("…صلاة الفجر" / "…for Fajr").
+        val adhan = (if (isFajr) listOf(prefs.getString("fajrFile", null), prefs.getString("fajrUrl", null)) else emptyList()) +
+            listOf(prefs.getString("file", null), prefs.getString("url", null))
+        // The phone's alarm sound only if no adhan recording can be played at all.
+        val sources = adhan.filterNotNull().distinct().map { Uri.parse(it) } +
+            listOfNotNull(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
         start(sources, attrs)
     }
 
-    /** Try each source in turn until one plays. */
+    private fun stopPlayer() {
+        val p = player ?: return
+        player = null
+        runCatching { p.setOnErrorListener(null); p.setOnCompletionListener(null); if (p.isPlaying) p.stop() }
+        p.release()
+    }
+
+    /** Try each source in turn until one plays. Once a sound has started, an error just ends it (no second sound). */
     private fun start(sources: List<Uri>, attrs: AudioAttributes) {
         val uri = sources.firstOrNull() ?: run { stopSelf(); return }
         val mp = MediaPlayer()
         player = mp
+        var started = false
+        fun next() { if (player === mp) { stopPlayer(); if (started) stopSelf() else start(sources.drop(1), attrs) } }
         runCatching {
             mp.setAudioAttributes(attrs)
             mp.setDataSource(this, uri)
-            mp.setOnPreparedListener { it.start() }
-            mp.setOnCompletionListener { stopSelf() }
-            mp.setOnErrorListener { p, _, _ -> p.release(); if (player === p) start(sources.drop(1), attrs); true }
+            mp.setOnPreparedListener { if (player === mp) { started = true; it.start() } }
+            mp.setOnCompletionListener { if (player === mp) stopSelf() }
+            mp.setOnErrorListener { _, _, _ -> next(); true }
             mp.prepareAsync()
-        }.onFailure { mp.release(); start(sources.drop(1), attrs) }
+        }.onFailure { next() }
     }
 
     override fun onDestroy() {
-        runCatching { player?.stop() }
-        player?.release(); player = null
+        stopPlayer()
         if (Build.VERSION.SDK_INT >= 26) focus?.let { (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
         runCatching { if (wake?.isHeld == true) wake?.release() }
         super.onDestroy()

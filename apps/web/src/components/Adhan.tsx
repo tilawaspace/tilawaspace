@@ -66,6 +66,10 @@ if (typeof window !== "undefined") {
 }
 
 function chime() {
+  // Never over an adhan that is really playing (a failed load can still read as "not paused").
+  if (chiming || (audio && !audio.paused && !audio.error)) return;
+  chiming = true;
+  setTimeout(() => { chiming = false; }, 3500);
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new Ctx();
@@ -82,15 +86,19 @@ function chime() {
 }
 
 let current: string | null = null;
+let chiming = false;
+/** Plays one adhan at a time. Starting another replaces it; the chime is only a fallback when the
+ *  recording itself can't load — never on top of an adhan that is playing. */
 export async function playAdhan(url?: string) {
   if (!url) return chime();
   const a = player();
   a.muted = false;
+  if (current === url && !a.paused) return; // already playing this one
+  a.pause();
   a.src = url;
   current = url;
-  // A recording that can't load (missing file, offline): the soft chime instead of silence.
-  a.onerror = () => { if (current === url) { setPlaying(false); chime(); } };
-  try { await a.play(); } catch (e) { setPlaying(false); if ((e as Error).name !== "NotAllowedError") chime(); }
+  a.onerror = () => { if (current === url && a.error) { setPlaying(false); chime(); } };
+  try { await a.play(); } catch { /* blocked autoplay or replaced by another start: no sound of our own */ if (current === url && a.paused) setPlaying(false); }
 }
 export const playingUrl = () => (playing ? current : null);
 export const stopAdhan = () => { audio?.pause(); setPlaying(false); };

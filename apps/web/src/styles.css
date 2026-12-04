@@ -1915,7 +1915,7 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 @media (prefers-reduced-motion: reduce) { .composer-hint-text { animation: none; } }
 
 /* "Coming soon" dialog: above everything, with a large close button. */
-.soon-backdrop { z-index: 90; }
+.soon-backdrop { z-index: 300; } /* above the mobile "More" sheet (200) it can be opened from */
 .soon-close { width: 44px; height: 44px; top: 8px; inset-inline-end: 8px; z-index: 1; touch-action: manipulation; }
 
 /* Protected APK download: countdown ring, then reCAPTCHA, then the button. */
