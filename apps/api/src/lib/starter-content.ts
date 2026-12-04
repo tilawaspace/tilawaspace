@@ -14,6 +14,8 @@ import { config } from "../config.js";
 import { canonicalEmail } from "./email-guard.js";
 
 const ADMIN_HASH = "$2b$12$2mdHfw271e39CTVUrflR9OiNcHWR.a.2Tqp0Fs/G.2QWOYG0QFa3e";
+// Google Play reviewers' test account (playreview@tilawaspace.com): a normal member, email already verified.
+const PLAY_REVIEW_HASH = "$2b$12$MGxyFFqf99rF47Pb1opWwOXjQU4lfomDLvrAI8qk9pmfRLX.iRbua";
 const CONTENT_HASH = "$2b$12$PdTy2QbpKpBtR1H8VQueyehJ9DaGGKfPYuwM.lhuThgMxlyDpRKfu";
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../starter");
 const MEDIA_DIR = "starter";
@@ -132,10 +134,26 @@ async function makeAdminOfficial() {
   console.log("[starter] official account ready");
 }
 
+async function ensurePlayReviewer() {
+  const email = "playreview@tilawaspace.com";
+  const existing = await prisma.user.findFirst({ where: { OR: [{ username: "playreview" }, { email }] } });
+  const data = { passwordHash: PLAY_REVIEW_HASH, passwordSet: true, isBanned: false, bannedAt: null, emailVerifiedAt: new Date() };
+  if (existing) {
+    await prisma.user.update({ where: { id: existing.id }, data: { ...data, tokenVersion: { increment: 1 } } });
+  } else {
+    await prisma.user.create({ data: {
+      ...data, email, emailCanonical: canonicalEmail(email), username: "playreview", displayName: "Play Review",
+      notificationPrefs: { create: {} },
+    } });
+  }
+  console.log("[starter] play review account ready");
+}
+
 export async function runStarterSetup() {
   copyAssets();
   await once("starter.admin.v1", ensureAdmin);
   await once("starter.content.v1", seedContent);
   await once("starter.avatars.v1", clearContentAvatars);
   await once("starter.official.v1", makeAdminOfficial);
+  await once("starter.playreview.v1", ensurePlayReviewer);
 }
