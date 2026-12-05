@@ -2035,3 +2035,13 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .comp-two > * { min-width: 0; }
 .comp-facts .comp-sub { display: block; color: var(--muted); font-size: .92em; }
 .comp-facts .comp-link { display: inline-block; margin-top: 2px; color: var(--brand); font-weight: 600; word-break: break-all; }
+
+/* Notification prompt on phones: both buttons on one line (the big bell gives its room to the text). */
+.push-actions { flex-wrap: nowrap; }
+.push-actions .btn { white-space: nowrap; }
+@media (max-width: 520px) {
+  .push-prompt { gap: 10px; }
+  .push-prompt-ico { display: none; }
+  .push-actions { gap: 8px; }
+  .push-actions .btn { padding-inline: 12px; }
+}

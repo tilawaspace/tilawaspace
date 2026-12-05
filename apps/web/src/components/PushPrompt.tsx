@@ -45,7 +45,7 @@ export function PushPrompt() {
         <strong>{t("push.promptTitle")}</strong>
         <p className="small muted">{denied ? t("push.denied") : t("push.promptText")}</p>
         {!denied && (
-          <div className="row gap-sm wrap">
+          <div className="row gap-sm push-actions">
             <button className="btn btn-primary btn-sm" onClick={enable} disabled={busy}>{t("push.enable")}</button>
             <button className="btn btn-ghost btn-sm" onClick={close}>{t("push.later")}</button>
           </div>
