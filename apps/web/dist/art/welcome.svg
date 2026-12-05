@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" role="img" aria-label="A Muslim family standing together hand in hand"><defs><pattern id="p8" width="40" height="40" patternUnits="userSpaceOnUse"><g fill="none" stroke="#c9a24a" stroke-opacity="0.35" stroke-width="1"><rect x="12" y="12" width="16" height="16"/><rect x="12" y="12" width="16" height="16" transform="rotate(45 20 20)"/></g></pattern></defs>
+<path d="M110 420V220C110 120 210 50 320 10C430 50 530 120 530 220V420Z" fill="#e8f3ef"/>
+<path d="M110 420V220C110 120 210 50 320 10C430 50 530 120 530 220V420Z" fill="url(#p8)" opacity="0.6"/>
+<circle cx="214" cy="104" r="30" fill="#f6e3a8"/>
+<path d="M220 84a22 22 0 1 0 8 38a17 17 0 1 1 -8 -38z" fill="#c9a24a"/>
+<ellipse cx="320" cy="424" rx="230" ry="12" fill="#1d2723" fill-opacity="0.08"/>
+<path d="M226 250Q244.0 326 262 312" stroke="#e6dccb" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M262 312Q281.0 330 300 316" stroke="#d29f76" stroke-width="12" stroke-linecap="round" fill="none"/>
+<path d="M340 316Q359.0 330 378 312" stroke="#e6b994" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M378 312Q397.0 326 416 250" stroke="#2f5d73" stroke-width="12" stroke-linecap="round" fill="none"/>
+<g><path d="M166 420l6-190c2-22 14-32 28-34c14 2 26 12 28 34l6 190z" fill="#e6dccb"/>
+<path d="M190 198c3 8 7 12 10 12s7-4 10-12z" fill="#e3dbc6"/>
+<rect x="192" y="176" width="16" height="22" rx="7" fill="#c99168"/>
+<ellipse cx="200" cy="156" rx="24" ry="28" fill="#c99168"/>
+<path d="M175 158c-2-22 10-34 26-34c16 0 28 10 24 32c-4-9-9-14-16-16c-9 5-24 9-34 18z" fill="#2b211b"/>
+<path d="M186 420h10v-6h-10zM204 420h10v-6h-10z" fill="#3b2f27"/></g>
+<g><path d="M256 420l4-104c2-16 10-24 22-26c12 2 20 10 22 26l4 104z" fill="#cfe0ea"/><circle cx="282" cy="268" r="18" fill="#d29f76"/><path d="M263 270c-2-15 7-24 19-24s21 8 19 22c-3-7-8-10-13-11c-7 5-16 8-25 13z" fill="#2b211b"/>
+<path d="M272 420h8v-5h-8zM284 420h8v-5h-8z" fill="#3b2f27"/></g>
+<g><path d="M332 420l4-104c2-16 10-24 22-26c12 2 20 10 22 26l4 104z" fill="#c77a90"/><path d="M336 270c0-18 10-28 22-28s22 10 22 28c0 14-8 24-22 30c-14-6-22-16-22-30z" fill="#f2c9d6"/><ellipse cx="358" cy="270" rx="13" ry="16" fill="#e6b994"/>
+<path d="M348 420h8v-5h-8zM360 420h8v-5h-8z" fill="#3b2f27"/></g>
+<g><path d="M400 420l10-180c2-26 14-38 30-40c16 2 28 14 30 40l10 180z" fill="#2f5d73"/>
+<path d="M402 170c0-28 16-46 38-46s38 18 38 46c0 30-14 54-38 64c-24-10-38-34-38-64z" fill="#e9d3ab"/>
+<path d="M404 198c8 16 20 26 36 32c16-6 28-16 36-32c6 20 2 40-8 52h-56c-10-12-14-32-8-52z" fill="#e9d3ab"/>
+<ellipse cx="440" cy="168" rx="21" ry="26" fill="#e2b48c"/></g>
+</svg>
