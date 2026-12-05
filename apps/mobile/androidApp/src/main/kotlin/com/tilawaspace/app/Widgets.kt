@@ -71,6 +71,7 @@ class PrayerWidget : AppWidgetProvider() {
         v.setOnClickPendingIntent(R.id.root, openApp(ctx, "/prayer", 7310))
         v.setViewVisibility(R.id.infoCol, if (size == Size.NARROW) View.GONE else View.VISIBLE)
         v.setViewVisibility(R.id.details, if (size == Size.SHORT) View.GONE else View.VISIBLE)
+        v.setViewVisibility(R.id.footer, if (size == Size.SHORT) View.GONE else View.VISIBLE)
         v.setViewVisibility(R.id.prevRow, if (size == Size.SHORT) View.GONE else View.VISIBLE)
         val now = System.currentTimeMillis()
         val locale = if (ar) java.util.Locale("ar") else java.util.Locale.ENGLISH

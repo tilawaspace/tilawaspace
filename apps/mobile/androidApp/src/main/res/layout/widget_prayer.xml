@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Prayer widget (rtl). Start: clock, Hijri + Gregorian dates, place. End: progress since the last prayer,
      previous + next prayer and the countdown. The info column hides when the widget is narrow; the details
-     hide when it is short (see PrayerWidget). Both columns take their natural height and sit centred, so a
-     tall widget gets even margins top and bottom instead of an empty band in the middle. -->
+     hide when it is short (see PrayerWidget). The columns sit at the top and a light "TilawaSpace · مجتمع تلاوة"
+     footer at the bottom; any extra height falls between them. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/pw_bg" android:orientation="horizontal" android:paddingHorizontal="18dp" android:paddingVertical="14dp"
-    android:layoutDirection="rtl" android:gravity="center_vertical">
+    android:background="@drawable/pw_bg" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingTop="16dp" android:paddingBottom="10dp"
+    android:layoutDirection="rtl">
 
-    <LinearLayout android:id="@+id/infoCol" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:layout_weight="1" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="top">
+
+    <LinearLayout android:id="@+id/infoCol" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
             <ImageView android:id="@+id/dayIcon" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/pw_ic_sun" />
             <TextClock android:id="@+id/clock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
@@ -32,7 +34,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <LinearLayout android:id="@+id/prayCol" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:layout_weight="1.05" android:layout_marginStart="16dp" android:orientation="vertical">
+    <LinearLayout android:id="@+id/prayCol" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.05" android:layout_marginStart="16dp" android:orientation="vertical">
         <ProgressBar android:id="@+id/progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="12dp"
             android:max="1000" android:progress="300" android:progressDrawable="@drawable/pw_progress" />
         <LinearLayout android:id="@+id/prevRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical">
@@ -50,4 +52,12 @@
         <Chronometer android:id="@+id/countdown" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="left" android:layoutDirection="ltr"
             android:textColor="@color/pw_text" android:textSize="26sp" android:textStyle="bold" android:includeFontPadding="false" android:fontFeatureSettings="tnum" />
     </LinearLayout>
+</LinearLayout>
+
+    <!-- Free height goes here, so the content stays at the top and the name sits at the bottom. -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="6dp" />
+
+    <TextView android:id="@+id/footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
+        android:text="TilawaSpace · مجتمع تلاوة" android:textColor="@color/pw_muted" android:textSize="11sp" android:alpha="0.75"
+        android:letterSpacing="0.04" android:maxLines="1" android:layoutDirection="ltr" />
 </LinearLayout>
