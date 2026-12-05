@@ -210,8 +210,18 @@ export function ProfilePage() {
         </div>
         <div className="ph-stats">
           <div><strong>{fmtNum(p.stats.posts)}</strong><span>{t("profile.posts")}</span></div>
-          <div><strong>{fmtNum(p.stats.followers)}</strong><span>{t("profile.followers")}</span></div>
-          <div><strong>{fmtNum(p.stats.following)}</strong><span>{t("profile.following")}</span></div>
+          {/* Who follows whom is private: only your own lists open (others see the counts). */}
+          {isMe ? (
+            <>
+              <Link to="/connections"><strong>{fmtNum(p.stats.followers)}</strong><span>{t("profile.followers")}</span></Link>
+              <Link to="/connections?tab=following"><strong>{fmtNum(p.stats.following)}</strong><span>{t("profile.following")}</span></Link>
+            </>
+          ) : (
+            <>
+              <div><strong>{fmtNum(p.stats.followers)}</strong><span>{t("profile.followers")}</span></div>
+              <div><strong>{fmtNum(p.stats.following)}</strong><span>{t("profile.following")}</span></div>
+            </>
+          )}
         </div>
         {reviewable && <div className="ph-rating"><Stars value={p.reputation.reviews.average} count={p.reputation.reviews.count} /></div>}
       </div>

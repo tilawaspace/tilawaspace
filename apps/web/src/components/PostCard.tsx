@@ -11,6 +11,7 @@ import { UserLink, useToast } from "./ui";
 import { PostMenu } from "./PostMenu";
 import { AudioPlayer } from "./AudioPlayer";
 import { ShareSheet } from "./ShareSheet";
+import { CompetitionCard } from "./Competition";
 import { BookmarkSimple, ChatCircle, Heart, ShareFat, Star } from "@phosphor-icons/react";
 
 export function QuranRef({ surah, from, to }: { surah: number; from: number | null; to: number | null }) {
@@ -100,7 +101,9 @@ function PostCardImpl({ post, linkToDetail = true }: { post: Post; linkToDetail?
         </div>
       </header>
       {post.surahNumber && <QuranRef surah={post.surahNumber} from={post.ayahFrom} to={post.ayahTo} />}
-      {post.content && <p className="post-content" dir="auto">{post.content}</p>}
+      {post.competition ? (
+        <CompetitionCard competition={post.competition} organizerId={post.author.id} full={!linkToDetail} />
+      ) : post.content && <p className="post-content" dir="auto">{post.content}</p>}
       {post.mediaUrl && (
         <div className="post-media">
           {post.mediaKind === "AUDIO" && <NearScreen placeholder={<div className="media-ph media-ph-audio" />}><AudioPlayer src={mediaUrl(post.mediaUrl)} /></NearScreen>}

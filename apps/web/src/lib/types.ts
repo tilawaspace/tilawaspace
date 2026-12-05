@@ -80,7 +80,7 @@ export interface Profile extends Omit<Me, "notificationPrefs" | "email" | "email
   messageBlockedReason: string | null;
 }
 
-export type PostType = "TEXT" | "RECITATION" | "AUDIO" | "VIDEO" | "IMAGE" | "ACHIEVEMENT" | "ANNOUNCEMENT" | "TEACHING_AD";
+export type PostType = "TEXT" | "RECITATION" | "AUDIO" | "VIDEO" | "IMAGE" | "ACHIEVEMENT" | "ANNOUNCEMENT" | "TEACHING_AD" | "COMPETITION";
 
 export interface Post {
   id: string;
@@ -100,6 +100,35 @@ export interface Post {
   likedByMe: boolean;
   bookmarkedByMe: boolean;
   createdAt: string;
+  /** Set on COMPETITION posts. */
+  competition?: Competition | null;
+}
+
+/** A Quran competition (published as a COMPETITION post). */
+export interface Competition {
+  id: string;
+  postId: string;
+  creatorId: string;
+  title: string;
+  description: string;
+  scope: "WHOLE" | "JUZ" | "SURAHS";
+  juz: number[];
+  surahs: number[];
+  mode: "ONLINE" | "IN_PERSON" | "BOTH";
+  location: string | null;
+  startsAt: string;
+  joinDeadline: string;
+  maxParticipants: number | null;
+  joinPolicy: "OPEN" | "APPROVAL";
+  followersOnly: boolean;
+  prizes: string | null;
+  reminderDays: number | null;
+  status: "OPEN" | "CANCELLED" | "FINISHED";
+  approvedCount: number;
+  phase: "OPEN" | "FULL" | "CLOSED" | "STARTED" | "FINISHED" | "CANCELLED";
+  myStatus: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "REMOVED" | null;
+  followsCreator: boolean;
+  winners: Array<{ rank: number; note: string | null; user: UserSummary }>;
 }
 
 export interface Comment {

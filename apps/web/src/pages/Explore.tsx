@@ -8,7 +8,7 @@ import { EnumSelect, InfiniteList, PageHeader, Tabs } from "../components/ui";
 import { CountrySelect } from "../components/Combobox";
 import { Select } from "../components/Select";
 
-const TYPES = ["RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "VIDEO", "IMAGE", "AUDIO", "TEXT"] as const;
+const TYPES = ["RECITATION", "COMPETITION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "VIDEO", "IMAGE", "AUDIO", "TEXT"] as const;
 
 export function ExplorePage() {
   const { t, lang } = useI18n();

@@ -20,6 +20,9 @@ const ZakatPage = lazy(() => import("./pages/Zakat").then((m) => ({ default: m.Z
 const AiTasmeePage = lazy(() => import("./pages/AiTasmee").then((m) => ({ default: m.AiTasmeePage })));
 const ApkPage = lazy(() => import("./pages/AppDownload").then((m) => ({ default: m.ApkPage })));
 const QiblaPage = lazy(() => import("./pages/Qibla").then((m) => ({ default: m.QiblaPage })));
+const CompetitionPage = lazy(() => import("./pages/Competition").then((m) => ({ default: m.CompetitionPage })));
+const CompetitionFormPage = lazy(() => import("./pages/Competition").then((m) => ({ default: m.CompetitionFormPage })));
+const ConnectionsPage = lazy(() => import("./pages/Connections").then((m) => ({ default: m.ConnectionsPage })));
 const QuranReaderPage = lazy(() => import("./pages/QuranReader").then((m) => ({ default: m.QuranReaderPage })));
 import { VerifyEmailPage } from "./pages/VerifyEmail";
 import { ContactPage } from "./pages/Contact";
@@ -81,6 +84,10 @@ export function App() {
         <Route path="terms" element={<TermsPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
         <Route path="delete-account" element={<DeleteAccountPage />} />
+        <Route path="connections" element={<RequireAuth><ConnectionsPage /></RequireAuth>} />
+        <Route path="competitions/new" element={<RequireAuth><CompetitionFormPage /></RequireAuth>} />
+        <Route path="competitions/:id/edit" element={<RequireAuth><CompetitionFormPage /></RequireAuth>} />
+        <Route path="competitions/:id" element={<CompetitionPage />} />
         <Route path="verify-email" element={<RequireAuth><VerifyEmailPage /></RequireAuth>} />
         <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="saved" element={<RequireAuth><SavedPage /></RequireAuth>} />

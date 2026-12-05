@@ -17,6 +17,11 @@ function target(n: Notification): string {
     case "GUARDIAN_LINKED": case "GUARDIAN_DECLINED": case "GUARDIAN_UNLINKED": return `/workspace/students/${n.entityId}`;
     case "FOLLOW": return n.actor ? `/u/${n.actor.username}` : "#";
     case "LIKE": case "COMMENT": case "REPLY": case "EVALUATION": return `/p/${n.entityId}`;
+    case "COMPETITION_REQUEST": case "COMPETITION_JOINED": case "COMPETITION_APPROVED": case "COMPETITION_DECLINED": case "COMPETITION_REMOVED":
+    case "COMPETITION_UPDATED": case "COMPETITION_REMINDER": case "COMPETITION_RESULTS": case "COMPETITION_WON": case "COMPETITION_CANCELLED": {
+      const cid = typeof n.data?.competitionId === "string" ? n.data.competitionId : null;
+      return n.type === "COMPETITION_REQUEST" && cid ? `/competitions/${cid}` : n.entityId ? `/p/${n.entityId}` : "#";
+    }
     case "REVIEW": return "/settings";
     case "INVITATION": case "LESSON_SCHEDULED": case "LESSON_UPDATED": case "LESSON_CANCELLED": case "LESSON_REMINDER":
     case "ABSENCE": case "STUDENT_OF_MONTH": return "/learning";

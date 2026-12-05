@@ -514,6 +514,9 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .ph-meta span + span::before { content: "·"; margin-inline-end: 10px; }
 .ph-bio { margin: 8px 0 0; overflow-wrap: anywhere; }
 .ph-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.ph-stats > a { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; gap: 2px; min-width: 0; color: inherit; text-decoration: none; }
+.ph-stats > a:hover { background: var(--surface-2, rgba(0,0,0,.04)); }
+.ph-stats > a + a, .ph-stats > div + a { border-inline-start: 1px solid var(--border); }
 .ph-stats > div { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; gap: 2px; min-width: 0; }
 .ph-stats > div + div { border-inline-start: 1px solid var(--border); }
 .ph-stats strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
@@ -1973,3 +1976,48 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .adhan-voice label { cursor: pointer; }
 .adhan-settings + .qibla + .btn { margin-top: 12px; }
 .adhan-settings + .qibla { margin-top: 22px; padding-top: 20px; border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
+
+.connection-row { padding: 10px 14px; align-items: center; }
+
+/* ───────── Quran competitions ───────── */
+.type-competition { background: color-mix(in srgb, #d4a84a 18%, transparent); color: #9a7420; }
+.comp { display: grid; gap: 12px; margin-top: 6px; }
+.comp-head { display: flex; align-items: center; gap: 12px; }
+.comp-ico { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, #e9c46a, #c9952e); box-shadow: 0 6px 14px rgba(201, 149, 46, 0.28); }
+.comp-title { margin: 0 0 4px; font-size: 1.12rem; line-height: 1.35; }
+.comp-phase { display: inline-flex; align-items: center; font-size: 0.75rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--surface-2, rgba(0,0,0,.05)); color: var(--muted); }
+.comp-phase.ok { background: color-mix(in srgb, var(--primary, #0f5f4a) 12%, transparent); color: var(--primary, #0f5f4a); }
+.comp-phase.warn { background: color-mix(in srgb, #e9a23b 16%, transparent); color: #a86a0e; }
+.comp-phase.info { background: color-mix(in srgb, #3b82f6 14%, transparent); color: #2563eb; }
+.comp-phase.gold { background: color-mix(in srgb, #d4a84a 20%, transparent); color: #9a7420; }
+.comp-phase.danger { background: color-mix(in srgb, #dc2626 12%, transparent); color: #b91c1c; }
+.comp-desc { margin: 0; color: var(--text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.comp-facts { list-style: none; margin: 0; padding: 12px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2, rgba(0,0,0,.02)); }
+.comp-facts li { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.comp-facts li > svg, .comp-facts li > span:first-child { flex: none; color: #b8892e; margin-top: 2px; }
+.comp-facts small { display: block; color: var(--muted); font-size: 0.72rem; }
+.comp-facts div { min-width: 0; overflow-wrap: anywhere; font-size: 0.92rem; font-weight: 600; }
+.comp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.comp-state { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem; }
+.comp-state.ok { color: var(--primary, #0f5f4a); }
+.comp-state.warn { color: #a86a0e; }
+.comp-state.muted { color: var(--muted); }
+.comp-results { border-radius: 14px; padding: 12px; background: linear-gradient(135deg, color-mix(in srgb, #e9c46a 16%, transparent), transparent); border: 1px solid color-mix(in srgb, #d4a84a 35%, transparent); }
+.comp-results h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 6px; color: #9a7420; }
+.comp-results ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.comp-results li { display: flex; align-items: center; gap: 10px; }
+.comp-rank { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; background: var(--surface-2, #eee); }
+.comp-rank.r1 { background: #e9c46a; color: #5a4100; } .comp-rank.r2 { background: #cfd6dc; color: #3a434b; } .comp-rank.r3 { background: #e2b48c; color: #5a3410; }
+.comp-people { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.comp-people li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; }
+.comp-winner-row select { min-width: 180px; }
+.comp-rank-input { width: 72px; }
+.comp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.comp-grid .pill { justify-content: center; }
+.comp-surahs { display: flex; flex-wrap: wrap; gap: 6px; max-height: 260px; overflow: auto; padding: 4px; border: 1px solid var(--border); border-radius: 12px; }
+.comp-form fieldset { border: 0; padding: 0; margin: 0; }
+.comp-form legend { padding: 0; margin-bottom: 6px; }
+.pill-comp { text-decoration: none; }
+.gold-text { color: #c9952e; }

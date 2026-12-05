@@ -196,6 +196,8 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
                 {tx("postType", tp)}
               </button>
             ))}
+            {/* A competition has its own form (dates, places, joining rules…). */}
+            <Link className="pill pill-comp" to="/competitions/new">🏆 {tx("postType", "COMPETITION")}</Link>
           </div>
           <SurahPicker value={ref} onChange={setRef} required={isRecitation} />
 
