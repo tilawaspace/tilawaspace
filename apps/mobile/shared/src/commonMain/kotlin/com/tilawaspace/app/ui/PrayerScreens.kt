@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.graphicsLayer
 import com.tilawaspace.app.data.Adhan
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
@@ -106,7 +107,8 @@ fun PrayerScreen(contentPadding: PaddingValues) {
     var place by remember { mutableStateOf(Prayer.place()) }
     var madhab by remember { mutableStateOf(Prayer.madhab) }
     var alerts by remember { mutableStateOf(Prayer.alertsOn) }
-    var times by remember { mutableStateOf<PrayerTimes?>(null) }
+    // Saved times show at once (also offline); the server refreshes them quietly in the background.
+    var times by remember { mutableStateOf<PrayerTimes?>(place?.let { Prayer.cachedToday(it, lang) }) }
     var error by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var picker by remember { mutableStateOf(false) }
@@ -121,7 +123,9 @@ fun PrayerScreen(contentPadding: PaddingValues) {
     LaunchedEffect(place, madhab, reload) {
         val p = place ?: return@LaunchedEffect
         error = false
-        runCatching { Prayer.times(p, null, lang) }.onSuccess { times = it }.onFailure { error = true }
+        // New place or setting: show its saved times (if any) right away instead of the old place's.
+        Prayer.cachedToday(p, lang)?.let { times = it } ?: run { if (reload == 0) times = null }
+        runCatching { Prayer.times(p, null, lang) }.onSuccess { times = it }.onFailure { if (times == null) error = true }
         Prayer.scheduleAlerts(lang) // also refreshes the home-screen widget
     }
     val locate = rememberLocationRequest { loc ->
@@ -419,7 +423,7 @@ private fun AdhanSoundCard() {
             }
             if (full) {
                 Adhan.voices.forEach { v ->
-                    val url = Adhan.url(v.id)
+                    val url = Adhan.previewUrl(v.id)
                     val isPlaying = playingUrl == url
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { voice = v.id; Adhan.voice = v.id }.padding(vertical = 2.dp),
@@ -434,9 +438,7 @@ private fun AdhanSoundCard() {
                             }
                         }
                         // Preview: listen before choosing.
-                        androidx.compose.material3.IconButton(onClick = { if (isPlaying) preview.pause() else preview.play(url) }) {
-                            Icon(if (isPlaying) PhF.Stop else PhF.Play, if (ar) "استماع" else "Preview", tint = c.brand)
-                        }
+                        PreviewButton(isPlaying, preview) { if (isPlaying) preview.pause() else preview.play(url) }
                     }
                 }
                 // Fajr always plays its own adhan ("الصلاة خير من النوم"); listen to the one for this voice.
@@ -445,10 +447,8 @@ private fun AdhanSoundCard() {
                         Text(if (ar) "أذان الفجر" else "Fajr adhan", style = MaterialTheme.typography.bodyLarge)
                         Text(if (ar) "يُشغَّل تلقائيًا في الفجر بصيغة «الصلاة خير من النوم»" else "Plays at Fajr, with \"As-salatu khayrun min an-nawm\"", color = c.muted, style = MaterialTheme.typography.bodySmall)
                     }
-                    val fUrl = Adhan.url(Adhan.fajrOf(voice))
-                    androidx.compose.material3.IconButton(onClick = { if (playingUrl == fUrl) preview.pause() else preview.play(fUrl) }) {
-                        Icon(if (playingUrl == fUrl) PhF.Stop else PhF.Play, if (ar) "استماع" else "Preview", tint = c.brand)
-                    }
+                    val fUrl = Adhan.previewUrl(Adhan.fajrOf(voice))
+                    PreviewButton(playingUrl == fUrl, preview) { if (playingUrl == fUrl) preview.pause() else preview.play(fUrl) }
                 }
                 if (failed && downloading == null) Text(
                     if (ar) "تعذّر حفظ الأذان على الجهاز الآن، سيُشغَّل من الإنترنت وسنعيد المحاولة لاحقًا." else "Couldn't save the adhan to the phone now; it will play online and we'll retry later.",
@@ -459,6 +459,26 @@ private fun AdhanSoundCard() {
                     color = c.muted, style = MaterialTheme.typography.bodySmall,
                 )
             }
+        }
+    }
+}
+
+
+/** Listen button: a spinner while the recording loads, stop while it plays; the play arrow follows the reading direction. */
+@Composable
+private fun PreviewButton(playing: Boolean, player: com.tilawaspace.app.AudioPlayer, onClick: () -> Unit) {
+    val ar = isAr()
+    var buffering by remember { mutableStateOf(false) }
+    LaunchedEffect(playing) {
+        buffering = playing && player.positionMs() <= 0L
+        while (playing && buffering) { delay(150); buffering = player.positionMs() <= 0L }
+    }
+    androidx.compose.material3.IconButton(onClick = onClick) {
+        when {
+            buffering -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = Tilawa.colors.brand)
+            playing -> Icon(PhF.Stop, if (ar) "إيقاف" else "Stop", tint = Tilawa.colors.brand)
+            else -> Icon(PhF.Play, if (ar) "استماع" else "Listen", tint = Tilawa.colors.brand,
+                modifier = Modifier.graphicsLayer { scaleX = if (ar) -1f else 1f })
         }
     }
 }

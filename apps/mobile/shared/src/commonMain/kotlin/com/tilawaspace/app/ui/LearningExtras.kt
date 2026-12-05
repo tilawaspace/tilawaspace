@@ -1,5 +1,7 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -291,13 +293,15 @@ fun MonthlyReportScreen(scope: String, enrollmentId: String) {
 fun DailyCard() {
     val nav = nav()
     val ar = isAr()
-    val st = rememberLoad(Unit) { AppState.api.daily() }
-    val d = st.data ?: return
-    val text = rememberLoad(d.ayah.surah.number) { QuranText.get(d.ayah.surah.number).ayahs.getOrNull(d.ayah.ayah - 1) }
+    // Shared, saved copy: shows at once and stays put while the feed scrolls; refreshed in the background.
+    val daily by com.tilawaspace.app.data.DailyStore.daily.collectAsState()
+    val ayahText by com.tilawaspace.app.data.DailyStore.ayahText.collectAsState()
+    LaunchedEffect(Unit) { com.tilawaspace.app.data.DailyStore.refresh() }
+    val d = daily ?: return
     Card(Modifier.clickable { nav.push(Screen.Surah(d.ayah.surah.number, d.ayah.ayah)) }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("✨ " + t(T6.dailyAyah), color = Tilawa.colors.gold, fontWeight = FontWeight.Bold)
-            text.data?.let { Text(it, fontFamily = quranFont(), fontSize = 22.sp, lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+            ayahText?.let { Text(it, fontFamily = quranFont(), fontSize = 22.sp, lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
             Text("${if (ar) "سورة ${d.ayah.surah.nameAr}" else d.ayah.surah.nameTranslit} · ${d.ayah.ayah}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
             Column(Modifier.fillMaxWidth().clickable { nav.push(Screen.Azkar) }.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -317,9 +321,18 @@ fun DailyCard() {
 @Composable
 fun AzkarScreen() {
     val ar = isAr()
-    val st = rememberLoad(Unit) { AppState.api.daily() }
+    val daily by com.tilawaspace.app.data.DailyStore.daily.collectAsState()
+    var failed by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(Unit) { com.tilawaspace.app.data.DailyStore.refresh(); failed = com.tilawaspace.app.data.DailyStore.daily.value == null }
     ScreenFrame(title = t(T6.azkar)) { padding ->
-        Loaded(st, Modifier.fillMaxSize().padding(padding)) { d ->
+        val d = daily
+        if (d == null) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                if (failed) ErrorState(t(T.loadError)) { failed = false; scope.launch { com.tilawaspace.app.data.DailyStore.refresh(force = true); failed = com.tilawaspace.app.data.DailyStore.daily.value == null } }
+                else Loading()
+            }
+        } else run {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(d.azkar) { z ->
                     var done by remember { mutableStateOf(0) }

@@ -1,5 +1,9 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import com.tilawaspace.shared.res.*
 import com.tilawaspace.app.data.unlinkTeacher
 import com.tilawaspace.app.data.updateChild
 import androidx.compose.material.icons.outlined.Edit
@@ -83,11 +87,36 @@ import com.tilawaspace.app.data.verifyPin
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-private val AVATAR_EMOJI = linkedMapOf(
-    "mosque" to "🕌", "kaaba" to "🕋", "moon" to "🌙", "star" to "⭐", "flower" to "🌸", "sun" to "☀️",
-    "tree" to "🌳", "rainbow" to "🌈", "rocket" to "🚀", "palm" to "🌴", "book" to "📖", "bird" to "🐦", "fish" to "🐟", "cat" to "🐱",
-)
-private fun emojiFor(avatar: String?) = AVATAR_EMOJI[avatar] ?: "⭐"
+/** Child pictures — the same 18 drawings, in the same order, as the website (pages/kids/KidAvatars.tsx). */
+private val KID_AVATARS = listOf("mosque", "kaaba", "aqsa", "mushaf", "moon", "lantern", "minaret", "tasbih", "prayermat", "palm", "dates", "qalam", "star", "flower", "sun", "tree", "rainbow", "rocket")
+/** Older picture ids that are no longer offered still display (as on the website). */
+private val KID_LEGACY = mapOf("book" to "mushaf", "bird" to "palm", "fish" to "dates", "cat" to "lantern")
+
+private fun kidDrawable(avatar: String?): org.jetbrains.compose.resources.DrawableResource = when (KID_LEGACY[avatar] ?: avatar) {
+    "mosque" -> Res.drawable.kid_mosque
+    "kaaba" -> Res.drawable.kid_kaaba
+    "aqsa" -> Res.drawable.kid_aqsa
+    "mushaf" -> Res.drawable.kid_mushaf
+    "moon" -> Res.drawable.kid_moon
+    "lantern" -> Res.drawable.kid_lantern
+    "minaret" -> Res.drawable.kid_minaret
+    "tasbih" -> Res.drawable.kid_tasbih
+    "prayermat" -> Res.drawable.kid_prayermat
+    "palm" -> Res.drawable.kid_palm
+    "dates" -> Res.drawable.kid_dates
+    "qalam" -> Res.drawable.kid_qalam
+    "flower" -> Res.drawable.kid_flower
+    "sun" -> Res.drawable.kid_sun
+    "tree" -> Res.drawable.kid_tree
+    "rainbow" -> Res.drawable.kid_rainbow
+    "rocket" -> Res.drawable.kid_rocket
+    else -> Res.drawable.kid_star
+}
+
+@Composable
+fun KidAvatar(avatar: String?, size: androidx.compose.ui.unit.Dp) =
+    androidx.compose.foundation.Image(org.jetbrains.compose.resources.painterResource(kidDrawable(avatar)), null, Modifier.size(size).clip(CircleShape))
+
 private val KidBg = Color(0xFFFFF8E7)
 private val KidAccent = Color(0xFFF4A261)
 
@@ -120,7 +149,7 @@ fun KidsScreen() {
                                 val children = kids.data.orEmpty()
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     children.take(3).forEach { c ->
-                                        Button(onClick = { scope.launch { runCatching { AppState.api.respondGuardian(inv.id, true, c.id) }; invites.reload(); kids.reload() } }) { Text("${emojiFor(c.avatar)} ${c.name}") }
+                                        Button(onClick = { scope.launch { runCatching { AppState.api.respondGuardian(inv.id, true, c.id) }; invites.reload(); kids.reload() } }) { KidAvatar(c.avatar, 22.dp); Spacer(Modifier.width(6.dp)); Text(c.name) }
                                     }
                                     OutlinedButton(onClick = { scope.launch { runCatching { AppState.api.respondGuardian(inv.id, false, null) }; invites.reload() } }) { Text(t(T3.decline)) }
                                 }
@@ -139,7 +168,7 @@ fun KidsScreen() {
                         Card(Modifier.clickable { nav.push(Screen.Child(c.id)) }) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Box(Modifier.size(52.dp).background(KidBg, CircleShape), contentAlignment = Alignment.Center) { Text(emojiFor(c.avatar), fontSize = 28.sp) }
+                                    KidAvatar(c.avatar, 52.dp)
                                     Column(Modifier.weight(1f)) {
                                         Text(c.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                         c.age?.let { Text("$it", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
@@ -182,11 +211,14 @@ private fun AddChildDialog(onDismiss: () -> Unit, initial: Child? = null, onAdde
                 }
                 OutlinedTextField(goal, { goal = it.take(200) }, label = { Text(if (isAr()) "هدف الحفظ (اختياري)" else "Memorization goal (optional)") }, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AVATAR_EMOJI.forEach { (k, e) ->
+                    KID_AVATARS.forEach { k ->
+                        val on = (KID_LEGACY[avatar] ?: avatar) == k
                         Box(
-                            Modifier.size(42.dp).background(if (avatar == k) Tilawa.colors.brandSoft else Tilawa.colors.surface2, CircleShape).clickable { avatar = k },
+                            Modifier.size(50.dp).clip(CircleShape)
+                                .border(if (on) 3.dp else 0.dp, if (on) Tilawa.colors.brand else Color.Transparent, CircleShape)
+                                .clickable { avatar = k }.padding(if (on) 4.dp else 1.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text(e, fontSize = 22.sp) }
+                        ) { KidAvatar(k, 44.dp) }
                     }
                 }
                 error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
@@ -234,7 +266,7 @@ fun ChildScreen(id: String) {
                 item {
                     Surface(color = KidBg, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(emojiFor(c.avatar), fontSize = 54.sp)
+                            KidAvatar(c.avatar, 72.dp)
                             Text(c.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = Color(0xFF3D2C00))
                             c.goal?.takeIf { it.isNotBlank() }?.let { Text("🎯 $it", color = Color(0xFF8A5A00), textAlign = TextAlign.Center) }
                             env.rewards?.let { RewardsRow(it) }
@@ -382,7 +414,10 @@ fun KidsModeScreen(childId: String) {
                 board.data?.let { env ->
                     Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("${emojiFor(env.child.avatar)} ${env.child.name}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                KidAvatar(env.child.avatar, 34.dp); Spacer(Modifier.width(8.dp))
+                                Text(env.child.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+                            }
                             env.rewards?.let { RewardsRow(it) }
                             env.rewards?.badges?.filter { it.earned }?.takeIf { it.isNotEmpty() }?.let { b -> val lang = LocalLang.current; Text("🏅 " + b.joinToString(" · ") { BADGES[it.id]?.get(lang) ?: it.id }, textAlign = TextAlign.Center, color = Color(0xFF8A5A00), style = MaterialTheme.typography.bodySmall) }
                         }

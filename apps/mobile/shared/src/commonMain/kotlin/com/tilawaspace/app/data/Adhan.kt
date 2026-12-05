@@ -41,6 +41,9 @@ object Adhan {
 
     fun isDownloaded(id: String) = LocalFiles.exists(file(id))
 
+    /** For "listen": the copy on the phone when there is one (instant, offline), else the website. */
+    fun previewUrl(id: String) = if (isDownloaded(id)) LocalFiles.url(file(id)) else url(id)
+
     private val _downloading = MutableStateFlow<String?>(null)
     val downloading: StateFlow<String?> = _downloading
 

@@ -63,6 +63,10 @@ object Prayer {
     private fun cacheKey(p: PrayerPlace, day: String, lang: String) =
         "pt:${(p.lat * 1000).toInt()},${(p.lng * 1000).toInt()}:$madhab:$lang:$day"
 
+    /** Today's saved times for [p] (null the first time or after a new place / setting). */
+    fun cachedToday(p: PrayerPlace, lang: String): PrayerTimes? =
+        cached(p, Clock.System.todayIn(runCatching { TimeZone.of(p.tz) }.getOrDefault(TimeZone.currentSystemDefault())).toString(), lang)
+
     fun cached(p: PrayerPlace, day: String, lang: String): PrayerTimes? =
         AppState.pref(cacheKey(p, day, lang))?.let { runCatching { json.decodeFromString(PrayerTimes.serializer(), it) }.getOrNull() }
 
