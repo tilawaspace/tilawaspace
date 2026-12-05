@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -77,6 +78,21 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
         onDispose { lifecycle.removeObserver(obs); Realtime.stop() }
     }
     LaunchedEffect(Unit) { Push.register() }
+    // Back online: reconnect live updates and refresh what was loaded while offline (lists refresh themselves).
+    LaunchedEffect(Unit) {
+        Network.start()
+        var was = Network.online.value
+        Network.online.collect { now ->
+            if (now && !was) {
+                Realtime.restartIfRunning()
+                com.tilawaspace.app.data.QuranPlayer.onReconnect()
+                runCatching { Live.refresh() }
+                runCatching { com.tilawaspace.app.data.DailyStore.refresh() }
+                runCatching { Prayer.prefetch(lang) }
+            }
+            was = now
+        }
+    }
     // Notification taps open the matching screen.
     val pendingLink by DeepLinks.pending.collectAsState()
     LaunchedEffect(pendingLink) { pendingLink?.let { navigator.openLink(it); DeepLinks.consumed() } }
@@ -181,6 +197,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                     }
                   }
                 }
+                com.tilawaspace.app.ui.NetworkBanner(Modifier.align(Alignment.TopCenter))
             }
         }
     }

@@ -1,0 +1,82 @@
+package com.tilawaspace.app.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.tilawaspace.app.Network
+import kotlinx.coroutines.delay
+
+private enum class NetBanner { NONE, OFFLINE, BACK }
+
+/**
+ * A slim strip under the status bar, like the big social apps: grey "No internet connection" while offline,
+ * then green "Back online" for a moment when the connection returns. Short drops (switching Wi-Fi to mobile
+ * data) don't flash the strip.
+ */
+@Composable
+fun NetworkBanner(modifier: Modifier = Modifier) {
+    val online by Network.online.collectAsState()
+    var state by remember { mutableStateOf(NetBanner.NONE) }
+    LaunchedEffect(online) {
+        if (!online) {
+            delay(1_500)
+            state = NetBanner.OFFLINE
+        } else if (state == NetBanner.OFFLINE) {
+            state = NetBanner.BACK
+            delay(2_500)
+            state = NetBanner.NONE
+        }
+    }
+    val ar = LocalLang.current == "ar"
+    // Keep the last colours/text while the strip slides away.
+    var shown by remember { mutableStateOf(NetBanner.OFFLINE) }
+    if (state != NetBanner.NONE) shown = state
+    AnimatedVisibility(
+        visible = state != NetBanner.NONE, modifier = modifier,
+        enter = expandVertically(tween(260)) + fadeIn(tween(260)),
+        exit = shrinkVertically(tween(260)) + fadeOut(tween(260)),
+    ) {
+        val back = shown == NetBanner.BACK
+        Column(Modifier.fillMaxWidth().background(if (back) Color(0xFF15803D) else Color(0xFF3F3F46)).windowInsetsPadding(WindowInsets.statusBars)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(if (back) PhF.CheckCircle else PhR.WifiSlash, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Text(
+                    if (back) (if (ar) "عاد الاتصال بالإنترنت" else "Back online") else (if (ar) "لا يوجد اتصال بالإنترنت" else "No internet connection"),
+                    color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+}

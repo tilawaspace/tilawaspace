@@ -102,6 +102,7 @@ fun MainScreen() {
     val quranNow by QuranPlayer.current.collectAsState()
     val quranPlaying by QuranPlayer.playing.collectAsState()
     val quranFailed by QuranPlayer.failed.collectAsState()
+    val quranMissing by QuranPlayer.offlineMissing.collectAsState()
     val onTab: (Int) -> Unit = { i ->
         when {
             i == 2 -> if (me == null) nav.push(Screen.Login) else nav.push(Screen.Compose)
@@ -174,7 +175,7 @@ fun MainScreen() {
             val postUrl = loadedUrl?.takeIf { it != QuranPlayer.url }
             if (postUrl != null && postUrl !in onScreen) PostAudioBar(postUrl, postTitle)
             else quranNow?.let { c ->
-                PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, quranPlaying, quranFailed, insetBottom = false) {
+                PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, quranPlaying, quranFailed, insetBottom = false, offlineMissing = quranMissing) {
                     nav.push(Screen.Surah(c.surah, if (c.basmala) 1 else c.ayah))
                 }
             }

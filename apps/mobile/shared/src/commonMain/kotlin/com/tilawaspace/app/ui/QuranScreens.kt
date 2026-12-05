@@ -65,6 +65,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.CompositionLocalProvider
 import com.tilawaspace.app.data.AppState
+import com.tilawaspace.app.data.Mushaf
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.tilawaspace.app.data.QuranPlayer
 import com.tilawaspace.app.data.QuranText
 import com.tilawaspace.app.data.RECITERS
@@ -148,57 +153,48 @@ fun QuranScreen(contentPadding: PaddingValues) {
     }
 }
 
-private const val AYAHS_PER_BLOCK = 8
-
-/** Reading a surah with the Madinah Mushaf text and ayah-by-ayah recitation. */
+/**
+ * Reading the Quran as Madinah Mushaf pages (604), turned by swiping like a real mushaf: the next page comes
+ * from the left. Opens at the page of [number]:[startAyah]; swiping carries on into the next surahs.
+ * Tapping an ayah recites from it; the recitation turns the pages by itself while you follow it.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SurahScreen(number: Int, startAyah: Int) {
     val nav = nav()
-    val surah = SURAHS[number - 1]
     val ar = isAr()
-    var text by remember(number) { mutableStateOf<SurahText?>(null) }
-    var basmala by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
-    var fontSize by remember { mutableIntStateOf(AppState.pref("quranFont")?.toIntOrNull() ?: 26) }
+    val startPage = remember(number, startAyah) { Mushaf.pageOf(number, startAyah.coerceIn(1, SURAHS[number - 1].ayahs)) }
+    val pager = rememberPagerState(initialPage = startPage - 1) { Mushaf.PAGES }
+    val page = pager.currentPage + 1
+    val pageAyahs = remember(page) { Mushaf.ayahsOn(page) }
+    val pageSurah = pageAyahs.first().first
+    var fontSize by remember { mutableIntStateOf(AppState.pref("quranFont")?.toIntOrNull() ?: 24) }
     val current by QuranPlayer.current.collectAsState()
     val playing by QuranPlayer.playing.collectAsState()
     val failed by QuranPlayer.failed.collectAsState()
+    val missing by QuranPlayer.offlineMissing.collectAsState()
     val nowUrl by sharedAudio.playingUrl.collectAsState()
     LaunchedEffect(nowUrl) { QuranPlayer.syncWith(nowUrl) }
-    val listState = rememberLazyListState()
-    // Header items before the first ayah: title card (+ basmala).
-    val showBasmala = number != 1 && number != 9
-    val headerCount = if (showBasmala) 2 else 1
-
-    LaunchedEffect(number, reload) {
-        error = null
-        runCatching {
-            text = QuranText.get(number)
-            if (showBasmala) basmala = QuranText.get(1).ayahs.firstOrNull()
-        }.onFailure { error = it.message ?: "" }
-    }
-    LaunchedEffect(text) {
-        if (text != null && startAyah > 1) listState.scrollToItem(headerCount + (startAyah - 1) / AYAHS_PER_BLOCK)
-        if (text != null) AppState.setPref("lastRead", "$number:$startAyah")
-    }
-    // Follow the recitation.
+    // Remember where the reader stopped (the first ayah of the page on screen).
+    LaunchedEffect(page) { val (s, a) = pageAyahs.first(); if (current == null || !playing) AppState.setPref("lastRead", "$s:$a") }
+    // Follow the recitation: when the recited ayah moves to another page and the reader was on the previous one, turn the page.
+    var followedPage by remember { mutableIntStateOf(0) }
     LaunchedEffect(current) {
         val c = current ?: return@LaunchedEffect
-        if (c.surah == number && text != null && !c.basmala) {
-            val idx = headerCount + (c.ayah - 1) / AYAHS_PER_BLOCK
-            val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }
-            if (idx !in visible) listState.animateScrollToItem(idx)
+        val target = Mushaf.pageOf(c.surah, if (c.basmala) 1 else c.ayah)
+        if (followedPage == 0 || followedPage == pager.currentPage + 1) {
+            if (target != pager.currentPage + 1) pager.animateScrollToPage(target - 1)
         }
+        followedPage = target
     }
     var reciterMenu by remember { mutableStateOf(false) }
 
     ScreenFrame(
-        title = if (ar) "سورة ${surah.nameAr}" else surah.nameTranslit,
+        title = if (ar) "سورة ${SURAHS[pageSurah - 1].nameAr}" else SURAHS[pageSurah - 1].nameTranslit,
         actions = {
             IconButton(onClick = { nav.push(Screen.Offline) }) { Icon(PhR.CloudArrowDown, t(Str("القرآن بدون إنترنت", "Quran offline"))) }
-            IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(18); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassMinus, t(T.fontSize)) }
-            IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(44); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassPlus, t(T.fontSize)) }
+            IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(16); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassMinus, t(T.fontSize)) }
+            IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(40); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassPlus, t(T.fontSize)) }
             Box {
                 IconButton(onClick = { reciterMenu = true }) { Icon(PhR.UserSound, t(T.reciter)) }
                 DropdownMenu(expanded = reciterMenu, onDismissRequest = { reciterMenu = false }) {
@@ -213,81 +209,121 @@ fun SurahScreen(number: Int, startAyah: Int) {
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.weight(1f)) {
-                val tx = text
-                when {
-                    tx != null -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-                            item {
-                                Surface(color = Color(0xFF0F5F4A), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                                    Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("سورة ${surah.nameAr}", fontFamily = quranFont(), fontSize = 30.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                                        Text(
-                                            "${if (tx.type == "medinan") "مدنية" else "مكية"} · ${arabicDigits(surah.ayahs)} آية",
-                                            color = Color(0xFFE9C46A), style = MaterialTheme.typography.bodyMedium,
-                                        )
-                                        Spacer(Modifier.height(10.dp))
-                                        Surface(
-                                            shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.15f),
-                                            modifier = Modifier.clickable { QuranPlayer.play(number, 1) },
-                                        ) {
-                                            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(PhF.Play, null, tint = Color.White)
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(t(T.playSurah), color = Color.White)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (showBasmala) item {
-                                Text(
-                                    basmala ?: "", fontFamily = quranFont(), fontSize = (fontSize + 2).sp, textAlign = TextAlign.Center,
-                                    color = if (current?.surah == number && current?.basmala == true) Tilawa.colors.brand else Tilawa.colors.text,
-                                    modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp, 16.dp, 12.dp),
-                                )
-                            }
-                            // Mushaf layout: the ayahs follow each other in one flowing text, each ending with its marker.
-                            // Split in blocks of AYAHS_PER_BLOCK so long surahs stay smooth and can scroll to the recited ayah.
-                            itemsIndexed(tx.ayahs.indices.chunked(AYAHS_PER_BLOCK)) { _, block ->
-                                val brand = Tilawa.colors.brand
-                                val soft = Tilawa.colors.brandSoft
-                                val textColor = Tilawa.colors.text
-                                val annotated = androidx.compose.ui.text.buildAnnotatedString {
-                                    block.forEach { i ->
-                                        val n = i + 1
-                                        val active = current?.surah == number && current?.ayah == n && current?.basmala == false
-                                        withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("ayah-$n") { QuranPlayer.play(number, n) }) {
-                                            withStyle(androidx.compose.ui.text.SpanStyle(color = if (active) brand else textColor, background = if (active) soft else Color.Transparent)) {
-                                                append(tx.ayahs[i])
-                                            }
-                                            append("\u00A0")
-                                            withStyle(androidx.compose.ui.text.SpanStyle(color = brand)) { append("\u06DD${arabicDigits(n)}") }
-                                            append(" ")
-                                        }
-                                    }
-                                }
-                                Text(
-                                    annotated, fontFamily = quranFont(), fontSize = fontSize.sp, lineHeight = (fontSize * 2.0).sp,
-                                    textAlign = TextAlign.Justify, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
-                                )
-                            }
-                        }
-                    }
-                    error != null -> ErrorState(t(T.loadError)) { reload++ }
-                    else -> Loading(Modifier.fillMaxSize(), kind = SkeletonKind.Text, count = 6)
+            // The Mushaf is always right-to-left: page 1 on the right, the next page comes from the left.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1, key = { it }) { index ->
+                    MushafPage(index + 1, fontSize, current)
                 }
             }
+            // The player: the recitation in progress, or this page's surah ready to recite from the page.
             val c = current
-            if (c != null) PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, playing, failed)
+            val pageSurahs = pageAyahs.map { it.first }.toSet()
+            if (c != null && (playing || c.surah in pageSurahs)) {
+                PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, playing, failed, offlineMissing = missing)
+            } else {
+                val (s, a) = pageAyahs.first()
+                PlayerBar(s, 0, playing = false, failed = false, onPlay = { QuranPlayer.play(s, a) })
+            }
+        }
+    }
+}
+
+/** One Mushaf page: surah headers where a surah begins, the basmala, then the ayahs in one justified flow. */
+@Composable
+private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.data.AyahRef?) {
+    val c = Tilawa.colors
+    val ayahs = remember(page) { Mushaf.ayahsOn(page) }
+    val surahs = remember(page) { ayahs.map { it.first }.distinct() }
+    var reload by remember { mutableIntStateOf(0) }
+    var texts by remember(page) { mutableStateOf<Map<Int, SurahText>?>(null) }
+    var error by remember(page) { mutableStateOf(false) }
+    LaunchedEffect(page, reload) {
+        error = false
+        runCatching { (surahs + listOf(1)).distinct().associateWith { QuranText.get(it) } }
+            .onSuccess { texts = it }.onFailure { error = true }
+    }
+    val tx = texts
+    Column(Modifier.fillMaxSize().background(c.bg)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("سورة " + surahs.joinToString(" · ") { SURAHS[it - 1].nameAr }, color = c.muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f), maxLines = 1)
+            Text("الجزء ${arabicDigits(Mushaf.juzOfPage(page))}", color = c.muted, style = MaterialTheme.typography.labelMedium)
+        }
+        HorizontalDivider(color = c.border)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                tx != null -> Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val brand = c.brand
+                    val soft = c.brandSoft
+                    val textColor = c.text
+                    ayahs.groupBy { it.first }.forEach { (s, list) ->
+                        val st = tx.getValue(s)
+                        if (list.first().second == 1) {
+                            SurahHeader(s, st.type)
+                            if (s != 1 && s != 9) Text(
+                                tx[1]?.ayahs?.firstOrNull() ?: "", fontFamily = quranFont(), fontSize = fontSize.sp, textAlign = TextAlign.Center,
+                                color = if (current?.surah == s && current.basmala) brand else textColor,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                            )
+                        }
+                        val annotated = androidx.compose.ui.text.buildAnnotatedString {
+                            list.forEach { (_, n) ->
+                                val active = current?.surah == s && current.ayah == n && !current.basmala
+                                withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("ayah-$s-$n") { QuranPlayer.play(s, n) }) {
+                                    withStyle(androidx.compose.ui.text.SpanStyle(color = if (active) brand else textColor, background = if (active) soft else Color.Transparent)) {
+                                        append(st.ayahs.getOrElse(n - 1) { "" })
+                                    }
+                                    append("\u00A0")
+                                    withStyle(androidx.compose.ui.text.SpanStyle(color = brand)) { append("\u06DD${arabicDigits(n)}") }
+                                    append(" ")
+                                }
+                            }
+                        }
+                        Text(
+                            annotated, fontFamily = quranFont(), fontSize = fontSize.sp, lineHeight = (fontSize * 1.95).sp,
+                            textAlign = TextAlign.Justify, color = textColor, modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                error -> ErrorState(t(T.loadError)) { reload++ }
+                else -> Loading(Modifier.fillMaxSize(), kind = SkeletonKind.Text, count = 6)
+            }
+        }
+        Text(
+            arabicDigits(page), color = c.muted, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        )
+    }
+}
+
+/** The ornamented band that opens a surah inside the Mushaf. */
+@Composable
+private fun SurahHeader(s: Int, type: String) {
+    val surah = SURAHS[s - 1]
+    Surface(color = Color(0xFF0F5F4A), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (type == "medinan") "مدنية" else "مكية", color = Color(0xFFE9C46A), style = MaterialTheme.typography.labelMedium)
+            Text("سورة ${surah.nameAr}", fontFamily = quranFont(), fontSize = 22.sp, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            Text("${arabicDigits(surah.ayahs)} آية", color = Color(0xFFE9C46A), style = MaterialTheme.typography.labelMedium)
         }
     }
 }
 
 /** Mini player shown while a surah is being recited. */
 @Composable
-fun PlayerBar(surah: Int, ayah: Int, playing: Boolean, failed: Boolean, insetBottom: Boolean = true, onOpen: (() -> Unit)? = null) {
+fun PlayerBar(
+    surah: Int, ayah: Int, playing: Boolean, failed: Boolean, insetBottom: Boolean = true,
+    /** The ayah isn't on the phone and there's no internet. */
+    offlineMissing: Boolean = false,
+    /** Play button when nothing of this surah is loaded yet (instead of resuming the current recitation). */
+    onPlay: (() -> Unit)? = null,
+    onOpen: (() -> Unit)? = null,
+) {
     val ar = isAr()
+    val nav = nav()
+    val alt by QuranPlayer.offlineAlternative.collectAsState()
     val s = SURAHS[surah - 1]
     Surface(color = Tilawa.colors.player, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
         Column {
@@ -306,6 +342,8 @@ fun PlayerBar(surah: Int, ayah: Int, playing: Boolean, failed: Boolean, insetBot
                 val reciter = if (ar) QuranPlayer.reciter.ar else QuranPlayer.reciter.en
                 Text(
                     when {
+                        failed && offlineMissing && alt != null -> if (ar) "محمّلة بصوت ${alt?.ar} · اضغط للاستماع" else "Downloaded with ${alt?.en} · tap to listen"
+                        failed && offlineMissing -> if (ar) "غير محمّلة للاستماع بدون إنترنت · حمّلها" else "Not downloaded for offline listening · download"
                         failed -> t(T.audioFailed)
                         ayah > 0 && ar -> "الآية ${arabicDigits(ayah)} · $reciter"
                         ayah > 0 -> "Ayah $ayah · $reciter"
@@ -313,15 +351,16 @@ fun PlayerBar(surah: Int, ayah: Int, playing: Boolean, failed: Boolean, insetBot
                     },
                     color = if (failed) Tilawa.colors.danger else Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = if (failed && offlineMissing) Modifier.clickable { alt?.let { QuranPlayer.useReciter(it) } ?: nav.push(Screen.Offline) } else Modifier,
                 )
             }
             // Previous / next follow reading order (right-to-left in Arabic).
-            IconButton(onClick = { QuranPlayer.skip(-1) }) { Icon(PhF.SkipBack, null, Modifier.mirrorInRtl()) }
-            FilledIconButton(onClick = { QuranPlayer.toggle() }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand)) {
+            IconButton(onClick = { QuranPlayer.skip(-1) }, enabled = onPlay == null) { Icon(PhF.SkipBack, null, Modifier.mirrorInRtl()) }
+            FilledIconButton(onClick = { onPlay?.invoke() ?: QuranPlayer.toggle() }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand)) {
                 Icon(if (playing) PhF.Pause else PhF.Play, if (playing) t(T.pause) else t(T.play))
             }
-            IconButton(onClick = { QuranPlayer.skip(1) }) { Icon(PhF.SkipForward, null, Modifier.mirrorInRtl()) }
-            IconButton(onClick = { QuranPlayer.stop() }) { Icon(PhR.X, t(T.stop)) }
+            IconButton(onClick = { QuranPlayer.skip(1) }, enabled = onPlay == null) { Icon(PhF.SkipForward, null, Modifier.mirrorInRtl()) }
+            if (onPlay == null) IconButton(onClick = { QuranPlayer.stop() }) { Icon(PhR.X, t(T.stop)) }
         }
         }
     }

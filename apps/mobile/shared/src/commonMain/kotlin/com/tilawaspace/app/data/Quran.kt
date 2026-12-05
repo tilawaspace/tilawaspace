@@ -64,6 +64,12 @@ object QuranPlayer {
     val playing: StateFlow<Boolean> = _playing
     private val _failed = MutableStateFlow(false)
     val failed: StateFlow<Boolean> = _failed
+    /** It failed because the ayah isn't on the phone and there's no internet (not a server problem). */
+    private val _offlineMissing = MutableStateFlow(false)
+    val offlineMissing: StateFlow<Boolean> = _offlineMissing
+    /** Offline: another reciter whose recording of this surah is on the phone (offered instead). */
+    private val _offlineAlternative = MutableStateFlow<Reciter?>(null)
+    val offlineAlternative: StateFlow<Reciter?> = _offlineAlternative
     /** The audio URL of the ayah being recited (to tell Quran audio from post audio). */
     var url: String? = null
         private set
@@ -81,12 +87,27 @@ object QuranPlayer {
         start(AyahRef(surah, ayah, basmala = ayah == 1 && surah != 1 && surah != 9))
     }
 
+    /**
+     * Recite [ref]. Each ayah is looked up for the chosen reciter: the file on the phone when downloaded,
+     * otherwise streamed (two sources). Offline and not downloaded: stop with a clear message instead of
+     * playing anything else (not even the basmala, which is shared with other downloaded surahs).
+     */
     private fun start(ref: AyahRef, source: Int = 0) {
         _current.value = ref
         _failed.value = false
-        val urls = (if (ref.basmala) Offline.localAudio(reciter, 1, 1) else Offline.localAudio(reciter, ref.surah, ref.ayah)).let { listOfNotNull(it) } +
-            (if (ref.basmala) ayahAudio(reciter, 1, 1) else ayahAudio(reciter, ref.surah, ref.ayah))
-        val u = urls.getOrNull(source) ?: run { _playing.value = false; _failed.value = true; return }
+        _offlineMissing.value = false
+        _offlineAlternative.value = null
+        val r = reciter
+        val local = if (ref.basmala) Offline.localAudio(r, 1, 1) else Offline.localAudio(r, ref.surah, ref.ayah)
+        val online = com.tilawaspace.app.Network.online.value
+        if (!online && (local == null || (ref.basmala && Offline.localAudio(r, ref.surah, 1) == null))) {
+            missing(ref); return
+        }
+        val urls = listOfNotNull(local) + (if (online) (if (ref.basmala) ayahAudio(r, 1, 1) else ayahAudio(r, ref.surah, ref.ayah)) else emptyList())
+        val u = urls.getOrNull(source) ?: run {
+            if (!com.tilawaspace.app.Network.online.value) missing(ref) else { sharedAudio.release(); _playing.value = false; _failed.value = true }
+            return
+        }
         url = u
         _playing.value = true
         MediaInfo.quran(ref.surah, if (ref.basmala) 0 else ref.ayah, reciter)
@@ -97,6 +118,25 @@ object QuranPlayer {
             val next = next(ref)
             if (next != null) start(next) else { _playing.value = false }
         }
+    }
+
+    private fun missing(ref: AyahRef) {
+        sharedAudio.release()
+        url = null
+        _playing.value = false; _failed.value = true; _offlineMissing.value = true
+        _offlineAlternative.value = RECITERS.firstOrNull { it.id != reciter.id && Offline.surahDownloaded(it, ref.surah) }
+    }
+
+    /** Switch to [r] (e.g. the reciter downloaded for offline) and carry on from the current ayah. */
+    fun useReciter(r: Reciter) {
+        AppState.setPref("reciter", r.id)
+        _current.value?.let { start(it) }
+    }
+
+    /** The internet is back: carry on with the ayah that couldn't be played offline. */
+    fun onReconnect() {
+        val c = _current.value ?: return
+        if (_failed.value && _offlineMissing.value) start(c)
     }
 
     private fun next(r: AyahRef): AyahRef? = when {
@@ -120,7 +160,7 @@ object QuranPlayer {
         if (a in 1..max) start(AyahRef(c.surah, a))
     }
 
-    fun stop() { sharedAudio.release(); _playing.value = false; _current.value = null; url = null; MediaInfo.clear() }
+    fun stop() { sharedAudio.release(); _playing.value = false; _failed.value = false; _offlineMissing.value = false; _current.value = null; url = null; MediaInfo.clear() }
 
     /** Another audio (e.g. a post) took over the player. */
     fun syncWith(playingUrl: String?) {

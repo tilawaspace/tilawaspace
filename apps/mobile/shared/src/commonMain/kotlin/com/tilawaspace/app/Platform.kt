@@ -117,3 +117,10 @@ expect object LocalFiles {
     /** A "file://…" URL the audio player can open. */
     fun url(name: String): String
 }
+
+/** Is the phone connected to the internet? Follows the system's network changes. */
+expect object Network {
+    val online: StateFlow<Boolean>
+    /** Start listening (idempotent). */
+    fun start()
+}

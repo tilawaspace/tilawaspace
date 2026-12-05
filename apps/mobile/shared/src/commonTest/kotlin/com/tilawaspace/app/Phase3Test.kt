@@ -46,3 +46,21 @@ class Phase3Test {
         assertEquals("[\"x\"]", b["d"].toString())
     }
 }
+
+class MushafTest {
+    @kotlin.test.Test
+    fun pages() {
+        val m = com.tilawaspace.app.data.Mushaf
+        kotlin.test.assertEquals(1, m.pageOf(1, 1))
+        kotlin.test.assertEquals(1, m.pageOf(1, 7))
+        kotlin.test.assertEquals(2, m.pageOf(2, 1))
+        kotlin.test.assertEquals(3, m.pageOf(2, 6))
+        kotlin.test.assertEquals(604, m.pageOf(114, 6))
+        kotlin.test.assertEquals(1, m.juzOfPage(1))
+        kotlin.test.assertEquals(30, m.juzOfPage(604))
+        kotlin.test.assertEquals(listOf(112 to 1), m.ayahsOn(604).take(1))
+        kotlin.test.assertEquals(7, m.ayahsOn(1).size)
+        // Every ayah is on exactly one page, in order.
+        kotlin.test.assertEquals(6236, (1..604).sumOf { m.ayahsOn(it).size })
+    }
+}

@@ -53,6 +53,9 @@ object Realtime {
         job = scope.launch { loop() }
     }
 
+    /** After the connection returns: reconnect now instead of waiting for the retry delay (only while running). */
+    fun restartIfRunning() { if (job != null) start() }
+
     fun stop() {
         job?.cancel(); job = null
         _connected.value = false

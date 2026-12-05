@@ -97,6 +97,14 @@ class Pager<T>(
 @Composable
 fun <T> AutoLoad(pager: Pager<T>, list: LazyListState) {
     LaunchedEffect(pager) { if (pager.items.isEmpty()) pager.refresh() else if (pager.stale) pager.refresh(silent = true) }
+    // The connection came back: reload what failed or is still showing saved items.
+    LaunchedEffect(pager) {
+        var was = com.tilawaspace.app.Network.online.value
+        com.tilawaspace.app.Network.online.collect { now ->
+            if (now && !was && !pager.loading && (pager.offline || pager.error != null || pager.stale || pager.items.isEmpty())) pager.refresh(silent = true)
+            was = now
+        }
+    }
     val nearEnd by remember(list) {
         derivedStateOf {
             val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
