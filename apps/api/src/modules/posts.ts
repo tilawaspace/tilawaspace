@@ -14,10 +14,13 @@ import { audit } from "../lib/audit.js";
 import { RANK_WINDOW, countryCodeForTimeZone, rankPosts } from "../lib/feed-rank.js";
 import { normalizeCountry } from "./geo.js";
 import { publishNewPost, publishPost } from "../lib/realtime.js";
+import { competitionInclude, serializeCompetition } from "./competitions.js";
 
 export const postsRouter = Router();
 
 const POST_TYPES = ["TEXT", "RECITATION", "AUDIO", "VIDEO", "IMAGE", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD"] as const;
+/** Types the feed can be filtered by (competitions are created through /competitions). */
+const FEED_TYPES = [...POST_TYPES, "COMPETITION"] as const;
 
 const postSchema = z
   .object({
@@ -68,14 +71,16 @@ export const postInclude = (viewerId?: string) =>
     likes: viewerId ? { where: { userId: viewerId }, select: { userId: true } } : false,
     bookmarks: viewerId ? { where: { userId: viewerId }, select: { userId: true } } : false,
     _count: { select: { evaluations: true } },
+    competition: { include: competitionInclude(viewerId) },
   }) satisfies Prisma.PostInclude;
 
 type PostWithIncludes = Prisma.PostGetPayload<{ include: ReturnType<typeof postInclude> }>;
 
 export function serializePost(p: PostWithIncludes) {
-  const { likes, bookmarks, _count, ...rest } = p as PostWithIncludes & { likes?: unknown[]; bookmarks?: unknown[] };
+  const { likes, bookmarks, _count, competition, ...rest } = p as PostWithIncludes & { likes?: unknown[]; bookmarks?: unknown[] };
   return {
     ...rest,
+    competition: competition ? serializeCompetition(competition) : null,
     evaluationCount: _count.evaluations,
     likedByMe: Array.isArray(likes) && likes.length > 0,
     bookmarkedByMe: Array.isArray(bookmarks) && bookmarks.length > 0,
@@ -92,7 +97,7 @@ const feedQuery = z.object({
   scope: z.enum(["all", "following"]).default("all"),
   sort: z.enum(["recent", "popular", "smart"]).default("recent"),
   tz: z.string().max(64).optional(), // guests: browser time zone, to guess their country
-  type: z.enum(POST_TYPES).optional(),
+  type: z.enum(FEED_TYPES).optional(),
   surah: z.coerce.number().int().min(1).max(114).optional(),
   country: z.string().optional(),
   language: z.string().optional(),
@@ -218,6 +223,7 @@ postsRouter.patch("/:id", requireAuth, async (req, res) => {
   const post = await prisma.post.findUnique({ where: { id: String(req.params.id) } });
   if (!post) throw notFound("Post");
   if (post.authorId !== me(req).id) throw forbidden();
+  if (post.type === "COMPETITION" && req.body && "content" in req.body) throw badRequest("Edit the competition itself");
   const data = z
     .object({
       content: z.string().max(5000),
@@ -235,6 +241,13 @@ postsRouter.delete("/:id", requireAuth, async (req, res) => {
   if (!post) throw notFound("Post");
   const user = me(req);
   if (post.authorId !== user.id && user.role === "USER") throw forbidden();
+  if (post.type === "COMPETITION") {
+    // Deleting the post removes the competition: tell everyone who asked to join or takes part.
+    const c = await prisma.competition.findUnique({ where: { postId: post.id }, select: { id: true, title: true, status: true, participants: { where: { status: { in: ["APPROVED", "PENDING"] } }, select: { userId: true } } } });
+    if (c && c.status === "OPEN") {
+      for (const p of c.participants) await notify({ userId: p.userId, actorId: post.authorId, type: "COMPETITION_CANCELLED", entityId: null, data: { competitionId: c.id, title: c.title } }).catch(() => {});
+    }
+  }
   await prisma.post.delete({ where: { id: post.id } });
   if (post.authorId !== user.id) await audit(user.id, "POST_DELETED", "POST", post.id, post.content.slice(0, 200));
   res.status(204).end();

@@ -28,19 +28,19 @@ enum Gender {
 }
 
 model User {
-  id           String      @id @default(cuid())
-  email        String      @unique
+  id              String         @id @default(cuid())
+  email           String         @unique
   /// Canonical mailbox (lower-case, no "+tag", Gmail without dots) — one account per real inbox.
-  emailCanonical String?   @unique
-  username     String      @unique
-  passwordHash String
+  emailCanonical  String?        @unique
+  username        String         @unique
+  passwordHash    String
   // False for accounts created with Google until the member sets a password.
-  passwordSet  Boolean     @default(true)
+  passwordSet     Boolean        @default(true)
   // Firebase Authentication uid of the linked Google account.
-  googleUid    String?     @unique
+  googleUid       String?        @unique
   emailVerifiedAt DateTime?
   // Incremented to revoke all existing login tokens (password change/reset).
-  tokenVersion    Int       @default(0)
+  tokenVersion    Int            @default(0)
   bannedAt        DateTime?
   banReason       String?
   lastSeenAt      DateTime?
@@ -48,46 +48,46 @@ model User {
   messagePrivacy  MessagePrivacy @default(EVERYONE)
   // Parent PIN that locks "kids mode" (hashed).
   kidsPinHash     String?
-  displayName  String
-  accountType  AccountType @default(PERSONAL)
-  role         Role        @default(USER)
-  gender       Gender?
-  avatarUrl    String?
-  coverUrl     String?
-  bio          String?
-  country      String?
-  city         String?
-  languages    String[]    @default([])
-  interests    String[]    @default([])
-  locale       String      @default("ar")
-  isTeacher    Boolean     @default(false)
-  isVerified   Boolean     @default(false)
-  isBanned     Boolean     @default(false)
-  isPrivate    Boolean     @default(false)
+  displayName     String
+  accountType     AccountType    @default(PERSONAL)
+  role            Role           @default(USER)
+  gender          Gender?
+  avatarUrl       String?
+  coverUrl        String?
+  bio             String?
+  country         String?
+  city            String?
+  languages       String[]       @default([])
+  interests       String[]       @default([])
+  locale          String         @default("ar")
+  isTeacher       Boolean        @default(false)
+  isVerified      Boolean        @default(false)
+  isBanned        Boolean        @default(false)
+  isPrivate       Boolean        @default(false)
   // Contact info is privacy-controlled: only shown when showContact = true
-  contactEmail String?
-  contactPhone String?
-  showContact  Boolean     @default(false)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  contactEmail    String?
+  contactPhone    String?
+  showContact     Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
-  teacherProfile     TeacherProfile?
-  institutionProfile InstitutionProfile?
-  notificationPrefs  NotificationPreference?
-  emailVerifications EmailVerification[]
-  verificationRequests VerificationRequest[] @relation("verificationRequester")
-  auditActions       AuditLog[]
-  uploads            Upload[]
-  conversations      ConversationParticipant[]
-  messagesSent       Message[]
-  reviewerProfile    ReviewerProfile?
-  reviewRequestsMade RecitationRequest[] @relation("reviewMember")
-  reviewRequestsRecv RecitationRequest[] @relation("reviewReviewer")
-  children           ChildProfile[]
-  guardianOf         Enrollment[]        @relation("guardianEnrollments")
-  contactMessages    ContactMessage[]
-  deviceTokens       DeviceToken[]
-  pushCampaigns      PushCampaign[]
+  teacherProfile       TeacherProfile?
+  institutionProfile   InstitutionProfile?
+  notificationPrefs    NotificationPreference?
+  emailVerifications   EmailVerification[]
+  verificationRequests VerificationRequest[]     @relation("verificationRequester")
+  auditActions         AuditLog[]
+  uploads              Upload[]
+  conversations        ConversationParticipant[]
+  messagesSent         Message[]
+  reviewerProfile      ReviewerProfile?
+  reviewRequestsMade   RecitationRequest[]       @relation("reviewMember")
+  reviewRequestsRecv   RecitationRequest[]       @relation("reviewReviewer")
+  children             ChildProfile[]
+  guardianOf           Enrollment[]              @relation("guardianEnrollments")
+  contactMessages      ContactMessage[]
+  deviceTokens         DeviceToken[]
+  pushCampaigns        PushCampaign[]
 
   posts         Post[]
   comments      Comment[]
@@ -106,13 +106,16 @@ model User {
   opportunities Opportunity[]
 
   // Teacher workspace
-  studentGroups     StudentGroup[]
-  teachingStudents  Enrollment[]       @relation("teacherEnrollments")
-  studentOf         Enrollment[]       @relation("studentEnrollments")
-  lessons           Lesson[]
-  certificatesIssued Certificate[]     @relation("certIssuer")
-  certificatesRecv  Certificate[]      @relation("certRecipient")
-  studentsOfMonth   StudentOfMonth[]
+  studentGroups       StudentGroup[]
+  teachingStudents    Enrollment[]             @relation("teacherEnrollments")
+  studentOf           Enrollment[]             @relation("studentEnrollments")
+  lessons             Lesson[]
+  certificatesIssued  Certificate[]            @relation("certIssuer")
+  certificatesRecv    Certificate[]            @relation("certRecipient")
+  studentsOfMonth     StudentOfMonth[]
+  competitionsCreated Competition[]            @relation("competitionsCreated")
+  competitionEntries  CompetitionParticipant[] @relation("competitionEntries")
+  competitionWins     CompetitionWinner[]      @relation("competitionWins")
 }
 
 /// One-time 6-digit email verification code (stored hashed).
@@ -144,18 +147,18 @@ enum RequestStatus {
 
 /// A request for the "Verified" badge, reviewed by moderators.
 model VerificationRequest {
-  id         String           @id @default(cuid())
-  userId     String
-  user       User             @relation("verificationRequester", fields: [userId], references: [id], onDelete: Cascade)
-  kind       VerificationKind
-  details    String
-  links      String?
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation("verificationRequester", fields: [userId], references: [id], onDelete: Cascade)
+  kind        VerificationKind
+  details     String
+  links       String?
   documentUrl String?
-  status     RequestStatus    @default(PENDING)
-  reviewerId String?
-  reviewNote String?
-  reviewedAt DateTime?
-  createdAt  DateTime         @default(now())
+  status      RequestStatus    @default(PENDING)
+  reviewerId  String?
+  reviewNote  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime         @default(now())
 
   @@index([status, createdAt])
   @@index([userId])
@@ -264,12 +267,12 @@ model InstitutionProfile {
 }
 
 model NotificationPreference {
-  userId   String  @id
-  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  social   Boolean @default(true) // follows, likes, comments
-  reviews  Boolean @default(true)
-  teaching Boolean @default(true) // invitations, lessons, assessments
-  email    Boolean @default(false)
+  userId        String  @id
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  social        Boolean @default(true) // follows, likes, comments
+  reviews       Boolean @default(true)
+  teaching      Boolean @default(true) // invitations, lessons, assessments
+  email         Boolean @default(false)
   // Push notifications (all devices) and their categories.
   push          Boolean @default(true)
   messages      Boolean @default(true) // new private messages
@@ -308,6 +311,7 @@ enum PostType {
   ACHIEVEMENT
   ANNOUNCEMENT
   TEACHING_AD
+  COMPETITION
 }
 
 enum MediaKind {
@@ -346,6 +350,7 @@ model Post {
   likes       Like[]
   bookmarks   Bookmark[]
   evaluations RecitationEvaluation[]
+  competition Competition?
 
   @@index([authorId, createdAt])
   @@index([createdAt])
@@ -590,23 +595,23 @@ enum Recurrence {
 }
 
 model Lesson {
-  id           String       @id @default(cuid())
+  id           String        @id @default(cuid())
   teacherId    String
-  teacher      User         @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacher      User          @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   title        String
   description  String?
   startsAt     DateTime
-  durationMin  Int          @default(60)
-  recurrence   Recurrence   @default(NONE)
+  durationMin  Int           @default(60)
+  recurrence   Recurrence    @default(NONE)
   location     String?
   onlineUrl    String?
   groupId      String?
   group        StudentGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   enrollmentId String?
-  enrollment   Enrollment?  @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
-  status       LessonStatus @default(SCHEDULED)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  enrollment   Enrollment?   @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  status       LessonStatus  @default(SCHEDULED)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   attendance   Attendance[]
 
   @@index([teacherId, startsAt])
@@ -933,28 +938,122 @@ enum PushCampaignStatus {
 
 /// A push broadcast written by an admin.
 model PushCampaign {
-  id           String             @id @default(cuid())
-  createdById  String?
-  createdBy    User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  titleAr      String
-  bodyAr       String
-  titleEn      String?
-  bodyEn       String?
-  link         String?
-  imageUrl     String?
+  id            String             @id @default(cuid())
+  createdById   String?
+  createdBy     User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  titleAr       String
+  bodyAr        String
+  titleEn       String?
+  bodyEn        String?
+  link          String?
+  imageUrl      String?
   /// { kind, roles?, accountTypes?, countries?, platforms?, locales?, usernames?, verifiedOnly?, teachersOnly?, activeWithinDays? }
-  audience     Json
-  inApp        Boolean            @default(true)
-  status       PushCampaignStatus @default(SCHEDULED)
-  scheduledAt  DateTime           @default(now())
-  startedAt    DateTime?
-  sentAt       DateTime?
-  targetUsers  Int                @default(0)
-  targetDevices Int               @default(0)
-  successCount Int                @default(0)
-  failureCount Int                @default(0)
-  error        String?
-  createdAt    DateTime           @default(now())
+  audience      Json
+  inApp         Boolean            @default(true)
+  status        PushCampaignStatus @default(SCHEDULED)
+  scheduledAt   DateTime           @default(now())
+  startedAt     DateTime?
+  sentAt        DateTime?
+  targetUsers   Int                @default(0)
+  targetDevices Int                @default(0)
+  successCount  Int                @default(0)
+  failureCount  Int                @default(0)
+  error         String?
+  createdAt     DateTime           @default(now())
 
   @@index([status, scheduledAt])
+}
+
+// ───────────────────────────── Quran competitions ─────────────────────────────
+// A competition is published as a post (type COMPETITION) so it appears in the feeds.
+
+enum CompetitionScope {
+  WHOLE // the whole Quran
+  JUZ // chosen juz' (juz list)
+  SURAHS // chosen surahs (surah list)
+}
+
+enum CompetitionMode {
+  ONLINE
+  IN_PERSON
+  BOTH
+}
+
+enum CompetitionJoin {
+  OPEN // joining is immediate
+  APPROVAL // the organizer approves each request
+}
+
+enum CompetitionStatus {
+  OPEN
+  CANCELLED
+  FINISHED // results published
+}
+
+enum ParticipantStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+  REMOVED
+}
+
+model Competition {
+  id                 String            @id @default(cuid())
+  postId             String            @unique
+  post               Post              @relation(fields: [postId], references: [id], onDelete: Cascade)
+  creatorId          String
+  creator            User              @relation("competitionsCreated", fields: [creatorId], references: [id], onDelete: Cascade)
+  title              String
+  description        String            @default("")
+  scope              CompetitionScope  @default(WHOLE)
+  juz                Int[]             @default([])
+  surahs             Int[]             @default([])
+  mode               CompetitionMode   @default(ONLINE)
+  location           String?
+  startsAt           DateTime
+  joinDeadline       DateTime
+  maxParticipants    Int?
+  joinPolicy         CompetitionJoin   @default(APPROVAL)
+  followersOnly      Boolean           @default(false)
+  prizes             String?
+  reminderDays       Int?
+  reminderSentAt     DateTime?
+  status             CompetitionStatus @default(OPEN)
+  resultsPublishedAt DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  participants CompetitionParticipant[]
+  winners      CompetitionWinner[]
+
+  @@index([status, startsAt])
+  @@index([creatorId])
+}
+
+model CompetitionParticipant {
+  competitionId String
+  competition   Competition       @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User              @relation("competitionEntries", fields: [userId], references: [id], onDelete: Cascade)
+  status        ParticipantStatus @default(PENDING)
+  message       String?
+  createdAt     DateTime          @default(now())
+  decidedAt     DateTime?
+
+  @@id([competitionId, userId])
+  @@index([userId])
+}
+
+model CompetitionWinner {
+  id            String      @id @default(cuid())
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation("competitionWins", fields: [userId], references: [id], onDelete: Cascade)
+  rank          Int
+  note          String?
+
+  @@unique([competitionId, userId])
+  @@index([competitionId, rank])
 }

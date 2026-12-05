@@ -23,6 +23,13 @@ import("./modules/push.js").then(({ runDueCampaigns }) => {
   setTimeout(tick, 5_000).unref();
 });
 
+// Quran competition reminders ("the competition is in N days").
+import("./modules/competitions.js").then(({ runCompetitionReminders }) => {
+  const tick = () => runCompetitionReminders().catch((e) => console.error("competition reminders", e));
+  setInterval(tick, 10 * 60_000).unref();
+  setTimeout(tick, 20_000).unref();
+});
+
 // Accounts created before canonical emails existed.
 import("./lib/email-guard.js").then(({ backfillCanonicalEmails }) => backfillCanonicalEmails()).catch((e) => console.error("canonical email backfill", e));
 

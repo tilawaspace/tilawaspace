@@ -27,6 +27,10 @@ export function notificationLink(type: string, entityId: string | null | undefin
     case "GUARDIAN_LINKED": case "GUARDIAN_DECLINED": case "GUARDIAN_UNLINKED": return `/workspace/students/${entityId}`;
     case "FOLLOW": return actorUsername ? `/u/${actorUsername}` : "/notifications";
     case "LIKE": case "COMMENT": case "REPLY": case "EVALUATION": return `/p/${entityId}`;
+    case "COMPETITION_REQUEST": case "COMPETITION_JOINED": case "COMPETITION_APPROVED": case "COMPETITION_DECLINED": case "COMPETITION_REMOVED":
+    case "COMPETITION_UPDATED": case "COMPETITION_REMINDER": case "COMPETITION_RESULTS": case "COMPETITION_WON":
+      return entityId ? `/p/${entityId}` : "/notifications";
+    case "COMPETITION_CANCELLED": return entityId ? `/p/${entityId}` : "/notifications";
     case "REVIEW": return "/settings";
     case "INVITATION": case "LESSON_SCHEDULED": case "LESSON_UPDATED": case "LESSON_CANCELLED": case "LESSON_REMINDER":
     case "ABSENCE": case "STUDENT_OF_MONTH": return "/learning";

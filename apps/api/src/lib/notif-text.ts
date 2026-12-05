@@ -1,5 +1,15 @@
 // Generated from apps/web/src/lib/i18n.tsx (notif.*). Keep in sync when adding notification types.
 export const NOTIF_TEXT: Record<string, { ar: string; en: string }> = {
+  "COMPETITION_REQUEST": { "ar": "طلب الانضمام إلى مسابقتك", "en": "asked to join your competition" },
+  "COMPETITION_JOINED": { "ar": "انضم إلى مسابقتك", "en": "joined your competition" },
+  "COMPETITION_APPROVED": { "ar": "قبل انضمامك إلى المسابقة", "en": "accepted you into the competition" },
+  "COMPETITION_DECLINED": { "ar": "اعتذر عن قبول طلبك في المسابقة", "en": "declined your competition request" },
+  "COMPETITION_REMOVED": { "ar": "أزالك من المسابقة", "en": "removed you from the competition" },
+  "COMPETITION_UPDATED": { "ar": "غيّر موعد أو مكان المسابقة", "en": "changed the competition date or place" },
+  "COMPETITION_CANCELLED": { "ar": "ألغى المسابقة", "en": "cancelled the competition" },
+  "COMPETITION_REMINDER": { "ar": "تذكير: المسابقة تقترب، استعد جيدًا", "en": "Reminder: the competition is coming up — get ready" },
+  "COMPETITION_RESULTS": { "ar": "أعلن نتائج المسابقة", "en": "published the competition results" },
+  "COMPETITION_WON": { "ar": "مبارك! أنت من الفائزين في المسابقة 🏆", "en": "Congratulations! You are among the competition winners 🏆" },
   "FOLLOW": {
     "ar": "بدأ متابعتك",
     "en": "started following you"

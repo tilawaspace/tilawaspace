@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { badRequest, notFound } from "../lib/errors.js";
+import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import { publicUser, userSummarySelect } from "../lib/serialize.js";
 import { me, optionalAuth, requireAuth } from "../middleware/auth.js";
 import { notify } from "../lib/notify.js";
@@ -185,8 +185,19 @@ async function followList(req: Parameters<Parameters<typeof usersRouter.get>[1]>
   return { data, nextCursor: hasMore ? String(offset + limit) : null };
 }
 
-usersRouter.get("/:username/followers", async (req, res) => res.json(await followList(req, "followers")));
-usersRouter.get("/:username/following", async (req, res) => res.json(await followList(req, "following")));
+// Who follows whom is private: each member sees only their own lists (others see just the counts).
+usersRouter.get("/:username/followers", requireAuth, async (req, res) => { await ownLists(req); res.json(await followList(req, "followers")); });
+usersRouter.get("/:username/following", requireAuth, async (req, res) => { await ownLists(req); res.json(await followList(req, "following")); });
+
+async function ownLists(req: Parameters<Parameters<typeof usersRouter.get>[1]>[0]) {
+  if (String(req.params.username).toLowerCase() !== me(req).username.toLowerCase()) throw forbidden("You can only see your own followers and following");
+}
+
+/** Remove someone who follows me (they are not told). */
+usersRouter.delete("/me/followers/:id", requireAuth, async (req, res) => {
+  await prisma.follow.deleteMany({ where: { followerId: String(req.params.id), followingId: me(req).id } });
+  res.json({ removed: true });
+});
 
 /** Suggested people to follow: active teachers and reciters the viewer doesn't follow yet. */
 usersRouter.get("/", optionalAuth, async (req, res) => {

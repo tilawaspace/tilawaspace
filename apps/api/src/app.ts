@@ -26,6 +26,7 @@ import { contactRouter } from "./modules/contact.js";
 import { analyticsRouter } from "./modules/analytics.js";
 import { appRedirect, settingsRouter } from "./modules/settings.js";
 import { downloadsRouter } from "./modules/downloads.js";
+import { competitionsRouter } from "./modules/competitions.js";
 import { ogRouter, postMeta, withMeta } from "./modules/og.js";
 import { messagesRouter } from "./modules/messages.js";
 import { reviewRouter } from "./modules/review.js";
@@ -129,6 +130,7 @@ export function createApp() {
   api.use("/analytics", analyticsRouter);
   api.use("/", settingsRouter);
   api.use("/", downloadsRouter);
+  api.use("/competitions", competitionsRouter);
   api.use("/", ogRouter);
   api.use("/", contactRouter);
   api.use("/users", usersRouter);

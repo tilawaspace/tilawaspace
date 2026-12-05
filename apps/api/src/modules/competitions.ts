@@ -1,0 +1,348 @@
+/**
+ * Quran competitions. Anyone can organize one; it is published as a post (type COMPETITION) so it shows in
+ * the feeds. People ask to join (or join at once when the organizer allows it), the organizer approves,
+ * rejects or removes participants, can limit the number of places and restrict joining to their followers,
+ * sets a join deadline, the scope (the whole Quran, some juz' or some surahs), online and/or in person,
+ * optional prizes, an automatic reminder N days before, and publishes the results (any number of winners).
+ */
+import { Router } from "express";
+import { z } from "zod";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "../lib/prisma.js";
+import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
+import { userSummarySelect } from "../lib/serialize.js";
+import { me, optionalAuth, requireAuth } from "../middleware/auth.js";
+import { notify } from "../lib/notify.js";
+import { isBlockedBetween } from "../lib/blocks.js";
+import { page, pageParams } from "../lib/http.js";
+import { publishNewPost, publishPost } from "../lib/realtime.js";
+
+export const competitionsRouter = Router();
+
+const DAY = 86_400_000;
+
+/** What the feed / post needs about a competition (added to the post include). */
+export const competitionInclude = (viewerId?: string) =>
+  ({
+    _count: { select: { participants: { where: { status: "APPROVED" } } } },
+    participants: viewerId ? { where: { userId: viewerId }, select: { status: true } } : false,
+    creator: { select: { id: true, followers: viewerId ? { where: { followerId: viewerId }, select: { followerId: true } } : false } },
+    winners: { include: { user: { select: userSummarySelect } }, orderBy: { rank: "asc" } },
+  }) satisfies Prisma.CompetitionInclude;
+
+type CompetitionRow = Prisma.CompetitionGetPayload<{ include: ReturnType<typeof competitionInclude> }>;
+
+/** Where the competition stands now (same for every viewer). */
+export function competitionPhase(c: { status: string; startsAt: Date; joinDeadline: Date; maxParticipants: number | null }, approved: number, now = new Date()) {
+  if (c.status === "CANCELLED") return "CANCELLED";
+  if (c.status === "FINISHED") return "FINISHED";
+  if (now >= c.startsAt) return "STARTED";
+  if (now > c.joinDeadline) return "CLOSED";
+  if (c.maxParticipants != null && approved >= c.maxParticipants) return "FULL";
+  return "OPEN";
+}
+
+export function serializeCompetition(c: CompetitionRow) {
+  const { _count, participants, creator, winners, reminderSentAt: _r, ...rest } = c as CompetitionRow & { participants?: { status: string }[]; creator: { id: string; followers?: unknown[] } };
+  const approved = _count.participants;
+  return {
+    ...rest,
+    approvedCount: approved,
+    phase: competitionPhase(c, approved),
+    myStatus: Array.isArray(participants) && participants[0] ? participants[0].status : null,
+    followsCreator: Array.isArray(creator.followers) ? creator.followers.length > 0 : false,
+    winners: c.status === "FINISHED" ? winners.map((w) => ({ rank: w.rank, note: w.note, user: w.user })) : [],
+  };
+}
+
+const intList = (min: number, max: number) => z.array(z.number().int().min(min).max(max)).max(max).transform((a) => [...new Set(a)].sort((x, y) => x - y));
+
+const baseSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  description: z.string().trim().max(3000).default(""),
+  scope: z.enum(["WHOLE", "JUZ", "SURAHS"]).default("WHOLE"),
+  juz: intList(1, 30).default([]),
+  surahs: intList(1, 114).default([]),
+  mode: z.enum(["ONLINE", "IN_PERSON", "BOTH"]).default("ONLINE"),
+  location: z.string().trim().max(200).nullish(),
+  startsAt: z.coerce.date(),
+  joinDeadline: z.coerce.date(),
+  maxParticipants: z.number().int().min(1).max(10000).nullish(),
+  joinPolicy: z.enum(["OPEN", "APPROVAL"]).default("APPROVAL"),
+  followersOnly: z.boolean().default(false),
+  prizes: z.string().trim().max(1000).nullish(),
+  reminderDays: z.number().int().min(1).max(30).nullish(),
+});
+
+function checkRules(c: { scope: string; juz: number[]; surahs: number[]; mode: string; location?: string | null; startsAt: Date; joinDeadline: Date }) {
+  if (c.scope === "JUZ" && !c.juz.length) throw badRequest("Choose at least one juz'");
+  if (c.scope === "SURAHS" && !c.surahs.length) throw badRequest("Choose at least one surah");
+  if (c.mode !== "ONLINE" && !c.location?.trim()) throw badRequest("Add the place of the competition");
+  if (c.joinDeadline > c.startsAt) throw badRequest("The join deadline must be before the competition starts");
+}
+
+/** Description line for the feed post: the organizer's text, or a short summary. */
+function postText(c: { title: string; description: string }) {
+  return `${c.title}${c.description ? `\n\n${c.description}` : ""}`.slice(0, 5000);
+}
+
+async function loadCompetition(id: string, viewerId?: string) {
+  const c = await prisma.competition.findUnique({ where: { id }, include: competitionInclude(viewerId) });
+  if (!c) throw notFound("Competition");
+  return c;
+}
+
+async function ownCompetition(id: string, userId: string) {
+  const c = await prisma.competition.findUnique({ where: { id } });
+  if (!c) throw notFound("Competition");
+  if (c.creatorId !== userId) throw forbidden("Only the organizer can do this");
+  return c;
+}
+
+async function approvedCount(competitionId: string) {
+  return prisma.competitionParticipant.count({ where: { competitionId, status: "APPROVED" } });
+}
+
+/** Everyone taking part (approved) — plus pending requests when [withPending]. */
+async function participantIds(competitionId: string, withPending = false) {
+  const rows = await prisma.competitionParticipant.findMany({
+    where: { competitionId, status: { in: withPending ? ["APPROVED", "PENDING"] : ["APPROVED"] } },
+    select: { userId: true },
+  });
+  return rows.map((r) => r.userId);
+}
+
+async function notifyMany(userIds: string[], actorId: string, type: string, c: { id: string; postId: string; title: string }, extra: Record<string, unknown> = {}) {
+  for (const userId of userIds) {
+    await notify({ userId, actorId, type, entityId: c.postId, data: { competitionId: c.id, title: c.title, ...extra } }).catch(() => {});
+  }
+}
+
+// ── Create / read / edit / cancel ──
+
+competitionsRouter.post("/", requireAuth, async (req, res) => {
+  const user = me(req);
+  const input = baseSchema.parse(req.body);
+  checkRules(input);
+  if (input.startsAt.getTime() < Date.now() + 60 * 60_000) throw badRequest("The competition must start at least an hour from now");
+  if (input.joinDeadline.getTime() < Date.now()) throw badRequest("The join deadline has already passed");
+  const c = await prisma.$transaction(async (tx) => {
+    const post = await tx.post.create({
+      data: { authorId: user.id, type: "COMPETITION", content: postText(input), visibility: "PUBLIC" },
+    });
+    return tx.competition.create({
+      data: {
+        ...input,
+        location: input.mode === "ONLINE" ? null : input.location ?? null,
+        juz: input.scope === "JUZ" ? input.juz : [],
+        surahs: input.scope === "SURAHS" ? input.surahs : [],
+        prizes: input.prizes || null,
+        postId: post.id,
+        creatorId: user.id,
+      },
+    });
+  });
+  publishNewPost(c.postId, user.id);
+  res.status(201).json({ competition: serializeCompetition(await loadCompetition(c.id, user.id)) });
+});
+
+/** Competitions I organize ("created") or take part in ("joined"). */
+competitionsRouter.get("/", requireAuth, async (req, res) => {
+  const { limit, cursor } = pageParams(req);
+  const userId = me(req).id;
+  const which = z.enum(["created", "joined"]).default("joined").parse(req.query.mine);
+  const rows = await prisma.competition.findMany({
+    where: which === "created" ? { creatorId: userId } : { participants: { some: { userId, status: { in: ["APPROVED", "PENDING"] } } } },
+    include: competitionInclude(userId),
+    orderBy: [{ startsAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  });
+  res.json(page(rows.map(serializeCompetition), limit));
+});
+
+competitionsRouter.get("/:id", optionalAuth, async (req, res) => {
+  const c = await loadCompetition(String(req.params.id), req.user?.id);
+  // Hidden or removed post → the competition is not shown either.
+  const post = await prisma.post.findUnique({ where: { id: c.postId }, select: { isHidden: true, authorId: true } });
+  if (!post || (post.isHidden && post.authorId !== req.user?.id)) throw notFound("Competition");
+  res.json({ competition: serializeCompetition(c) });
+});
+
+competitionsRouter.patch("/:id", requireAuth, async (req, res) => {
+  const userId = me(req).id;
+  const c = await ownCompetition(String(req.params.id), userId);
+  if (c.status !== "OPEN") throw badRequest("This competition can no longer be edited");
+  const input = baseSchema.partial().parse(req.body);
+  const next = { ...c, ...input, juz: input.juz ?? c.juz, surahs: input.surahs ?? c.surahs };
+  checkRules(next);
+  if (input.maxParticipants != null && input.maxParticipants < (await approvedCount(c.id))) {
+    throw badRequest("The limit is below the number of approved participants");
+  }
+  if (input.startsAt && input.startsAt.getTime() !== c.startsAt.getTime() && input.startsAt.getTime() < Date.now()) {
+    throw badRequest("The new date has already passed");
+  }
+  const updated = await prisma.competition.update({
+    where: { id: c.id },
+    data: {
+      ...input,
+      ...(input.mode === "ONLINE" ? { location: null } : {}),
+      ...(input.scope && input.scope !== "JUZ" ? { juz: [] } : {}),
+      ...(input.scope && input.scope !== "SURAHS" ? { surahs: [] } : {}),
+      ...(input.prizes !== undefined ? { prizes: input.prizes || null } : {}),
+      // A new date or reminder setting: the reminder goes out again for the new date.
+      ...(input.startsAt || input.reminderDays !== undefined ? { reminderSentAt: null } : {}),
+    },
+  });
+  if (input.title !== undefined || input.description !== undefined) {
+    await prisma.post.update({ where: { id: c.postId }, data: { content: postText(updated) } });
+  }
+  // The date or place changed: tell everyone taking part.
+  const moved = (input.startsAt && input.startsAt.getTime() !== c.startsAt.getTime()) || (input.location !== undefined && input.location !== c.location) || (input.mode && input.mode !== c.mode);
+  if (moved) await notifyMany(await participantIds(c.id, true), userId, "COMPETITION_UPDATED", updated, { startsAt: updated.startsAt });
+  publishPost(c.postId).catch(() => {});
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, userId)) });
+});
+
+competitionsRouter.post("/:id/cancel", requireAuth, async (req, res) => {
+  const userId = me(req).id;
+  const c = await ownCompetition(String(req.params.id), userId);
+  if (c.status !== "OPEN") throw badRequest("This competition is already closed");
+  const updated = await prisma.competition.update({ where: { id: c.id }, data: { status: "CANCELLED" } });
+  await notifyMany(await participantIds(c.id, true), userId, "COMPETITION_CANCELLED", updated);
+  publishPost(c.postId).catch(() => {});
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, userId)) });
+});
+
+// ── Joining ──
+
+competitionsRouter.post("/:id/join", requireAuth, async (req, res) => {
+  const user = me(req);
+  const { message } = z.object({ message: z.string().trim().max(300).optional() }).parse(req.body ?? {});
+  const c = await prisma.competition.findUnique({ where: { id: String(req.params.id) } });
+  if (!c) throw notFound("Competition");
+  if (c.creatorId === user.id) throw badRequest("You organize this competition");
+  if (c.status === "CANCELLED") throw badRequest("This competition was cancelled");
+  if (c.status === "FINISHED" || Date.now() >= c.startsAt.getTime()) throw badRequest("This competition has already started");
+  if (Date.now() > c.joinDeadline.getTime()) throw badRequest("The join deadline has passed");
+  if (await isBlockedBetween(user.id, c.creatorId)) throw forbidden("You can't join this competition");
+  if (c.followersOnly) {
+    const follows = await prisma.follow.findUnique({ where: { followerId_followingId: { followerId: user.id, followingId: c.creatorId } } });
+    if (!follows) throw forbidden("Only followers of the organizer can join");
+  }
+  const existing = await prisma.competitionParticipant.findUnique({ where: { competitionId_userId: { competitionId: c.id, userId: user.id } } });
+  if (existing?.status === "APPROVED") throw conflict("You are already taking part");
+  if (existing?.status === "PENDING") throw conflict("Your request is waiting for the organizer");
+  if (existing?.status === "REJECTED" || existing?.status === "REMOVED") throw forbidden("The organizer did not accept your participation");
+  if (c.maxParticipants != null && (await approvedCount(c.id)) >= c.maxParticipants) throw badRequest("All places are taken");
+  const status = c.joinPolicy === "OPEN" ? "APPROVED" : "PENDING";
+  await prisma.competitionParticipant.upsert({
+    where: { competitionId_userId: { competitionId: c.id, userId: user.id } },
+    create: { competitionId: c.id, userId: user.id, status, message: message || null, decidedAt: status === "APPROVED" ? new Date() : null },
+    update: { status, message: message || null, createdAt: new Date(), decidedAt: status === "APPROVED" ? new Date() : null },
+  });
+  await notify({ userId: c.creatorId, actorId: user.id, type: status === "APPROVED" ? "COMPETITION_JOINED" : "COMPETITION_REQUEST", entityId: c.postId, data: { competitionId: c.id, title: c.title } }).catch(() => {});
+  publishPost(c.postId).catch(() => {});
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, user.id)) });
+});
+
+/** Cancel my request, or withdraw before the competition starts. */
+competitionsRouter.delete("/:id/join", requireAuth, async (req, res) => {
+  const user = me(req);
+  const c = await prisma.competition.findUnique({ where: { id: String(req.params.id) } });
+  if (!c) throw notFound("Competition");
+  const p = await prisma.competitionParticipant.findUnique({ where: { competitionId_userId: { competitionId: c.id, userId: user.id } } });
+  if (!p || (p.status !== "PENDING" && p.status !== "APPROVED")) throw badRequest("You are not taking part");
+  if (p.status === "APPROVED" && (c.status !== "OPEN" || Date.now() >= c.startsAt.getTime())) throw badRequest("The competition has already started");
+  await prisma.competitionParticipant.update({ where: { competitionId_userId: { competitionId: c.id, userId: user.id } }, data: { status: "WITHDRAWN", decidedAt: new Date() } });
+  publishPost(c.postId).catch(() => {});
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, user.id)) });
+});
+
+// ── Organizer: participants ──
+
+competitionsRouter.get("/:id/participants", requireAuth, async (req, res) => {
+  const c = await ownCompetition(String(req.params.id), me(req).id);
+  const rows = await prisma.competitionParticipant.findMany({
+    where: { competitionId: c.id, status: { in: ["PENDING", "APPROVED", "REJECTED", "REMOVED"] } },
+    include: { user: { select: userSummarySelect } },
+    orderBy: [{ createdAt: "asc" }],
+  });
+  res.json({ participants: rows.map((r) => ({ user: r.user, status: r.status, message: r.message, createdAt: r.createdAt, decidedAt: r.decidedAt })) });
+});
+
+competitionsRouter.post("/:id/participants/:userId", requireAuth, async (req, res) => {
+  const organizerId = me(req).id;
+  const c = await ownCompetition(String(req.params.id), organizerId);
+  const { action } = z.object({ action: z.enum(["approve", "reject", "remove"]) }).parse(req.body);
+  if (c.status !== "OPEN") throw badRequest("This competition is closed");
+  const key = { competitionId_userId: { competitionId: c.id, userId: String(req.params.userId) } };
+  const p = await prisma.competitionParticipant.findUnique({ where: key });
+  if (!p) throw notFound("Participant");
+  if (action === "approve") {
+    if (p.status === "APPROVED") return void res.json({ status: p.status });
+    if (p.status !== "PENDING" && p.status !== "REJECTED") throw badRequest("This person withdrew");
+    if (c.maxParticipants != null && (await approvedCount(c.id)) >= c.maxParticipants) throw badRequest("All places are taken");
+  }
+  if (action === "reject" && p.status !== "PENDING") throw badRequest("Only pending requests can be declined");
+  if (action === "remove" && p.status !== "APPROVED") throw badRequest("Only participants can be removed");
+  const status = action === "approve" ? "APPROVED" : action === "reject" ? "REJECTED" : "REMOVED";
+  await prisma.competitionParticipant.update({ where: key, data: { status, decidedAt: new Date() } });
+  await notify({
+    userId: p.userId, actorId: organizerId,
+    type: action === "approve" ? "COMPETITION_APPROVED" : action === "reject" ? "COMPETITION_DECLINED" : "COMPETITION_REMOVED",
+    entityId: c.postId, data: { competitionId: c.id, title: c.title },
+  }).catch(() => {});
+  publishPost(c.postId).catch(() => {});
+  res.json({ status });
+});
+
+// ── Results ──
+
+competitionsRouter.put("/:id/results", requireAuth, async (req, res) => {
+  const organizerId = me(req).id;
+  const c = await ownCompetition(String(req.params.id), organizerId);
+  if (c.status === "CANCELLED") throw badRequest("This competition was cancelled");
+  if (Date.now() < c.startsAt.getTime()) throw badRequest("Results can be published once the competition has started");
+  const { winners } = z.object({
+    winners: z.array(z.object({ userId: z.string(), rank: z.number().int().min(1).max(1000), note: z.string().trim().max(200).nullish() })).min(1).max(1000),
+  }).parse(req.body);
+  const ids = new Set(winners.map((w) => w.userId));
+  if (ids.size !== winners.length) throw badRequest("Each person can appear once");
+  const approved = new Set(await participantIds(c.id));
+  if (winners.some((w) => !approved.has(w.userId))) throw badRequest("Winners must be approved participants");
+  const first = c.status !== "FINISHED";
+  await prisma.$transaction([
+    prisma.competitionWinner.deleteMany({ where: { competitionId: c.id } }),
+    prisma.competitionWinner.createMany({ data: winners.map((w) => ({ competitionId: c.id, userId: w.userId, rank: w.rank, note: w.note || null })) }),
+    prisma.competition.update({ where: { id: c.id }, data: { status: "FINISHED", resultsPublishedAt: new Date() } }),
+  ]);
+  if (first) {
+    const winnerIds = new Set(winners.map((w) => w.userId));
+    await notifyMany([...winnerIds], organizerId, "COMPETITION_WON", c);
+    await notifyMany([...approved].filter((id) => !winnerIds.has(id)), organizerId, "COMPETITION_RESULTS", c);
+  }
+  publishPost(c.postId).catch(() => {});
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, organizerId)) });
+});
+
+// ── Reminders (scheduler) ──
+
+/** Sends "the competition is in N days" to everyone taking part, once per competition date. */
+export async function runCompetitionReminders(now = new Date()) {
+  const due = await prisma.competition.findMany({
+    where: { status: "OPEN", reminderDays: { not: null }, reminderSentAt: null, startsAt: { gt: now } },
+    select: { id: true, postId: true, title: true, creatorId: true, startsAt: true, reminderDays: true },
+    take: 200,
+  });
+  for (const c of due) {
+    if (c.startsAt.getTime() - (c.reminderDays ?? 0) * DAY > now.getTime()) continue;
+    // Claim it first so two servers never send it twice.
+    const claimed = await prisma.competition.updateMany({ where: { id: c.id, reminderSentAt: null }, data: { reminderSentAt: now } });
+    if (!claimed.count) continue;
+    const days = Math.max(1, Math.round((c.startsAt.getTime() - now.getTime()) / DAY));
+    await notifyMany(await participantIds(c.id), c.creatorId, "COMPETITION_REMINDER", c, { startsAt: c.startsAt, days });
+    // The organizer gets the same reminder (as a system notice).
+    await notify({ userId: c.creatorId, type: "COMPETITION_REMINDER", entityId: c.postId, data: { competitionId: c.id, title: c.title, startsAt: c.startsAt, days, organizer: true } }).catch(() => {});
+  }
+}
