@@ -627,7 +627,7 @@ actual fun imageToJpeg(bytes: ByteArray, maxSide: Int): ByteArray? = runCatching
 // ---------------------------------------------------------------- Video
 
 @Composable
-actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean) {
+actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean, onLoading: (Boolean) -> Unit) {
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { ctx ->
             android.widget.VideoView(ctx).apply {
@@ -635,7 +635,20 @@ actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paus
                 controls.setAnchorView(this)
                 setMediaController(controls)
                 setVideoURI(Uri.parse(url))
-                setOnPreparedListener { mp -> mp.isLooping = false; if (!paused) start() }
+                onLoading(true)
+                setOnPreparedListener { mp ->
+                    mp.isLooping = false; onLoading(false); if (!paused) start()
+                    // Waiting for more data mid-video.
+                    mp.setOnInfoListener { _, what, _ ->
+                        when (what) {
+                            android.media.MediaPlayer.MEDIA_INFO_BUFFERING_START -> onLoading(true)
+                            android.media.MediaPlayer.MEDIA_INFO_BUFFERING_END, android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START -> onLoading(false)
+                        }
+                        false
+                    }
+                }
+                // Stop the spinner; the system shows its "can't play" message.
+                setOnErrorListener { _, _, _ -> onLoading(false); false }
                 // Other audio (a recitation) stops while the video plays.
                 sharedAudioPause()
             }

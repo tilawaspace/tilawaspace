@@ -167,7 +167,8 @@ fun AudioRow(url: String, title: String = "") {
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),
                 modifier = Modifier.size(38.dp),
             ) {
-                Icon(if (isPlaying) PhF.Pause else PhF.Play, contentDescription = if (isPlaying) t(T.pause) else t(T.play), modifier = Modifier.size(22.dp))
+                if (rememberAudioPreparing(isPlaying, url)) ButtonSpinner()
+                else Icon(if (isPlaying) PhF.Pause else PhF.Play, contentDescription = if (isPlaying) t(T.pause) else t(T.play), modifier = Modifier.size(22.dp))
             }
             SeekBar(
                 fraction = dragging ?: if (duration > 0) position.toFloat() / duration else 0f,
@@ -257,11 +258,7 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
             }
             val media = mediaUrl(post.mediaUrl)
             when (post.mediaKind) {
-                "IMAGE" -> AsyncImage(
-                    model = media, contentDescription = null, contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).clip(RoundedCornerShape(12.dp))
-                        .then(if (openDetail) Modifier.clickable { nav.push(Screen.PostDetail(post.id)) } else Modifier),
-                )
+                "IMAGE" -> PostImage(media, if (openDetail) Modifier.clickable { nav.push(Screen.PostDetail(post.id)) } else Modifier)
                 "AUDIO" -> if (media != null) AudioRow(media, post.author.displayName + (post.surahNumber?.let { n -> com.tilawaspace.app.data.SURAHS.getOrNull(n - 1)?.let { " · " + if (lang == "ar") "سورة ${it.nameAr}" else it.nameTranslit } } ?: ""))
                 "VIDEO" -> if (media != null) VideoBox(media)
             }
@@ -302,6 +299,77 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
 private fun Modifier.square() = this.aspectRatio(1f)
 
 
+/** Shape of images already seen (url → width / height), so they come back at their size with no jump. */
+private val imageRatios = mutableMapOf<String, Float>()
+
+/**
+ * A post image that keeps its place while it loads: a shimmering box (the image's own shape when known,
+ * 4:3 otherwise) that the picture fades into. A failed image shows a retry instead of disappearing.
+ */
+@Composable
+fun PostImage(url: String?, modifier: Modifier = Modifier) {
+    val c = Tilawa.colors
+    var ratio by remember(url) { mutableStateOf(url?.let { imageRatios[it] }) }
+    var state by remember(url) { mutableStateOf(if (url == null) 2 else 0) } // 0 loading · 1 shown · 2 failed
+    var attempt by remember(url) { mutableStateOf(0) }
+    Box(
+        Modifier.fillMaxWidth().aspectRatio((ratio ?: (4f / 3f)).coerceIn(0.75f, 2.4f)).clip(RoundedCornerShape(12.dp)).background(c.surface2).then(modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (url != null) androidx.compose.runtime.key(attempt) {
+            AsyncImage(
+                model = url, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(),
+                onState = { s ->
+                    when (s) {
+                        is coil3.compose.AsyncImagePainter.State.Success -> {
+                            val img = s.result.image
+                            if (img.width > 0 && img.height > 0) { val r = img.width.toFloat() / img.height; ratio = r; imageRatios[url] = r }
+                            state = 1
+                        }
+                        is coil3.compose.AsyncImagePainter.State.Error -> state = 2
+                        is coil3.compose.AsyncImagePainter.State.Loading -> if (state != 1) state = 0
+                        else -> {}
+                    }
+                },
+            )
+        }
+        when (state) {
+            0 -> SkeletonBox(Modifier.fillMaxSize(), RoundedCornerShape(12.dp))
+            2 -> Column(
+                Modifier.fillMaxSize().clickable { state = 0; attempt++ },
+                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(PhR.ArrowClockwise, null, tint = c.muted, modifier = Modifier.size(28.dp))
+                Text(if (LocalLang.current == "ar") "تعذّر تحميل الصورة · اضغط لإعادة المحاولة" else "Couldn't load the image · tap to retry", color = c.muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+/**
+ * True while [active] audio is still being fetched (no length known yet). Shown only after a short moment, so
+ * files on the phone and quick streams don't flash a spinner. [key] restarts it for a new track.
+ */
+@Composable
+fun rememberAudioPreparing(active: Boolean, key: Any? = null): Boolean {
+    val audio = LocalAudio.current
+    var preparing by remember { mutableStateOf(false) }
+    LaunchedEffect(active, key) {
+        preparing = false
+        if (!active) return@LaunchedEffect
+        kotlinx.coroutines.delay(350)
+        var waited = 0
+        while (audio.durationMs() <= 0L && waited < 30_000) { preparing = true; kotlinx.coroutines.delay(200); waited += 200 }
+        preparing = false
+    }
+    return preparing
+}
+
+/** Small spinner that takes the place of a play icon while the audio loads. */
+@Composable
+fun ButtonSpinner(size: androidx.compose.ui.unit.Dp = 20.dp) =
+    androidx.compose.material3.CircularProgressIndicator(Modifier.size(size), color = androidx.compose.ui.graphics.Color.White, strokeWidth = 2.dp)
+
 /** Video in a post: a poster with ▶ first (light lists), the native player after a tap. */
 @Composable
 fun VideoBox(url: String) {
@@ -316,8 +384,11 @@ fun VideoBox(url: String) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (playing) com.tilawaspace.app.VideoPlayer(url, Modifier.fillMaxSize(), paused = onScreen < 0.5f)
-        else Box(Modifier.fillMaxSize().clickable { playing = true }, contentAlignment = Alignment.Center) {
+        if (playing) {
+            var loading by remember(url) { mutableStateOf(true) }
+            com.tilawaspace.app.VideoPlayer(url, Modifier.fillMaxSize(), paused = onScreen < 0.5f, onLoading = { loading = it })
+            if (loading) androidx.compose.material3.CircularProgressIndicator(Modifier.size(40.dp), color = androidx.compose.ui.graphics.Color.White, strokeWidth = 3.dp)
+        } else Box(Modifier.fillMaxSize().clickable { playing = true }, contentAlignment = Alignment.Center) {
             Icon(PhF.Play, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(64.dp))
         }
     }
@@ -356,7 +427,7 @@ fun PostAudioBar(url: String, title: String) {
                 FilledIconButton(
                     onClick = { if (isPlaying) audio.pause() else audio.play(url) },
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand), modifier = Modifier.size(38.dp),
-                ) { Icon(if (isPlaying) PhF.Pause else PhF.Play, null, modifier = Modifier.size(22.dp)) }
+                ) { if (rememberAudioPreparing(isPlaying, url)) ButtonSpinner() else Icon(if (isPlaying) PhF.Pause else PhF.Play, null, modifier = Modifier.size(22.dp)) }
                 IconButton(onClick = { audio.release() }) { Icon(PhR.X, t(T.stop)) }
             }
         }

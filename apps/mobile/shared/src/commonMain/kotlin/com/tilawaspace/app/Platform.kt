@@ -91,7 +91,8 @@ expect object GoogleAuth {
 
 /** Native video player with controls (Android VideoView · iOS AVPlayerViewController). */
 @Composable
-expect fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean = false)
+/** [onLoading]: true while the video is being fetched or buffering, false once it can play (or failed). */
+expect fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean = false, onLoading: (Boolean) -> Unit = {})
 
 /** JPEG bytes of an image drawn in the app (text cards). */
 expect fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int = 90): ByteArray

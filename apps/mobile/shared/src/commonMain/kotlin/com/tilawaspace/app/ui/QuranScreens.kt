@@ -177,20 +177,21 @@ fun SurahScreen(number: Int, startAyah: Int) {
     LaunchedEffect(nowUrl) { QuranPlayer.syncWith(nowUrl) }
     // Remember where the reader stopped (the first ayah of the page on screen).
     LaunchedEffect(page) { val (s, a) = pageAyahs.first(); if (current == null || !playing) AppState.setPref("lastRead", "$s:$a") }
-    // Follow the recitation: when the recited ayah moves to another page and the reader was on the previous one, turn the page.
-    var followedPage by remember { mutableIntStateOf(0) }
+    // Follow the recitation: when the recited ayah moves to the next page while the reader is on the page of the
+    // previous ayah, turn the page. Opening another surah while a recitation plays stays on the surah you chose.
+    fun pageOfRef(c: com.tilawaspace.app.data.AyahRef) = Mushaf.pageOf(c.surah, if (c.basmala) 1 else c.ayah)
+    var followedPage by remember { mutableIntStateOf(QuranPlayer.current.value?.let { pageOfRef(it) } ?: 0) }
     LaunchedEffect(current) {
         val c = current ?: return@LaunchedEffect
-        val target = Mushaf.pageOf(c.surah, if (c.basmala) 1 else c.ayah)
-        if (followedPage == 0 || followedPage == pager.currentPage + 1) {
-            if (target != pager.currentPage + 1) pager.animateScrollToPage(target - 1)
-        }
+        val target = pageOfRef(c)
+        if (target != followedPage && followedPage == pager.currentPage + 1) pager.animateScrollToPage(target - 1)
         followedPage = target
     }
     var reciterMenu by remember { mutableStateOf(false) }
 
     ScreenFrame(
-        title = if (ar) "سورة ${SURAHS[pageSurah - 1].nameAr}" else SURAHS[pageSurah - 1].nameTranslit,
+        // Just the surah's name: one line, room for the actions.
+        title = if (ar) SURAHS[pageSurah - 1].nameAr else SURAHS[pageSurah - 1].nameTranslit,
         actions = {
             IconButton(onClick = { nav.push(Screen.Offline) }) { Icon(PhR.CloudArrowDown, t(Str("القرآن بدون إنترنت", "Quran offline"))) }
             IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(16); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassMinus, t(T.fontSize)) }
@@ -357,7 +358,8 @@ fun PlayerBar(
             // Previous / next follow reading order (right-to-left in Arabic).
             IconButton(onClick = { QuranPlayer.skip(-1) }, enabled = onPlay == null) { Icon(PhF.SkipBack, null, Modifier.mirrorInRtl()) }
             FilledIconButton(onClick = { onPlay?.invoke() ?: QuranPlayer.toggle() }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand)) {
-                Icon(if (playing) PhF.Pause else PhF.Play, if (playing) t(T.pause) else t(T.play))
+                if (rememberAudioPreparing(playing && onPlay == null, "$surah:$ayah")) ButtonSpinner(22.dp)
+                else Icon(if (playing) PhF.Pause else PhF.Play, if (playing) t(T.pause) else t(T.play))
             }
             IconButton(onClick = { QuranPlayer.skip(1) }, enabled = onPlay == null) { Icon(PhF.SkipForward, null, Modifier.mirrorInRtl()) }
             if (onPlay == null) IconButton(onClick = { QuranPlayer.stop() }) { Icon(PhR.X, t(T.stop)) }

@@ -380,14 +380,26 @@ actual fun imageToJpeg(bytes: ByteArray, maxSide: Int): ByteArray? {
 // ---------------------------------------------------------------- Video
 
 @Composable
-actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean) {
+actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paused: Boolean, onLoading: (Boolean) -> Unit) {
+    val vc = androidx.compose.runtime.remember(url) {
+        platform.AVKit.AVPlayerViewController().apply { NSURL.URLWithString(url)?.let { player = AVPlayer(uRL = it) } }
+    }
+    // Loading until the item is ready, and again while it waits for data.
+    androidx.compose.runtime.LaunchedEffect(vc) {
+        while (true) {
+            val p = vc.player
+            val item = p?.currentItem
+            val failed = p == null || item?.status == platform.AVFoundation.AVPlayerItemStatusFailed
+            val waiting = !failed && (item?.status != platform.AVFoundation.AVPlayerItemStatusReadyToPlay ||
+                p?.timeControlStatus == platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate)
+            onLoading(waiting)
+            kotlinx.coroutines.delay(250)
+        }
+    }
     androidx.compose.ui.viewinterop.UIKitViewController(
         factory = {
             runCatching { com.tilawaspace.app.data.sharedAudio.pause() }
-            platform.AVKit.AVPlayerViewController().apply {
-                NSURL.URLWithString(url)?.let { player = AVPlayer(uRL = it) }
-                if (!paused) player?.play()
-            }
+            vc.apply { if (!paused) player?.play() }
         },
         modifier = modifier,
         // Scrolled out of view → pause.
