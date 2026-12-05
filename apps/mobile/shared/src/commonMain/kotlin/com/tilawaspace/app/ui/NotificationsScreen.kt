@@ -136,6 +136,10 @@ private fun openNotification(nav: Navigator, n: NotificationItem) {
     when (n.type) {
         "ANNOUNCEMENT" -> n.str("link")?.let { l -> if (l.startsWith("https://")) com.tilawaspace.app.openUrl(l) else if (l.startsWith("/")) nav.openLink(l) }
         "LIKE", "COMMENT", "REPLY", "EVALUATION" -> n.entityId?.let { nav.push(Screen.PostDetail(it)) }
+        "COMPETITION_REQUEST" -> n.str("competitionId")?.let { nav.push(Screen.Competition(it)) } ?: n.entityId?.let { nav.push(Screen.PostDetail(it)) }
+        "COMPETITION_JOINED", "COMPETITION_APPROVED", "COMPETITION_DECLINED", "COMPETITION_REMOVED", "COMPETITION_UPDATED",
+        "COMPETITION_REMINDER", "COMPETITION_RESULTS", "COMPETITION_WON", "COMPETITION_CANCELLED" ->
+            n.entityId?.let { nav.push(Screen.PostDetail(it)) } ?: n.str("competitionId")?.let { nav.push(Screen.Competition(it)) }
         "FOLLOW" -> n.actor?.let { nav.push(Screen.Profile(it.username)) }
         "REVIEW" -> nav.push(Screen.TeacherProfile)
         "REVIEW_REQUESTED", "REVIEW_ACCEPTED", "REVIEW_DECLINED", "REVIEW_CANCELLED", "REVIEW_SUBMITTED",

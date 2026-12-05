@@ -142,7 +142,7 @@ object T {
 private val postTypes = mapOf(
     "TEXT" to Str("منشور", "Post"), "RECITATION" to Str("تلاوة", "Recitation"), "AUDIO" to Str("صوت", "Audio"),
     "VIDEO" to Str("فيديو", "Video"), "IMAGE" to Str("صورة", "Image"), "ACHIEVEMENT" to Str("إنجاز", "Achievement"),
-    "ANNOUNCEMENT" to Str("إعلان", "Announcement"), "TEACHING_AD" to Str("دروس", "Lessons"),
+    "ANNOUNCEMENT" to Str("إعلان", "Announcement"), "TEACHING_AD" to Str("دروس", "Lessons"), "COMPETITION" to Str("مسابقة", "Competition"),
 )
 
 @Composable
@@ -171,6 +171,16 @@ private val notifTexts = mapOf(
     "LESSON_UPDATED" to Str("غيّر موعد درس", "changed a lesson time"),
     "LESSON_CANCELLED" to Str("ألغى درسًا", "cancelled a lesson"),
     "LESSON_REMINDER" to Str("يذكّرك بالدرس القادم", "reminds you of the next lesson"),
+    "COMPETITION_REQUEST" to Str("طلب الانضمام إلى مسابقتك", "asked to join your competition"),
+    "COMPETITION_JOINED" to Str("انضم إلى مسابقتك", "joined your competition"),
+    "COMPETITION_APPROVED" to Str("قبل انضمامك إلى المسابقة", "accepted you into the competition"),
+    "COMPETITION_DECLINED" to Str("اعتذر عن قبول طلبك في المسابقة", "declined your competition request"),
+    "COMPETITION_REMOVED" to Str("أزالك من المسابقة", "removed you from the competition"),
+    "COMPETITION_UPDATED" to Str("غيّر موعد أو مكان المسابقة", "changed the competition date or place"),
+    "COMPETITION_CANCELLED" to Str("ألغى المسابقة", "cancelled the competition"),
+    "COMPETITION_REMINDER" to Str("تذكير: المسابقة تقترب، استعد جيدًا", "Reminder: the competition is coming up — get ready"),
+    "COMPETITION_RESULTS" to Str("أعلن نتائج المسابقة", "published the competition results"),
+    "COMPETITION_WON" to Str("مبارك! أنت من الفائزين في المسابقة 🏆", "Congratulations! You are among the competition winners 🏆"),
     "ABSENCE" to Str("سجّل غيابًا عن درس", "marked an absence"),
     "GUARDIAN_INVITATION" to Str("يدعوك لمتابعة تقدم طفلك", "invites you to follow your child's progress"),
     "GUARDIAN_LINKED" to Str("ربط حساب ولي الأمر", "linked as the parent"),

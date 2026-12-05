@@ -168,6 +168,9 @@ class Api(private val token: () -> String?) {
     // ── Users ──
     suspend fun profile(username: String): Profile = client.get("users/$username") { auth() }.read<ProfileEnvelope>().user
 
+    /** Stop someone from following me. */
+    suspend fun removeFollower(userId: String) = client.delete("users/me/followers/$userId") { auth() }.ok()
+
     suspend fun follow(userId: String, on: Boolean) =
         (if (on) client.post("users/$userId/follow") { auth() } else client.delete("users/$userId/follow") { auth() }).ok()
 

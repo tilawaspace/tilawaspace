@@ -136,7 +136,7 @@ fun PostMenu(post: Post, content: String, onEdited: (String) -> Unit, onDeleted:
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(text = { Text(t(T5.copyLink)) }, onClick = { open = false; shareText("https://tilawaspace.com/p/${post.id}") })
             if (mine) {
-                DropdownMenuItem(text = { Text(t(T5.edit)) }, onClick = { open = false; editing = true })
+                if (post.type != "COMPETITION") DropdownMenuItem(text = { Text(t(T5.edit)) }, onClick = { open = false; editing = true })
                 DropdownMenuItem(text = { Text(t(T3.delete), color = Tilawa.colors.danger) }, onClick = { open = false; deleting = true })
             } else {
                 DropdownMenuItem(text = { Text(t(T5.report)) }, onClick = { open = false; if (me == null) nav.push(Screen.Login) else reporting = true })
@@ -214,21 +214,73 @@ fun CoverImage(url: String?, modifier: Modifier = Modifier.fillMaxWidth().height
 }
 
 /** Followers / following of a member. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FollowListScreen(username: String, kind: String) {
     val nav = nav()
+    val ar = isAr()
+    val c = Tilawa.colors
     val scope = rememberCoroutineScope()
-    val pager = remember(username, kind) { Pager<UserSummary>(scope, { it.id }) { AppState.api.followList(username, kind, it) } }
+    var tab by remember { mutableStateOf(kind) }
+    val pager = remember(username, tab) { Pager<UserSummary>(scope, { it.id }) { AppState.api.followList(username, tab, it) } }
     val list = rememberLazyListState()
     AutoLoad(pager, list)
-    ScreenFrame(title = if (kind == "followers") t(T.followers) else t(T.followingCount)) { padding ->
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(padding)) {
-            items(pager.items, key = { it.id }) { u -> UserRow(u) { nav.push(Screen.Profile(u.username)) } }
-            item {
-                when {
-                    pager.loading -> Loading(kind = SkeletonKind.Rows, count = if (pager.items.isEmpty()) 8 else 1)
-                    pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
-                    pager.endReached && pager.items.isEmpty() -> EmptyState(t(T3.noResults))
+    // Confirm before removing a follower / unfollowing.
+    var confirm by remember { mutableStateOf<UserSummary?>(null) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    confirm?.let { u ->
+        val removing = tab == "followers"
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text(if (removing) (if (ar) "إزالة متابع" else "Remove follower") else (if (ar) "إلغاء المتابعة" else "Unfollow")) },
+            text = {
+                Text(
+                    if (removing) (if (ar) "سيتوقف ${u.displayName} عن متابعتك، ولن يُبلَّغ بذلك." else "${u.displayName} will stop following you. They won't be told.")
+                    else (if (ar) "هل تريد إلغاء متابعة ${u.displayName}؟" else "Unfollow ${u.displayName}?"),
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    confirm = null; busy = u.id
+                    scope.launch {
+                        runCatching { if (removing) AppState.api.removeFollower(u.id) else AppState.api.follow(u.id, false) }
+                            .onSuccess { pager.remove { it.id == u.id } }
+                        busy = null
+                    }
+                }) { Text(if (removing) (if (ar) "إزالة" else "Remove") else (if (ar) "إلغاء المتابعة" else "Unfollow"), color = c.danger) }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = null }) { Text(if (ar) "تراجع" else "Cancel") } },
+        )
+    }
+    ScreenFrame(title = if (ar) "المتابِعون والمتابَعون" else "Followers & following") { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            androidx.compose.material3.PrimaryTabRow(selectedTabIndex = if (tab == "followers") 0 else 1, containerColor = c.surface) {
+                androidx.compose.material3.Tab(tab == "followers", { tab = "followers" }, text = { Text(t(T.followers)) })
+                androidx.compose.material3.Tab(tab == "following", { tab = "following" }, text = { Text(t(T.followingCount)) })
+            }
+            Text(
+                if (ar) "هذه القائمة تظهر لك وحدك." else "Only you can see this list.",
+                color = c.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+                items(pager.items, key = { it.id }) { u ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { UserRow(u) { nav.push(Screen.Profile(u.username)) } }
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { confirm = u }, enabled = busy != u.id,
+                            modifier = Modifier.padding(end = 12.dp, start = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        ) { Text(if (tab == "followers") (if (ar) "إزالة" else "Remove") else (if (ar) "إلغاء المتابعة" else "Unfollow"), style = MaterialTheme.typography.labelMedium) }
+                    }
+                }
+                item {
+                    when {
+                        pager.loading -> Loading(kind = SkeletonKind.Rows, count = if (pager.items.isEmpty()) 8 else 1)
+                        pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
+                        pager.endReached && pager.items.isEmpty() -> EmptyState(
+                            if (tab == "followers") (if (ar) "لا يتابعك أحد بعد." else "No followers yet.") else (if (ar) "لا تتابع أحدًا بعد." else "You don't follow anyone yet."),
+                        )
+                    }
                 }
             }
         }
@@ -294,7 +346,7 @@ fun ExplorePostsScreen() {
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(type == null, { type = null }, label = { Text(t(T3.all)) })
-                        listOf("RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "IMAGE", "AUDIO", "TEXT").forEach { k -> FilterChip(type == k, { type = if (type == k) null else k }, label = { Text(postTypeName(k)) }) }
+                        listOf("RECITATION", "COMPETITION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD", "IMAGE", "AUDIO", "TEXT").forEach { k -> FilterChip(type == k, { type = if (type == k) null else k }, label = { Text(postTypeName(k)) }) }
                     }
                     Box {
                         FilterChip(surah != null, { surahMenu = true }, label = { Text(surah?.let { n -> SURAHS[n - 1].let { if (ar) it.nameAr else it.nameTranslit } } ?: t(T.selectSurah)) })

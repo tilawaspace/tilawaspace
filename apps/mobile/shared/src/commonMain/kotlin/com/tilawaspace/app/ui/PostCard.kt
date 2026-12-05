@@ -247,7 +247,8 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
                 PostMenu(post, content, onEdited = { content = it }, onDeleted = { deleted = true; if (!openDetail) nav.pop() })
             }
             if (post.surahNumber != null) QuranRef(post.surahNumber, post.ayahFrom, post.ayahTo)
-            if (content.isNotBlank()) {
+            if (post.competition != null) CompetitionCard(post.competition, post.author.id, full = !openDetail)
+            else if (content.isNotBlank()) {
                 Text(
                     content,
                     style = MaterialTheme.typography.bodyLarge,

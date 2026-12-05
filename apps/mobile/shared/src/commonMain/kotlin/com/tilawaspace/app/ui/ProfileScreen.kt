@@ -170,9 +170,11 @@ private fun Header(p: Profile, isMe: Boolean, onFollow: (Boolean) -> Unit) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(sm).border(1.dp, c.border, sm)) {
                 Stat(compact(p.stats.posts), t(T.posts), Modifier.weight(1f))
                 Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
-                Stat(compact(p.stats.followers), t(T.followers), Modifier.weight(1f).clickable { nav.push(Screen.FollowList(p.username, "followers")) })
+                // Who follows whom is private: only your own lists open (others see the counts).
+                val own = me?.username.equals(p.username, ignoreCase = true)
+                Stat(compact(p.stats.followers), t(T.followers), Modifier.weight(1f).then(if (own) Modifier.clickable { nav.push(Screen.FollowList(p.username, "followers")) } else Modifier))
                 Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
-                Stat(compact(p.stats.following), t(T.followingCount), Modifier.weight(1f).clickable { nav.push(Screen.FollowList(p.username, "following")) })
+                Stat(compact(p.stats.following), t(T.followingCount), Modifier.weight(1f).then(if (own) Modifier.clickable { nav.push(Screen.FollowList(p.username, "following")) } else Modifier))
             }
             p.reputation?.takeIf { it.score > 0 }?.let { r ->
                 Text(

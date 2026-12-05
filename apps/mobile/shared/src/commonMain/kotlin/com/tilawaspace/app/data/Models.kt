@@ -79,6 +79,8 @@ data class Post(
     val likedByMe: Boolean = false,
     val bookmarkedByMe: Boolean = false,
     val createdAt: String,
+    /** Set on COMPETITION posts. */
+    val competition: Competition? = null,
 )
 
 @Serializable

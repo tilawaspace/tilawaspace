@@ -1,6 +1,7 @@
 package com.tilawaspace.app.ui
 
 import androidx.compose.runtime.Composable
+import com.tilawaspace.app.data.AppState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -49,6 +50,8 @@ sealed interface Screen {
     data object ForgotPassword : Screen
     data object Saved : Screen
     data class FollowList(val username: String, val kind: String) : Screen
+    data class Competition(val id: String) : Screen
+    data class CompetitionForm(val id: String? = null) : Screen
     data object ExplorePosts : Screen
     data object Institutions : Screen
     data object MyCertificates : Screen
@@ -89,6 +92,8 @@ class Navigator {
             "kids" -> parts.getOrNull(1)?.let { Screen.Child(it) } ?: Screen.Kids
             "workspace" -> parts.getOrNull(2)?.let { Screen.WsStudent(it) } ?: Screen.Workspace
             "opportunities" -> parts.getOrNull(1)?.let { Screen.OpportunityDetail(it) } ?: Screen.Opportunities
+            "competitions" -> parts.getOrNull(1)?.takeIf { it != "new" }?.let { Screen.Competition(it) } ?: Screen.CompetitionForm()
+            "connections" -> AppState.me.value?.username?.let { Screen.FollowList(it, if (link.contains("following")) "following" else "followers") } ?: Screen.Login
             "certificates" -> Screen.CertificateCheck(parts.getOrNull(1) ?: "")
             "settings" -> Screen.Settings
             "terms" -> Screen.Legal("terms")

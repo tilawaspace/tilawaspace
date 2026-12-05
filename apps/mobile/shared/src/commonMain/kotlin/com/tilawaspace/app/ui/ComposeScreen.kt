@@ -93,6 +93,7 @@ private fun mmss(sec: Int) = "${sec / 60}:${(sec % 60).toString().padStart(2, '0
 @OptIn(ExperimentalLayoutApi::class, ExperimentalResourceApi::class)
 @Composable
 fun ComposeScreen(onPublished: () -> Unit) {
+    val composeNav = nav()
     val scope = rememberCoroutineScope()
     val ar = isAr()
     var text by remember { mutableStateOf("") }
@@ -183,6 +184,8 @@ fun ComposeScreen(onPublished: () -> Unit) {
                 listOf("TEXT", "RECITATION", "ACHIEVEMENT", "ANNOUNCEMENT", "TEACHING_AD").forEach { tp ->
                     FilterChip(selected = type == tp, onClick = { type = tp }, label = { Text(postTypeName(tp)) })
                 }
+                // A competition has its own form (dates, places, joining rules…).
+                FilterChip(selected = false, onClick = { composeNav.push(Screen.CompetitionForm()) }, label = { Text("🏆 " + postTypeName("COMPETITION")) })
             }
             OutlinedTextField(
                 value = text, onValueChange = { if (it.length <= 5000) text = it },

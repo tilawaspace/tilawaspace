@@ -163,6 +163,8 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.ForgotPassword -> ForgotPasswordScreen()
                         Screen.Saved -> SavedScreen()
                         is Screen.FollowList -> FollowListScreen(screen.username, screen.kind)
+                        is Screen.Competition -> CompetitionScreen(screen.id)
+                        is Screen.CompetitionForm -> CompetitionFormScreen(screen.id)
                         Screen.ExplorePosts -> ExplorePostsScreen()
                         Screen.Institutions -> InstitutionsScreen()
                         Screen.MyCertificates -> MyCertificatesScreen()
