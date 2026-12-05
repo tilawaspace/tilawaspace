@@ -13,6 +13,7 @@ object Demo {
     private val ar get() = AppState.lang.value == "ar"
     private fun s(a: String, e: String) = if (ar) a else e
     private fun ago(min: Int) = (Clock.System.now() - min.minutes).toString()
+    private fun ahead(min: Int) = (Clock.System.now() + min.minutes).toString()
     private fun audio(surah: Int, ayah: Int) =
         "https://everyayah.com/data/Alafasy_128kbps/${surah.toString().padStart(3, '0')}${ayah.toString().padStart(3, '0')}.mp3"
 
@@ -27,6 +28,21 @@ object Demo {
     private val hassan get() = user("hassan_ali", "حسن علي", "Hassan Ali")
 
     fun posts(): List<Post> = listOf(
+        Post(
+            id = "dc1", author = sheikh, type = "COMPETITION",
+            content = s("مسابقة حفظ جزء عمّ", "Juz' Amma memorization competition"),
+            likeCount = 96, commentCount = 14, createdAt = ago(20),
+            competition = Competition(
+                id = "c-demo", postId = "dc1", creatorId = "sh_yusuf",
+                title = s("مسابقة حفظ جزء عمّ", "Juz' Amma memorization competition"),
+                description = s("مسابقة لحفظ جزء عمّ كاملًا مع أحكام التجويد، للكبار والصغار. التقييم على الحفظ والتجويد وحسن الأداء.",
+                    "Memorize the whole of Juz' Amma with tajweed — for adults and children. Judged on memorization, tajweed and delivery."),
+                scope = "JUZ", juz = listOf(30), mode = "BOTH", location = s("مسجد النور — القاهرة", "An-Nour Mosque — Cairo"),
+                startsAt = ahead(10 * 24 * 60), joinDeadline = ahead(7 * 24 * 60), maxParticipants = 50, approvedCount = 32,
+                joinPolicy = "APPROVAL", prizes = s("المركز الأول: مصحف مذهّب وشهادة تقدير", "1st place: a gilded mushaf and a certificate"),
+                phase = "OPEN",
+            ),
+        ),
         Post(
             id = "d1", author = abdo, type = "RECITATION", mediaKind = "AUDIO", mediaUrl = audio(55, 1),
             surahNumber = 55, ayahFrom = 1, ayahTo = 13, evaluationEnabled = true,

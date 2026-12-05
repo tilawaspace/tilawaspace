@@ -6,8 +6,8 @@ options:
     iOS: "15.0"
 settings:
   base:
-    MARKETING_VERSION: "1.0.4"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: "1.0.5"
+    CURRENT_PROJECT_VERSION: "5"
 packages:
   # Push notifications and Google sign-in. They switch on when GoogleService-Info.plist is added.
   Firebase:
