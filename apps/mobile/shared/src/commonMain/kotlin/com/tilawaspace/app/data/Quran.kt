@@ -74,6 +74,14 @@ object QuranPlayer {
     var url: String? = null
         private set
 
+    /** Repeat: "off", "ayah" (the current ayah again and again) or "surah" (from the start when it ends). Same as the website. */
+    private val _repeat = MutableStateFlow(AppState.pref("quranRepeat")?.takeIf { it in listOf("off", "ayah", "surah") } ?: "off")
+    val repeat: StateFlow<String> = _repeat
+    fun cycleRepeat() {
+        val next = when (_repeat.value) { "off" -> "ayah"; "ayah" -> "surah"; else -> "off" }
+        _repeat.value = next; AppState.setPref("quranRepeat", next)
+    }
+
     val reciter: Reciter get() = RECITERS.firstOrNull { it.id == AppState.pref("reciter") } ?: RECITERS[0]
 
     fun setReciter(id: String) {
@@ -115,8 +123,13 @@ object QuranPlayer {
         sharedAudio.play(u) { ok ->
             if (_current.value != ref || url != u) return@play
             if (!ok) { start(ref, source + 1); return@play }
+            if (_repeat.value == "ayah" && !ref.basmala) { start(ref); return@play }
             val next = next(ref)
-            if (next != null) start(next) else { _playing.value = false }
+            when {
+                next != null -> start(next)
+                _repeat.value == "surah" -> play(ref.surah, 1)
+                else -> _playing.value = false
+            }
         }
     }
 

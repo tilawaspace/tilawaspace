@@ -1179,7 +1179,9 @@ details > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; paddin
   width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0;
   background: var(--brand-50); color: var(--brand);
 }
-.push-prompt { background: linear-gradient(135deg, var(--brand-50), var(--surface) 70%); border-color: var(--brand-100); }
+/* Plain at the start (where the text begins), tinted toward the end; mirrored in Arabic. */
+.push-prompt { background: linear-gradient(135deg, var(--surface) 30%, var(--brand-50)); border-color: var(--brand-100); }
+[dir="rtl"] .push-prompt { background: linear-gradient(225deg, var(--surface) 30%, var(--brand-50)); }
 .push-prompt p { margin: 4px 0 10px; }
 .push-prompt .icon-btn, .image-chip .icon-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 8px; display: grid; place-items: center; }
 .push-prompt .icon-btn:hover { background: var(--surface-2); color: var(--text); }

@@ -32,7 +32,7 @@ export const adhanVoice = () => {
 };
 /** The recording for a voice ("site" = the one set by the admin, when there is one). */
 export const adhanUrl = (voice: string, siteUrl?: string) => (voice === "site" && siteUrl ? siteUrl : `/adhan/${voice === "site" ? ADHAN_VOICES[0].id : voice}.mp3`);
-const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+const SILENT = "data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"; // 10 ms of real silence (an empty WAV fails to load on some browsers)
 
 // ── Shared player ────────────────────────────────────────────────────
 let audio: HTMLAudioElement | null = null;
@@ -60,12 +60,14 @@ function player() {
 }
 
 if (typeof window !== "undefined") {
+  // Never touch the player once an adhan has been loaded: swapping its source mid-adhan used to stop it
+  // (and, when the silent clip failed to load, set off the fallback chime on top).
   const unlock = () => {
-    if (unlocked) return;
+    if (unlocked || current) return;
     const a = player();
     a.muted = true;
     a.src = SILENT;
-    a.play().then(() => { a.pause(); a.muted = false; unlocked = true; }).catch(() => {});
+    a.play().then(() => { if (!current) a.pause(); a.muted = false; unlocked = true; }).catch(() => { a.muted = false; });
   };
   for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, unlock, { capture: true, passive: true });
 }
@@ -102,9 +104,11 @@ export async function playAdhan(url?: string) {
   a.pause();
   a.src = url;
   current = url;
-  a.onerror = () => { if (current === url && a.error) chime(); };
+  const abs = new URL(url, window.location.href).href;
+  // Fallback chime only when this very recording failed to load (not a silent clip, not a replaced one).
+  a.onerror = () => { if (current === url && a.error && a.src === abs) chime(); };
   sync();
-  try { await a.play(); } catch { /* blocked autoplay or replaced by another start: no sound of our own */ }
+  try { await a.play(); unlocked = true; } catch { /* blocked autoplay or replaced by another start: no sound of our own */ }
   sync();
 }
 export const playingUrl = () => snap.url;

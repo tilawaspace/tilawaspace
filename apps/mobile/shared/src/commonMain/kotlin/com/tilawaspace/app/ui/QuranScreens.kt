@@ -362,6 +362,16 @@ fun PlayerBar(
                 else Icon(if (playing) PhF.Pause else PhF.Play, if (playing) t(T.pause) else t(T.play))
             }
             IconButton(onClick = { QuranPlayer.skip(1) }, enabled = onPlay == null) { Icon(PhF.SkipForward, null, Modifier.mirrorInRtl()) }
+            // Repeat: off → this ayah → the whole surah (like the website).
+            val repeat by QuranPlayer.repeat.collectAsState()
+            IconButton(onClick = { QuranPlayer.cycleRepeat() }) {
+                Icon(
+                    if (repeat == "ayah") PhR.RepeatOnce else PhR.Repeat,
+                    when (repeat) { "ayah" -> if (ar) "تكرار الآية" else "Repeating the ayah"; "surah" -> if (ar) "تكرار السورة" else "Repeating the surah"; else -> if (ar) "التكرار متوقف" else "Repeat off" },
+                    tint = if (repeat == "off") Tilawa.colors.muted else Tilawa.colors.brand,
+                    modifier = Modifier.size(22.dp).then(if (repeat == "off") Modifier else Modifier.clip(CircleShape).background(Tilawa.colors.brandSoft).padding(2.dp)),
+                )
+            }
             if (onPlay == null) IconButton(onClick = { QuranPlayer.stop() }) { Icon(PhR.X, t(T.stop)) }
         }
         }

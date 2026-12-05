@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import {
-  CaretLeft, CaretRight, Pause, Play, SkipBack, SkipForward, Repeat, TextAa, Eye, EyeSlash, SpeakerHigh, WarningCircle, Crosshair,
+  CaretLeft, CaretRight, Pause, Play, SkipBack, SkipForward, Repeat, RepeatOnce, TextAa, Eye, EyeSlash, SpeakerHigh, WarningCircle, Crosshair,
 } from "@phosphor-icons/react";
 import "@fontsource/amiri-quran/400.css";
 import { useI18n } from "../lib/i18n";
@@ -21,7 +21,8 @@ const store = {
 };
 
 const TOTAL_PAGES = 604;
-const REPEATS = [1, 2, 3, 5, 10, 0] as const; // 0 = endless
+/** Repeat: none, the current ayah (again and again), or the whole surah / chosen range (from its start). */
+const REPEATS = ["off", "ayah", "surah"] as const;
 const SPEEDS = [1, 1.25, 0.75] as const;
 type Ref = { s: number; a: number };
 const key = (r: Ref) => `${r.s}:${r.a}`;
@@ -107,7 +108,8 @@ export function QuranReaderPage() {
   const [memorize, setMemorize] = useState(false);
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [reciterId, setReciterId] = useState(() => store.get("tilawa.reciter") ?? "alafasy");
-  const [repeat, setRepeat] = useState<(typeof REPEATS)[number]>(1);
+  const [repeat, setRepeat] = useState<(typeof REPEATS)[number]>(() => { const v = store.get("tilawa.quranRepeat"); return (REPEATS as readonly string[]).includes(v ?? "") ? (v as (typeof REPEATS)[number]) : "off"; });
+  useEffect(() => { store.set("tilawa.quranRepeat", repeat); }, [repeat]);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const reciter = RECITERS.find((r) => r.id === reciterId) ?? RECITERS[0];
 
@@ -123,6 +125,7 @@ export function QuranReaderPage() {
   const plays = useRef(0);
   const track = useRef<{ ref: Ref; basmala: boolean } | null>(null);
   const endAt = useRef<Ref | null>(null);
+  const startAt = useRef<Ref | null>(null);
 
   useEffect(() => { store.set("tilawa.quranSize", String(size)); }, [size]);
   useEffect(() => { store.set("tilawa.reciter", reciterId); }, [reciterId]);
@@ -163,7 +166,10 @@ export function QuranReaderPage() {
   const playFrom = (r: Ref) => {
     setFollow(true);
     // A linked range (?a=5-9) in this surah stops at its end; otherwise the surah plays to its end.
-    endAt.current = range && r.s === n && r.a >= range[0] && r.a <= range[1] ? { s: n, a: range[1] } : { s: r.s, a: ayahCount(r.s) };
+    const inRange = range && r.s === n && r.a >= range[0] && r.a <= range[1];
+    endAt.current = inRange ? { s: n, a: range[1] } : { s: r.s, a: ayahCount(r.s) };
+    // "Repeat surah" starts over from the beginning of the linked range, or of the surah.
+    startAt.current = inRange ? { s: n, a: range[0] } : { s: r.s, a: 1 };
     load(r, r.a === 1 && r.s !== 1 && r.s !== 9);
   };
 
@@ -198,7 +204,7 @@ export function QuranReaderPage() {
     if (!trk) return;
     if (trk.basmala) { load(trk.ref); return; } // basmala → ayah 1
     plays.current += 1;
-    if (repeat === 0 || plays.current < repeat) {
+    if (repeat === "ayah") {
       const a = audio.current!;
       a.currentTime = 0;
       a.play().catch(() => {});
@@ -206,7 +212,10 @@ export function QuranReaderPage() {
     }
     const end = endAt.current;
     if (end && trk.ref.s === end.s && trk.ref.a < end.a) load({ s: trk.ref.s, a: trk.ref.a + 1 });
-    else { setPlaying(false); track.current = null; }
+    else if (repeat === "surah" && startAt.current) {
+      const st = startAt.current;
+      load(st, st.a === 1 && st.s !== 1 && st.s !== 9);
+    } else { setPlaying(false); track.current = null; }
   };
 
   const onError = () => {
@@ -410,8 +419,10 @@ export function QuranReaderPage() {
           <button className="btn-icon" onClick={() => step(1)} disabled={!current || current.a >= ayahCount(current.s)} aria-label={t("reader.nextAyah")}><SkipForward size={20} weight="fill" /></button>
         </div>
         <div className="rp-opts">
-          <button className={`rp-chip ${repeat !== 1 ? "on" : ""}`} onClick={() => setRepeat(REPEATS[(REPEATS.indexOf(repeat) + 1) % REPEATS.length])} title={t("reader.repeat")} aria-label={t("reader.repeat")}>
-            <Repeat size={16} /> {repeat === 0 ? "∞" : `×${repeat}`}
+          <button className={`rp-chip ${repeat !== "off" ? "on" : ""}`} onClick={() => setRepeat(REPEATS[(REPEATS.indexOf(repeat) + 1) % REPEATS.length])}
+            title={t(`reader.repeat.${repeat}`)} aria-label={t(`reader.repeat.${repeat}`)} aria-pressed={repeat !== "off"}>
+            {repeat === "ayah" ? <RepeatOnce size={16} weight="bold" /> : <Repeat size={16} weight={repeat === "surah" ? "bold" : "regular"} />}
+            {repeat !== "off" && <span>{t(`reader.repeatShort.${repeat}`)}</span>}
           </button>
           <button className="rp-chip" onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} title={t("audio.speed")} aria-label={t("audio.speed")}>{speed}×</button>
         </div>
