@@ -185,7 +185,8 @@ fun ComposeScreen(onPublished: () -> Unit) {
                     FilterChip(selected = type == tp, onClick = { type = tp }, label = { Text(postTypeName(tp)) })
                 }
                 // A competition has its own form (dates, places, joining rules…).
-                FilterChip(selected = false, onClick = { composeNav.push(Screen.CompetitionForm()) }, label = { Text("🏆 " + postTypeName("COMPETITION")) })
+                FilterChip(selected = false, onClick = { composeNav.push(Screen.CompetitionForm()) }, label = { Text(postTypeName("COMPETITION")) },
+                    leadingIcon = { androidx.compose.material3.Icon(PhR.Medal, null, Modifier.size(18.dp), tint = Tilawa.colors.gold) })
             }
             OutlinedTextField(
                 value = text, onValueChange = { if (it.length <= 5000) text = it },

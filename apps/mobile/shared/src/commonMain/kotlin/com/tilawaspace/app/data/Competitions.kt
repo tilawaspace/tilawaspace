@@ -29,6 +29,10 @@ data class Competition(
     val maxParticipants: Int? = null,
     val joinPolicy: String = "APPROVAL", // OPEN · APPROVAL
     val followersOnly: Boolean = false,
+    val ageMin: Int? = null,
+    val ageMax: Int? = null,
+    /** Details asked at join: FULL_NAME, AGE, COUNTRY, CITY, PHONE. */
+    val requiredInfo: List<String> = emptyList(),
     val prizes: String? = null,
     val reminderDays: Int? = null,
     val status: String = "OPEN",
@@ -43,7 +47,7 @@ data class Competition(
 data class CompetitionWinner(val rank: Int, val note: String? = null, val user: UserSummary)
 
 @Serializable
-data class CompetitionParticipant(val user: UserSummary, val status: String, val message: String? = null, val createdAt: String = "")
+data class CompetitionParticipant(val user: UserSummary, val status: String, val message: String? = null, val info: JsonObject? = null, val createdAt: String = "")
 
 @Serializable private data class CompetitionEnvelope(val competition: Competition)
 @Serializable private data class ParticipantsEnvelope(val participants: List<CompetitionParticipant>)
@@ -58,7 +62,8 @@ suspend fun Api.competition(id: String): Competition = client.get("competitions/
 suspend fun Api.saveCompetition(id: String?, fields: JsonObject): Competition =
     compJson<CompetitionEnvelope>(if (id == null) "POST" else "PATCH", if (id == null) "competitions" else "competitions/$id", fields).competition
 suspend fun Api.cancelCompetition(id: String): Competition = compJson<CompetitionEnvelope>("POST", "competitions/$id/cancel", body()).competition
-suspend fun Api.joinCompetition(id: String): Competition = compJson<CompetitionEnvelope>("POST", "competitions/$id/join", body()).competition
+suspend fun Api.joinCompetition(id: String, info: Map<String, String> = emptyMap()): Competition =
+    compJson<CompetitionEnvelope>("POST", "competitions/$id/join", if (info.isEmpty()) body() else body("info" to info)).competition
 suspend fun Api.leaveCompetition(id: String): Competition = client.delete("competitions/$id/join") { auth() }.read<CompetitionEnvelope>().competition
 suspend fun Api.competitionParticipants(id: String): List<CompetitionParticipant> =
     client.get("competitions/$id/participants") { auth() }.read<ParticipantsEnvelope>().participants

@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -138,12 +139,29 @@ private fun phaseColors(p: String): Pair<Color, Color> {
 
 internal fun scopeText(c: Competition, ar: Boolean): String = when (c.scope) {
     "WHOLE" -> if (ar) "القرآن الكريم كاملًا" else "The whole Quran"
+    "ANY" -> if (ar) "غير محدد — أي مقدار من القرآن يختاره المتسابق" else "Open — any amount of the Quran, chosen by each participant"
     "JUZ" -> if (c.juz.size == 1) (if (ar) "الجزء ${c.juz[0]}" else "Juz' ${c.juz[0]}") else (if (ar) "الأجزاء: " else "Juz' ") + c.juz.joinToString(if (ar) "، " else ", ")
     else -> {
         val names = c.surahs.take(6).mapNotNull { n -> SURAHS.getOrNull(n - 1)?.let { if (ar) "سورة ${it.nameAr}" else it.nameTranslit } }
         names.joinToString(if (ar) "، " else ", ") + if (c.surahs.size > 6) (if (ar) " و${c.surahs.size - 6} أخرى" else " and ${c.surahs.size - 6} more") else ""
     }
 }
+
+internal fun ageText(c: Competition, ar: Boolean): String = when {
+    c.ageMin == null && c.ageMax == null -> if (ar) "كل الأعمار" else "All ages"
+    c.ageMin != null && c.ageMax != null -> if (ar) "من ${c.ageMin} إلى ${c.ageMax} سنة" else "${c.ageMin}–${c.ageMax} years"
+    c.ageMin != null -> if (ar) "${c.ageMin} سنة فأكثر" else "${c.ageMin}+ years"
+    else -> if (ar) "حتى ${c.ageMax} سنة" else "Up to ${c.ageMax} years"
+}
+
+internal fun infoLabel(f: String, ar: Boolean) = when (f) {
+    "FULL_NAME" -> if (ar) "الاسم الكامل" else "Full name"
+    "AGE" -> if (ar) "السن" else "Age"
+    "COUNTRY" -> if (ar) "الدولة" else "Country"
+    "CITY" -> if (ar) "المدينة / العنوان" else "City / address"
+    else -> if (ar) "رقم الهاتف" else "Phone"
+}
+private val INFO_FIELDS = listOf("FULL_NAME", "AGE", "COUNTRY", "CITY", "PHONE")
 
 private fun modeText(m: String, ar: Boolean) = when (m) {
     "ONLINE" -> if (ar) "أونلاين — من أي مكان" else "Online — from anywhere"
@@ -165,6 +183,9 @@ fun CompetitionCard(initial: Competition, organizerId: String, full: Boolean = f
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmLeave by remember { mutableStateOf(false) }
+    // The organizer can ask for details (name, age, city…): a short form before joining.
+    var asking by remember { mutableStateOf(false) }
+    val info = remember { mutableStateMapOf<String, String>() }
     val isOrganizer = me?.id == organizerId
     fun run(block: suspend () -> Competition) { busy = true; error = null; scope.launch { runCatching { block() }.onSuccess { comp = it }.onFailure { error = it.message }; busy = false } }
 
@@ -173,6 +194,29 @@ fun CompetitionCard(initial: Competition, organizerId: String, full: Boolean = f
         text = { Text(if (comp.myStatus == "APPROVED") (if (ar) "هل تريد الانسحاب من المسابقة؟" else "Withdraw from the competition?") else (if (ar) "هل تريد إلغاء طلب الانضمام؟" else "Cancel your join request?")) },
         confirmButton = { TextButton(onClick = { confirmLeave = false; run { AppState.api.leaveCompetition(comp.id) } }) { Text(if (ar) "نعم" else "Yes", color = c.danger) } },
         dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(if (ar) "تراجع" else "Cancel") } },
+    )
+
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(if (ar) "بيانات يطلبها المنظِّم للانضمام" else "Details the organizer asks for") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                comp.requiredInfo.forEach { f ->
+                    OutlinedTextField(
+                        info[f] ?: "", { v -> info[f] = if (f == "AGE") v.filter(Char::isDigit).take(3) else v.take(if (f == "PHONE") 30 else 120) },
+                        label = { Text(infoLabel(f, ar)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = when (f) { "AGE" -> KeyboardType.Number; "PHONE" -> KeyboardType.Phone; else -> KeyboardType.Text }),
+                    )
+                }
+                Text(if (ar) "تظهر هذه البيانات للمنظِّم فقط." else "Only the organizer sees these details.", color = c.muted, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && comp.requiredInfo.all { !info[it].isNullOrBlank() }, onClick = {
+                asking = false; run { AppState.api.joinCompetition(comp.id, comp.requiredInfo.associateWith { info[it].orEmpty().trim() }) }
+            }) { Text(if (comp.joinPolicy == "OPEN") (if (ar) "انضم الآن" else "Join now") else (if (ar) "إرسال الطلب" else "Send request")) }
+        },
+        dismissButton = { TextButton(onClick = { asking = false }) { Text(if (ar) "إلغاء" else "Cancel") } },
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -193,6 +237,7 @@ fun CompetitionCard(initial: Competition, organizerId: String, full: Boolean = f
             verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             Fact(PhR.BookOpenText, if (ar) "المقرّر" else "Scope", scopeText(comp, ar))
+            Fact(PhR.UserCircle, if (ar) "السن" else "Age", ageText(comp, ar))
             Fact(PhR.CalendarBlank, if (ar) "موعد المسابقة" else "Date", compDate(comp.startsAt, ar))
             Fact(PhR.Clock, if (ar) "آخر موعد للانضمام" else "Join by", compDate(comp.joinDeadline, ar))
             Fact(if (comp.mode == "ONLINE") PhR.Globe else PhR.MapPin, if (ar) "طريقة المشاركة" else "Where", modeText(comp.mode, ar) + (comp.location?.let { " · $it" } ?: ""))
@@ -245,7 +290,13 @@ fun CompetitionCard(initial: Competition, organizerId: String, full: Boolean = f
                     comp.myStatus == "REJECTED" || comp.myStatus == "REMOVED" -> Text(if (ar) "لم يُقبل اشتراكك في هذه المسابقة" else "Your participation was not accepted", color = c.muted, style = MaterialTheme.typography.bodySmall)
                     comp.phase != "OPEN" -> {}
                     comp.followersOnly && me != null && !comp.followsCreator -> Text(if (ar) "للمتابعين فقط — تابع المنظِّم لتنضم" else "Followers only — follow the organizer to join", color = c.muted, style = MaterialTheme.typography.bodySmall)
-                    else -> Button(enabled = !busy, onClick = { if (me == null) nav.push(Screen.Login) else run { AppState.api.joinCompetition(comp.id) } }) {
+                    else -> Button(enabled = !busy, onClick = {
+                        when {
+                            me == null -> nav.push(Screen.Login)
+                            comp.requiredInfo.isNotEmpty() -> { if (info["FULL_NAME"] == null) me?.displayName?.let { info["FULL_NAME"] = it }; asking = true }
+                            else -> run { AppState.api.joinCompetition(comp.id) }
+                        }
+                    }) {
                         Text(if (comp.joinPolicy == "OPEN") (if (ar) "انضم الآن" else "Join now") else (if (ar) "طلب انضمام" else "Ask to join"))
                     }
                 }
@@ -369,6 +420,11 @@ private fun PersonRow(p: CompetitionParticipant, actions: @Composable () -> Unit
                 Text(p.user.displayName, fontWeight = FontWeight.SemiBold)
                 Text("@${p.user.username}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                 p.message?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                // The details the organizer asked for.
+                p.info?.takeIf { it.isNotEmpty() }?.let { m ->
+                    val ar = isAr()
+                    Text(m.entries.joinToString("  ·  ") { (k, v) -> "${infoLabel(k, ar)}: ${(v as? JsonPrimitive)?.content ?: v.toString()}" }, style = MaterialTheme.typography.bodySmall, color = Tilawa.colors.text)
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
@@ -461,6 +517,10 @@ fun CompetitionFormScreen(id: String?) {
     var followersOnly by remember { mutableStateOf(false) }
     var prizes by remember { mutableStateOf("") }
     var reminder by remember { mutableStateOf<Int?>(3) }
+    var anyAge by remember { mutableStateOf(true) }
+    var ageMin by remember { mutableStateOf("") }
+    var ageMax by remember { mutableStateOf("") }
+    val requiredInfo = remember { mutableStateListOf<String>() }
     var surahQuery by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -471,6 +531,7 @@ fun CompetitionFormScreen(id: String?) {
         title = e.title; desc = e.description; scopeKind = e.scope; juz.clear(); juz.addAll(e.juz); surahs.clear(); surahs.addAll(e.surahs)
         mode = e.mode; location = e.location ?: ""; startsAt = Instant.parse(e.startsAt).toLocalDateTime(tz); deadline = Instant.parse(e.joinDeadline).toLocalDateTime(tz)
         limit = e.maxParticipants?.toString() ?: ""; policy = e.joinPolicy; followersOnly = e.followersOnly; prizes = e.prizes ?: ""; reminder = e.reminderDays
+        anyAge = e.ageMin == null && e.ageMax == null; ageMin = e.ageMin?.toString() ?: ""; ageMax = e.ageMax?.toString() ?: ""; requiredInfo.clear(); requiredInfo.addAll(e.requiredInfo)
         loaded = true
     }
 
@@ -484,7 +545,7 @@ fun CompetitionFormScreen(id: String?) {
 
             Section(if (ar) "المقرّر" else "Scope") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("WHOLE" to (if (ar) "القرآن كاملًا" else "Whole Quran"), "JUZ" to (if (ar) "أجزاء محددة" else "Chosen juz'"), "SURAHS" to (if (ar) "سور محددة" else "Chosen surahs")).forEach { (k, l) ->
+                    listOf("WHOLE" to (if (ar) "القرآن كاملًا" else "Whole Quran"), "JUZ" to (if (ar) "أجزاء محددة" else "Chosen juz'"), "SURAHS" to (if (ar) "سور محددة" else "Chosen surahs"), "ANY" to (if (ar) "غير محدد — أي مقدار" else "Open — any amount")).forEach { (k, l) ->
                         FilterChip(scopeKind == k, { scopeKind = k }, label = { Text(l) })
                     }
                 }
@@ -527,6 +588,27 @@ fun CompetitionFormScreen(id: String?) {
                     singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
 
+            Section(if (ar) "السن" else "Age") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(anyAge, { anyAge = true }, label = { Text(if (ar) "أي سن" else "Any age") })
+                    FilterChip(!anyAge, { anyAge = false }, label = { Text(if (ar) "سن محدد" else "Specific ages") })
+                }
+                if (!anyAge) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(ageMin, { ageMin = it.filter(Char::isDigit).take(3) }, label = { Text(if (ar) "من سن" else "From age") }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(ageMax, { ageMax = it.filter(Char::isDigit).take(3) }, label = { Text(if (ar) "إلى سن" else "To age") }, singleLine = true, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
+            }
+
+            Section(if (ar) "بيانات تطلبها ممن ينضم (اختياري)" else "Details to ask from people who join (optional)") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    INFO_FIELDS.forEach { k ->
+                        val forced = k == "AGE" && !anyAge
+                        FilterChip(forced || k in requiredInfo, { if (!forced) { if (k in requiredInfo) requiredInfo.remove(k) else requiredInfo.add(k) } }, enabled = !forced, label = { Text(infoLabel(k, ar)) })
+                    }
+                }
+                Text(if (ar) "تظهر لك وحدك في قائمة الطلبات والمشاركين." else "Only you see them, in the requests and participants lists.", color = c.muted, style = MaterialTheme.typography.bodySmall)
+            }
+
             OutlinedTextField(prizes, { prizes = it.take(1000) }, label = { Text(if (ar) "الجوائز (اختياري)" else "Prizes (optional)") }, modifier = Modifier.fillMaxWidth())
 
             Section(if (ar) "تذكير المشاركين قبل الموعد" else "Remind participants before") {
@@ -548,6 +630,7 @@ fun CompetitionFormScreen(id: String?) {
                         scopeKind == "SURAHS" && surahs.isEmpty() -> if (ar) "اختر سورة واحدة على الأقل." else "Choose at least one surah."
                         mode != "ONLINE" && location.isBlank() -> if (ar) "أضف مكان المسابقة." else "Add the place."
                         deadline > startsAt -> if (ar) "آخر موعد للانضمام يجب أن يكون قبل موعد المسابقة." else "The join deadline must be before the competition."
+                        !anyAge && ageMin.toIntOrNull() != null && ageMax.toIntOrNull() != null && ageMin.toInt() > ageMax.toInt() -> if (ar) "السن الأدنى أكبر من الأعلى." else "The minimum age is above the maximum."
                         else -> null
                     }
                     if (error != null) return@Button
@@ -561,6 +644,9 @@ fun CompetitionFormScreen(id: String?) {
                         "joinPolicy" to JsonPrimitive(policy), "followersOnly" to JsonPrimitive(followersOnly),
                         "prizes" to (prizes.trim().ifBlank { null }?.let { JsonPrimitive(it) } ?: JsonNull),
                         "reminderDays" to (reminder?.let { JsonPrimitive(it) } ?: JsonNull),
+                        "ageMin" to (if (anyAge) null else ageMin.toIntOrNull())?.let { JsonPrimitive(it) }.let { it ?: JsonNull },
+                        "ageMax" to (if (anyAge) null else ageMax.toIntOrNull())?.let { JsonPrimitive(it) }.let { it ?: JsonNull },
+                        "requiredInfo" to JsonArray(requiredInfo.map { JsonPrimitive(it) }),
                     ))
                     scope.launch {
                         runCatching { AppState.api.saveCompetition(id, fields) }

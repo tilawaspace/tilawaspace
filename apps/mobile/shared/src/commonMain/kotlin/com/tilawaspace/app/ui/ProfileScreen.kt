@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
@@ -125,7 +126,11 @@ private fun Header(p: Profile, isMe: Boolean, onFollow: (Boolean) -> Unit) {
         CoverImage(p.coverUrl)
         // Not a clipped Card: the avatar sticks out over the cover.
         Column(
-            Modifier.fillMaxWidth().padding(top = 80.dp).background(c.surface, shape).border(1.dp, c.border, shape).padding(14.dp),
+            // The outline is drawn behind the content: the avatar that sticks out above the card stays on top of it
+            // (a .border() is drawn over the content and showed as a line across the avatar).
+            Modifier.fillMaxWidth().padding(top = 80.dp).background(c.surface, shape)
+                .drawBehind { drawRoundRect(c.border, cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())) }
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
