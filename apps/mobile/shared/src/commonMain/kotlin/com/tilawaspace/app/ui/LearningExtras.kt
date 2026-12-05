@@ -1,5 +1,8 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.clickable
@@ -351,15 +354,80 @@ fun AzkarScreen() {
     }
 }
 
+/** Coming soon: the automatic (AI) tasmee' — same page as the website (/ai-tasmee). */
 @Composable
 fun AiTasmeeScreen() {
     val nav = nav()
-    ScreenFrame(title = t(T6.aiTitle)) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("🎙️✨", fontSize = 56.sp)
-            Text(t(T6.aiTitle), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text(t(T6.aiText), textAlign = TextAlign.Center, color = Tilawa.colors.muted)
-            Button(onClick = { nav.push(Screen.Review) }) { Text(t(T6.aiNow)) }
+    val ar = isAr()
+    val c = Tilawa.colors
+    val gold = Color(0xFFF6E3A8)
+    val features = if (ar) listOf(
+        "يستمع إلى تلاوتك ويتابعك آيةً آية",
+        "ينبّهك إلى الكلمات الساقطة أو الزائدة أو المبدّلة أثناء مراجعة حفظك",
+        "يشير إلى أخطاء التجويد والنطق الشائعة لتعمل عليها",
+        "يحفظ سجلًا لمراجعاتك وتقدّمك",
+    ) else listOf(
+        "Listen to your recitation and follow along ayah by ayah",
+        "Catch skipped, added or swapped words while you revise your memorization",
+        "Point out common tajweed and pronunciation slips to work on",
+        "Keep a record of your revisions and progress",
+    )
+    ScreenFrame(title = if (ar) "التسميع بالذكاء الاصطناعي" else "AI tasmee'") { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // Hero: deep green gradient, gold sparkle, "coming soon".
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF1D9473), Color(0xFF0A4536))))
+                    .padding(horizontal = 20.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.size(68.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                    Icon(PhF.Sparkle, null, tint = gold, modifier = Modifier.size(34.dp))
+                }
+                Text(
+                    if (ar) "قريبًا" else "Coming soon", color = Color(0xFF7A5A12), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFFBF1D6)).padding(horizontal = 14.dp, vertical = 4.dp),
+                )
+                Text(
+                    if (ar) "التسميع والمراجعة الآلية بالذكاء الاصطناعي" else "Automatic tasmee' and review with AI",
+                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 34.sp, textAlign = TextAlign.Center,
+                )
+                Text(
+                    if (ar) "سمّع لمساعدك الذكي واحصل على ملاحظات فورية وخاصة على حفظك وتجويدك، في أي وقت من اليوم."
+                    else "Recite to your smart assistant and get instant, private feedback on your memorization and tajweed, any time of day.",
+                    color = Color.White.copy(alpha = 0.92f), textAlign = TextAlign.Center, lineHeight = 28.sp, style = MaterialTheme.typography.bodyLarge,
+                )
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(PhF.Microphone, null, tint = gold.copy(alpha = 0.9f), modifier = Modifier.size(22.dp))
+                    Icon(PhR.Waveform, null, tint = gold.copy(alpha = 0.9f), modifier = Modifier.size(46.dp))
+                    Icon(PhR.Waveform, null, tint = gold.copy(alpha = 0.9f), modifier = Modifier.size(46.dp))
+                    Icon(PhF.CheckCircle, null, tint = gold.copy(alpha = 0.9f), modifier = Modifier.size(22.dp))
+                }
+            }
+            // What it will do.
+            Surface(shape = RoundedCornerShape(18.dp), color = c.surface, border = androidx.compose.foundation.BorderStroke(1.dp, c.border), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(if (ar) "ماذا سيقدّم؟" else "What it will do", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    features.forEach { f ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(PhF.CheckCircle, null, tint = c.brand, modifier = Modifier.size(20.dp).padding(top = 3.dp))
+                            Text(f, style = MaterialTheme.typography.bodyLarge, lineHeight = 26.sp)
+                        }
+                    }
+                    Text(
+                        if (ar) "سيكون عونًا للمعلم المتقن لا بديلًا عنه. وإلى أن يتوفر، يمكن لمراجعين حقيقيين الاستماع إليك الآن."
+                        else "It will support, not replace, a qualified teacher. Until it launches, real reviewers can listen to you now.",
+                        color = c.muted, style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(onClick = { nav.push(Screen.Review) }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(PhR.Headphones, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                        Text(if (ar) "اطلب تسميعًا من مراجع الآن" else "Get a review from a reviewer now")
+                    }
+                }
+            }
         }
     }
 }
