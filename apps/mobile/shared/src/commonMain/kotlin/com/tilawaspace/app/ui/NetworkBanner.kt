@@ -29,6 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tilawaspace.app.Network
@@ -65,7 +68,8 @@ fun NetworkBanner(modifier: Modifier = Modifier) {
         exit = shrinkVertically(tween(260)) + fadeOut(tween(260)),
     ) {
         val back = shown == NetBanner.BACK
-        Column(Modifier.fillMaxWidth().background(if (back) Color(0xFF15803D) else Color(0xFF3F3F46)).windowInsetsPadding(WindowInsets.statusBars)) {
+        // Screen readers announce the change (offline / back online).
+        Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.background(if (back) Color(0xFF15803D) else Color(0xFF3F3F46)).windowInsetsPadding(WindowInsets.statusBars)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
