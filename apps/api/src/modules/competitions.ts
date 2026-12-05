@@ -55,12 +55,15 @@ export function serializeCompetition(c: CompetitionRow) {
   };
 }
 
+/** Details an organizer can ask from people who join. */
+export const INFO_FIELDS = ["FULL_NAME", "AGE", "COUNTRY", "CITY", "PHONE"] as const;
+
 const intList = (min: number, max: number) => z.array(z.number().int().min(min).max(max)).max(max).transform((a) => [...new Set(a)].sort((x, y) => x - y));
 
 const baseSchema = z.object({
   title: z.string().trim().min(3).max(120),
   description: z.string().trim().max(3000).default(""),
-  scope: z.enum(["WHOLE", "JUZ", "SURAHS"]).default("WHOLE"),
+  scope: z.enum(["WHOLE", "JUZ", "SURAHS", "ANY"]).default("WHOLE"),
   juz: intList(1, 30).default([]),
   surahs: intList(1, 114).default([]),
   mode: z.enum(["ONLINE", "IN_PERSON", "BOTH"]).default("ONLINE"),
@@ -70,11 +73,15 @@ const baseSchema = z.object({
   maxParticipants: z.number().int().min(1).max(10000).nullish(),
   joinPolicy: z.enum(["OPEN", "APPROVAL"]).default("APPROVAL"),
   followersOnly: z.boolean().default(false),
+  ageMin: z.number().int().min(3).max(100).nullish(),
+  ageMax: z.number().int().min(3).max(100).nullish(),
+  requiredInfo: z.array(z.enum(INFO_FIELDS)).max(INFO_FIELDS.length).transform((a) => [...new Set(a)]).default([]),
   prizes: z.string().trim().max(1000).nullish(),
   reminderDays: z.number().int().min(1).max(30).nullish(),
 });
 
-function checkRules(c: { scope: string; juz: number[]; surahs: number[]; mode: string; location?: string | null; startsAt: Date; joinDeadline: Date }) {
+function checkRules(c: { scope: string; juz: number[]; surahs: number[]; mode: string; location?: string | null; startsAt: Date; joinDeadline: Date; ageMin?: number | null; ageMax?: number | null }) {
+  if (c.ageMin != null && c.ageMax != null && c.ageMin > c.ageMax) throw badRequest("The minimum age is above the maximum age");
   if (c.scope === "JUZ" && !c.juz.length) throw badRequest("Choose at least one juz'");
   if (c.scope === "SURAHS" && !c.surahs.length) throw badRequest("Choose at least one surah");
   if (c.mode !== "ONLINE" && !c.location?.trim()) throw badRequest("Add the place of the competition");
@@ -124,6 +131,7 @@ competitionsRouter.post("/", requireAuth, async (req, res) => {
   const user = me(req);
   const input = baseSchema.parse(req.body);
   checkRules(input);
+  if ((input.ageMin != null || input.ageMax != null) && !input.requiredInfo.includes("AGE")) input.requiredInfo.push("AGE");
   if (input.startsAt.getTime() < Date.now() + 60 * 60_000) throw badRequest("The competition must start at least an hour from now");
   if (input.joinDeadline.getTime() < Date.now()) throw badRequest("The join deadline has already passed");
   const c = await prisma.$transaction(async (tx) => {
@@ -176,6 +184,10 @@ competitionsRouter.patch("/:id", requireAuth, async (req, res) => {
   const input = baseSchema.partial().parse(req.body);
   const next = { ...c, ...input, juz: input.juz ?? c.juz, surahs: input.surahs ?? c.surahs };
   checkRules(next);
+  if ((next.ageMin != null || next.ageMax != null)) {
+    const info = input.requiredInfo ?? c.requiredInfo;
+    if (!info.includes("AGE")) input.requiredInfo = [...info, "AGE"] as typeof input.requiredInfo;
+  }
   if (input.maxParticipants != null && input.maxParticipants < (await approvedCount(c.id))) {
     throw badRequest("The limit is below the number of approved participants");
   }
@@ -218,7 +230,10 @@ competitionsRouter.post("/:id/cancel", requireAuth, async (req, res) => {
 
 competitionsRouter.post("/:id/join", requireAuth, async (req, res) => {
   const user = me(req);
-  const { message } = z.object({ message: z.string().trim().max(300).optional() }).parse(req.body ?? {});
+  const { message, info } = z.object({
+    message: z.string().trim().max(300).optional(),
+    info: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  }).parse(req.body ?? {});
   const c = await prisma.competition.findUnique({ where: { id: String(req.params.id) } });
   if (!c) throw notFound("Competition");
   if (c.creatorId === user.id) throw badRequest("You organize this competition");
@@ -235,11 +250,25 @@ competitionsRouter.post("/:id/join", requireAuth, async (req, res) => {
   if (existing?.status === "PENDING") throw conflict("Your request is waiting for the organizer");
   if (existing?.status === "REJECTED" || existing?.status === "REMOVED") throw forbidden("The organizer did not accept your participation");
   if (c.maxParticipants != null && (await approvedCount(c.id)) >= c.maxParticipants) throw badRequest("All places are taken");
+  // The details the organizer asked for, and the age range.
+  const details: Record<string, string | number> = {};
+  for (const f of c.requiredInfo) {
+    const v = info?.[f];
+    const text = typeof v === "number" ? String(v) : (v ?? "").trim();
+    if (!text) throw badRequest(`Missing: ${f}`);
+    if (f === "AGE") {
+      const age = Number(text);
+      if (!Number.isInteger(age) || age < 3 || age > 120) throw badRequest("Enter a valid age");
+      if (c.ageMin != null && age < c.ageMin) throw badRequest(`This competition is for ages ${c.ageMin}${c.ageMax != null ? `–${c.ageMax}` : "+"}`);
+      if (c.ageMax != null && age > c.ageMax) throw badRequest(`This competition is for ages ${c.ageMin != null ? `${c.ageMin}–` : "up to "}${c.ageMax}`);
+      details[f] = age;
+    } else details[f] = text.slice(0, f === "PHONE" ? 30 : 120);
+  }
   const status = c.joinPolicy === "OPEN" ? "APPROVED" : "PENDING";
   await prisma.competitionParticipant.upsert({
     where: { competitionId_userId: { competitionId: c.id, userId: user.id } },
-    create: { competitionId: c.id, userId: user.id, status, message: message || null, decidedAt: status === "APPROVED" ? new Date() : null },
-    update: { status, message: message || null, createdAt: new Date(), decidedAt: status === "APPROVED" ? new Date() : null },
+    create: { competitionId: c.id, userId: user.id, status, message: message || null, info: Object.keys(details).length ? details : undefined, decidedAt: status === "APPROVED" ? new Date() : null },
+    update: { status, message: message || null, info: Object.keys(details).length ? details : undefined, createdAt: new Date(), decidedAt: status === "APPROVED" ? new Date() : null },
   });
   await notify({ userId: c.creatorId, actorId: user.id, type: status === "APPROVED" ? "COMPETITION_JOINED" : "COMPETITION_REQUEST", entityId: c.postId, data: { competitionId: c.id, title: c.title } }).catch(() => {});
   publishPost(c.postId).catch(() => {});
@@ -268,7 +297,7 @@ competitionsRouter.get("/:id/participants", requireAuth, async (req, res) => {
     include: { user: { select: userSummarySelect } },
     orderBy: [{ createdAt: "asc" }],
   });
-  res.json({ participants: rows.map((r) => ({ user: r.user, status: r.status, message: r.message, createdAt: r.createdAt, decidedAt: r.decidedAt })) });
+  res.json({ participants: rows.map((r) => ({ user: r.user, status: r.status, message: r.message, info: r.info ?? null, createdAt: r.createdAt, decidedAt: r.decidedAt })) });
 });
 
 competitionsRouter.post("/:id/participants/:userId", requireAuth, async (req, res) => {

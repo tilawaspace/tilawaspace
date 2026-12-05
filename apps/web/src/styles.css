@@ -2021,3 +2021,12 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .comp-form legend { padding: 0; margin-bottom: 6px; }
 .pill-comp { text-decoration: none; }
 .gold-text { color: #c9952e; }
+
+/* Competition form: every field fits the screen (inputs outside a .field wrapper had their own width). */
+.comp-form input:not([type="checkbox"]):not([type="radio"]), .comp-form textarea, .comp-form select { width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; }
+.comp-form .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.comp-ask { padding: 12px; border: 1px solid var(--border); border-radius: 14px; }
+.comp-ask input { width: 100%; box-sizing: border-box; }
+.comp-info { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; color: var(--muted); }
+.comp-info b { color: var(--text); font-weight: 600; }
+.pill-comp { display: inline-flex; align-items: center; gap: 6px; }

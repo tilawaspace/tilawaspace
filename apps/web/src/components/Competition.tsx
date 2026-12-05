@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarBlank, CheckCircle, Clock, Gift, Globe, Lock, MapPin, Trophy, Users } from "@phosphor-icons/react";
+import { CalendarBlank, CheckCircle, Clock, Gift, Globe, Lock, MapPin, Trophy, UserCircle, Users, X } from "@phosphor-icons/react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useI18n } from "../lib/i18n";
@@ -28,6 +28,7 @@ export function useCompetitionText() {
     new Date(iso).toLocaleString(ar ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
   const scope = (c: Pick<Competition, "scope" | "juz" | "surahs">) => {
     if (c.scope === "WHOLE") return ar ? "القرآن الكريم كاملًا" : "The whole Quran";
+    if (c.scope === "ANY") return ar ? "غير محدد — أي مقدار من القرآن يختاره المتسابق" : "Open — any amount of the Quran, chosen by each participant";
     if (c.scope === "JUZ") {
       const list = c.juz.join(ar ? "، " : ", ");
       return ar ? (c.juz.length === 1 ? `الجزء ${list}` : `الأجزاء: ${list}`) : (c.juz.length === 1 ? `Juz' ${list}` : `Juz' ${list}`);
@@ -38,7 +39,14 @@ export function useCompetitionText() {
   };
   const mode = (m: Competition["mode"]) =>
     m === "ONLINE" ? (ar ? "أونلاين — من أي مكان" : "Online — from anywhere") : m === "IN_PERSON" ? (ar ? "حضوري" : "In person") : (ar ? "أونلاين وحضوري" : "Online and in person");
-  return { ar, fmt, scope, mode, phase: (p: Phase) => PHASE[p][ar ? "ar" : "en"], phaseCls: (p: Phase) => PHASE[p].cls };
+  const age = (c: Pick<Competition, "ageMin" | "ageMax">) =>
+    c.ageMin == null && c.ageMax == null ? (ar ? "كل الأعمار" : "All ages")
+      : c.ageMin != null && c.ageMax != null ? (ar ? `من ${c.ageMin} إلى ${c.ageMax} سنة` : `${c.ageMin}–${c.ageMax} years`)
+      : c.ageMin != null ? (ar ? `${c.ageMin} سنة فأكثر` : `${c.ageMin}+ years`) : (ar ? `حتى ${c.ageMax} سنة` : `Up to ${c.ageMax} years`);
+  const infoLabel = (f: Competition["requiredInfo"][number]) => ({
+    FULL_NAME: ar ? "الاسم الكامل" : "Full name", AGE: ar ? "السن" : "Age", COUNTRY: ar ? "الدولة" : "Country", CITY: ar ? "المدينة / العنوان" : "City / address", PHONE: ar ? "رقم الهاتف" : "Phone",
+  })[f];
+  return { ar, fmt, scope, mode, age, infoLabel, phase: (p: Phase) => PHASE[p][ar ? "ar" : "en"], phaseCls: (p: Phase) => PHASE[p].cls };
 }
 
 /** The competition inside a post (feed and post page) — details, places and the join button. */
@@ -58,7 +66,18 @@ export function CompetitionCard({ competition, organizerId, full = false }: { co
     setBusy(true); setError(null);
     try { setC((await fn()).competition); } catch (e) { setError(e); } finally { setBusy(false); }
   };
-  const join = () => { if (!user) return nav("/login"); void call(() => api(`/competitions/${c.id}/join`, { method: "POST", body: {} })); };
+  // When the organizer asks for details (name, age, city…), a short form opens first.
+  const [asking, setAsking] = useState(false);
+  const [info, setInfo] = useState<Record<string, string>>({});
+  const join = () => {
+    if (!user) return nav("/login");
+    if (c.requiredInfo?.length) { setInfo((s) => ({ FULL_NAME: s.FULL_NAME ?? user.displayName, ...s })); setAsking(true); return; }
+    void call(() => api(`/competitions/${c.id}/join`, { method: "POST", body: {} }));
+  };
+  const sendJoin = async () => {
+    await call(() => api(`/competitions/${c.id}/join`, { method: "POST", body: { info } }));
+    setAsking(false);
+  };
   const leave = async () => {
     const withdrawing = c.myStatus === "APPROVED";
     if (!(await askConfirm({
@@ -104,6 +123,7 @@ export function CompetitionCard({ competition, organizerId, full = false }: { co
       {c.description && (full ? <p className="pre" dir="auto">{c.description}</p> : <p className="comp-desc" dir="auto">{c.description}</p>)}
       <ul className="comp-facts">
         <li><span>📖</span><div><small>{ar ? "المقرّر" : "Scope"}</small>{tx.scope(c)}</div></li>
+        <li><UserCircle size={18} /><div><small>{ar ? "السن" : "Age"}</small>{tx.age(c)}</div></li>
         <li><CalendarBlank size={18} /><div><small>{ar ? "موعد المسابقة" : "Date"}</small>{tx.fmt(c.startsAt)}</div></li>
         <li><Clock size={18} /><div><small>{ar ? "آخر موعد للانضمام" : "Join by"}</small>{tx.fmt(c.joinDeadline)}</div></li>
         <li>{c.mode === "ONLINE" ? <Globe size={18} /> : <MapPin size={18} />}<div><small>{ar ? "طريقة المشاركة" : "Where"}</small>{tx.mode(c.mode)}{c.location ? ` · ${c.location}` : ""}</div></li>
@@ -133,6 +153,23 @@ export function CompetitionCard({ competition, organizerId, full = false }: { co
         {!full && <Link className="btn btn-ghost btn-sm" to={`/competitions/${c.id}`}>{ar ? "التفاصيل" : "Details"}</Link>}
       </div>
       {error ? <ErrorBox error={error} /> : null}
+      {asking && (
+        <div className="comp-ask card-inset stack-sm">
+          <div className="row between"><strong>{ar ? "بيانات يطلبها المنظِّم للانضمام" : "Details the organizer asks for"}</strong>
+            <button type="button" className="btn-icon" aria-label={ar ? "إغلاق" : "Close"} onClick={() => setAsking(false)}><X size={16} /></button></div>
+          <form className="stack-sm" onSubmit={(e) => { e.preventDefault(); void sendJoin(); }}>
+            {c.requiredInfo.map((f) => (
+              <label key={f} className="field"><span className="field-label">{tx.infoLabel(f)}</span>
+                <input required dir="auto" value={info[f] ?? ""} onChange={(e) => setInfo({ ...info, [f]: e.target.value })}
+                  type={f === "AGE" ? "number" : f === "PHONE" ? "tel" : "text"} min={f === "AGE" ? (c.ageMin ?? 3) : undefined} max={f === "AGE" ? (c.ageMax ?? 120) : undefined}
+                  maxLength={f === "PHONE" ? 30 : 120} />
+              </label>
+            ))}
+            <p className="small muted">{ar ? "تظهر هذه البيانات للمنظِّم فقط." : "Only the organizer sees these details."}</p>
+            <button className="btn btn-primary" disabled={busy}>{c.joinPolicy === "OPEN" ? (ar ? "انضم الآن" : "Join now") : (ar ? "إرسال طلب الانضمام" : "Send request")}</button>
+          </form>
+        </div>
+      )}
     </section>
   );
 }

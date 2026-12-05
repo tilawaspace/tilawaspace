@@ -2,7 +2,7 @@ import { askConfirm } from "./ConfirmDialog";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ImageSquare, Microphone, Paperclip, X } from "@phosphor-icons/react";
+import { ImageSquare, Medal, Microphone, Paperclip, X } from "@phosphor-icons/react";
 import { api, kindOf, type UploadResult } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
@@ -197,7 +197,7 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
               </button>
             ))}
             {/* A competition has its own form (dates, places, joining rules…). */}
-            <Link className="pill pill-comp" to="/competitions/new">🏆 {tx("postType", "COMPETITION")}</Link>
+            <Link className="pill pill-comp" to="/competitions/new"><Medal size={16} weight="duotone" /> {tx("postType", "COMPETITION")}</Link>
           </div>
           <SurahPicker value={ref} onChange={setRef} required={isRecitation} />
 

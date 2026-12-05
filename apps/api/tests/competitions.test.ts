@@ -182,3 +182,26 @@ describe("Quran competitions", () => {
     expect(await types(a.user.id)).toContain("COMPETITION_CANCELLED");
   });
 });
+
+describe("competition scope, age and join details", () => {
+  it("any scope, age range and the details asked from people who join", async () => {
+    const org = await register();
+    const kid = await register();
+    const adult = await register();
+    const r = await api().post("/api/v1/competitions").set(auth(org.token)).send(base({ scope: "ANY", juz: [], ageMin: 7, ageMax: 14, requiredInfo: ["FULL_NAME", "CITY"], joinPolicy: "OPEN" }));
+    expect(r.status).toBe(201);
+    const c = r.body.competition;
+    expect(c.scope).toBe("ANY");
+    expect(c.requiredInfo.sort()).toEqual(["AGE", "CITY", "FULL_NAME"]); // an age range always asks the age
+    // Missing details → refused
+    expect((await api().post(`/api/v1/competitions/${c.id}/join`).set(auth(kid.token)).send({ info: { FULL_NAME: "Omar Ali" } })).status).toBe(400);
+    // Outside the age range → refused
+    expect((await api().post(`/api/v1/competitions/${c.id}/join`).set(auth(adult.token)).send({ info: { FULL_NAME: "Ahmed", AGE: 30, CITY: "Cairo" } })).status).toBe(400);
+    const ok = await api().post(`/api/v1/competitions/${c.id}/join`).set(auth(kid.token)).send({ info: { FULL_NAME: "Omar Ali", AGE: "10", CITY: "Giza" } });
+    expect(ok.body.competition.myStatus).toBe("APPROVED");
+    const list = await api().get(`/api/v1/competitions/${c.id}/participants`).set(auth(org.token));
+    expect(list.body.participants[0].info).toEqual({ FULL_NAME: "Omar Ali", AGE: 10, CITY: "Giza" });
+    // Min above max is refused
+    expect((await api().post("/api/v1/competitions").set(auth(org.token)).send(base({ ageMin: 15, ageMax: 10 }))).status).toBe(400);
+  });
+});

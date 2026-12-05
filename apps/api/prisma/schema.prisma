@@ -971,6 +971,7 @@ enum CompetitionScope {
   WHOLE // the whole Quran
   JUZ // chosen juz' (juz list)
   SURAHS // chosen surahs (surah list)
+  ANY // not fixed: any amount, any juz' or surahs (each participant chooses)
 }
 
 enum CompetitionMode {
@@ -1016,6 +1017,10 @@ model Competition {
   maxParticipants    Int?
   joinPolicy         CompetitionJoin   @default(APPROVAL)
   followersOnly      Boolean           @default(false)
+  ageMin             Int?
+  ageMax             Int?
+  // Details asked from people who join: FULL_NAME, AGE, COUNTRY, CITY, PHONE
+  requiredInfo       String[]          @default([])
   prizes             String?
   reminderDays       Int?
   reminderSentAt     DateTime?
@@ -1038,6 +1043,7 @@ model CompetitionParticipant {
   user          User              @relation("competitionEntries", fields: [userId], references: [id], onDelete: Cascade)
   status        ParticipantStatus @default(PENDING)
   message       String?
+  info          Json?             // the details the organizer asked for (see Competition.requiredInfo)
   createdAt     DateTime          @default(now())
   decidedAt     DateTime?
 

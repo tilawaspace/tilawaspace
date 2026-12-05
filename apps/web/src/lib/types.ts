@@ -111,7 +111,7 @@ export interface Competition {
   creatorId: string;
   title: string;
   description: string;
-  scope: "WHOLE" | "JUZ" | "SURAHS";
+  scope: "WHOLE" | "JUZ" | "SURAHS" | "ANY";
   juz: number[];
   surahs: number[];
   mode: "ONLINE" | "IN_PERSON" | "BOTH";
@@ -121,6 +121,9 @@ export interface Competition {
   maxParticipants: number | null;
   joinPolicy: "OPEN" | "APPROVAL";
   followersOnly: boolean;
+  ageMin: number | null;
+  ageMax: number | null;
+  requiredInfo: Array<"FULL_NAME" | "AGE" | "COUNTRY" | "CITY" | "PHONE">;
   prizes: string | null;
   reminderDays: number | null;
   status: "OPEN" | "CANCELLED" | "FINISHED";

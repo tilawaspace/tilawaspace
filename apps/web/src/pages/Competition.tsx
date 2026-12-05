@@ -10,7 +10,14 @@ import { CompetitionCard, useCompetitionText } from "../components/Competition";
 import { askConfirm } from "../components/ConfirmDialog";
 import { ErrorBox, Spinner, Tabs, UserLink } from "../components/ui";
 
-interface Participant { user: UserSummary; status: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED"; message: string | null; createdAt: string }
+interface Participant { user: UserSummary; status: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED"; message: string | null; info: Record<string, string | number> | null; createdAt: string }
+
+/** The details a participant gave (visible to the organizer). */
+function InfoLine({ p }: { p: Participant }) {
+  const { infoLabel } = useCompetitionText();
+  if (!p.info || !Object.keys(p.info).length) return null;
+  return <div className="comp-info small">{Object.entries(p.info).map(([k, v]) => <span key={k}><b>{infoLabel(k as Competition["requiredInfo"][number])}:</b> {String(v)}</span>)}</div>;
+}
 
 /** /competitions/:id — the competition, and for its organizer: requests, participants, results, edit, cancel. */
 export function CompetitionPage() {
@@ -79,7 +86,7 @@ function Manage({ c, onChange }: { c: Competition; onChange: () => void }) {
           <ul className="comp-people">
             {pending.map((p) => (
               <li key={p.user.id}>
-                <UserLink user={p.user} avatar={40} sub={p.message ? <span className="small muted" dir="auto">{p.message}</span> : undefined} />
+                <div className="grow"><UserLink user={p.user} avatar={40} sub={p.message ? <span className="small muted" dir="auto">{p.message}</span> : undefined} /><InfoLine p={p} /></div>
                 {open && <div className="row gap-sm">
                   <button className="btn btn-primary btn-sm" disabled={busy === p.user.id} onClick={() => void decide(p.user.id, "approve")}><Check size={16} /> {ar ? "قبول" : "Accept"}</button>
                   <button className="btn btn-ghost btn-sm" disabled={busy === p.user.id} onClick={() => void decide(p.user.id, "reject")}><X size={16} /> {ar ? "اعتذار" : "Decline"}</button>
@@ -94,7 +101,7 @@ function Manage({ c, onChange }: { c: Competition; onChange: () => void }) {
           <ul className="comp-people">
             {approved.map((p) => (
               <li key={p.user.id}>
-                <UserLink user={p.user} avatar={40} />
+                <div className="grow"><UserLink user={p.user} avatar={40} /><InfoLine p={p} /></div>
                 {open && c.phase !== "STARTED" && <button className="btn btn-ghost btn-sm" disabled={busy === p.user.id} onClick={() => void decide(p.user.id, "remove")}>{ar ? "إزالة" : "Remove"}</button>}
               </li>
             ))}
@@ -169,6 +176,7 @@ export function CompetitionFormPage() {
     title: "", description: "", scope: "WHOLE" as Competition["scope"], juz: [] as number[], surahs: [] as number[],
     mode: "ONLINE" as Competition["mode"], location: "", startsAt: toLocal(new Date(week + 3 * 86_400_000)), joinDeadline: toLocal(new Date(week)),
     limit: "", joinPolicy: "APPROVAL" as Competition["joinPolicy"], followersOnly: false, prizes: "", reminder: "3",
+    anyAge: true, ageMin: "", ageMax: "", requiredInfo: [] as Competition["requiredInfo"],
   });
   useEffect(() => {
     const c = existing.data;
@@ -177,6 +185,7 @@ export function CompetitionFormPage() {
       title: c.title, description: c.description, scope: c.scope, juz: c.juz, surahs: c.surahs, mode: c.mode, location: c.location ?? "",
       startsAt: toLocal(new Date(c.startsAt)), joinDeadline: toLocal(new Date(c.joinDeadline)), limit: c.maxParticipants?.toString() ?? "",
       joinPolicy: c.joinPolicy, followersOnly: c.followersOnly, prizes: c.prizes ?? "", reminder: c.reminderDays?.toString() ?? "",
+      anyAge: c.ageMin == null && c.ageMax == null, ageMin: c.ageMin?.toString() ?? "", ageMax: c.ageMax?.toString() ?? "", requiredInfo: c.requiredInfo ?? [],
     });
   }, [existing.data]);
   const [surahQuery, setSurahQuery] = useState("");
@@ -193,6 +202,8 @@ export function CompetitionFormPage() {
       location: f.mode === "ONLINE" ? null : f.location, startsAt: new Date(f.startsAt).toISOString(), joinDeadline: new Date(f.joinDeadline).toISOString(),
       maxParticipants: f.limit ? Number(f.limit) : null, joinPolicy: f.joinPolicy, followersOnly: f.followersOnly, prizes: f.prizes || null,
       reminderDays: f.reminder ? Number(f.reminder) : null,
+      ageMin: !f.anyAge && f.ageMin ? Number(f.ageMin) : null, ageMax: !f.anyAge && f.ageMax ? Number(f.ageMax) : null,
+      requiredInfo: f.requiredInfo,
     };
     try {
       const r = await api<{ competition: Competition }>(editing ? `/competitions/${id}` : "/competitions", { method: editing ? "PATCH" : "POST", body });
@@ -214,9 +225,9 @@ export function CompetitionFormPage() {
 
         <fieldset className="stack-sm"><legend className="field-label">{ar ? "المقرّر" : "Scope"}</legend>
           <div className="row wrap gap-sm">
-            {(["WHOLE", "JUZ", "SURAHS"] as const).map((s) => (
+            {(["WHOLE", "JUZ", "SURAHS", "ANY"] as const).map((s) => (
               <button type="button" key={s} className={`pill ${f.scope === s ? "active" : ""}`} onClick={() => set("scope", s)}>
-                {s === "WHOLE" ? (ar ? "القرآن كاملًا" : "Whole Quran") : s === "JUZ" ? (ar ? "أجزاء محددة" : "Chosen juz'") : (ar ? "سور محددة" : "Chosen surahs")}
+                {s === "WHOLE" ? (ar ? "القرآن كاملًا" : "Whole Quran") : s === "JUZ" ? (ar ? "أجزاء محددة" : "Chosen juz'") : s === "SURAHS" ? (ar ? "سور محددة" : "Chosen surahs") : (ar ? "غير محدد — أي مقدار" : "Open — any amount")}
               </button>
             ))}
           </div>
@@ -262,6 +273,35 @@ export function CompetitionFormPage() {
           <label className="row gap-sm"><input type="checkbox" checked={f.followersOnly} onChange={(e) => set("followersOnly", e.target.checked)} /> {ar ? "لمتابعيّ فقط" : "My followers only"}</label>
           <label className="field"><span className="field-label">{ar ? "الحد الأقصى للمشاركين (اتركه فارغًا لعدد مفتوح)" : "Maximum participants (leave empty for no limit)"}</span>
             <input type="number" min={1} max={10000} value={f.limit} onChange={(e) => set("limit", e.target.value)} /></label>
+        </fieldset>
+
+        <fieldset className="stack-sm"><legend className="field-label">{ar ? "السن" : "Age"}</legend>
+          <div className="row wrap gap-sm">
+            <button type="button" className={`pill ${f.anyAge ? "active" : ""}`} onClick={() => set("anyAge", true)}>{ar ? "أي سن" : "Any age"}</button>
+            <button type="button" className={`pill ${!f.anyAge ? "active" : ""}`} onClick={() => set("anyAge", false)}>{ar ? "سن محدد" : "Specific ages"}</button>
+          </div>
+          {!f.anyAge && (
+            <div className="grid-2">
+              <label className="field"><span className="field-label">{ar ? "من سن" : "From age"}</span><input type="number" min={3} max={100} value={f.ageMin} onChange={(e) => set("ageMin", e.target.value)} /></label>
+              <label className="field"><span className="field-label">{ar ? "إلى سن" : "To age"}</span><input type="number" min={3} max={100} value={f.ageMax} onChange={(e) => set("ageMax", e.target.value)} /></label>
+            </div>
+          )}
+        </fieldset>
+
+        <fieldset className="stack-sm"><legend className="field-label">{ar ? "بيانات تطلبها ممن ينضم (اختياري)" : "Details to ask from people who join (optional)"}</legend>
+          <div className="row wrap gap-sm">
+            {(["FULL_NAME", "AGE", "COUNTRY", "CITY", "PHONE"] as const).map((k) => {
+              const forced = k === "AGE" && !f.anyAge;
+              const on = forced || f.requiredInfo.includes(k);
+              return (
+                <button type="button" key={k} className={`pill ${on ? "active" : ""}`} disabled={forced}
+                  onClick={() => set("requiredInfo", on ? f.requiredInfo.filter((x) => x !== k) : [...f.requiredInfo, k])}>
+                  {on ? "✓ " : ""}{({ FULL_NAME: ar ? "الاسم الكامل" : "Full name", AGE: ar ? "السن" : "Age", COUNTRY: ar ? "الدولة" : "Country", CITY: ar ? "المدينة / العنوان" : "City / address", PHONE: ar ? "رقم الهاتف" : "Phone" })[k]}
+                </button>
+              );
+            })}
+          </div>
+          <p className="small muted">{ar ? "تظهر لك وحدك في قائمة الطلبات والمشاركين." : "Only you see them, in the requests and participants lists."}</p>
         </fieldset>
 
         <label className="field"><span className="field-label">{ar ? "الجوائز (اختياري)" : "Prizes (optional)"}</span>
