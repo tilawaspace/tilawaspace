@@ -45,6 +45,8 @@ describe("Quran competitions", () => {
     expect((await bad({ juz: [] })).status).toBe(400); // JUZ needs juz
     expect((await bad({ scope: "SURAHS", surahs: [] })).status).toBe(400);
     expect((await bad({ mode: "IN_PERSON", location: "" })).status).toBe(400);
+    expect((await bad({ mode: "IN_PERSON", location: "Al-Nour mosque" })).status).toBe(400); // needs the city
+    expect((await bad({ mode: "BOTH", location: "Al-Nour mosque", city: "Cairo", mapUrl: "not a link" })).status).toBe(400);
     expect((await bad({ joinDeadline: new Date(Date.now() + 12 * DAY).toISOString() })).status).toBe(400); // after start
     expect((await bad({ startsAt: new Date(Date.now() - DAY).toISOString(), joinDeadline: new Date(Date.now() - 2 * DAY).toISOString() })).status).toBe(400);
     expect((await bad({ scope: "WHOLE", juz: [] })).status).toBe(201);
@@ -203,5 +205,36 @@ describe("competition scope, age and join details", () => {
     expect(list.body.participants[0].info).toEqual({ FULL_NAME: "Omar Ali", AGE: 10, CITY: "Giza" });
     // Min above max is refused
     expect((await api().post("/api/v1/competitions").set(auth(org.token)).send(base({ ageMin: 15, ageMax: 10 }))).status).toBe(400);
+  });
+
+  it("place: venue, city, country and map; the online link only for the organizer and accepted participants", async () => {
+    const org = await register();
+    const a = await register();
+    const b = await register();
+    const c = await create(org.token, {
+      mode: "BOTH", location: "Al-Nour mosque, 12 Tahrir St", city: "Cairo", country: "Egypt",
+      mapUrl: "https://maps.google.com/?q=Al-Nour", onlineLink: "https://meet.example.com/quran", joinPolicy: "APPROVAL",
+    });
+    const view = async (token?: string) => (await (token ? api().get(`/api/v1/competitions/${c.id}`).set(auth(token)) : api().get(`/api/v1/competitions/${c.id}`))).body.competition;
+    const o = await view(org.token);
+    expect([o.location, o.city, o.country, o.mapUrl]).toEqual(["Al-Nour mosque, 12 Tahrir St", "Cairo", "Egypt", "https://maps.google.com/?q=Al-Nour"]);
+    expect(o.onlineLink).toBe("https://meet.example.com/quran");
+    // Visitors, people waiting for approval and the feed see that there is a link, not the link.
+    expect((await view()).onlineLink).toBeNull();
+    await join(a.token, c.id);
+    expect((await view(a.token)).onlineLink).toBeNull();
+    expect((await view(a.token)).hasOnlineLink).toBe(true);
+    const feed = await api().get("/api/v1/posts?type=COMPETITION").set(auth(org.token));
+    expect(feed.body.data.find((p: { id: string }) => p.id === c.postId).competition.onlineLink).toBeNull();
+    await api().post(`/api/v1/competitions/${c.id}/participants/${a.user.id}`).set(auth(org.token)).send({ action: "approve" });
+    expect((await view(a.token)).onlineLink).toBe("https://meet.example.com/quran");
+    expect((await view(b.token)).onlineLink).toBeNull();
+    // Changing the place tells the accepted participants.
+    await api().patch(`/api/v1/competitions/${c.id}`).set(auth(org.token)).send({ city: "Giza" });
+    expect(await types(a.user.id)).toContain("COMPETITION_UPDATED");
+    // Online only: the venue is dropped.
+    const online = (await api().patch(`/api/v1/competitions/${c.id}`).set(auth(org.token)).send({ mode: "ONLINE" })).body.competition;
+    expect([online.location, online.city, online.country, online.mapUrl]).toEqual([null, null, null, null]);
+    expect(online.onlineLink).toBe("https://meet.example.com/quran");
   });
 });

@@ -23,7 +23,13 @@ data class Competition(
     val juz: List<Int> = emptyList(),
     val surahs: List<Int> = emptyList(),
     val mode: String = "ONLINE", // ONLINE · IN_PERSON · BOTH
-    val location: String? = null,
+    val location: String? = null, // venue / street address
+    val country: String? = null,
+    val city: String? = null,
+    val mapUrl: String? = null,
+    /** Only for the organizer and accepted participants, on the competition page. */
+    val onlineLink: String? = null,
+    val hasOnlineLink: Boolean = false,
     val startsAt: String,
     val joinDeadline: String,
     val maxParticipants: Int? = null,

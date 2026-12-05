@@ -174,7 +174,7 @@ export function CompetitionFormPage() {
   const week = Date.now() + 7 * 86_400_000;
   const [f, setF] = useState({
     title: "", description: "", scope: "WHOLE" as Competition["scope"], juz: [] as number[], surahs: [] as number[],
-    mode: "ONLINE" as Competition["mode"], location: "", startsAt: toLocal(new Date(week + 3 * 86_400_000)), joinDeadline: toLocal(new Date(week)),
+    mode: "ONLINE" as Competition["mode"], location: "", country: "", city: "", mapUrl: "", onlineLink: "", startsAt: toLocal(new Date(week + 3 * 86_400_000)), joinDeadline: toLocal(new Date(week)),
     limit: "", joinPolicy: "APPROVAL" as Competition["joinPolicy"], followersOnly: false, prizes: "", reminder: "3",
     anyAge: true, ageMin: "", ageMax: "", requiredInfo: [] as Competition["requiredInfo"],
   });
@@ -183,6 +183,7 @@ export function CompetitionFormPage() {
     if (!c) return;
     setF({
       title: c.title, description: c.description, scope: c.scope, juz: c.juz, surahs: c.surahs, mode: c.mode, location: c.location ?? "",
+      country: c.country ?? "", city: c.city ?? "", mapUrl: c.mapUrl ?? "", onlineLink: c.onlineLink ?? "",
       startsAt: toLocal(new Date(c.startsAt)), joinDeadline: toLocal(new Date(c.joinDeadline)), limit: c.maxParticipants?.toString() ?? "",
       joinPolicy: c.joinPolicy, followersOnly: c.followersOnly, prizes: c.prizes ?? "", reminder: c.reminderDays?.toString() ?? "",
       anyAge: c.ageMin == null && c.ageMax == null, ageMin: c.ageMin?.toString() ?? "", ageMax: c.ageMax?.toString() ?? "", requiredInfo: c.requiredInfo ?? [],
@@ -199,7 +200,9 @@ export function CompetitionFormPage() {
     setSaving(true); setError(null);
     const body = {
       title: f.title, description: f.description, scope: f.scope, juz: f.juz, surahs: f.surahs, mode: f.mode,
-      location: f.mode === "ONLINE" ? null : f.location, startsAt: new Date(f.startsAt).toISOString(), joinDeadline: new Date(f.joinDeadline).toISOString(),
+      location: f.mode === "ONLINE" ? null : f.location, country: f.mode === "ONLINE" ? null : f.country || null,
+      city: f.mode === "ONLINE" ? null : f.city, mapUrl: f.mode === "ONLINE" ? null : f.mapUrl.trim() || null,
+      onlineLink: f.mode === "IN_PERSON" ? null : f.onlineLink.trim() || null, startsAt: new Date(f.startsAt).toISOString(), joinDeadline: new Date(f.joinDeadline).toISOString(),
       maxParticipants: f.limit ? Number(f.limit) : null, joinPolicy: f.joinPolicy, followersOnly: f.followersOnly, prizes: f.prizes || null,
       reminderDays: f.reminder ? Number(f.reminder) : null,
       ageMin: !f.anyAge && f.ageMin ? Number(f.ageMin) : null, ageMax: !f.anyAge && f.ageMax ? Number(f.ageMax) : null,
@@ -264,7 +267,25 @@ export function CompetitionFormPage() {
               </button>
             ))}
           </div>
-          {f.mode !== "ONLINE" && <input required maxLength={200} value={f.location} onChange={(e) => set("location", e.target.value)} placeholder={ar ? "المكان: المسجد / المركز والمدينة" : "Place: mosque / center and city"} dir="auto" />}
+          {f.mode !== "ONLINE" && (
+            <div className="comp-place stack-sm">
+              <div className="comp-two">
+                <label className="field"><span className="field-label">{ar ? "الدولة" : "Country"}</span>
+                  <input maxLength={80} value={f.country} onChange={(e) => set("country", e.target.value)} placeholder={ar ? "مثال: مصر" : "e.g. Egypt"} dir="auto" /></label>
+                <label className="field"><span className="field-label">{ar ? "المدينة" : "City"}</span>
+                  <input required maxLength={80} value={f.city} onChange={(e) => set("city", e.target.value)} placeholder={ar ? "مثال: القاهرة" : "e.g. Cairo"} dir="auto" /></label>
+              </div>
+              <label className="field"><span className="field-label">{ar ? "المكان بالتفصيل" : "Venue and address"}</span>
+                <input required maxLength={200} value={f.location} onChange={(e) => set("location", e.target.value)} placeholder={ar ? "اسم المسجد / المركز والعنوان" : "Mosque / center name and address"} dir="auto" /></label>
+              <label className="field"><span className="field-label">{ar ? "رابط الموقع على الخريطة (اختياري)" : "Map link (optional)"}</span>
+                <input type="url" maxLength={500} value={f.mapUrl} onChange={(e) => set("mapUrl", e.target.value)} placeholder="https://maps.google.com/…" dir="ltr" /></label>
+            </div>
+          )}
+          {f.mode !== "IN_PERSON" && (
+            <label className="field"><span className="field-label">{ar ? "رابط المشاركة أونلاين — Zoom أو Meet… (اختياري، تقدر تضيفه لاحقًا)" : "Online link — Zoom, Meet… (optional, you can add it later)"}</span>
+              <input type="url" maxLength={500} value={f.onlineLink} onChange={(e) => set("onlineLink", e.target.value)} placeholder="https://…" dir="ltr" />
+              <small className="muted">{ar ? "يظهر لك وللمشاركين المقبولين فقط." : "Only you and accepted participants see it."}</small></label>
+          )}
         </fieldset>
 
         <fieldset className="stack-sm"><legend className="field-label">{ar ? "الانضمام" : "Joining"}</legend>

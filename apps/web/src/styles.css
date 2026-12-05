@@ -2030,3 +2030,8 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .comp-info { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; color: var(--muted); }
 .comp-info b { color: var(--text); font-weight: 600; }
 .pill-comp { display: inline-flex; align-items: center; gap: 6px; }
+
+.comp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.comp-two > * { min-width: 0; }
+.comp-facts .comp-sub { display: block; color: var(--muted); font-size: .92em; }
+.comp-facts .comp-link { display: inline-block; margin-top: 2px; color: var(--brand); font-weight: 600; word-break: break-all; }

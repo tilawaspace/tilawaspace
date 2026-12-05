@@ -42,14 +42,19 @@ export function competitionPhase(c: { status: string; startsAt: Date; joinDeadli
   return "OPEN";
 }
 
-export function serializeCompetition(c: CompetitionRow) {
-  const { _count, participants, creator, winners, reminderSentAt: _r, ...rest } = c as CompetitionRow & { participants?: { status: string }[]; creator: { id: string; followers?: unknown[] } };
+export function serializeCompetition(c: CompetitionRow, viewerId?: string) {
+  const { _count, participants, creator, winners, reminderSentAt: _r, onlineLink, ...rest } = c as CompetitionRow & { participants?: { status: string }[]; creator: { id: string; followers?: unknown[] } };
   const approved = _count.participants;
+  const myStatus = Array.isArray(participants) && participants[0] ? participants[0].status : null;
+  // The meeting link is private: the organizer and accepted participants only, on the competition page.
+  const insider = !!viewerId && (viewerId === c.creatorId || myStatus === "APPROVED");
   return {
     ...rest,
+    onlineLink: insider ? onlineLink : null,
+    hasOnlineLink: !!onlineLink,
     approvedCount: approved,
     phase: competitionPhase(c, approved),
-    myStatus: Array.isArray(participants) && participants[0] ? participants[0].status : null,
+    myStatus,
     followsCreator: Array.isArray(creator.followers) ? creator.followers.length > 0 : false,
     winners: c.status === "FINISHED" ? winners.map((w) => ({ rank: w.rank, note: w.note, user: w.user })) : [],
   };
@@ -57,6 +62,10 @@ export function serializeCompetition(c: CompetitionRow) {
 
 /** Details an organizer can ask from people who join. */
 export const INFO_FIELDS = ["FULL_NAME", "AGE", "COUNTRY", "CITY", "PHONE"] as const;
+
+/** An http(s) link; empty means none. */
+const httpUrl = z.string().trim().max(500).transform((v) => v || null)
+  .refine((v) => v == null || /^https?:\/\/[^\s]+$/i.test(v), "Enter a full link starting with https://");
 
 const intList = (min: number, max: number) => z.array(z.number().int().min(min).max(max)).max(max).transform((a) => [...new Set(a)].sort((x, y) => x - y));
 
@@ -68,6 +77,10 @@ const baseSchema = z.object({
   surahs: intList(1, 114).default([]),
   mode: z.enum(["ONLINE", "IN_PERSON", "BOTH"]).default("ONLINE"),
   location: z.string().trim().max(200).nullish(),
+  country: z.string().trim().max(80).nullish(),
+  city: z.string().trim().max(80).nullish(),
+  mapUrl: httpUrl.nullish(),
+  onlineLink: httpUrl.nullish(),
   startsAt: z.coerce.date(),
   joinDeadline: z.coerce.date(),
   maxParticipants: z.number().int().min(1).max(10000).nullish(),
@@ -80,12 +93,25 @@ const baseSchema = z.object({
   reminderDays: z.number().int().min(1).max(30).nullish(),
 });
 
-function checkRules(c: { scope: string; juz: number[]; surahs: number[]; mode: string; location?: string | null; startsAt: Date; joinDeadline: Date; ageMin?: number | null; ageMax?: number | null }) {
+function checkRules(c: { scope: string; juz: number[]; surahs: number[]; mode: string; location?: string | null; city?: string | null; startsAt: Date; joinDeadline: Date; ageMin?: number | null; ageMax?: number | null }) {
   if (c.ageMin != null && c.ageMax != null && c.ageMin > c.ageMax) throw badRequest("The minimum age is above the maximum age");
   if (c.scope === "JUZ" && !c.juz.length) throw badRequest("Choose at least one juz'");
   if (c.scope === "SURAHS" && !c.surahs.length) throw badRequest("Choose at least one surah");
   if (c.mode !== "ONLINE" && !c.location?.trim()) throw badRequest("Add the place of the competition");
+  if (c.mode !== "ONLINE" && !c.city?.trim()) throw badRequest("Add the city of the competition");
   if (c.joinDeadline > c.startsAt) throw badRequest("The join deadline must be before the competition starts");
+}
+
+/** The place fields that apply to the chosen mode (an online-only competition has no venue, and so on). */
+function placeFields(i: { mode: string; location?: string | null; country?: string | null; city?: string | null; mapUrl?: string | null; onlineLink?: string | null }) {
+  const venue = i.mode !== "ONLINE";
+  return {
+    location: venue ? i.location || null : null,
+    country: venue ? i.country || null : null,
+    city: venue ? i.city || null : null,
+    mapUrl: venue ? i.mapUrl ?? null : null,
+    onlineLink: i.mode !== "IN_PERSON" ? i.onlineLink ?? null : null,
+  };
 }
 
 /** Description line for the feed post: the organizer's text, or a short summary. */
@@ -141,7 +167,7 @@ competitionsRouter.post("/", requireAuth, async (req, res) => {
     return tx.competition.create({
       data: {
         ...input,
-        location: input.mode === "ONLINE" ? null : input.location ?? null,
+        ...placeFields(input),
         juz: input.scope === "JUZ" ? input.juz : [],
         surahs: input.scope === "SURAHS" ? input.surahs : [],
         prizes: input.prizes || null,
@@ -151,7 +177,7 @@ competitionsRouter.post("/", requireAuth, async (req, res) => {
     });
   });
   publishNewPost(c.postId, user.id);
-  res.status(201).json({ competition: serializeCompetition(await loadCompetition(c.id, user.id)) });
+  res.status(201).json({ competition: serializeCompetition(await loadCompetition(c.id, user.id), user.id) });
 });
 
 /** Competitions I organize ("created") or take part in ("joined"). */
@@ -166,7 +192,7 @@ competitionsRouter.get("/", requireAuth, async (req, res) => {
     take: limit + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
   });
-  res.json(page(rows.map(serializeCompetition), limit));
+  res.json(page(rows.map((r) => serializeCompetition(r, userId)), limit));
 });
 
 competitionsRouter.get("/:id", optionalAuth, async (req, res) => {
@@ -174,7 +200,7 @@ competitionsRouter.get("/:id", optionalAuth, async (req, res) => {
   // Hidden or removed post → the competition is not shown either.
   const post = await prisma.post.findUnique({ where: { id: c.postId }, select: { isHidden: true, authorId: true } });
   if (!post || (post.isHidden && post.authorId !== req.user?.id)) throw notFound("Competition");
-  res.json({ competition: serializeCompetition(c) });
+  res.json({ competition: serializeCompetition(c, req.user?.id) });
 });
 
 competitionsRouter.patch("/:id", requireAuth, async (req, res) => {
@@ -198,7 +224,8 @@ competitionsRouter.patch("/:id", requireAuth, async (req, res) => {
     where: { id: c.id },
     data: {
       ...input,
-      ...(input.mode === "ONLINE" ? { location: null } : {}),
+      ...(input.mode === "ONLINE" ? { location: null, country: null, city: null, mapUrl: null } : {}),
+      ...(input.mode === "IN_PERSON" ? { onlineLink: null } : {}),
       ...(input.scope && input.scope !== "JUZ" ? { juz: [] } : {}),
       ...(input.scope && input.scope !== "SURAHS" ? { surahs: [] } : {}),
       ...(input.prizes !== undefined ? { prizes: input.prizes || null } : {}),
@@ -210,10 +237,12 @@ competitionsRouter.patch("/:id", requireAuth, async (req, res) => {
     await prisma.post.update({ where: { id: c.postId }, data: { content: postText(updated) } });
   }
   // The date or place changed: tell everyone taking part.
-  const moved = (input.startsAt && input.startsAt.getTime() !== c.startsAt.getTime()) || (input.location !== undefined && input.location !== c.location) || (input.mode && input.mode !== c.mode);
+  const changed = (k: "location" | "country" | "city" | "mapUrl" | "onlineLink") => input[k] !== undefined && (input[k] || null) !== (c[k] || null);
+  const moved = (input.startsAt && input.startsAt.getTime() !== c.startsAt.getTime()) || (input.mode && input.mode !== c.mode)
+    || changed("location") || changed("country") || changed("city") || changed("mapUrl") || changed("onlineLink");
   if (moved) await notifyMany(await participantIds(c.id, true), userId, "COMPETITION_UPDATED", updated, { startsAt: updated.startsAt });
   publishPost(c.postId).catch(() => {});
-  res.json({ competition: serializeCompetition(await loadCompetition(c.id, userId)) });
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, userId), userId) });
 });
 
 competitionsRouter.post("/:id/cancel", requireAuth, async (req, res) => {
@@ -223,7 +252,7 @@ competitionsRouter.post("/:id/cancel", requireAuth, async (req, res) => {
   const updated = await prisma.competition.update({ where: { id: c.id }, data: { status: "CANCELLED" } });
   await notifyMany(await participantIds(c.id, true), userId, "COMPETITION_CANCELLED", updated);
   publishPost(c.postId).catch(() => {});
-  res.json({ competition: serializeCompetition(await loadCompetition(c.id, userId)) });
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, userId), userId) });
 });
 
 // ── Joining ──
@@ -272,7 +301,7 @@ competitionsRouter.post("/:id/join", requireAuth, async (req, res) => {
   });
   await notify({ userId: c.creatorId, actorId: user.id, type: status === "APPROVED" ? "COMPETITION_JOINED" : "COMPETITION_REQUEST", entityId: c.postId, data: { competitionId: c.id, title: c.title } }).catch(() => {});
   publishPost(c.postId).catch(() => {});
-  res.json({ competition: serializeCompetition(await loadCompetition(c.id, user.id)) });
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, user.id), user.id) });
 });
 
 /** Cancel my request, or withdraw before the competition starts. */
@@ -285,7 +314,7 @@ competitionsRouter.delete("/:id/join", requireAuth, async (req, res) => {
   if (p.status === "APPROVED" && (c.status !== "OPEN" || Date.now() >= c.startsAt.getTime())) throw badRequest("The competition has already started");
   await prisma.competitionParticipant.update({ where: { competitionId_userId: { competitionId: c.id, userId: user.id } }, data: { status: "WITHDRAWN", decidedAt: new Date() } });
   publishPost(c.postId).catch(() => {});
-  res.json({ competition: serializeCompetition(await loadCompetition(c.id, user.id)) });
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, user.id), user.id) });
 });
 
 // ── Organizer: participants ──
@@ -352,7 +381,7 @@ competitionsRouter.put("/:id/results", requireAuth, async (req, res) => {
     await notifyMany([...approved].filter((id) => !winnerIds.has(id)), organizerId, "COMPETITION_RESULTS", c);
   }
   publishPost(c.postId).catch(() => {});
-  res.json({ competition: serializeCompetition(await loadCompetition(c.id, organizerId)) });
+  res.json({ competition: serializeCompetition(await loadCompetition(c.id, organizerId), organizerId) });
 });
 
 // ── Reminders (scheduler) ──

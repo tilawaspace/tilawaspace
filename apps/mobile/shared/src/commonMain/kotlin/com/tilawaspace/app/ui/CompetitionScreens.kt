@@ -76,6 +76,7 @@ import com.tilawaspace.app.data.leaveCompetition
 import com.tilawaspace.app.data.publishResults
 import com.tilawaspace.app.data.saveCompetition
 import kotlinx.coroutines.launch
+import io.ktor.http.encodeURLQueryComponent
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
@@ -240,7 +241,22 @@ fun CompetitionCard(initial: Competition, organizerId: String, full: Boolean = f
             Fact(PhR.UserCircle, if (ar) "السن" else "Age", ageText(comp, ar))
             Fact(PhR.CalendarBlank, if (ar) "موعد المسابقة" else "Date", compDate(comp.startsAt, ar))
             Fact(PhR.Clock, if (ar) "آخر موعد للانضمام" else "Join by", compDate(comp.joinDeadline, ar))
-            Fact(if (comp.mode == "ONLINE") PhR.Globe else PhR.MapPin, if (ar) "طريقة المشاركة" else "Where", modeText(comp.mode, ar) + (comp.location?.let { " · $it" } ?: ""))
+            Fact(if (comp.mode == "ONLINE") PhR.Globe else PhR.MapPin, if (ar) "طريقة المشاركة" else "How", modeText(comp.mode, ar))
+            if (comp.mode != "ONLINE" && !comp.location.isNullOrBlank()) Fact(
+                PhR.MapPin, if (ar) "مكان المسابقة" else "Place", comp.location.orEmpty(),
+                sub = listOfNotNull(comp.city, comp.country).filter { it.isNotBlank() }.joinToString(if (ar) "، " else ", ").ifBlank { null },
+                link = (if (ar) "افتح على الخريطة" else "Open in maps") to mapLink(comp),
+            )
+            if (comp.mode != "IN_PERSON") {
+                val link = comp.onlineLink
+                if (link != null) Fact(PhR.Globe, if (ar) "رابط المشاركة أونلاين" else "Online link", "", link = link.removePrefix("https://").removePrefix("http://") to link)
+                else Fact(
+                    PhR.Globe, if (ar) "رابط المشاركة أونلاين" else "Online link",
+                    if (comp.hasOnlineLink) (if (ar) "يظهر في صفحة المسابقة للمشاركين المقبولين" else "Shown on the competition page to accepted participants")
+                    else (if (ar) "سيضيفه المنظِّم قبل الموعد" else "The organizer will add it before the date"),
+                    muted = true,
+                )
+            }
             val left = comp.maxParticipants?.let { (it - comp.approvedCount).coerceAtLeast(0) }
             Fact(
                 PhR.Users, if (ar) "المشاركون" else "Participants",
@@ -308,15 +324,27 @@ fun CompetitionCard(initial: Competition, organizerId: String, full: Boolean = f
 }
 
 @Composable
-private fun Fact(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String) {
+private fun Fact(
+    icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String,
+    sub: String? = null, link: Pair<String, String>? = null, muted: Boolean = false,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(icon, null, tint = GoldB, modifier = Modifier.size(18.dp).padding(top = 2.dp))
         Column {
             Text(label, color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall)
-            Text(value, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            if (value.isNotEmpty()) Text(value, fontWeight = if (muted) FontWeight.Normal else FontWeight.SemiBold, color = if (muted) Tilawa.colors.muted else Color.Unspecified, style = MaterialTheme.typography.bodyMedium)
+            sub?.let { Text(it, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
+            link?.let { (text, url) ->
+                Text(text, color = Tilawa.colors.brand, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { com.tilawaspace.app.openUrl(url) }.padding(vertical = 2.dp))
+            }
         }
     }
 }
+
+/** The organizer's map link, or a maps search for the venue. */
+internal fun mapLink(c: Competition): String = c.mapUrl ?: ("https://www.google.com/maps/search/?api=1&query=" +
+    listOfNotNull(c.location, c.city, c.country).filter { it.isNotBlank() }.joinToString(", ").encodeURLQueryComponent())
 
 // ───────────────────────────── Competition page (details + organizer tools) ─────────────────────────────
 
@@ -510,6 +538,10 @@ fun CompetitionFormScreen(id: String?) {
     val surahs = remember { mutableStateListOf<Int>() }
     var mode by remember { mutableStateOf("ONLINE") }
     var location by remember { mutableStateOf("") }
+    var country by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
+    var mapUrl by remember { mutableStateOf("") }
+    var onlineLink by remember { mutableStateOf("") }
     var startsAt by remember { mutableStateOf(Clock.System.now().plus(10.days).toLocalDateTime(tz).let { LocalDateTime(it.date, LocalTime(18, 0)) }) }
     var deadline by remember { mutableStateOf(Clock.System.now().plus(7.days).toLocalDateTime(tz).let { LocalDateTime(it.date, LocalTime(23, 0)) }) }
     var limit by remember { mutableStateOf("") }
@@ -529,7 +561,7 @@ fun CompetitionFormScreen(id: String?) {
     LaunchedEffect(existing.data) {
         val e = existing.data ?: return@LaunchedEffect
         title = e.title; desc = e.description; scopeKind = e.scope; juz.clear(); juz.addAll(e.juz); surahs.clear(); surahs.addAll(e.surahs)
-        mode = e.mode; location = e.location ?: ""; startsAt = Instant.parse(e.startsAt).toLocalDateTime(tz); deadline = Instant.parse(e.joinDeadline).toLocalDateTime(tz)
+        mode = e.mode; location = e.location ?: ""; country = e.country ?: ""; city = e.city ?: ""; mapUrl = e.mapUrl ?: ""; onlineLink = e.onlineLink ?: ""; startsAt = Instant.parse(e.startsAt).toLocalDateTime(tz); deadline = Instant.parse(e.joinDeadline).toLocalDateTime(tz)
         limit = e.maxParticipants?.toString() ?: ""; policy = e.joinPolicy; followersOnly = e.followersOnly; prizes = e.prizes ?: ""; reminder = e.reminderDays
         anyAge = e.ageMin == null && e.ageMax == null; ageMin = e.ageMin?.toString() ?: ""; ageMax = e.ageMax?.toString() ?: ""; requiredInfo.clear(); requiredInfo.addAll(e.requiredInfo)
         loaded = true
@@ -577,7 +609,18 @@ fun CompetitionFormScreen(id: String?) {
                         FilterChip(mode == k, { mode = k }, label = { Text(l) })
                     }
                 }
-                if (mode != "ONLINE") OutlinedTextField(location, { location = it.take(200) }, label = { Text(if (ar) "المكان: المسجد / المركز والمدينة" else "Place: mosque / center and city") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (mode != "ONLINE") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(country, { country = it.take(80) }, label = { Text(if (ar) "الدولة" else "Country") }, placeholder = { Text(if (ar) "مثال: مصر" else "e.g. Egypt") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(city, { city = it.take(80) }, label = { Text(if (ar) "المدينة" else "City") }, placeholder = { Text(if (ar) "مثال: القاهرة" else "e.g. Cairo") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    OutlinedTextField(location, { location = it.take(200) }, label = { Text(if (ar) "المكان بالتفصيل" else "Venue and address") }, placeholder = { Text(if (ar) "اسم المسجد / المركز والعنوان" else "Mosque / center name and address") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(mapUrl, { mapUrl = it.take(500).trim() }, label = { Text(if (ar) "رابط الموقع على الخريطة (اختياري)" else "Map link (optional)") }, placeholder = { Text("https://maps.google.com/…") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                }
+                if (mode != "IN_PERSON") {
+                    OutlinedTextField(onlineLink, { onlineLink = it.take(500).trim() }, label = { Text(if (ar) "رابط المشاركة أونلاين — Zoom أو Meet (اختياري)" else "Online link — Zoom, Meet… (optional)") }, placeholder = { Text("https://…") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                    Text(if (ar) "تقدر تضيفه لاحقًا. يظهر لك وللمشاركين المقبولين فقط." else "You can add it later. Only you and accepted participants see it.", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                }
             }
 
             Section(if (ar) "الانضمام" else "Joining") {
@@ -628,7 +671,10 @@ fun CompetitionFormScreen(id: String?) {
                     error = when {
                         scopeKind == "JUZ" && juz.isEmpty() -> if (ar) "اختر جزءًا واحدًا على الأقل." else "Choose at least one juz'."
                         scopeKind == "SURAHS" && surahs.isEmpty() -> if (ar) "اختر سورة واحدة على الأقل." else "Choose at least one surah."
-                        mode != "ONLINE" && location.isBlank() -> if (ar) "أضف مكان المسابقة." else "Add the place."
+                        mode != "ONLINE" && city.isBlank() -> if (ar) "أضف مدينة المسابقة." else "Add the city."
+                        mode != "ONLINE" && location.isBlank() -> if (ar) "أضف مكان المسابقة بالتفصيل." else "Add the venue."
+                        mode != "ONLINE" && mapUrl.isNotBlank() && !mapUrl.startsWith("http") -> if (ar) "رابط الخريطة يجب أن يبدأ بـ https://" else "The map link must start with https://"
+                        mode != "IN_PERSON" && onlineLink.isNotBlank() && !onlineLink.startsWith("http") -> if (ar) "رابط المشاركة يجب أن يبدأ بـ https://" else "The online link must start with https://"
                         deadline > startsAt -> if (ar) "آخر موعد للانضمام يجب أن يكون قبل موعد المسابقة." else "The join deadline must be before the competition."
                         !anyAge && ageMin.toIntOrNull() != null && ageMax.toIntOrNull() != null && ageMin.toInt() > ageMax.toInt() -> if (ar) "السن الأدنى أكبر من الأعلى." else "The minimum age is above the maximum."
                         else -> null
@@ -639,6 +685,10 @@ fun CompetitionFormScreen(id: String?) {
                         "title" to JsonPrimitive(title.trim()), "description" to JsonPrimitive(desc.trim()), "scope" to JsonPrimitive(scopeKind),
                         "juz" to JsonArray(juz.map { JsonPrimitive(it) }), "surahs" to JsonArray(surahs.map { JsonPrimitive(it) }),
                         "mode" to JsonPrimitive(mode), "location" to if (mode == "ONLINE") JsonNull else JsonPrimitive(location.trim()),
+                        "country" to if (mode == "ONLINE" || country.isBlank()) JsonNull else JsonPrimitive(country.trim()),
+                        "city" to if (mode == "ONLINE") JsonNull else JsonPrimitive(city.trim()),
+                        "mapUrl" to if (mode == "ONLINE" || mapUrl.isBlank()) JsonNull else JsonPrimitive(mapUrl),
+                        "onlineLink" to if (mode == "IN_PERSON" || onlineLink.isBlank()) JsonNull else JsonPrimitive(onlineLink),
                         "startsAt" to JsonPrimitive(startsAt.toInstant(tz).toString()), "joinDeadline" to JsonPrimitive(deadline.toInstant(tz).toString()),
                         "maxParticipants" to (limit.toIntOrNull()?.takeIf { it > 0 }?.let { JsonPrimitive(it) } ?: JsonNull),
                         "joinPolicy" to JsonPrimitive(policy), "followersOnly" to JsonPrimitive(followersOnly),

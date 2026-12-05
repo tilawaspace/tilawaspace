@@ -1012,6 +1012,13 @@ model Competition {
   surahs             Int[]             @default([])
   mode               CompetitionMode   @default(ONLINE)
   location           String?
+  /// Country and city of the in-person venue; `location` is the venue / street address.
+  country            String?
+  city               String?
+  /// Optional map link (Google Maps, Apple Maps…) to the venue.
+  mapUrl             String?
+  /// Online meeting link: shown only to the organizer and accepted participants.
+  onlineLink         String?
   startsAt           DateTime
   joinDeadline       DateTime
   maxParticipants    Int?

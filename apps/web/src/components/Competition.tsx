@@ -11,6 +11,11 @@ import { ErrorBox, UserLink } from "./ui";
 
 export type Phase = Competition["phase"];
 
+/** The organizer's map link, or a maps search for the venue. */
+export function mapLink(c: Pick<Competition, "mapUrl" | "location" | "city" | "country">) {
+  return c.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([c.location, c.city, c.country].filter(Boolean).join(", "))}`;
+}
+
 const PHASE: Record<Phase, { ar: string; en: string; cls: string }> = {
   OPEN: { ar: "التسجيل مفتوح", en: "Registration open", cls: "ok" },
   FULL: { ar: "اكتمل العدد", en: "All places taken", cls: "warn" },
@@ -126,7 +131,23 @@ export function CompetitionCard({ competition, organizerId, full = false }: { co
         <li><UserCircle size={18} /><div><small>{ar ? "السن" : "Age"}</small>{tx.age(c)}</div></li>
         <li><CalendarBlank size={18} /><div><small>{ar ? "موعد المسابقة" : "Date"}</small>{tx.fmt(c.startsAt)}</div></li>
         <li><Clock size={18} /><div><small>{ar ? "آخر موعد للانضمام" : "Join by"}</small>{tx.fmt(c.joinDeadline)}</div></li>
-        <li>{c.mode === "ONLINE" ? <Globe size={18} /> : <MapPin size={18} />}<div><small>{ar ? "طريقة المشاركة" : "Where"}</small>{tx.mode(c.mode)}{c.location ? ` · ${c.location}` : ""}</div></li>
+        <li>{c.mode === "ONLINE" ? <Globe size={18} /> : <MapPin size={18} />}<div><small>{ar ? "طريقة المشاركة" : "How"}</small>{tx.mode(c.mode)}</div></li>
+        {c.mode !== "ONLINE" && c.location && (
+          <li><MapPin size={18} /><div><small>{ar ? "مكان المسابقة" : "Place"}</small>
+            <span dir="auto">{c.location}</span>
+            {(c.city || c.country) && <span className="comp-sub" dir="auto">{[c.city, c.country].filter(Boolean).join(ar ? "، " : ", ")}</span>}
+            <a className="comp-link" href={mapLink(c)} target="_blank" rel="noopener noreferrer">{ar ? "افتح على الخريطة" : "Open in maps"}</a>
+          </div></li>
+        )}
+        {c.mode !== "IN_PERSON" && (
+          <li><Globe size={18} /><div><small>{ar ? "رابط المشاركة أونلاين" : "Online link"}</small>
+            {c.onlineLink
+              ? <a className="comp-link" href={c.onlineLink} target="_blank" rel="noopener noreferrer" dir="ltr">{c.onlineLink.replace(/^https?:\/\//, "")}</a>
+              : <span className="muted">{c.hasOnlineLink
+                ? (ar ? "يظهر في صفحة المسابقة للمشاركين المقبولين" : "Shown on the competition page to accepted participants")
+                : (ar ? "سيضيفه المنظِّم قبل الموعد" : "The organizer will add it before the date")}</span>}
+          </div></li>
+        )}
         <li><Users size={18} /><div><small>{ar ? "المشاركون" : "Participants"}</small>
           {c.maxParticipants != null ? `${c.approvedCount} / ${c.maxParticipants}` : c.approvedCount}
           {placesLeft != null && c.phase === "OPEN" ? (ar ? ` · متبقٍّ ${placesLeft}` : ` · ${placesLeft} left`) : ""}

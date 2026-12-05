@@ -116,6 +116,12 @@ export interface Competition {
   surahs: number[];
   mode: "ONLINE" | "IN_PERSON" | "BOTH";
   location: string | null;
+  country: string | null;
+  city: string | null;
+  mapUrl: string | null;
+  /** Only for the organizer and accepted participants, on the competition page. */
+  onlineLink: string | null;
+  hasOnlineLink: boolean;
   startsAt: string;
   joinDeadline: string;
   maxParticipants: number | null;

@@ -37,7 +37,7 @@ object Demo {
                 title = s("مسابقة حفظ جزء عمّ", "Juz' Amma memorization competition"),
                 description = s("مسابقة لحفظ جزء عمّ كاملًا مع أحكام التجويد، للكبار والصغار. التقييم على الحفظ والتجويد وحسن الأداء.",
                     "Memorize the whole of Juz' Amma with tajweed — for adults and children. Judged on memorization, tajweed and delivery."),
-                scope = "JUZ", juz = listOf(30), mode = "BOTH", location = s("مسجد النور — القاهرة", "An-Nour Mosque — Cairo"),
+                scope = "JUZ", juz = listOf(30), mode = "BOTH", location = s("مسجد النور — 12 شارع التحرير", "An-Nour Mosque — 12 Tahrir St"), city = s("القاهرة", "Cairo"), country = s("مصر", "Egypt"), hasOnlineLink = true,
                 startsAt = ahead(10 * 24 * 60), joinDeadline = ahead(7 * 24 * 60), maxParticipants = 50, approvedCount = 32,
                 joinPolicy = "APPROVAL", prizes = s("المركز الأول: مصحف مذهّب وشهادة تقدير", "1st place: a gilded mushaf and a certificate"),
                 phase = "OPEN",
