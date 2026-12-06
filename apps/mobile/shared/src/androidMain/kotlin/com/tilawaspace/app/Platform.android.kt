@@ -552,7 +552,7 @@ actual object PrayerAlarms {
 
     actual fun batteryRestricted(): Boolean = runCatching {
         val pm = AndroidPlatform.context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-        !pm.isIgnoringBatteryOptimizations(AndroidPlatform.context.packageName)
+        pm.isIgnoringBatteryOptimizations(AndroidPlatform.context.packageName).not()
     }.getOrDefault(false)
 
     actual fun openBatterySettings() {
