@@ -59,7 +59,6 @@ sealed interface Screen {
     data object WsCertificates : Screen
     data class Report(val scope: String, val enrollmentId: String) : Screen
     data object Azkar : Screen
-    data object AiTasmee : Screen
     data object Zakat : Screen
     data object Prayer : Screen
     data class Legal(val kind: String) : Screen
@@ -130,6 +129,8 @@ class Navigator {
         when {
             r == "home" -> {}
             r == "quran" -> startTab = 1
+            // Rings the real prayer-time adhan 5 seconds from now (same alarm path) — used by the automated check.
+            r == "adhantest" || r == "adhantest-fajr" -> { com.tilawaspace.app.PrayerAlarms.test(fajr = r.endsWith("fajr"), seconds = 5); push(Screen.Prayer) }
             r.startsWith("prayer") -> {
                 startTab = 3
                 r.substringAfter('@', "").split(',').takeIf { it.size >= 4 }?.let { (lat, lng, tz, label) ->

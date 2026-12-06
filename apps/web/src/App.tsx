@@ -17,7 +17,6 @@ import { SettingsPage } from "./pages/Settings";
 import { UtilitiesPage } from "./pages/Utilities";
 const AppDownloadPage = lazy(() => import("./pages/AppDownload").then((m) => ({ default: m.AppDownloadPage })));
 const ZakatPage = lazy(() => import("./pages/Zakat").then((m) => ({ default: m.ZakatPage })));
-const AiTasmeePage = lazy(() => import("./pages/AiTasmee").then((m) => ({ default: m.AiTasmeePage })));
 const ApkPage = lazy(() => import("./pages/AppDownload").then((m) => ({ default: m.ApkPage })));
 const QiblaPage = lazy(() => import("./pages/Qibla").then((m) => ({ default: m.QiblaPage })));
 const CompetitionPage = lazy(() => import("./pages/Competition").then((m) => ({ default: m.CompetitionPage })));
@@ -75,7 +74,8 @@ export function App() {
         <Route path="utilities" element={<UtilitiesPage />} />
         <Route path="app" element={<AppDownloadPage />} />
         <Route path="download-apk" element={<ApkPage />} />
-        <Route path="ai-tasmee" element={<AiTasmeePage />} />
+        {/* The AI tasmee' page was removed: old links go home. */}
+        <Route path="ai-tasmee" element={<Navigate to="/" replace />} />
         <Route path="qibla" element={<QiblaPage />} />
         <Route path="zakat" element={<ZakatPage />} />
         <Route path="quran" element={<Navigate to="/quran/1" replace />} />

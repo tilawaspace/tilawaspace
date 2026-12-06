@@ -213,26 +213,25 @@ jobs:
             adb install -r "$(find apk -name tilawaspace.apk | head -1)"
             adb shell pm grant com.tilawaspace.app android.permission.POST_NOTIFICATIONS || true
             adb shell settings put global hide_error_dialogs 1 || true
-            echo "=== 1. app open: adhan service ==="
-            adb shell am start -n com.tilawaspace.app/.MainActivity; sleep 20
-            adb shell am broadcast -n com.tilawaspace.app/.AdhanReceiver -a com.tilawaspace.ADHAN.0 --es title "Its_time_for_Dhuhr" --es body test --ei id 0
-            sleep 3
+            echo "=== 1. exact alarm allowed, app in the background: the adhan service plays ==="
+            adb shell appops set com.tilawaspace.app SCHEDULE_EXACT_ALARM allow || true
+            adb shell am start -n com.tilawaspace.app/.MainActivity --es open "ar|adhantest"; sleep 2
+            adb shell input keyevent KEYCODE_HOME; sleep 12
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord|isForeground" || echo "service: none"
-            echo "--- alarm-stream players:"; adb shell dumpsys audio | grep -iE "AudioPlaybackConfiguration|usage=" | grep -iE "tilawa|10[0-9]{3}/|USAGE_ALARM|state:" | head -12 || echo "(no player)"
-            adb shell am force-stop com.tilawaspace.app
-            sleep 3
-            echo "=== 2. app in the background (Fajr) ==="
-            adb shell am start -n com.tilawaspace.app/.MainActivity; sleep 12
-            adb shell input keyevent KEYCODE_HOME; sleep 30
-            adb shell am broadcast -n com.tilawaspace.app/.AdhanReceiver -a com.tilawaspace.ADHAN.1 --es title "Its_time_for_Fajr" --es body test --ei id 1
-            sleep 8
-            adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord|isForeground" || echo "service: none (refused in background)"
-            adb shell dumpsys notification --noredact | grep -E "channel=adhan|pkg=com.tilawaspace" | head -5 || true
-            echo "--- alarm-stream players:"; adb shell dumpsys audio | grep -iE "AudioPlaybackConfiguration|usage=" | grep -iE "tilawa|10[0-9]{3}/|USAGE_ALARM|state:" | head -12 || echo "(no player)"
+            echo "--- players of the app:"; adb shell dumpsys audio | grep "AudioPlaybackConfiguration" | grep "u/pid:$(adb shell dumpsys package com.tilawaspace.app | grep -m1 userId= | sed 's/.*userId=//; s/ .*//')/" || echo "(no player)"
+            adb shell am force-stop com.tilawaspace.app; sleep 3
+            echo "=== 2. exact alarm NOT allowed (Android 14 default), Fajr, app in the background: the adhan-sound channel plays ==="
+            adb shell appops set com.tilawaspace.app SCHEDULE_EXACT_ALARM deny || true
+            adb shell am start -n com.tilawaspace.app/.MainActivity --es open "ar|adhantest-fajr"; sleep 2
+            adb shell input keyevent KEYCODE_HOME; sleep 75
+            adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord|isForeground" || echo "service: none"
+            adb shell dumpsys notification --noredact | grep -E "NotificationRecord.*com.tilawaspace|channel=adhan" | head -6 || true
+            echo "--- all alarm-stream players:"; adb shell dumpsys audio | grep "AudioPlaybackConfiguration" | grep -i "USAGE_ALARM" || echo "(none)"
+            echo "--- uid of the app:"; adb shell dumpsys package com.tilawaspace.app | grep -m1 userId=
             echo "=== crashes ==="
             adb logcat -d -b crash | tail -60 || true
             echo "=== app log ==="
-            adb logcat -d | grep -iE "AdhanService|ForegroundService|MediaPlayer|tilawaspace|AudioTrack" | grep -iE "adhan|exception|not allowed|error|start|prepare" | tail -25 || true
+            adb logcat -d | grep -iE "AdhanService|ForegroundService|tilawaspace|Ringtone|NotificationPlayer" | grep -iE "adhan|exception|not allowed|error|denied|play" | tail -25 || true
 
   play-shots:
     needs: android

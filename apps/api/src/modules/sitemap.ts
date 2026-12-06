@@ -18,7 +18,7 @@ const PARTS: Part[] = ["pages", "quran", "profiles", "posts"];
 const STATIC: Array<[string, string, number]> = [
   ["/", "daily", 1.0], ["/explore", "hourly", 0.9], ["/teachers", "daily", 0.9], ["/institutions", "weekly", 0.8],
   ["/opportunities", "daily", 0.8], ["/utilities", "weekly", 0.8], ["/zakat", "monthly", 0.7], ["/qibla", "monthly", 0.7],
-  ["/app", "monthly", 0.6], ["/download-apk", "monthly", 0.6], ["/ai-tasmee", "monthly", 0.4], ["/contact", "yearly", 0.3],
+  ["/app", "monthly", 0.6], ["/download-apk", "monthly", 0.6], ["/contact", "yearly", 0.3],
   ["/terms", "yearly", 0.2], ["/privacy", "yearly", 0.2], ["/delete-account", "yearly", 0.1],
 ];
 
