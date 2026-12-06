@@ -80,6 +80,7 @@ class AdhanService : Service() {
         val r = object : android.content.BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 // Ignore the first moment (the screen may turn on/off by itself as the alarm arrives).
+                android.util.Log.i("TilawaAdhan", "key: ${i.action}")
                 if (System.currentTimeMillis() - startedAt < 1500) return
                 stopSelf()
             }
@@ -108,7 +109,7 @@ class AdhanService : Service() {
                         .setState(android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING, 0, 1f).build(),
                 )
                 setPlaybackToRemote(object : androidx.media.VolumeProviderCompat(VOLUME_CONTROL_RELATIVE, 10, 5) {
-                    override fun onAdjustVolume(direction: Int) { if (System.currentTimeMillis() - startedAt > 1000) stopSelf() }
+                    override fun onAdjustVolume(direction: Int) { android.util.Log.i("TilawaAdhan", "volume key $direction"); if (System.currentTimeMillis() - startedAt > 1000) stopSelf() }
                 })
                 isActive = true
             }
@@ -116,7 +117,7 @@ class AdhanService : Service() {
         // Backup: any change of a volume level (the alarm volume moved) also stops it.
         runCatching {
             val obs = object : android.database.ContentObserver(android.os.Handler(mainLooper)) {
-                override fun onChange(selfChange: Boolean) { if (System.currentTimeMillis() - startedAt > 1500) stopSelf() }
+                override fun onChange(selfChange: Boolean) { android.util.Log.i("TilawaAdhan", "volume setting changed"); if (System.currentTimeMillis() - startedAt > 1500) stopSelf() }
             }
             contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, obs)
             volumeObserver = obs
@@ -175,6 +176,7 @@ class AdhanService : Service() {
     }
 
     override fun onDestroy() {
+        android.util.Log.i("TilawaAdhan", "stopped")
         playing.value = false
         keys?.let { runCatching { unregisterReceiver(it) } }; keys = null
         session?.let { runCatching { it.isActive = false; it.release() } }; session = null
