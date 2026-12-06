@@ -429,6 +429,8 @@ actual object PrayerAlarms {
         UNUserNotificationCenter.currentNotificationCenter().removePendingNotificationRequestsWithIdentifiers((0 until 64).map { "$PREFIX$it" })
     }
 
+    actual val adhanPlaying: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
+    actual fun stopAdhan() {}
     actual fun exactAllowed(): Boolean = true
     actual fun requestExact() {}
     actual fun batteryRestricted(): Boolean = false

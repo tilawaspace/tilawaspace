@@ -198,6 +198,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                   }
                 }
                 com.tilawaspace.app.ui.NetworkBanner(Modifier.align(Alignment.TopCenter))
+                com.tilawaspace.app.ui.AdhanStopBanner(Modifier.align(Alignment.TopCenter))
             }
         }
     }

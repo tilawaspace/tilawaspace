@@ -70,7 +70,33 @@ class AdhanService : Service() {
         return START_NOT_STICKY
     }
 
+    /** Power button (screen off) or a volume button stops the adhan, like an alarm clock. */
+    private var keys: android.content.BroadcastReceiver? = null
+    private var startedAt = 0L
+
+    private fun listenForKeys() {
+        if (keys != null) return
+        startedAt = System.currentTimeMillis()
+        val r = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                // Ignore the first moment (the screen may turn on/off by itself as the alarm arrives).
+                if (System.currentTimeMillis() - startedAt < 1500) return
+                stopSelf()
+            }
+        }
+        val f = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction("android.media.VOLUME_CHANGED_ACTION")
+        }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_EXPORTED) else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(r, f)
+            keys = r
+        }
+    }
+
     private fun play() {
+        playing.value = true
+        listenForKeys()
         // One adhan at a time: a second start replaces the first cleanly (never two sounds together).
         stopPlayer()
         if (wake?.isHeld != true) {
@@ -118,6 +144,8 @@ class AdhanService : Service() {
     }
 
     override fun onDestroy() {
+        playing.value = false
+        keys?.let { runCatching { unregisterReceiver(it) } }; keys = null
         stopPlayer()
         if (Build.VERSION.SDK_INT >= 26) focus?.let { (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
         runCatching { if (wake?.isHeld == true) wake?.release() }
@@ -125,6 +153,19 @@ class AdhanService : Service() {
     }
 
     companion object {
+        /** True while the adhan is sounding (the app shows a big "Stop" banner). */
+        val playing = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+        /** Stop the adhan from anywhere: the service, and the adhan-sound notifications (fallback). */
+        fun stopAll(ctx: Context) {
+            runCatching { ctx.startService(Intent(ctx, AdhanService::class.java).setAction(ACTION_STOP)) }
+            runCatching { ctx.stopService(Intent(ctx, AdhanService::class.java)) }
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            runCatching { nm.cancel(NOTIFICATION_ID + 1) }
+            for (i in 0 until 100) runCatching { nm.cancel(8000 + i) }
+            playing.value = false
+        }
+
         internal const val PREFS = "adhan_sound"
         private const val CHANNEL = "adhan_play"
         private const val NOTIFICATION_ID = 8100

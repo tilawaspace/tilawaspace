@@ -219,6 +219,9 @@ jobs:
             adb shell input keyevent KEYCODE_HOME; sleep 12
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord|isForeground" || echo "service: none"
             echo "--- players of the app:"; adb shell dumpsys audio | grep "AudioPlaybackConfiguration" | grep "u/pid:$(adb shell dumpsys package com.tilawaspace.app | grep -m1 userId= | sed 's/.*userId=//; s/ .*//')/" || echo "(no player)"
+            echo "--- volume button pressed: the adhan should stop"
+            adb shell input keyevent KEYCODE_VOLUME_DOWN; sleep 3
+            adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord" && echo "STILL PLAYING" || echo "stopped by the volume button"
             adb shell am force-stop com.tilawaspace.app; sleep 3
             echo "=== 2. exact alarm NOT allowed (Android 14 default), Fajr, app in the background: the adhan-sound channel plays ==="
             adb shell appops set com.tilawaspace.app SCHEDULE_EXACT_ALARM deny || true

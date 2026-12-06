@@ -66,6 +66,9 @@ expect object PrayerAlarms {
     fun setSound(full: Boolean, file: String?, url: String?, fajrFile: String?, fajrUrl: String?)
     /** The phone lets the app ring at the exact minute (Android 12+: "Alarms & reminders"). Without it the
      *  system may delay the alert and refuse to start the adhan sound from the background. */
+    /** The adhan is sounding right now (Android); the app shows a big stop banner. */
+    val adhanPlaying: StateFlow<Boolean>
+    fun stopAdhan()
     fun exactAllowed(): Boolean
     /** Opens the system screen where "Alarms & reminders" is allowed for the app. */
     fun requestExact()

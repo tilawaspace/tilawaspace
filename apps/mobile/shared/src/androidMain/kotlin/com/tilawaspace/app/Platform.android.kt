@@ -614,6 +614,9 @@ actual object PrayerAlarms {
 
     private fun isArabicSafe() = runCatching { isArabic() }.getOrDefault(true)
 
+    actual val adhanPlaying: StateFlow<Boolean> get() = AdhanService.playing
+    actual fun stopAdhan() = AdhanService.stopAll(AndroidPlatform.context)
+
     actual fun exactAllowed(): Boolean =
         Build.VERSION.SDK_INT < 31 || (AndroidPlatform.context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
 
@@ -654,9 +657,11 @@ actual object PrayerAlarms {
 
 /** Shows the prayer alert; also re-arms alerts after the phone restarts. */
 class AdhanReceiver : BroadcastReceiver() {
+    companion object { const val STOP = "com.tilawaspace.ADHAN_STOP_ALL" }
     override fun onReceive(ctx: Context, intent: Intent) {
         if (!AndroidPlatform.isReady()) AndroidPlatform.context = ctx.applicationContext
         when (intent.action) {
+            STOP -> AdhanService.stopAll(ctx)
             Intent.ACTION_BOOT_COMPLETED, "android.intent.action.MY_PACKAGE_REPLACED",
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> PrayerAlarms.reschedule(ctx)
             else -> {
@@ -668,7 +673,9 @@ class AdhanReceiver : BroadcastReceiver() {
                 val full = AdhanService.isFull(ctx)
                 if (full && AdhanService.start(ctx, title, body)) return
                 val channel = if (full) AdhanService.soundChannel(ctx, title) else { PrayerAlarms.ensureChannel(ctx); PrayerAlarms.CHANNEL }
+                val stopPi = PendingIntent.getBroadcast(ctx, 8102, Intent(ctx, AdhanReceiver::class.java).setAction(AdhanReceiver.STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 val n = NotificationCompat.Builder(ctx, channel)
+                    .addAction(0, if (runCatching { isArabic() }.getOrDefault(true)) "إيقاف الأذان" else "Stop adhan", stopPi)
                     .setSmallIcon(AndroidPlatform.notificationIcon(ctx))
                     .setContentTitle(intent.getStringExtra("title") ?: "")
                     .setContentText(intent.getStringExtra("body") ?: "")

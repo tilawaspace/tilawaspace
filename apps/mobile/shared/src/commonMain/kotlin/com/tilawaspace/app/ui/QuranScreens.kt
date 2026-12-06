@@ -1,5 +1,7 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.withLink
@@ -167,7 +169,13 @@ fun SurahScreen(number: Int, startAyah: Int) {
     val pager = rememberPagerState(initialPage = startPage - 1) { Mushaf.PAGES }
     val page = pager.currentPage + 1
     val pageAyahs = remember(page) { Mushaf.ayahsOn(page) }
-    val pageSurah = pageAyahs.first().first
+    val pageSurahs = remember(page) { pageAyahs.map { it.first }.distinct() }
+    // A page can start with the end of the previous surah (Al-Kahf's first page ends Al-Isra): the screen follows
+    // the surah that was opened (title, play button, scroll position) while it is on the page.
+    val pageSurah = if (number in pageSurahs) number else pageSurahs.first()
+    val pageStart: Pair<Int, Int> = if (number in pageSurahs) {
+        if (page == startPage) number to startAyah.coerceIn(1, SURAHS[number - 1].ayahs) else pageAyahs.first { it.first == number }
+    } else pageAyahs.first()
     var fontSize by remember { mutableIntStateOf(AppState.pref("quranFont")?.toIntOrNull() ?: 24) }
     val current by QuranPlayer.current.collectAsState()
     val playing by QuranPlayer.playing.collectAsState()
@@ -176,7 +184,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
     val nowUrl by sharedAudio.playingUrl.collectAsState()
     LaunchedEffect(nowUrl) { QuranPlayer.syncWith(nowUrl) }
     // Remember where the reader stopped (the first ayah of the page on screen).
-    LaunchedEffect(page) { val (s, a) = pageAyahs.first(); if (current == null || !playing) AppState.setPref("lastRead", "$s:$a") }
+    LaunchedEffect(page) { val (s, a) = pageStart; if (current == null || !playing) AppState.setPref("lastRead", "$s:$a") }
     // Follow the recitation: when the recited ayah moves to the next page while the reader is on the page of the
     // previous ayah, turn the page. Opening another surah while a recitation plays stays on the surah you chose.
     fun pageOfRef(c: com.tilawaspace.app.data.AyahRef) = Mushaf.pageOf(c.surah, if (c.basmala) 1 else c.ayah)
@@ -213,16 +221,16 @@ fun SurahScreen(number: Int, startAyah: Int) {
             // The Mushaf is always right-to-left: page 1 on the right, the next page comes from the left.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1, key = { it }) { index ->
-                    MushafPage(index + 1, fontSize, current)
+                    // Opened at a surah that starts mid-page: scroll to its header (or the linked ayah).
+                    MushafPage(index + 1, fontSize, current, focus = if (index + 1 == startPage) number to startAyah else null)
                 }
             }
             // The player: the recitation in progress, or this page's surah ready to recite from the page.
             val c = current
-            val pageSurahs = pageAyahs.map { it.first }.toSet()
             if (c != null && (playing || c.surah in pageSurahs)) {
                 PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, playing, failed, offlineMissing = missing, seekable = true)
             } else {
-                val (s, a) = pageAyahs.first()
+                val (s, a) = pageStart
                 PlayerBar(s, 0, playing = false, failed = false, onPlay = { QuranPlayer.play(s, a) })
             }
         }
@@ -231,7 +239,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
 
 /** One Mushaf page: surah headers where a surah begins, the basmala, then the ayahs in one justified flow. */
 @Composable
-private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.data.AyahRef?) {
+private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.data.AyahRef?, focus: Pair<Int, Int>? = null) {
     val c = Tilawa.colors
     val ayahs = remember(page) { Mushaf.ayahsOn(page) }
     val surahs = remember(page) { ayahs.map { it.first }.distinct() }
@@ -252,8 +260,13 @@ private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.da
         HorizontalDivider(color = c.border)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                tx != null -> Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+                tx != null -> {
+                  val scroll = rememberScrollState()
+                  // Where the opened surah begins on this page (its header), measured once laid out.
+                  var focusY by remember(page) { mutableStateOf<Int?>(null) }
+                  LaunchedEffect(focusY) { focusY?.let { if (it > 0) scroll.animateScrollTo((it - 24).coerceAtLeast(0)) } }
+                  Column(
+                    Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     val brand = c.brand
@@ -261,6 +274,9 @@ private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.da
                     val textColor = c.text
                     ayahs.groupBy { it.first }.forEach { (s, list) ->
                         val st = tx.getValue(s)
+                        if (focus != null && focus.first == s && focusY == null) {
+                            Box(Modifier.fillMaxWidth().height(0.dp).onGloballyPositioned { focusY = it.positionInParent().y.toInt() })
+                        }
                         if (list.first().second == 1) {
                             SurahHeader(s, st.type)
                             if (s != 1 && s != 9) Text(
@@ -287,6 +303,7 @@ private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.da
                             textAlign = TextAlign.Justify, color = textColor, modifier = Modifier.fillMaxWidth(),
                         )
                     }
+                  }
                 }
                 error -> ErrorState(t(T.loadError)) { reload++ }
                 else -> Loading(Modifier.fillMaxSize(), kind = SkeletonKind.Text, count = 6)
