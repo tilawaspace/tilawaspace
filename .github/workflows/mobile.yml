@@ -232,7 +232,10 @@ jobs:
             adb exec-out screencap -p > before.png; echo "===SHOT-BEGIN banner-before==="; base64 -w 76 before.png; echo "===SHOT-END banner-before==="
             echo "--- input sanity: tap 'اختر المدينة' (should open the city list)"
             C=$(grep -o 'text="اختر المدينة"[^>]*bounds="[^"]*"' ui.xml | grep -o 'bounds="[^"]*"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/'); echo "city button: $C"
-            adb shell getevent -p 2>/dev/null | grep -m3 -iE "touch|name" || true
+            [ -n "$C" ] && adb shell input tap $(echo $C | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); sleep 3
+            adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1; adb pull /sdcard/ui3.xml ui3.xml >/dev/null 2>&1 || true
+            grep -c 'text="اختر المدينة"' ui3.xml && echo "TAP IGNORED (still on the same screen)" || echo "tap worked (city list opened)"
+            adb shell input keyevent KEYCODE_BACK; sleep 2
             [ -n "$B" ] && adb shell input touchscreen swipe $(echo $B | awk '{x=int(($1+$3)/2); y=int(($2+$4)/2); print x, y, x, y}') 120 ; sleep 3
             adb logcat -d -s TilawaAdhan | tail -3 || true
             adb exec-out screencap -p > after.png; echo "===SHOT-BEGIN banner-after==="; base64 -w 76 after.png; echo "===SHOT-END banner-after==="
