@@ -226,10 +226,22 @@ jobs:
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord" && echo "STILL PLAYING" || echo "stopped by the volume button"
             echo "--- open the app while it sounds and tap the Stop banner"
             adb shell am start -n com.tilawaspace.app/.MainActivity; sleep 4
+            adb shell cmd statusbar collapse || true; sleep 2
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || true
             B=$(grep -o 'text="إيقاف الأذان"[^>]*bounds="[^"]*"' ui.xml | grep -o 'bounds="[^"]*"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/'); echo "banner button: $B"
             [ -n "$B" ] && adb shell input tap $(echo $B | awk '{print int(($1+$3)/2), int(($2+$4)/2)}') ; sleep 3
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord" && echo "STILL PLAYING" || echo "stopped from the app banner"
+            adb logcat -d -s TilawaAdhan | tail -4 || true
+            echo "--- again, then tap the adhan notification itself"
+            adb shell am force-stop com.tilawaspace.app; sleep 2
+            adb shell "am start -n com.tilawaspace.app/.MainActivity --es open 'ar|adhantest'"; sleep 2
+            adb shell input keyevent KEYCODE_HOME; sleep 10
+            adb shell cmd statusbar expand-notifications; sleep 2
+            adb shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1; adb pull /sdcard/ui2.xml ui2.xml >/dev/null 2>&1 || true
+            N=$(grep -o 'text="تجربة: حان الآن وقت الصلاة"[^>]*bounds="[^"]*"' ui2.xml | grep -o 'bounds="[^"]*"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/'); echo "notification: $N"
+            [ -n "$N" ] && adb shell input tap $(echo $N | awk '{print int(($1+$3)/2), int(($2+$4)/2)}') ; sleep 3
+            adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord" && echo "STILL PLAYING" || echo "stopped by tapping the notification"
+            adb shell cmd statusbar collapse || true
             echo "--- again, then the power button (screen off): the adhan should stop"
             adb shell am force-stop com.tilawaspace.app; sleep 2
             adb shell "am start -n com.tilawaspace.app/.MainActivity --es open 'ar|adhantest'"; sleep 2

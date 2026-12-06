@@ -182,6 +182,7 @@ class AdhanService : Service() {
 
         /** Stop the adhan from anywhere: the service, and the adhan-sound notifications (fallback). */
         fun stopAll(ctx: Context) {
+            android.util.Log.i("TilawaAdhan", "stop all")
             runCatching { ctx.startService(Intent(ctx, AdhanService::class.java).setAction(ACTION_STOP)) }
             runCatching { ctx.stopService(Intent(ctx, AdhanService::class.java)) }
             val nm = ctx.getSystemService(NotificationManager::class.java)
