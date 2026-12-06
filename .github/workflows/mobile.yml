@@ -230,7 +230,11 @@ jobs:
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || true
             B=$(grep -o 'text="إيقاف الأذان"[^>]*bounds="[^"]*"' ui.xml | grep -o 'bounds="[^"]*"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/'); echo "banner button: $B"
             adb exec-out screencap -p > before.png; echo "===SHOT-BEGIN banner-before==="; base64 -w 76 before.png; echo "===SHOT-END banner-before==="
-            [ -n "$B" ] && adb shell input tap $(echo $B | awk '{print int(($1+$3)/2), int(($2+$4)/2)}') ; sleep 3
+            echo "--- input sanity: tap 'اختر المدينة' (should open the city list)"
+            C=$(grep -o 'text="اختر المدينة"[^>]*bounds="[^"]*"' ui.xml | grep -o 'bounds="[^"]*"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/'); echo "city button: $C"
+            adb shell getevent -p 2>/dev/null | grep -m3 -iE "touch|name" || true
+            [ -n "$B" ] && adb shell input touchscreen swipe $(echo $B | awk '{x=int(($1+$3)/2); y=int(($2+$4)/2); print x, y, x, y}') 120 ; sleep 3
+            adb logcat -d -s TilawaAdhan | tail -3 || true
             adb exec-out screencap -p > after.png; echo "===SHOT-BEGIN banner-after==="; base64 -w 76 after.png; echo "===SHOT-END banner-after==="
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord" && echo "STILL PLAYING" || echo "stopped from the app banner"
             adb logcat -d -s TilawaAdhan | tail -4 || true
