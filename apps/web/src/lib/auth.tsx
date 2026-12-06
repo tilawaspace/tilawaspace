@@ -45,7 +45,7 @@ function storeMe(me: Me | null) {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
-  const { setLang } = useI18n();
+  const { lang } = useI18n();
   const [suspended, setSuspended] = useState<Suspension | null>(null);
   const q = useQuery({
     queryKey: ["me"],
@@ -94,11 +94,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSuspended(null);
       const { user } = await api<{ user: Me }>("/auth/me");
       qc.setQueryData(["me"], user);
-      setLang(user.locale);
+      // Signing in keeps the language the site is in; the account follows it (notifications, emails).
+      if (user.locale !== lang) {
+        api<{ user: Me }>("/users/me", { method: "PATCH", body: { locale: lang } }).then((r) => qc.setQueryData(["me"], r.user)).catch(() => {});
+      }
       qc.invalidateQueries();
       return user;
     },
-    [qc, setLang],
+    [qc, lang],
   );
 
   const logout = useCallback(() => {

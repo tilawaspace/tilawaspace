@@ -22,7 +22,8 @@ object AppState {
     private val _me = MutableStateFlow(settings.getStringOrNull(KEY_ME)?.let { runCatching { json.decodeFromString<Me>(it) }.getOrNull() })
     val me: StateFlow<Me?> = _me
 
-    private val _lang = MutableStateFlow(settings.getString(KEY_LANG, "ar"))
+    // First run: the phone's language (Arabic phones → Arabic, anything else → English); then the member's choice.
+    private val _lang = MutableStateFlow(settings.getStringOrNull(KEY_LANG) ?: com.tilawaspace.app.deviceLanguage())
     val lang: StateFlow<String> = _lang
 
     /** "system" | "light" | "dark" */
@@ -49,7 +50,12 @@ object AppState {
     fun signIn(auth: AuthResponse) {
         settings.putString(KEY_TOKEN, auth.token)
         setMe(auth.user)
-        if (auth.user.locale != _lang.value) setLang(auth.user.locale)
+        // Keep the language the app is in (signing in must not switch it); the account follows it instead,
+        // so notifications and emails arrive in the same language.
+        if (auth.user.locale != _lang.value) {
+            val want = _lang.value
+            scope.launch { runCatching { setMe(api.updateMe(kotlinx.serialization.json.buildJsonObject { put("locale", kotlinx.serialization.json.JsonPrimitive(want)) })) } }
+        }
         Realtime.start()   // reconnect with the member's token
         Push.register()    // this phone receives the member's notifications
     }

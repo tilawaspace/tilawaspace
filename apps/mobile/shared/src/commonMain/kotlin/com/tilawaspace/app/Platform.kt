@@ -138,6 +138,9 @@ expect object LocalFiles {
     fun url(name: String): String
 }
 
+/** "ar" when the phone's language is Arabic, otherwise "en". */
+expect fun deviceLanguage(): String
+
 /** Is the phone connected to the internet? Follows the system's network changes. */
 expect object Network {
     val online: StateFlow<Boolean>

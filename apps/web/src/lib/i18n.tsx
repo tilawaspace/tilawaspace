@@ -2635,7 +2635,8 @@ function initialLang(): Lang {
   } catch {
     /* ignore */
   }
-  return navigator.language?.toLowerCase().startsWith("en") ? "en" : "ar";
+  // First visit: the device/browser language (Arabic → Arabic, anything else → English).
+  return navigator.language?.toLowerCase().startsWith("ar") ? "ar" : "en";
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
