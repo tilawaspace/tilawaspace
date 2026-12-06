@@ -227,7 +227,7 @@ jobs:
             echo "--- open the app while it sounds and tap the Stop banner"
             adb shell am start -n com.tilawaspace.app/.MainActivity; sleep 4
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || true
-            B=$(grep -o 'text="إيقاف الأذان"[^>]*bounds="[^"]*"' ui.xml | grep -o 'bounds="[^"]*"' | head -1 | tr -d 'boundsa="[]' | tr ',' ' '); echo "banner button: $B"
+            B=$(grep -o 'text="إيقاف الأذان"[^>]*bounds="[^"]*"' ui.xml | grep -o 'bounds="[^"]*"' | head -1 | sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/'); echo "banner button: $B"
             [ -n "$B" ] && adb shell input tap $(echo $B | awk '{print int(($1+$3)/2), int(($2+$4)/2)}') ; sleep 3
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord" && echo "STILL PLAYING" || echo "stopped from the app banner"
             echo "--- again, then the power button (screen off): the adhan should stop"
