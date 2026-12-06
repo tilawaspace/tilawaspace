@@ -676,6 +676,7 @@ class AdhanReceiver : BroadcastReceiver() {
                 val stopPi = PendingIntent.getBroadcast(ctx, 8102, Intent(ctx, AdhanReceiver::class.java).setAction(AdhanReceiver.STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 val n = NotificationCompat.Builder(ctx, channel)
                     .addAction(0, if (runCatching { isArabic() }.getOrDefault(true)) "إيقاف الأذان" else "Stop adhan", stopPi)
+                    .setDeleteIntent(stopPi)
                     .setSmallIcon(AndroidPlatform.notificationIcon(ctx))
                     .setContentTitle(intent.getStringExtra("title") ?: "")
                     .setContentText(intent.getStringExtra("body") ?: "")
@@ -683,7 +684,7 @@ class AdhanReceiver : BroadcastReceiver() {
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_ALARM)
                     .setDefaults(NotificationCompat.DEFAULT_ALL)
-                    .setContentIntent(AndroidPlatform.launchIntent(ctx))
+                    .setContentIntent(if (full) stopPi else AndroidPlatform.launchIntent(ctx))
                     .setAutoCancel(true)
                     .build()
                 runCatching { ctx.getSystemService(NotificationManager::class.java).notify(8000 + intent.getIntExtra("id", 0), n) }

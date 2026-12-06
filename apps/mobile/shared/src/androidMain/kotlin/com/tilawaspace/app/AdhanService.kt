@@ -48,7 +48,8 @@ class AdhanService : Service() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setContentIntent(AndroidPlatform.launchIntent(this))
+            // Tapping the notification anywhere stops the adhan (like an alarm clock); swiping it away too.
+            .setContentIntent(stop)
             .setDeleteIntent(stop)
             .addAction(0, if (ar) "إيقاف الأذان" else "Stop adhan", stop)
             .setOngoing(false)
