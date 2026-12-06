@@ -55,7 +55,17 @@ class AdhanService : Service() {
             .build()
         runCatching {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, n, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
-        }.onFailure { stopSelf(); return START_NOT_STICKY }
+        }.onFailure {
+            // Not allowed at this moment: the adhan still sounds through its notification channel.
+            runCatching {
+                val alt = NotificationCompat.Builder(this, soundChannel(this, title))
+                    .setSmallIcon(AndroidPlatform.notificationIcon(this)).setContentTitle(title).setContentText(body)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_ALARM)
+                    .setContentIntent(AndroidPlatform.launchIntent(this)).setAutoCancel(true).build()
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID + 1, alt)
+            }
+            stopSelf(); return START_NOT_STICKY
+        }
         play()
         return START_NOT_STICKY
     }
@@ -75,8 +85,10 @@ class AdhanService : Service() {
         // Fajr always plays its Fajr adhan ("الصلاة خير من النوم"); the alert titles are ours ("…صلاة الفجر" / "…for Fajr").
         val adhan = (if (isFajr) listOf(prefs.getString("fajrFile", null), prefs.getString("fajrUrl", null)) else emptyList()) +
             listOf(prefs.getString("file", null), prefs.getString("url", null))
-        // The phone's alarm sound only if no adhan recording can be played at all.
+        // Then the adhan that ships inside the app (works offline, even before any download), and the phone's
+        // alarm sound only if nothing else can be played at all.
         val sources = adhan.filterNotNull().distinct().map { Uri.parse(it) } +
+            listOfNotNull(bundled(this, isFajr)) +
             listOfNotNull(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
         start(sources, attrs)
     }
@@ -133,7 +145,40 @@ class AdhanService : Service() {
 
         fun isFull(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("full", true)
 
-        /** Starts the adhan; false when the system refused (then the caller shows a normal alert). */
+        private fun isFajrTitle(title: String) = title.contains("الفجر") || title.contains("Fajr", ignoreCase = true)
+
+        /** The adhan recording that ships in the app (res/raw): Makkah, and the Fajr adhan at Fajr. */
+        fun bundled(ctx: Context, fajr: Boolean): Uri? {
+            val id = ctx.resources.getIdentifier(if (fajr) "adhan_fajr_default" else "adhan_default", "raw", ctx.packageName)
+            return if (id == 0) null else Uri.parse("android.resource://${ctx.packageName}/$id")
+        }
+
+        /**
+         * Fallback when the system won't start the adhan service from the background: a notification channel
+         * whose own sound is the bundled adhan, played on the alarm stream (heard on silent/vibrate too, like an
+         * alarm clock). Returns the channel id to post on.
+         */
+        fun soundChannel(ctx: Context, title: String): String {
+            val fajr = isFajrTitle(title)
+            val id = if (fajr) "adhan_sound_fajr_v1" else "adhan_sound_v1"
+            if (Build.VERSION.SDK_INT < 26) return id
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            if (nm.getNotificationChannel(id) == null) {
+                val ar = arabic()
+                nm.createNotificationChannel(NotificationChannel(id, if (fajr) (if (ar) "أذان الفجر" else "Fajr adhan") else (if (ar) "صوت الأذان" else "Adhan sound"), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = if (ar) "يُستخدم إذا لم يسمح الهاتف بتشغيل الأذان في الخلفية" else "Used when the phone doesn't allow the adhan to start in the background"
+                    setSound(bundled(ctx, fajr), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    enableVibration(true)
+                    setBypassDnd(false)
+                })
+            }
+            return id
+        }
+
+        /**
+         * Starts the adhan; false when the system refused (then the caller falls back to the adhan notification).
+         * Android 12+ only lets an app start this from the background when the alarm was exact.
+         */
         fun start(ctx: Context, title: String, body: String): Boolean = runCatching {
             val i = Intent(ctx, AdhanService::class.java).putExtra("title", title).putExtra("body", body)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)

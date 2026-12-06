@@ -538,6 +538,43 @@ actual object PrayerAlarms {
     }
 
     private fun isArabicSafe() = runCatching { isArabic() }.getOrDefault(true)
+
+    actual fun exactAllowed(): Boolean =
+        Build.VERSION.SDK_INT < 31 || (AndroidPlatform.context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+
+    actual fun requestExact() {
+        if (Build.VERSION.SDK_INT < 31) return
+        val ctx = AndroidPlatform.activity?.get() ?: AndroidPlatform.context
+        val i = Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName))
+        runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    }
+
+    actual fun batteryRestricted(): Boolean = runCatching {
+        val pm = AndroidPlatform.context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        !pm.isIgnoringBatteryOptimizations(AndroidPlatform.context.packageName)
+    }.getOrDefault(false)
+
+    actual fun openBatterySettings() {
+        val ctx = AndroidPlatform.activity?.get() ?: AndroidPlatform.context
+        runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    }
+
+    /** A real alarm (same receiver, same service) a few seconds from now. */
+    actual fun test(fajr: Boolean, seconds: Int) {
+        val ctx = AndroidPlatform.context
+        val ar = isArabicSafe()
+        val title = if (ar) (if (fajr) "تجربة: حان الآن وقت صلاة الفجر" else "تجربة: حان الآن وقت الصلاة") else (if (fajr) "Test: it's time for Fajr" else "Test: it's time to pray")
+        val extras = Intent().putExtra("title", title).putExtra("body", "TilawaSpace").putExtra("id", 99)
+        val intent = extras.setClass(ctx, AdhanReceiver::class.java).setAction("com.tilawaspace.ADHAN.test")
+        val pi = PendingIntent.getBroadcast(ctx, 8999, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val at = System.currentTimeMillis() + seconds * 1000L
+        runCatching {
+            if (exactAllowed()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
 }
 
 /** Shows the prayer alert; also re-arms alerts after the phone restarts. */
@@ -550,10 +587,13 @@ class AdhanReceiver : BroadcastReceiver() {
             else -> {
                 val title = intent.getStringExtra("title") ?: ""
                 val body = intent.getStringExtra("body") ?: ""
-                // Full adhan with sound (default); a plain alert if that is off or the system refuses.
-                if (AdhanService.isFull(ctx) && AdhanService.start(ctx, title, body)) return
-                PrayerAlarms.ensureChannel(ctx)
-                val n = NotificationCompat.Builder(ctx, PrayerAlarms.CHANNEL)
+                // Full adhan with sound (default) through the foreground service. If the system refuses to
+                // start it from the background, the adhan still sounds: a notification whose channel sound is
+                // the bundled adhan recording (alarm stream). A plain alert only when the full adhan is off.
+                val full = AdhanService.isFull(ctx)
+                if (full && AdhanService.start(ctx, title, body)) return
+                val channel = if (full) AdhanService.soundChannel(ctx, title) else { PrayerAlarms.ensureChannel(ctx); PrayerAlarms.CHANNEL }
+                val n = NotificationCompat.Builder(ctx, channel)
                     .setSmallIcon(AndroidPlatform.notificationIcon(ctx))
                     .setContentTitle(intent.getStringExtra("title") ?: "")
                     .setContentText(intent.getStringExtra("body") ?: "")

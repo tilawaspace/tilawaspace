@@ -98,6 +98,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     LaunchedEffect(pendingLink) { pendingLink?.let { navigator.openLink(it); DeepLinks.consumed() } }
     // Keep the adhan alerts topped up for the coming days each time the app opens.
     LaunchedEffect(Unit) {
+        if (Prayer.alertsOn && Prayer.place() != null) PrayerAlarms.requestPermission()
         runCatching { Prayer.scheduleAlerts(lang) }
         runCatching { Prayer.prefetch(lang) }
         // Remembrances for the widget.

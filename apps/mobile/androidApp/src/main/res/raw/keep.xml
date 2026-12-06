@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Used by the shared module by name (notifications), so resource shrinking must keep it. -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_notification" />
+<!-- Used by the shared module by name (notifications, the bundled default adhan), so resource shrinking must keep them. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_notification,@raw/adhan_default,@raw/adhan_fajr_default" />

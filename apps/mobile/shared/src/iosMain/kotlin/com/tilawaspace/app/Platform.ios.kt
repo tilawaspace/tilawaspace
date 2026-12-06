@@ -385,6 +385,22 @@ actual object PrayerAlarms {
     actual fun cancelAll() {
         UNUserNotificationCenter.currentNotificationCenter().removePendingNotificationRequestsWithIdentifiers((0 until 64).map { "$PREFIX$it" })
     }
+
+    actual fun exactAllowed(): Boolean = true
+    actual fun requestExact() {}
+    actual fun batteryRestricted(): Boolean = false
+    actual fun openBatterySettings() {}
+
+    actual fun test(fajr: Boolean, seconds: Int) {
+        val ar = runCatching { com.tilawaspace.app.data.AppState.lang.value == "ar" }.getOrDefault(true)
+        val content = UNMutableNotificationContent().apply {
+            setTitle(if (ar) (if (fajr) "تجربة: حان الآن وقت صلاة الفجر" else "تجربة: حان الآن وقت الصلاة") else (if (fajr) "Test: it's time for Fajr" else "Test: it's time to pray"))
+            setBody("TilawaSpace")
+            setSound(UNNotificationSound.defaultSound)
+        }
+        val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds.toDouble().coerceAtLeast(1.0), repeats = false)
+        UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(UNNotificationRequest.requestWithIdentifier("${PREFIX}test", content, trigger), withCompletionHandler = null)
+    }
 }
 
 // ---------------------------------------------------------------- Photos

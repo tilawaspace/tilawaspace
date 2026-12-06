@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import androidx.compose.material3.Button
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -468,11 +469,49 @@ private fun AdhanSoundCard() {
                     if (ar) "يُشغَّل الأذان على مستوى صوت المنبّه، ويمكنك إيقافه من الإشعار." else "The adhan plays at alarm volume; stop it from the notification.",
                     color = c.muted, style = MaterialTheme.typography.bodySmall,
                 )
+                AdhanReadiness()
             }
         }
     }
 }
 
+
+/**
+ * What the phone needs so the adhan sounds on time, with a button for each missing setting, and a real test:
+ * the same alarm as prayer time, 10 seconds from now (the screen can be locked meanwhile).
+ */
+@Composable
+private fun AdhanReadiness() {
+    val ar = isAr()
+    val c = Tilawa.colors
+    var exact by remember { mutableStateOf(PrayerAlarms.exactAllowed()) }
+    var battery by remember { mutableStateOf(PrayerAlarms.batteryRestricted()) }
+    var testing by remember { mutableStateOf(false) }
+    // Re-check while this card is on screen (the person comes back from the settings screen).
+    LaunchedEffect(Unit) { while (true) { delay(1500); exact = PrayerAlarms.exactAllowed(); battery = PrayerAlarms.batteryRestricted() } }
+    LaunchedEffect(testing) { if (testing) { delay(12_000); testing = false } }
+    if (!exact) Surface(shape = RoundedCornerShape(12.dp), color = c.goldSoft, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (ar) "لازم إذن «المنبهات والتذكيرات»" else "\"Alarms & reminders\" is needed", fontWeight = FontWeight.SemiBold)
+            Text(
+                if (ar) "بدونه قد يؤخّر الهاتف التنبيه ولا يسمح بتشغيل الأذان كاملًا في وقته. فعّله مرة واحدة." else "Without it the phone may delay the alert and not let the full adhan play on time. Allow it once.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Button(onClick = { PrayerAlarms.requestExact() }) { Text(if (ar) "السماح الآن" else "Allow now") }
+        }
+    }
+    if (battery) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            if (ar) "لو الأذان لم يُرفع أحيانًا: اجعل البطارية «بدون قيود» للتطبيق." else "If the adhan sometimes doesn't sound: set the app's battery to \"Unrestricted\".",
+            color = c.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = { PrayerAlarms.openBatterySettings() }) { Text(if (ar) "الإعدادات" else "Settings") }
+    }
+    OutlinedButton(onClick = { testing = true; PrayerAlarms.test(fajr = false) }, enabled = !testing, modifier = Modifier.fillMaxWidth()) {
+        Icon(PhR.BellRinging, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp))
+        Text(if (testing) (if (ar) "سيُرفع الأذان بعد ثوانٍ… يمكنك قفل الشاشة" else "The adhan will sound in a few seconds… you can lock the screen") else (if (ar) "جرّب أذان وقت الصلاة (بعد ١٠ ثوانٍ)" else "Test the prayer-time adhan (in 10 seconds)"))
+    }
+}
 
 /** Listen button: a spinner while the recording loads, stop while it plays; the play arrow follows the reading direction. */
 @Composable

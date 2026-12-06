@@ -61,6 +61,16 @@ expect object PrayerAlarms {
     /** Sound at prayer time: [full] plays the adhan recording ([file] on the phone, else [url]); otherwise a
      *  notification sound. [fajrFile]/[fajrUrl]: the Fajr adhan (null = the same voice at Fajr). */
     fun setSound(full: Boolean, file: String?, url: String?, fajrFile: String?, fajrUrl: String?)
+    /** The phone lets the app ring at the exact minute (Android 12+: "Alarms & reminders"). Without it the
+     *  system may delay the alert and refuse to start the adhan sound from the background. */
+    fun exactAllowed(): Boolean
+    /** Opens the system screen where "Alarms & reminders" is allowed for the app. */
+    fun requestExact()
+    /** The phone may stop the app in the background to save battery (some brands do this aggressively). */
+    fun batteryRestricted(): Boolean
+    fun openBatterySettings()
+    /** Rings the real prayer-time adhan through the same alarm path in [seconds] seconds (to check it works). */
+    fun test(fajr: Boolean, seconds: Int = 10)
 }
 
 /** Asks for location access; calls back with (lat, lng) or null. */

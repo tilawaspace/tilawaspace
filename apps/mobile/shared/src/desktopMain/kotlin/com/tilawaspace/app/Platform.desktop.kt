@@ -50,6 +50,11 @@ actual object PrayerAlarms {
     actual fun schedule(alerts: List<Triple<Long, String, String>>) { println("prayer alerts: ${alerts.size}") }
     actual fun cancelAll() {}
     actual fun setSound(full: Boolean, file: String?, url: String?, fajrFile: String?, fajrUrl: String?) {}
+    actual fun exactAllowed(): Boolean = true
+    actual fun requestExact() {}
+    actual fun batteryRestricted(): Boolean = false
+    actual fun openBatterySettings() {}
+    actual fun test(fajr: Boolean, seconds: Int) {}
 }
 
 @Composable

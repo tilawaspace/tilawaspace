@@ -45,8 +45,9 @@ object Prayer {
         set(v) { AppState.setPref("prayer.madhab", v) }
 
     var alertsOn: Boolean
-        get() = AppState.pref("prayer.alerts") == "1"
-        set(v) { AppState.setPref("prayer.alerts", if (v) "1" else null) }
+        // On by default (the adhan at prayer time is what people expect); "0" once turned off.
+        get() = AppState.pref("prayer.alerts") != "0"
+        set(v) { AppState.setPref("prayer.alerts", if (v) "1" else "0") }
 
     /**
      * Prayer times for a day. Every day fetched is kept on the device (the next 30 days are fetched in the
