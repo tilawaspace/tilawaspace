@@ -92,7 +92,38 @@ class AdhanService : Service() {
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_EXPORTED) else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(r, f)
             keys = r
         }
+        // Volume keys: while the adhan plays it is the active media session with its own (remote) volume, so the
+        // system hands the volume keys to it (screen on or off) — any press stops the adhan. Headset buttons too.
+        runCatching {
+            session = android.support.v4.media.session.MediaSessionCompat(this, "tilawa-adhan").apply {
+                setCallback(object : android.support.v4.media.session.MediaSessionCompat.Callback() {
+                    override fun onPause() = stopSelf()
+                    override fun onStop() = stopSelf()
+                    override fun onPlay() = stopSelf()
+                    override fun onMediaButtonEvent(mediaButtonEvent: Intent?): Boolean { stopSelf(); return true }
+                })
+                setPlaybackState(
+                    android.support.v4.media.session.PlaybackStateCompat.Builder()
+                        .setActions(android.support.v4.media.session.PlaybackStateCompat.ACTION_STOP or android.support.v4.media.session.PlaybackStateCompat.ACTION_PAUSE or android.support.v4.media.session.PlaybackStateCompat.ACTION_PLAY_PAUSE)
+                        .setState(android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING, 0, 1f).build(),
+                )
+                setPlaybackToRemote(object : androidx.media.VolumeProviderCompat(VOLUME_CONTROL_RELATIVE, 10, 5) {
+                    override fun onAdjustVolume(direction: Int) { if (System.currentTimeMillis() - startedAt > 1000) stopSelf() }
+                })
+                isActive = true
+            }
+        }
+        // Backup: any change of a volume level (the alarm volume moved) also stops it.
+        runCatching {
+            val obs = object : android.database.ContentObserver(android.os.Handler(mainLooper)) {
+                override fun onChange(selfChange: Boolean) { if (System.currentTimeMillis() - startedAt > 1500) stopSelf() }
+            }
+            contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, obs)
+            volumeObserver = obs
+        }
     }
+    private var session: android.support.v4.media.session.MediaSessionCompat? = null
+    private var volumeObserver: android.database.ContentObserver? = null
 
     private fun play() {
         playing.value = true
@@ -146,6 +177,8 @@ class AdhanService : Service() {
     override fun onDestroy() {
         playing.value = false
         keys?.let { runCatching { unregisterReceiver(it) } }; keys = null
+        session?.let { runCatching { it.isActive = false; it.release() } }; session = null
+        volumeObserver?.let { runCatching { contentResolver.unregisterContentObserver(it) } }; volumeObserver = null
         stopPlayer()
         if (Build.VERSION.SDK_INT >= 26) focus?.let { (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
         runCatching { if (wake?.isHeld == true) wake?.release() }

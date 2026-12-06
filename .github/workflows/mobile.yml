@@ -222,6 +222,13 @@ jobs:
             echo "--- volume button pressed: the adhan should stop"
             adb shell input keyevent KEYCODE_VOLUME_DOWN; sleep 3
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord" && echo "STILL PLAYING" || echo "stopped by the volume button"
+            echo "--- again, then the power button (screen off): the adhan should stop"
+            adb shell "am start -n com.tilawaspace.app/.MainActivity --es open 'ar|adhantest'"; sleep 2
+            adb shell input keyevent KEYCODE_HOME; sleep 10
+            adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord" || echo "service: none (did not start)"
+            adb shell input keyevent KEYCODE_POWER; sleep 3
+            adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord" && echo "STILL PLAYING" || echo "stopped by the power button"
+            adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true; sleep 2
             adb shell am force-stop com.tilawaspace.app; sleep 3
             echo "=== 2. exact alarm NOT allowed (Android 14 default), Fajr, app in the background: the adhan-sound channel plays ==="
             adb shell appops set com.tilawaspace.app SCHEDULE_EXACT_ALARM deny || true
