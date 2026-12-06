@@ -47,11 +47,19 @@ object Adhan {
     private val _downloading = MutableStateFlow<String?>(null)
     val downloading: StateFlow<String?> = _downloading
 
+    /** The voice whose recordings (adhan + its Fajr adhan) are being saved right now, for the loading shown on its row. */
+    private val _downloadingVoice = MutableStateFlow<String?>(null)
+    val downloadingVoice: StateFlow<String?> = _downloadingVoice
+
     /** Keep the chosen recording (and the Fajr adhan) on the phone so they play offline; safe to call often. */
     suspend fun ensureDownloaded(id: String = voice): Boolean {
-        val ok = download(id)
-        download(fajrOf(id)) // Fajr always has its own adhan
-        return ok
+        if (isDownloaded(id) && isDownloaded(fajrOf(id))) return true
+        _downloadingVoice.value = id
+        try {
+            val ok = download(id)
+            download(fajrOf(id)) // Fajr always has its own adhan
+            return ok
+        } finally { if (_downloadingVoice.value == id) _downloadingVoice.value = null }
     }
 
     private suspend fun download(id: String): Boolean {

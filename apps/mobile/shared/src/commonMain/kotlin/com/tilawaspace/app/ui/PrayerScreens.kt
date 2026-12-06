@@ -418,12 +418,14 @@ private fun AdhanSoundCard() {
     val preview = remember { com.tilawaspace.app.AudioPlayer() }
     DisposableEffect(Unit) { onDispose { preview.release() } }
     val playingUrl by preview.playingUrl.collectAsState()
-    val downloading by Adhan.downloading.collectAsState()
+    val downloading by Adhan.downloadingVoice.collectAsState()
+    var retry by remember { mutableStateOf(0) }
     var full by remember { mutableStateOf(Adhan.full) }
     var voice by remember { mutableStateOf(Adhan.voice) }
     var failed by remember { mutableStateOf(false) }
     // Keep the chosen recording on the phone so the adhan also plays offline.
-    LaunchedEffect(voice, full) { Adhan.apply(); if (full) failed = !Adhan.ensureDownloaded(voice) }
+    // Choosing a voice saves it on the phone right away (with its Fajr adhan), so it plays offline at prayer time.
+    LaunchedEffect(voice, full, retry) { failed = false; Adhan.apply(); if (full) failed = !Adhan.ensureDownloaded(voice) }
 
     Card {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -444,7 +446,14 @@ private fun AdhanSoundCard() {
                         Column(Modifier.weight(1f)) {
                             Text(if (ar) v.ar else v.en, style = MaterialTheme.typography.bodyLarge)
                             when {
-                                downloading == v.id -> Text(if (ar) "جارٍ الحفظ على الجهاز…" else "Saving to the phone…", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                                downloading == v.id -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = c.brand)
+                                    Text(if (ar) "جارٍ تحميل الأذان على الجهاز…" else "Downloading to the phone…", color = c.brand, style = MaterialTheme.typography.bodySmall)
+                                }
+                                failed && voice == v.id -> Text(
+                                    if (ar) "تعذّر التحميل · اضغط لإعادة المحاولة" else "Download failed · tap to retry", color = c.danger, style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.clickable { retry++ },
+                                )
                                 Adhan.isDownloaded(v.id) -> Text(if (ar) "محفوظ — يعمل بدون إنترنت" else "Saved — works offline", color = c.muted, style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -461,10 +470,6 @@ private fun AdhanSoundCard() {
                     val fUrl = Adhan.previewUrl(Adhan.fajrOf(voice))
                     PreviewButton(playingUrl == fUrl, preview) { if (playingUrl == fUrl) preview.pause() else preview.play(fUrl) }
                 }
-                if (failed && downloading == null) Text(
-                    if (ar) "تعذّر حفظ الأذان على الجهاز الآن، سيُشغَّل من الإنترنت وسنعيد المحاولة لاحقًا." else "Couldn't save the adhan to the phone now; it will play online and we'll retry later.",
-                    color = c.muted, style = MaterialTheme.typography.bodySmall,
-                )
                 Text(
                     if (ar) "يُشغَّل الأذان على مستوى صوت المنبّه، ويمكنك إيقافه من الإشعار." else "The adhan plays at alarm volume; stop it from the notification.",
                     color = c.muted, style = MaterialTheme.typography.bodySmall,
@@ -486,10 +491,8 @@ private fun AdhanReadiness() {
     val c = Tilawa.colors
     var exact by remember { mutableStateOf(PrayerAlarms.exactAllowed()) }
     var battery by remember { mutableStateOf(PrayerAlarms.batteryRestricted()) }
-    var testing by remember { mutableStateOf(false) }
     // Re-check while this card is on screen (the person comes back from the settings screen).
     LaunchedEffect(Unit) { while (true) { delay(1500); exact = PrayerAlarms.exactAllowed(); battery = PrayerAlarms.batteryRestricted() } }
-    LaunchedEffect(testing) { if (testing) { delay(12_000); testing = false } }
     if (!exact) Surface(shape = RoundedCornerShape(12.dp), color = c.goldSoft, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (ar) "لازم إذن «المنبهات والتذكيرات»" else "\"Alarms & reminders\" is needed", fontWeight = FontWeight.SemiBold)
@@ -506,10 +509,6 @@ private fun AdhanReadiness() {
             color = c.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
         )
         TextButton(onClick = { PrayerAlarms.openBatterySettings() }) { Text(if (ar) "الإعدادات" else "Settings") }
-    }
-    OutlinedButton(onClick = { testing = true; PrayerAlarms.test(fajr = false) }, enabled = !testing, modifier = Modifier.fillMaxWidth()) {
-        Icon(PhR.BellRinging, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp))
-        Text(if (testing) (if (ar) "سيُرفع الأذان بعد ثوانٍ… يمكنك قفل الشاشة" else "The adhan will sound in a few seconds… you can lock the screen") else (if (ar) "جرّب أذان وقت الصلاة (بعد ١٠ ثوانٍ)" else "Test the prayer-time adhan (in 10 seconds)"))
     }
 }
 
