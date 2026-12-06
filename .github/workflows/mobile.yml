@@ -229,6 +229,8 @@ jobs:
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord|isForeground" || echo "service: none (refused in background)"
             adb shell dumpsys notification --noredact | grep -E "channel=adhan|pkg=com.tilawaspace" | head -5 || true
             echo "--- alarm-stream players:"; adb shell dumpsys audio | grep -iE "AudioPlaybackConfiguration|usage=" | grep -iE "tilawa|10[0-9]{3}/|USAGE_ALARM|state:" | head -12 || echo "(no player)"
+            echo "=== crashes ==="
+            adb logcat -d -b crash | tail -60 || true
             echo "=== app log ==="
             adb logcat -d | grep -iE "AdhanService|ForegroundService|MediaPlayer|tilawaspace|AudioTrack" | grep -iE "adhan|exception|not allowed|error|start|prepare" | tail -25 || true
 

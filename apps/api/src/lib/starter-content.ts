@@ -126,12 +126,17 @@ async function makeAdminOfficial() {
       ...(taken ? {} : { username: "tilawaspace" }),
       displayName: "مجتمع تلاوة",
       bio: "الحساب الرسمي لمجتمع تلاوة — منصة تجمع أهل القرآن: تلاوة وتعلّم وتواصل.",
-      avatarUrl: "/brand/tilawaspace-icon-512.png",
+      avatarUrl: "/brand/tilawaspace-mark-512.png",
       isVerified: true,
     },
   });
   if (taken) console.warn("[starter] username @tilawaspace is taken by another member; the official account keeps its username");
   console.log("[starter] official account ready");
+}
+
+/** New logo (2026-12): the official account moves to the new mark — only if it still has the old one. */
+async function officialNewMark() {
+  await prisma.user.updateMany({ where: { avatarUrl: "/brand/tilawaspace-icon-512.png" }, data: { avatarUrl: "/brand/tilawaspace-mark-512.png" } });
 }
 
 async function ensurePlayReviewer() {
@@ -156,4 +161,5 @@ export async function runStarterSetup() {
   await once("starter.avatars.v1", clearContentAvatars);
   await once("starter.official.v1", makeAdminOfficial);
   await once("starter.playreview.v1", ensurePlayReviewer);
+  await once("starter.official-mark.v2", officialNewMark);
 }

@@ -2055,3 +2055,6 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 .reader-player { flex-wrap: wrap; row-gap: 4px; }
 .rp-seek { display: flex; align-items: center; gap: 10px; flex: 0 0 100%; order: -1; }
 .rp-seek input[type="range"] { flex: 1; min-width: 0; accent-color: var(--brand); height: 22px; cursor: pointer; }
+
+/* Code / PIN fields: the placeholder dots sit in the middle too (beats the per-language placeholder alignment). */
+html[dir] input.code-input::placeholder { text-align: center; }

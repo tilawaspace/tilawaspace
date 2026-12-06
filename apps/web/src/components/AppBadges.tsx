@@ -23,7 +23,7 @@ export function AppQr({ compact = false }: { compact?: boolean }) {
   const url = `${window.location.origin}/app`;
   return (
     <div className={`app-qr ${compact ? "compact" : ""}`}>
-      <div className="app-qr-code"><BrandQr value={url} size={compact ? 136 : 176} label={t("store.qrLabel")} logo="/brand/tilawaspace-icon-512.png" /></div>
+      <div className="app-qr-code"><BrandQr value={url} size={compact ? 136 : 176} label={t("store.qrLabel")} logo="/brand/tilawaspace-mark-512.png" /></div>
       <div className="app-qr-text">
         <strong>{t("store.qrTitle")}</strong>
         <span className="small muted">{t("store.qrText")}</span>
