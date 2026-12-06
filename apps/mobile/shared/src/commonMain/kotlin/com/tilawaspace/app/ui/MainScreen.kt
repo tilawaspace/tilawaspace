@@ -70,6 +70,9 @@ fun MainScreen() {
     val me by AppState.me.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(nav.startTab) }
     var unread by remember { mutableIntStateOf(0) }
+    // Cleared at once when the notifications are opened.
+    val badge by NotifBadge.count.collectAsState()
+    LaunchedEffect(badge) { unread = badge }
     var feedKey by remember { mutableIntStateOf(0) }
     val feedList = androidx.compose.runtime.key(feedKey) { androidx.compose.foundation.lazy.rememberLazyListState() }
     var feedRefresh by remember { mutableIntStateOf(0) }
@@ -82,7 +85,7 @@ fun MainScreen() {
     var unreadMsgs by remember { mutableIntStateOf(0) }
     fun refreshUnread() {
         if (me != null) scope.launch {
-            runCatching { AppState.api.unreadCount() }.onSuccess { unread = it }
+            runCatching { AppState.api.unreadCount() }.onSuccess { unread = it; NotifBadge.count.value = it }
             runCatching { AppState.api.messageUnread() }.onSuccess { unreadMsgs = it.inbox + it.requests }
         }
     }
@@ -154,7 +157,7 @@ fun MainScreen() {
                         if (unreadMsgs > 0) BadgedBox(badge = { CountBadge(unreadMsgs) }) { Icon(PhR.ChatsCircle, t(T3.messages)) }
                         else Icon(PhR.ChatsCircle, t(T3.messages))
                     }
-                    if (tab == 0) IconButton(onClick = { if (me == null) nav.push(Screen.Login) else nav.push(Screen.Notifications) }) {
+                    if (tab == 0) IconButton(onClick = { if (me == null) nav.push(Screen.Login) else { NotifBadge.clear(); nav.push(Screen.Notifications) } }) {
                         if (unread > 0) BadgedBox(badge = { CountBadge(unread) }) {
                             Icon(PhR.Bell, t(T.notifications))
                         } else Icon(PhR.Bell, t(T.notifications))

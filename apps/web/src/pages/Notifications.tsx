@@ -2,6 +2,8 @@ import { askConfirm } from "../components/ConfirmDialog";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
+import { useEffect } from "react";
+import { markNotificationsSeen } from "../lib/notifSeen";
 import { useI18n, useTimeAgo } from "../lib/i18n";
 import type { Notification } from "../lib/types";
 import { Avatar, InfiniteList, PageHeader } from "../components/ui";
@@ -83,6 +85,8 @@ export function NotificationsPage() {
     qc.invalidateQueries({ queryKey: ["notifications"] });
     qc.invalidateQueries({ queryKey: ["unread"] });
   };
+  // Opening the page counts the notifications as seen (the bell badge clears).
+  useEffect(() => { markNotificationsSeen(qc); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const del = useMutation({ mutationFn: (id: string) => api(`/notifications/${id}`, { method: "DELETE" }), onSuccess: refresh });
   const delAll = useMutation({ mutationFn: () => api("/notifications", { method: "DELETE" }), onSuccess: refresh });
   const markAll = useMutation({

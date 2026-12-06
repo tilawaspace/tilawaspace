@@ -61,6 +61,9 @@ fun NotificationsScreen(contentPadding: PaddingValues, onChanged: () -> Unit) {
     LaunchedEffect(Unit) { Realtime.events.collect { if (it.type == "notification") pager.refresh() } }
     val list = rememberLazyListState()
     AutoLoad(pager, list)
+    // Opening the screen counts the notifications as seen: the server marks them read (the bell badge clears),
+    // while the list keeps the new ones highlighted for as long as they are on screen.
+    LaunchedEffect(Unit) { runCatching { AppState.api.markAllRead() }; NotifBadge.clear(); onChanged() }
 
     ScreenFrame(
         title = t(T.notifications),
@@ -198,4 +201,11 @@ private fun AnnouncementRow(n: NotificationItem, unread: Boolean, lang: String, 
             RowChevron(tint = c.brand, size = 18.dp)
         }
     }
+}
+
+
+/** The unread-notifications count shown on the bell, shared so opening the notifications clears it at once. */
+object NotifBadge {
+    val count = kotlinx.coroutines.flow.MutableStateFlow(0)
+    fun clear() { count.value = 0 }
 }

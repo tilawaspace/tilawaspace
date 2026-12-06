@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Checks } from "@phosphor-icons/react";
 import { api } from "../lib/api";
+import { markNotificationsSeen } from "../lib/notifSeen";
 import { useI18n } from "../lib/i18n";
 import type { Notification, Page } from "../lib/types";
 import { NotifRow } from "../pages/Notifications";
@@ -28,6 +29,8 @@ export function NotificationsMenu({ unread }: { unread: number }) {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["notifications"] }); qc.invalidateQueries({ queryKey: ["unread"] }); },
   });
   useEffect(() => setOpen(false), [loc.pathname]);
+  // Opened and the latest are on screen: they count as seen (badge clears).
+  useEffect(() => { if (open && latest.isSuccess) markNotificationsSeen(qc); }, [open, latest.isSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent | TouchEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
