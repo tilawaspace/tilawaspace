@@ -151,33 +151,43 @@ fun AudioRow(url: String, title: String = "") {
     var position by remember(url) { mutableStateOf(0L) }
     var duration by remember(url) { mutableStateOf(0L) }
     var dragging by remember(url) { mutableStateOf<Float?>(null) }
+    // Seek asked for before the length is known (not loaded yet): applied as soon as it is.
+    var pendingSeek by remember(url) { mutableStateOf<Float?>(null) }
+    fun start() { com.tilawaspace.app.data.NowPlaying.started(url, title); audio.setSpeed(audioSpeed); audio.play(url) }
     LaunchedEffect(isLoaded, isPlaying) {
         while (isLoaded) {
-            if (dragging == null) position = audio.positionMs()
             audio.durationMs().takeIf { it > 0 }?.let { duration = it }
+            pendingSeek?.let { f -> if (duration > 0) { val ms = (f * duration).toLong(); audio.seekTo(ms); position = ms; pendingSeek = null } }
+            if (dragging == null && pendingSeek == null) position = audio.positionMs()
             if (!isPlaying) break
             kotlinx.coroutines.delay(250)
         }
         if (!isLoaded) position = 0
     }
+    val waiting = rememberAudioPreparing(isPlaying, url)
     Surface(shape = RoundedCornerShape(50), color = Tilawa.colors.surface2, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledIconButton(
-                onClick = { if (isPlaying) audio.pause() else { com.tilawaspace.app.data.NowPlaying.started(url, title); audio.setSpeed(audioSpeed); audio.play(url) } },
+                onClick = { if (isPlaying) audio.pause() else start() },
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand),
                 modifier = Modifier.size(38.dp),
             ) {
-                if (rememberAudioPreparing(isPlaying, url)) ButtonSpinner()
+                if (waiting || (isPlaying && pendingSeek != null)) ButtonSpinner()
                 else Icon(if (isPlaying) PhF.Pause else PhF.Play, contentDescription = if (isPlaying) t(T.pause) else t(T.play), modifier = Modifier.size(22.dp))
             }
             SeekBar(
-                fraction = dragging ?: if (duration > 0) position.toFloat() / duration else 0f,
-                enabled = isLoaded && duration > 0,
+                fraction = dragging ?: pendingSeek ?: if (duration > 0) position.toFloat() / duration else 0f,
+                // Always usable: before the audio has loaded, the chosen point is kept and playback starts there.
+                enabled = true,
                 onSeeking = { dragging = it },
-                onSeek = { f -> val ms = (f * duration).toLong(); audio.seekTo(ms); position = ms; dragging = null },
+                onSeek = { f ->
+                    dragging = null
+                    if (isLoaded && duration > 0) { val ms = (f * duration).toLong(); audio.seekTo(ms); position = ms }
+                    else { pendingSeek = f; if (!isLoaded) start() }
+                },
                 modifier = Modifier.weight(1f),
             )
-            val shown = dragging?.let { (it * duration).toLong() } ?: position
+            val shown = (dragging ?: pendingSeek)?.let { (it * duration).toLong() } ?: position
             Text(
                 "\u2066${clock(shown)} / ${if (duration > 0) clock(duration) else "--:--"}\u2069",
                 color = Tilawa.colors.muted, style = MaterialTheme.typography.labelSmall,
@@ -347,22 +357,29 @@ fun PostImage(url: String?, modifier: Modifier = Modifier) {
 }
 
 /**
- * True while [active] audio is still being fetched (no length known yet). Shown only after a short moment, so
- * files on the phone and quick streams don't flash a spinner. [key] restarts it for a new track.
+ * True while [active] audio should be sounding but isn't moving: still downloading, buffering after a seek,
+ * or a slow connection. Watches the position itself, so it works the same on Android and iOS, for streams
+ * and files. Shown only after a short moment so local files and quick streams never flash a spinner.
+ * [key] restarts it for a new track.
  */
 @Composable
 fun rememberAudioPreparing(active: Boolean, key: Any? = null): Boolean {
     val audio = LocalAudio.current
-    var preparing by remember { mutableStateOf(false) }
+    var waiting by remember { mutableStateOf(false) }
     LaunchedEffect(active, key) {
-        preparing = false
+        waiting = false
         if (!active) return@LaunchedEffect
-        kotlinx.coroutines.delay(350)
-        var waited = 0
-        while (audio.durationMs() <= 0L && waited < 30_000) { preparing = true; kotlinx.coroutines.delay(200); waited += 200 }
-        preparing = false
+        var last = -1L
+        var still = 0
+        while (true) {
+            kotlinx.coroutines.delay(200)
+            val pos = audio.positionMs()
+            still = if (audio.durationMs() <= 0L || pos == last) still + 1 else 0
+            last = pos
+            waiting = still >= 3 // ~0.6 s without progress
+        }
     }
-    return preparing
+    return waiting
 }
 
 /** Small spinner that takes the place of a play icon while the audio loads. */

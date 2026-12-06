@@ -124,6 +124,8 @@ actual class AudioPlayer actual constructor() {
         set(v) { field = v; _loaded.value = v }
     private var observers = mutableListOf<Any>()
     private var watchdog: NSTimer? = null
+    /** A seek asked for before the item was ready: applied as soon as it is. */
+    private var pendingSeek: Long? = null
 
     actual fun play(url: String, onDone: (ok: Boolean) -> Unit) {
         // Plays with the silent switch on and keeps playing in the background (UIBackgroundModes: audio).
@@ -145,7 +147,12 @@ actual class AudioPlayer actual constructor() {
             }
             // A URL that can't be loaded never posts "failed to play to end": watch the item's status.
             watchdog = NSTimer.scheduledTimerWithTimeInterval(0.5, repeats = true) { _ ->
-                if (player?.currentItem?.status == AVPlayerItemStatusFailed) finished(url, false, onDone)
+                val st = player?.currentItem?.status
+                if (st == AVPlayerItemStatusFailed) finished(url, false, onDone)
+                else if (st == platform.AVFoundation.AVPlayerItemStatusReadyToPlay) pendingSeek?.let { ms ->
+                    pendingSeek = null
+                    player?.seekToTime(CMTimeMakeWithSeconds(ms / 1000.0, 600))
+                }
             }
         }
         player?.play()
@@ -165,7 +172,11 @@ actual class AudioPlayer actual constructor() {
         return if (s.isNaN() || s.isInfinite() || s < 0) 0L else (s * 1000).toLong()
     }
 
-    actual fun seekTo(ms: Long) { player?.seekToTime(CMTimeMakeWithSeconds(ms / 1000.0, 600)) }
+    actual fun seekTo(ms: Long) {
+        val p = player ?: return
+        if (p.currentItem?.status == platform.AVFoundation.AVPlayerItemStatusReadyToPlay) p.seekToTime(CMTimeMakeWithSeconds(ms / 1000.0, 600))
+        else pendingSeek = ms
+    }
 
     actual fun setSpeed(speed: Float) {
         this.speed = speed
@@ -181,6 +192,7 @@ actual class AudioPlayer actual constructor() {
 
     private fun clear() {
         watchdog?.invalidate(); watchdog = null
+        pendingSeek = null
         observers.forEach { NSNotificationCenter.defaultCenter.removeObserver(it) }
         observers.clear()
         player?.pause(); player = null; loaded = null
@@ -250,12 +262,17 @@ actual fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit
 
 private class LocationDelegate(
     val onHeading: (Double) -> Unit = {},
+    val onHeadingAccuracy: (Double) -> Unit = {},
     val onLocation: (Pair<Double, Double>?) -> Unit = {},
 ) : NSObject(), CLLocationManagerDelegateProtocol {
     override fun locationManager(manager: CLLocationManager, didUpdateHeading: CLHeading) {
         val h = if (didUpdateHeading.trueHeading >= 0) didUpdateHeading.trueHeading else didUpdateHeading.magneticHeading
         onHeading(h)
+        onHeadingAccuracy(didUpdateHeading.headingAccuracy)
     }
+
+    // Let iOS show its own calibration screen when the compass needs it.
+    override fun locationManagerShouldDisplayHeadingCalibration(manager: CLLocationManager): Boolean = true
 
     override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
         val loc = didUpdateLocations.lastOrNull() as? CLLocation ?: return
@@ -278,17 +295,27 @@ private class LocationDelegate(
 actual class Compass actual constructor() {
     private val _heading = MutableStateFlow<Double?>(null)
     actual val heading: StateFlow<Double?> = _heading
+    private val _calibrate = MutableStateFlow(false)
+    actual val needsCalibration: StateFlow<Boolean> = _calibrate
     private val manager = CLLocationManager()
-    private val delegate = LocationDelegate(onHeading = { _heading.value = it })
+    private val delegate = LocationDelegate(
+        onHeading = { _heading.value = it },
+        // Negative = invalid; above ~25° the needle can't be trusted.
+        onHeadingAccuracy = { _calibrate.value = it < 0 || it > 25 },
+    )
 
     actual fun start(lat: Double, lng: Double) {
         if (!CLLocationManager.headingAvailable()) { _heading.value = null; return }
         manager.delegate = delegate
         manager.headingFilter = 1.0
+        // trueHeading (true north) is only filled in while location updates run; otherwise iOS gives the
+        // magnetic heading only, which is off by the local declination.
+        manager.desiredAccuracy = kCLLocationAccuracyKilometer
+        manager.startUpdatingLocation()
         manager.startUpdatingHeading()
     }
 
-    actual fun stop() { manager.stopUpdatingHeading() }
+    actual fun stop() { manager.stopUpdatingHeading(); manager.stopUpdatingLocation() }
 }
 
 private object LocationHolder {

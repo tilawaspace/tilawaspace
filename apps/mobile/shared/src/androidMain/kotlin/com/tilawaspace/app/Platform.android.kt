@@ -95,6 +95,8 @@ actual class AudioPlayer actual constructor() {
     actual val loadedUrl: StateFlow<String?> = _loaded
     private var player: MediaPlayer? = null
     private var prepared = false
+    /** A seek asked for before the track was ready: applied as soon as it is. */
+    private var pendingSeek: Long? = null
     private var speed = 1f
     private var loaded: String? = null
         set(v) { field = v; _loaded.value = v }
@@ -111,7 +113,11 @@ actual class AudioPlayer actual constructor() {
             setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             // Keeps the CPU awake so a surah keeps playing with the screen off.
             setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
-            setOnPreparedListener { prepared = true; it.start(); applySpeed(it) }
+            setOnPreparedListener {
+                prepared = true
+                pendingSeek?.let { ms -> runCatching { it.seekTo(ms.toInt()) } }; pendingSeek = null
+                it.start(); applySpeed(it)
+            }
             setOnCompletionListener { finished(this, url, true, onDone) }
             setOnErrorListener { mp, _, _ -> finished(mp, url, false, onDone); true }
             try {
@@ -134,7 +140,7 @@ actual class AudioPlayer actual constructor() {
 
     private fun stopPlayer() {
         runCatching { player?.release() }
-        player = null; loaded = null; prepared = false
+        player = null; loaded = null; prepared = false; pendingSeek = null
     }
 
     private fun applySpeed(mp: MediaPlayer) {
@@ -143,7 +149,9 @@ actual class AudioPlayer actual constructor() {
 
     actual fun positionMs(): Long = if (prepared) runCatching { player?.currentPosition?.toLong() }.getOrNull() ?: 0L else 0L
     actual fun durationMs(): Long = if (prepared) runCatching { player?.duration?.toLong()?.coerceAtLeast(0L) }.getOrNull() ?: 0L else 0L
-    actual fun seekTo(ms: Long) { if (prepared) runCatching { player?.seekTo(ms.toInt()) } }
+    actual fun seekTo(ms: Long) {
+        if (prepared) runCatching { player?.seekTo(ms.toInt()) } else if (player != null) pendingSeek = ms
+    }
     actual fun setSpeed(speed: Float) {
         this.speed = speed
         val p = player ?: return
@@ -360,44 +368,91 @@ actual fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit
 actual class Compass actual constructor() {
     private val _heading = MutableStateFlow<Double?>(null)
     actual val heading: StateFlow<Double?> = _heading
-    private var listener: SensorEventListener? = null
+    private val _calibrate = MutableStateFlow(false)
+    actual val needsCalibration: StateFlow<Boolean> = _calibrate
+    private val listeners = mutableListOf<SensorEventListener>()
     private var declination = 0f
+
+    /**
+     * Heading of the phone from the rotation matrix (device → earth: x east, y north, z up), tilt-compensated:
+     * lying flat it follows the top edge, held upright it follows where the back of the phone faces, and it
+     * blends smoothly in between (the plain azimuth from getOrientation flips when the phone is raised).
+     */
+    private fun headingOf(r: FloatArray): Double {
+        val up = kotlin.math.abs(r[7].toDouble())                       // how upright the phone is
+        val w = ((up - 0.6) / 0.3).coerceIn(0.0, 1.0)
+        val x = (1 - w) * r[1] + w * -r[2]
+        val y = (1 - w) * r[4] + w * -r[5]
+        return Math.toDegrees(kotlin.math.atan2(x, y))
+    }
+
+    /** Screen turned to landscape: the top of the screen is no longer the top of the phone. */
+    private fun screenRotation(): Int = runCatching {
+        @Suppress("DEPRECATION")
+        (AndroidPlatform.context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.rotation * 90
+    }.getOrDefault(0)
 
     actual fun start(lat: Double, lng: Double) {
         stop()
         val sm = AndroidPlatform.context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
-        if (sensor == null) { _heading.value = null; return }
-        // Magnetic north → true north.
+        // Magnetic north → true north (World Magnetic Model built into Android).
         declination = GeomagneticField(lat.toFloat(), lng.toFloat(), 0f, System.currentTimeMillis()).declination
         val rot = FloatArray(9)
-        val orientation = FloatArray(3)
-        var smooth: Double? = null
-        val l = object : SensorEventListener {
-            override fun onSensorChanged(e: SensorEvent) {
-                SensorManager.getRotationMatrixFromVector(rot, e.values)
-                SensorManager.getOrientation(rot, orientation)
-                val deg = (Math.toDegrees(orientation[0].toDouble()) + declination + 360) % 360
-                // Low-pass filter across the 0/360 seam so the needle doesn't jitter.
-                val prev = smooth
-                smooth = if (prev == null) deg else {
-                    var diff = deg - prev
-                    if (diff > 180) diff -= 360
-                    if (diff < -180) diff += 360
-                    (prev + diff * 0.15 + 360) % 360
-                }
-                _heading.value = smooth
-            }
-            override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+        // Smoothed as a unit vector, so there's no jump across north and no lag spikes.
+        var sx: Double? = null
+        var sy = 0.0
+        fun publish() {
+            val deg = (headingOf(rot) + screenRotation() + declination + 720) % 360
+            val rad = Math.toRadians(deg)
+            val px = sx
+            if (px == null) { sx = kotlin.math.sin(rad); sy = kotlin.math.cos(rad) }
+            else { sx = px + (kotlin.math.sin(rad) - px) * 0.18; sy += (kotlin.math.cos(rad) - sy) * 0.18 }
+            _heading.value = (Math.toDegrees(kotlin.math.atan2(sx!!, sy)) + 360) % 360
         }
-        sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_UI)
-        listener = l
+        // Best: the fused rotation vector (gyroscope + accelerometer + magnetometer). Then the geomagnetic one
+        // (no gyroscope). Last: accelerometer + magnetometer ourselves (older / cheaper phones).
+        val fused = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
+        val accel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        val magnet = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+        if (fused == null && (accel == null || magnet == null)) { _heading.value = null; return }
+        if (fused != null) {
+            val l = object : SensorEventListener {
+                override fun onSensorChanged(e: SensorEvent) { SensorManager.getRotationMatrixFromVector(rot, e.values); publish() }
+                override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+            }
+            sm.registerListener(l, fused, SensorManager.SENSOR_DELAY_GAME); listeners += l
+        }
+        val gravity = FloatArray(3); val geo = FloatArray(3); var hasG = false; var hasM = false
+        if (magnet != null) {
+            // The magnetometer's accuracy is the standard "needs calibration" signal (also used with the fused sensor).
+            val l = object : SensorEventListener {
+                override fun onSensorChanged(e: SensorEvent) {
+                    _calibrate.value = e.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW
+                    if (fused != null) return
+                    for (i in 0..2) geo[i] = if (hasM) geo[i] + (e.values[i] - geo[i]) * 0.25f else e.values[i]
+                    hasM = true
+                    if (hasG && SensorManager.getRotationMatrix(rot, null, gravity, geo)) publish()
+                }
+                override fun onAccuracyChanged(s: Sensor?, accuracy: Int) { _calibrate.value = accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW }
+            }
+            sm.registerListener(l, magnet, if (fused != null) SensorManager.SENSOR_DELAY_UI else SensorManager.SENSOR_DELAY_GAME); listeners += l
+        }
+        if (fused == null && accel != null) {
+            val l = object : SensorEventListener {
+                override fun onSensorChanged(e: SensorEvent) {
+                    for (i in 0..2) gravity[i] = if (hasG) gravity[i] + (e.values[i] - gravity[i]) * 0.2f else e.values[i]
+                    hasG = true
+                }
+                override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+            }
+            sm.registerListener(l, accel, SensorManager.SENSOR_DELAY_GAME); listeners += l
+        }
     }
 
     actual fun stop() {
-        val l = listener ?: return
-        (AndroidPlatform.context.getSystemService(Context.SENSOR_SERVICE) as SensorManager).unregisterListener(l)
-        listener = null
+        val sm = AndroidPlatform.context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        listeners.forEach { sm.unregisterListener(it) }
+        listeners.clear()
     }
 }
 

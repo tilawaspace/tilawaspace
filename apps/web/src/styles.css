@@ -2047,3 +2047,6 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
   .push-actions { gap: 8px; }
   .push-actions .btn { padding-inline: 12px; }
 }
+
+.aplayer-retry { margin-inline-start: auto; background: none; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 0.8rem; cursor: pointer; color: var(--text); }
+.aplayer-retry:hover { background: var(--surface-2); }

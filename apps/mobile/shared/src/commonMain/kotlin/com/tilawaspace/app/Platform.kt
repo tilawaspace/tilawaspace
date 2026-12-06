@@ -43,7 +43,10 @@ expect fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit
 
 /** Phone compass: heading of the top of the phone from true north, in degrees (null = no compass). */
 expect class Compass() {
+    /** Degrees from TRUE north (declination applied), tilt-compensated; null = no compass on this device. */
     val heading: StateFlow<Double?>
+    /** The magnetometer reports low accuracy: ask for a figure-8 calibration, away from metal and magnets. */
+    val needsCalibration: StateFlow<Boolean>
     fun start(lat: Double, lng: Double)
     fun stop()
 }

@@ -4,6 +4,22 @@ import { Compass, DeviceMobile } from "@phosphor-icons/react";
 import { useI18n } from "../lib/i18n";
 import { QrCode } from "./QrCode";
 
+/**
+ * Compass heading (degrees from north, clockwise) from the W3C device orientation angles, tilt-compensated:
+ * lying flat it follows the top edge of the phone; held upright it follows where the back of the phone
+ * faces (like a camera), blending smoothly in between — `360 - alpha` alone is only right when flat.
+ */
+export function headingFromOrientation(alpha: number, beta: number, gamma: number) {
+  const r = Math.PI / 180;
+  const cA = Math.cos(alpha * r), sA = Math.sin(alpha * r), cB = Math.cos(beta * r), sB = Math.sin(beta * r), cG = Math.cos(gamma * r), sG = Math.sin(gamma * r);
+  // Device Y (top edge) and -Z (back) in the earth frame (x east, y north, z up), R = Rz(α)·Rx(β)·Ry(γ).
+  const top = [-sA * cB, cA * cB];
+  const back = [-(cA * sG + sA * sB * cG), -(sA * sG - cA * sB * cG)];
+  const w = Math.min(1, Math.max(0, (Math.abs(sB) - 0.6) / 0.3)); // how upright the phone is
+  const x = (1 - w) * top[0] + w * back[0], y = (1 - w) * top[1] + w * back[1];
+  return ((Math.atan2(x, y) / r) % 360 + 360) % 360;
+}
+
 /** Phones and tablets with a touch screen; desktops get a "use your phone" hint with a QR code. */
 const isHandheld = () =>
   typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window;
@@ -57,9 +73,13 @@ export function QiblaCompass({ bearing, lat, lng, precise, big = false }: { bear
         const acc = ev.webkitCompassAccuracy ?? 0;
         setLowAccuracy(acc < 0 || acc > 25);
         update(ev.webkitCompassHeading);
-      }
+      } else if (!("ondeviceorientationabsolute" in window)) onAbsolute(e);
     };
-    const onAbsolute = (e: DeviceOrientationEvent) => { if (!gotIOS && e.absolute && e.alpha !== null) update(360 - e.alpha); };
+    // Android (Chrome: deviceorientationabsolute; Firefox: deviceorientation with absolute = true).
+    const onAbsolute = (e: DeviceOrientationEvent) => {
+      if (gotIOS || !e.absolute || e.alpha === null) return;
+      update(headingFromOrientation(e.alpha, e.beta ?? 0, e.gamma ?? 0));
+    };
     window.addEventListener("deviceorientationabsolute", onAbsolute as EventListener);
     window.addEventListener("deviceorientation", onIOS);
     // Nothing arrived: on iPhones a tap is still needed; elsewhere there is no compass.

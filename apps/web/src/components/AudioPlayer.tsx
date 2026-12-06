@@ -80,8 +80,17 @@ export function AudioPlayer({ src, preload = "metadata", className = "" }: { src
     if (a.paused) {
       if (a.ended || (duration && a.currentTime >= duration - 0.05)) a.currentTime = 0;
       window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: id.current }));
-      try { await a.play(); } catch { /* blocked or failed: the error handler shows it */ }
+      // Spinner until sound actually comes out (the file may still be on its way).
+      if (a.readyState < 3) setBuffering(true);
+      try { await a.play(); } catch { setBuffering(false); /* blocked or failed: the error handler shows it */ }
     } else a.pause();
+  };
+
+  // A failed load (no connection for a moment) can be tried again.
+  const retry = () => {
+    const a = ref.current;
+    setFailed(false); setBuffering(false); setDuration(null); setCurrent(0); probing.current = false;
+    if (a) { a.load(); }
   };
 
   const seekTo = (v: number) => {
@@ -89,6 +98,8 @@ export function AudioPlayer({ src, preload = "metadata", className = "" }: { src
     if (!a || !duration) return;
     a.currentTime = Math.min(Math.max(0, v), duration);
     setCurrent(a.currentTime);
+    // The new position may not be downloaded yet: show the spinner until it can play there.
+    if (a.readyState < 3) setBuffering(true);
   };
 
   const cycleSpeed = () => {
@@ -105,6 +116,7 @@ export function AudioPlayer({ src, preload = "metadata", className = "" }: { src
       <div className={`aplayer aplayer-error ${className}`} role="status">
         <WarningCircle size={20} weight="fill" />
         <span>{t("audio.unavailable")}</span>
+        {src && <button type="button" className="aplayer-retry" onClick={retry}>{t("upload.retry")}</button>}
       </div>
     );
 
@@ -121,12 +133,14 @@ export function AudioPlayer({ src, preload = "metadata", className = "" }: { src
         onPause={() => setPlaying(false)}
         onEnded={(e) => { setPlaying(false); setCurrent(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : current); }}
         onWaiting={() => setBuffering(true)}
+        onSeeking={(e) => { if (e.currentTarget.readyState < 3) setBuffering(true); }}
+        onSeeked={(e) => { if (e.currentTarget.readyState >= 3) setBuffering(false); }}
         onPlaying={() => setBuffering(false)}
         onCanPlay={() => setBuffering(false)}
-        onError={() => { setFailed(true); setPlaying(false); }}
+        onError={() => { setFailed(true); setPlaying(false); setBuffering(false); }}
       />
       <button type="button" className="aplayer-btn" onClick={toggle} aria-label={playing ? t("audio.pause") : t("audio.play")}>
-        {buffering && playing ? <span className="spinner-dot" /> : playing ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
+        {buffering && !probing.current ? <span className="spinner-dot" /> : playing ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
       </button>
       <span className="aplayer-time">{fmtTime(shown)}</span>
       <input
@@ -160,7 +174,7 @@ export function AudioPlayer({ src, preload = "metadata", className = "" }: { src
           else seekTo(v); // keyboard or assistive technology: seek right away
         }}
       />
-      <span className="aplayer-time muted">{duration ? fmtTime(duration) : "--:--"}</span>
+      <span className="aplayer-time muted">{duration ? fmtTime(duration) : buffering ? "…" : "--:--"}</span>
       <button type="button" className="aplayer-speed" onClick={cycleSpeed} aria-label={t("audio.speed")} title={t("audio.speed")}>{speed}×</button>
     </div>
   );

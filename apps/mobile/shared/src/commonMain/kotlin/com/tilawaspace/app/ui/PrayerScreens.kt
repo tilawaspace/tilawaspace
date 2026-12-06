@@ -310,12 +310,15 @@ fun QiblaScreen() {
     var loc by remember { mutableStateOf(place?.let { it.lat to it.lng }) }
     var failed by remember { mutableStateOf(false) }
     val myLocation = t(T.myLocation)
+    // The Qibla is worked out from where the phone is right now (the saved prayer city can be elsewhere when
+    // travelling); the saved place is shown at once and kept if the location can't be read.
     val locate = rememberLocationRequest { l ->
-        if (l == null) failed = true else { loc = l; if (place == null) Prayer.setLocation(l.first, l.second, myLocation) }
+        if (l == null) failed = loc == null else { loc = l; if (place == null) Prayer.setLocation(l.first, l.second, myLocation) }
     }
-    LaunchedEffect(Unit) { if (loc == null) locate() }
+    LaunchedEffect(Unit) { locate() }
     val compass = remember { Compass() }
     val heading by compass.heading.collectAsState()
+    val calibrate by compass.needsCalibration.collectAsState()
     DisposableEffect(loc) {
         loc?.let { compass.start(it.first, it.second) }
         onDispose { compass.stop() }
@@ -334,6 +337,13 @@ fun QiblaScreen() {
                 } else Loading(kind = SkeletonKind.Block, count = 1)
             } else {
                 QiblaDial(l, heading)
+                if (calibrate && heading != null) Surface(shape = RoundedCornerShape(14.dp), color = Tilawa.colors.goldSoft, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        if (isAr()) "البوصلة تحتاج معايرة: حرّك الهاتف في الهواء على شكل رقم 8 عدة مرات، وابتعد عن المعادن والمغناطيس وجراب الهاتف المغناطيسي."
+                        else "The compass needs calibrating: move the phone in a figure-8 a few times, away from metal, magnets and magnetic cases.",
+                        Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                    )
+                }
                 OutlinedButton(onClick = { failed = false; locate() }) {
                     Icon(PhR.Crosshair, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp)); Text(t(Str("حدد موقعي", "Use my location")))
                 }

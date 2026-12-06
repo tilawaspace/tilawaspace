@@ -41,13 +41,15 @@ let unlocked = isAndroidApp;
 // Play state is read from the player itself on every media event, so the play/stop icons always
 // match what is actually heard (switching voices fires pause/play events in no fixed order).
 let chimeOn = false;
-let snap: { url: string | null; playing: boolean } = { url: null, playing: false };
+// The recording was asked to play but no sound yet (still downloading / buffering).
+let waiting = false;
+let snap: { url: string | null; playing: boolean; loading: boolean } = { url: null, playing: false, loading: false };
 const subs = new Set<() => void>();
 function sync() {
   const a = audio;
   const on = !!a && !a.paused && !a.ended && !a.error && !!a.currentSrc && !a.currentSrc.startsWith("data:");
-  const next = on ? { url: current, playing: true } : { url: null, playing: chimeOn };
-  if (next.url !== snap.url || next.playing !== snap.playing) { snap = next; subs.forEach((f) => f()); }
+  const next = on ? { url: current, playing: true, loading: waiting } : { url: null, playing: chimeOn, loading: false };
+  if (next.url !== snap.url || next.playing !== snap.playing || next.loading !== snap.loading) { snap = next; subs.forEach((f) => f()); }
 }
 
 function player() {
@@ -55,6 +57,9 @@ function player() {
     audio = new Audio();
     audio.preload = "none";
     for (const ev of ["play", "playing", "pause", "ended", "error", "emptied", "abort"]) audio.addEventListener(ev, sync);
+    const a = audio;
+    a.addEventListener("waiting", () => { waiting = true; sync(); });
+    for (const ev of ["playing", "pause", "ended", "error", "emptied", "abort"]) a.addEventListener(ev, () => { waiting = false; sync(); });
   }
   return audio;
 }
@@ -104,6 +109,7 @@ export async function playAdhan(url?: string) {
   a.pause();
   a.src = url;
   current = url;
+  waiting = true; // until the first sound
   const abs = new URL(url, window.location.href).href;
   // Fallback chime only when this very recording failed to load (not a silent clip, not a replaced one).
   a.onerror = () => { if (current === url && a.error && a.src === abs) chime(); };
@@ -118,6 +124,8 @@ const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f
 export const useAdhanPlaying = () => useSyncExternalStore(subscribe, () => snap.playing, () => false);
 /** The adhan recording playing right now (null when none). */
 export const useAdhanPlayingUrl = () => useSyncExternalStore(subscribe, () => snap.url, () => null);
+/** True while the adhan that was started is still loading (no sound yet). */
+export const useAdhanLoading = () => useSyncExternalStore(subscribe, () => snap.loading, () => false);
 
 export const adhanEnabled = () => { try { return localStorage.getItem(ENABLED_KEY) !== "off"; } catch { return true; } };
 
@@ -155,6 +163,7 @@ export function PrayerNowBanner() {
   const { data, next } = usePrayerNow();
   const { links } = useSiteSettings();
   const isPlaying = useAdhanPlaying();
+  const loading = useAdhanLoading();
   const [closed, setClosed] = useState<string | null>(null);
   if (!data || !next?.current || next.currentSince > 20 * 60_000) return null;
   const id = `${data.date}.${next.current}`;
@@ -168,7 +177,7 @@ export function PrayerNowBanner() {
         <span className="small">{t("adhan.since", { time: data.times[next.current].local, min: mins })} · <Link to="/utilities">{t("util.prayerTimes")}</Link></span>
       </div>
       <button type="button" className="btn btn-sm prayer-now-btn" onClick={() => (isPlaying ? stopAdhan() : void playAdhan(next.current === "fajr" ? fajrUrl(adhanVoice()) : adhanUrl(adhanVoice(), links?.media?.adhan || undefined)))}>
-        {isPlaying ? <><Pause size={16} weight="fill" /> {t("adhan.stop")}</> : <><Play size={16} weight="fill" /> {t("adhan.play")}</>}
+        {isPlaying && loading ? <><span className="spinner-dot" /> {t("adhan.stop")}</> : isPlaying ? <><Pause size={16} weight="fill" /> {t("adhan.stop")}</> : <><Play size={16} weight="fill" /> {t("adhan.play")}</>}
       </button>
       <button type="button" className="btn-icon prayer-now-close" onClick={() => { stopAdhan(); setClosed(id); }} aria-label={t("common.close")}><X size={18} /></button>
     </section>
@@ -184,6 +193,7 @@ export function AdhanToggle() {
   const [on, setOn] = useState(adhanEnabled);
   const [voice, setVoice] = useState(adhanVoice);
   const nowUrl = useAdhanPlayingUrl();
+  const loading = useAdhanLoading();
   const voices = [...ADHAN_VOICES, ...(siteUrl ? [{ id: "site", ar: "أذان الموقع", en: "Site adhan" }] : [])];
   const pick = (v: string) => { setVoice(v); try { localStorage.setItem(VOICE_KEY, v); } catch { /* ignore */ } };
   return (
@@ -205,7 +215,7 @@ export function AdhanToggle() {
                   <span>{ar ? v.ar : v.en}</span>
                 </label>
                 <button type="button" className="btn-icon" onClick={() => (playingThis ? stopAdhan() : void playAdhan(url))} aria-label={playingThis ? t("adhan.stop") : (ar ? "استماع" : "Listen")}>
-                  {playingThis ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
+                  {playingThis && loading ? <span className="spinner-dot" /> : playingThis ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
                 </button>
               </div>
             );
@@ -213,7 +223,7 @@ export function AdhanToggle() {
           <div className="adhan-voice adhan-fajr">
             <span className="grow">{ar ? "أذان الفجر — يُشغَّل تلقائيًا في الفجر بصيغة «الصلاة خير من النوم»" : "Fajr adhan — plays at Fajr, with \u201cAs-salatu khayrun min an-nawm\u201d"}</span>
             <button type="button" className="btn-icon" onClick={() => (nowUrl === fajrUrl(voice) ? stopAdhan() : void playAdhan(fajrUrl(voice)))} aria-label={ar ? "استماع" : "Listen"}>
-              {nowUrl === fajrUrl(voice) ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
+              {nowUrl === fajrUrl(voice) && loading ? <span className="spinner-dot" /> : nowUrl === fajrUrl(voice) ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
             </button>
           </div>
         </div>

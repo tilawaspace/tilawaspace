@@ -127,6 +127,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
         onPause={() => setPlaying(false)}
         onPlaying={() => setLoading(false)}
         onWaiting={() => setLoading(true)}
+        onCanPlay={() => setLoading(false)}
         onEnded={onEnded}
         onError={onError}
       />

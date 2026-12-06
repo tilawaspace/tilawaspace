@@ -38,6 +38,7 @@ actual class AudioRecorder actual constructor() {
 actual fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit = { onResult(false) }
 
 actual class Compass actual constructor() {
+    actual val needsCalibration: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val _heading = MutableStateFlow<Double?>(null)
     actual val heading: StateFlow<Double?> = _heading
     actual fun start(lat: Double, lng: Double) {}
