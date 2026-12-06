@@ -54,7 +54,10 @@ object AppState {
         // so notifications and emails arrive in the same language.
         if (auth.user.locale != _lang.value) {
             val want = _lang.value
-            scope.launch { runCatching { setMe(api.updateMe(kotlinx.serialization.json.buildJsonObject { put("locale", kotlinx.serialization.json.JsonPrimitive(want)) })) } }
+            scope.launch {
+                runCatching { api.updateMe(kotlinx.serialization.json.buildJsonObject { put("locale", kotlinx.serialization.json.JsonPrimitive(want)) }) }
+                refreshMe()
+            }
         }
         Realtime.start()   // reconnect with the member's token
         Push.register()    // this phone receives the member's notifications

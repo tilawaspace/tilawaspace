@@ -96,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       qc.setQueryData(["me"], user);
       // Signing in keeps the language the site is in; the account follows it (notifications, emails).
       if (user.locale !== lang) {
-        api<{ user: Me }>("/users/me", { method: "PATCH", body: { locale: lang } }).then((r) => qc.setQueryData(["me"], r.user)).catch(() => {});
+        api<{ user: Me }>("/users/me", { method: "PATCH", body: { locale: lang } }).then(() => qc.invalidateQueries({ queryKey: ["me"] })).catch(() => {});
       }
       qc.invalidateQueries();
       return user;
