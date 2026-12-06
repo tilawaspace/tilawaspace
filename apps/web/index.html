@@ -102,8 +102,17 @@
           <rect x="50.32" y="21.56" width="3.14" height="16.23" rx="1.57" style="animation-delay:0.44s"/>
         </g>
       </svg>
-      <span class="boot-name">مجتمع تلاوة</span>
+      <span class="boot-name" id="boot-name">مجتمع تلاوة</span>
     </div></div>
+    <script>
+      // Same language rule as the app: the saved choice, else the browser's language (English → TilawaSpace).
+      (function () {
+        var l = null;
+        try { l = localStorage.getItem("tilawa.lang"); } catch (e) {}
+        if (l !== "ar" && l !== "en") l = (navigator.language || "").toLowerCase().indexOf("en") === 0 ? "en" : "ar";
+        if (l === "en") { var n = document.getElementById("boot-name"); if (n) { n.textContent = "TilawaSpace"; n.setAttribute("dir", "ltr"); } }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
