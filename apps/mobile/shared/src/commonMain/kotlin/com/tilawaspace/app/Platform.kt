@@ -18,6 +18,9 @@ expect class AudioPlayer() {
     /** The track loaded in the player (playing or paused). */
     val loadedUrl: StateFlow<String?>
     fun play(url: String, onDone: (ok: Boolean) -> Unit = {})
+    /** The track to play right after the current one, prepared ahead so there is no gap (null clears it).
+     *  When it starts, the current track's onDone(true) runs; calling play() with this url then just continues. */
+    fun setNext(url: String?)
     fun pause()
     fun release()
     /** Position and length of the loaded track in ms (0 when unknown). */

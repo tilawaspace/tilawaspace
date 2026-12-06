@@ -80,6 +80,7 @@ object QuranPlayer {
     fun cycleRepeat() {
         val next = when (_repeat.value) { "off" -> "ayah"; "ayah" -> "surah"; else -> "off" }
         _repeat.value = next; AppState.setPref("quranRepeat", next)
+        _current.value?.let { prepareNext(it) }
     }
 
     val reciter: Reciter get() = RECITERS.firstOrNull { it.id == AppState.pref("reciter") } ?: RECITERS[0]
@@ -123,14 +124,38 @@ object QuranPlayer {
         sharedAudio.play(u) { ok ->
             if (_current.value != ref || url != u) return@play
             if (!ok) { start(ref, source + 1); return@play }
-            if (_repeat.value == "ayah" && !ref.basmala) { start(ref); return@play }
-            val next = next(ref)
-            when {
-                next != null -> start(next)
-                _repeat.value == "surah" -> play(ref.surah, 1)
-                else -> _playing.value = false
-            }
+            // The next ayah was prepared while this one played and has already started (no gap): just follow it.
+            upcoming(ref)?.let { start(it) } ?: run { _playing.value = false }
         }
+        prepareNext(ref)
+    }
+
+    /** What plays after [r]: the same ayah (repeat ayah), the next one, or the surah from the start (repeat surah). */
+    private fun upcoming(r: AyahRef): AyahRef? = when {
+        _repeat.value == "ayah" && !r.basmala -> r
+        else -> next(r) ?: if (_repeat.value == "surah") AyahRef(r.surah, 1, basmala = r.surah != 1 && r.surah != 9) else null
+    }
+
+    /** The first source [start] would use for [r] (the file on the phone, else the stream when online). */
+    private fun firstUrl(r: AyahRef): String? {
+        val rec = reciter
+        val local = if (r.basmala) Offline.localAudio(rec, 1, 1) else Offline.localAudio(rec, r.surah, r.ayah)
+        if (local != null) return local
+        if (!com.tilawaspace.app.Network.online.value) return null
+        return (if (r.basmala) ayahAudio(rec, 1, 1) else ayahAudio(rec, r.surah, r.ayah)).firstOrNull()
+    }
+
+    /** Prepare the following ayah now, so it starts the instant this one ends (gapless recitation). */
+    private fun prepareNext(r: AyahRef) { sharedAudio.setNext(upcoming(r)?.let { firstUrl(it) }) }
+
+    /** Jump within the surah: to ayah [ayah], at [fraction] of it when it is the one playing. */
+    fun seekInSurah(ayah: Int, fraction: Float) {
+        val c = _current.value ?: return
+        val max = SURAHS.getOrNull(c.surah - 1)?.ayahs ?: return
+        val a = ayah.coerceIn(1, max)
+        if (a == c.ayah && !c.basmala && sharedAudio.durationMs() > 0) {
+            sharedAudio.seekTo((sharedAudio.durationMs() * fraction.coerceIn(0f, 0.98f)).toLong())
+        } else start(AyahRef(c.surah, a))
     }
 
     private fun missing(ref: AyahRef) {

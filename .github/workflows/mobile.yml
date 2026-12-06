@@ -211,13 +211,12 @@ jobs:
             adb install -r "$(find apk -name tilawaspace.apk | head -1)"
             adb shell pm grant com.tilawaspace.app android.permission.POST_NOTIFICATIONS || true
             adb shell settings put global hide_error_dialogs 1 || true
-            playing() { adb shell dumpsys audio | grep -E "AudioPlaybackConfiguration" | grep -E "usage=USAGE_ALARM|usage=ALARM" | grep -iE "state:started|state=started" || true; }
             echo "=== 1. app open: adhan service ==="
             adb shell am start -n com.tilawaspace.app/.MainActivity; sleep 20
             adb shell am broadcast -n com.tilawaspace.app/.AdhanReceiver -a com.tilawaspace.ADHAN.0 --es title "حان الآن وقت صلاة الظهر" --es body "test" --ei id 0
             sleep 8
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord|isForeground" || echo "service: none"
-            echo "--- alarm-stream players:"; playing
+            echo "--- alarm-stream players:"; adb shell dumpsys audio | grep -E "AudioPlaybackConfiguration" | grep -iE "usage=USAGE_ALARM|usage=ALARM" || echo "(no alarm-stream player)"
             adb shell am startservice -n com.tilawaspace.app/.AdhanService -a com.tilawaspace.ADHAN_STOP >/dev/null 2>&1 || true
             sleep 3
             echo "=== 2. app in the background (Fajr) ==="
@@ -226,7 +225,7 @@ jobs:
             sleep 8
             adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord|isForeground" || echo "service: none (refused in background)"
             adb shell dumpsys notification --noredact | grep -E "channel=adhan|pkg=com.tilawaspace" | head -5 || true
-            echo "--- alarm-stream players:"; playing
+            echo "--- alarm-stream players:"; adb shell dumpsys audio | grep -E "AudioPlaybackConfiguration" | grep -iE "usage=USAGE_ALARM|usage=ALARM" || echo "(no alarm-stream player)"
             echo "=== app log ==="
             adb logcat -d | grep -iE "AdhanService|ForegroundService|tilawaspace" | grep -iE "adhan|exception|not allowed" | tail -15 || true
 

@@ -100,6 +100,142 @@ actual class AudioPlayer actual constructor() {
     private var speed = 1f
     private var loaded: String? = null
         set(v) { field = v; _loaded.value = v }
+    /** Called when the loaded track ends (true) or fails (false). Replaced by each play(). */
+    private var onDone: ((Boolean) -> Unit)? = null
+    // The track that follows, prepared in advance and chained with setNextMediaPlayer: no gap between them.
+    private var next: MediaPlayer? = null
+    private var nextUrl: String? = null
+    private var nextReady = false
+
+    private fun newPlayer(ctx: Context) = MediaPlayer().apply {
+        setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        // Keeps the CPU awake so a surah keeps playing with the screen off.
+        setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
+    }
+
+    actual fun play(url: String, onDone: (ok: Boolean) -> Unit) {
+        val ctx = AndroidPlatform.context
+        this.onDone = onDone
+        val p = player
+        if (p != null && loaded == url) {
+            // Same track (resume, or the chained next track that is already playing).
+            if (prepared && !runCatching { p.isPlaying }.getOrDefault(false)) runCatching { p.start(); applySpeed(p) }
+            _playing.value = url; PlaybackService.start(ctx); return
+        }
+        stopPlayer()
+        loaded = url
+        _playing.value = url
+        PlaybackService.start(ctx)
+        val mp = newPlayer(ctx)
+        player = mp
+        attach(mp, url)
+        try {
+            mp.setDataSource(url)
+            mp.prepareAsync()
+        } catch (e: Exception) {
+            finished(mp, false)
+        }
+    }
+
+    private fun attach(mp: MediaPlayer, url: String) {
+        mp.setOnPreparedListener {
+            if (player !== it) return@setOnPreparedListener
+            prepared = true
+            pendingSeek?.let { ms -> runCatching { it.seekTo(ms.toInt()) } }; pendingSeek = null
+            it.start(); applySpeed(it)
+            chainNext()
+        }
+        mp.setOnCompletionListener { finished(it, true) }
+        mp.setOnErrorListener { e, _, _ -> finished(e, false); true }
+    }
+
+    /** Prepare [url] to follow the current track without any gap (null clears it). */
+    actual fun setNext(url: String?) {
+        if (url == nextUrl) return
+        releaseNext()
+        if (url == null) return
+        val mp = newPlayer(AndroidPlatform.context)
+        next = mp; nextUrl = url
+        mp.setOnPreparedListener { if (next === it) { nextReady = true; chainNext() } }
+        mp.setOnErrorListener { e, _, _ -> if (next === e) releaseNext(); true }
+        runCatching { mp.setDataSource(url); mp.prepareAsync() }.onFailure { releaseNext() }
+    }
+
+    private fun chainNext() {
+        val p = player ?: return
+        val n = next ?: return
+        if (prepared && nextReady) runCatching { p.setNextMediaPlayer(n) }
+    }
+
+    private fun releaseNext() {
+        runCatching { player?.setNextMediaPlayer(null) }
+        next?.let { runCatching { it.release() } }
+        next = null; nextUrl = null; nextReady = false
+    }
+
+    private fun finished(mp: MediaPlayer, ok: Boolean) {
+        if (player !== mp) return
+        val done = onDone
+        val n = next
+        if (ok && n != null && nextReady) {
+            // The chained track has already started: switch to it, no gap.
+            val url = nextUrl
+            next = null; nextUrl = null; nextReady = false
+            runCatching { mp.release() }
+            player = n; prepared = true; loaded = url
+            _playing.value = url
+            attach(n, url ?: "")
+            applySpeed(n)
+            done?.invoke(true)
+            return
+        }
+        _playing.value = null
+        stopPlayer()
+        done?.invoke(ok)
+        // The callback may have started the next ayah; stop the service only when nothing plays.
+        if (_playing.value == null) PlaybackService.stop(AndroidPlatform.context)
+    }
+
+    private fun stopPlayer() {
+        releaseNext()
+        runCatching { player?.release() }
+        player = null; loaded = null; prepared = false; pendingSeek = null
+    }
+
+    private fun applySpeed(mp: MediaPlayer) {
+        if (Build.VERSION.SDK_INT >= 23 && speed != 1f) runCatching { mp.playbackParams = mp.playbackParams.setSpeed(speed) }
+    }
+
+    actual fun positionMs(): Long = if (prepared) runCatching { player?.currentPosition?.toLong() }.getOrNull() ?: 0L else 0L
+    actual fun durationMs(): Long = if (prepared) runCatching { player?.duration?.toLong()?.coerceAtLeast(0L) }.getOrNull() ?: 0L else 0L
+    actual fun seekTo(ms: Long) {
+        if (prepared) runCatching { player?.seekTo(ms.toInt()) } else if (player != null) pendingSeek = ms
+        PlaybackService.refresh()
+    }
+    actual fun setSpeed(speed: Float) {
+        this.speed = speed
+        val p = player ?: return
+        // Changing the speed of a paused player would start it: apply it now only while playing.
+        if (Build.VERSION.SDK_INT >= 23 && prepared && runCatching { p.isPlaying }.getOrDefault(false)) runCatching { p.playbackParams = p.playbackParams.setSpeed(speed) }
+    }
+
+    actual fun pause() {
+        runCatching { player?.pause() }
+        // The service stays, showing a paused notification with a play button.
+        _playing.value = null
+    }
+
+    actual fun release() {
+        stopPlayer(); _playing.value = null
+        PlaybackService.stop(AndroidPlatform.context)
+    }
+}
+
+/** A seek asked for before the track was ready: applied as soon as it is. */
+    private var pendingSeek: Long? = null
+    private var speed = 1f
+    private var loaded: String? = null
+        set(v) { field = v; _loaded.value = v }
 
     actual fun play(url: String, onDone: (ok: Boolean) -> Unit) {
         val ctx = AndroidPlatform.context
@@ -196,6 +332,8 @@ class PlaybackService : Service() {
                 override fun onSkipToNext() = MediaInfo.next()
                 override fun onSkipToPrevious() = MediaInfo.previous()
                 override fun onStop() = MediaInfo.stop()
+                // Dragging the seek bar in the notification / lock screen.
+                override fun onSeekTo(pos: Long) { sharedAudio.seekTo(pos); show(MediaInfo.info.value, sharedAudio.playingUrl.value != null) }
             })
             isActive = true
         }
@@ -203,6 +341,15 @@ class PlaybackService : Service() {
         show(MediaInfo.info.value, true)
         scope.launch {
             combine(MediaInfo.info, sharedAudio.playingUrl) { info, url -> info to (url != null) }.collect { (info, playing) -> show(info, playing) }
+        }
+        // The length is only known once a track is ready, and each ayah is its own track: keep the seek bar in step.
+        scope.launch {
+            var lastDur = -1L
+            while (true) {
+                kotlinx.coroutines.delay(700)
+                val d = sharedAudio.durationMs()
+                if (d != lastDur || refreshAsked) { lastDur = d; refreshAsked = false; show(MediaInfo.info.value, sharedAudio.playingUrl.value != null) }
+            }
         }
     }
 
@@ -230,13 +377,15 @@ class PlaybackService : Service() {
                 .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, sub)
                 .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, if (ar) "مجتمع تلاوة" else "TilawaSpace")
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, sharedAudio.durationMs().takeIf { it > 0 } ?: -1L)
                 .build(),
         )
-        var actions = PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_STOP
+        var actions = PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_STOP or PlaybackStateCompat.ACTION_SEEK_TO
         if (quran) actions = actions or PlaybackStateCompat.ACTION_SKIP_TO_NEXT or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
         session?.setPlaybackState(
             PlaybackStateCompat.Builder().setActions(actions)
-                .setState(if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1f)
+                // Real position + speed: the system moves the notification's seek bar along by itself.
+                .setState(if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED, sharedAudio.positionMs(), if (playing) 1f else 0f)
                 .build(),
         )
         val b = NotificationCompat.Builder(this, CHANNEL)
@@ -295,6 +444,9 @@ class PlaybackService : Service() {
         private const val ACTION_STOP = "tilawa.media.STOP"
         private const val ACTION_DISMISS = "tilawa.media.DISMISS"
         private var running = false
+        @Volatile private var refreshAsked = false
+        /** Redraw the notification (after a seek, so the bar shows the new position). */
+        fun refresh() { refreshAsked = true }
         fun start(ctx: Context) {
             if (running) return
             running = runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, PlaybackService::class.java)) }.isSuccess

@@ -20,6 +20,7 @@ actual class AudioPlayer actual constructor() {
     private val _loaded = MutableStateFlow<String?>(null)
     actual val loadedUrl: StateFlow<String?> = _loaded
     actual fun play(url: String, onDone: (ok: Boolean) -> Unit) { _playing.value = url; _loaded.value = url }
+    actual fun setNext(url: String?) {}
     actual fun positionMs(): Long = 0
     actual fun durationMs(): Long = 0
     actual fun seekTo(ms: Long) {}

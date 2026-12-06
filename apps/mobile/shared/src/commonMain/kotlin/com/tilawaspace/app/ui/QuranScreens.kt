@@ -220,7 +220,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
             val c = current
             val pageSurahs = pageAyahs.map { it.first }.toSet()
             if (c != null && (playing || c.surah in pageSurahs)) {
-                PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, playing, failed, offlineMissing = missing)
+                PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, playing, failed, offlineMissing = missing, seekable = true)
             } else {
                 val (s, a) = pageAyahs.first()
                 PlayerBar(s, 0, playing = false, failed = false, onPlay = { QuranPlayer.play(s, a) })
@@ -320,6 +320,8 @@ fun PlayerBar(
     offlineMissing: Boolean = false,
     /** Play button when nothing of this surah is loaded yet (instead of resuming the current recitation). */
     onPlay: (() -> Unit)? = null,
+    /** A full seek bar across the surah (the reader screen); the mini player shows a thin progress line. */
+    seekable: Boolean = false,
     onOpen: (() -> Unit)? = null,
 ) {
     val ar = isAr()
@@ -330,6 +332,7 @@ fun PlayerBar(
         Column {
         // Hairline that separates the player from the content above it.
         Box(Modifier.fillMaxWidth().height(1.dp).background(Tilawa.colors.border))
+        if (onPlay == null) SurahProgress(surah, ayah, playing, seekable)
         Row(
             (if (insetBottom) Modifier.navigationBarsPadding() else Modifier).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -375,5 +378,53 @@ fun PlayerBar(
             if (onPlay == null) IconButton(onClick = { QuranPlayer.stop() }) { Icon(PhR.X, t(T.stop)) }
         }
         }
+    }
+}
+
+/**
+ * Progress through the surah, ayah by ayah: where the recitation is (the ayah plus how far into it).
+ * Seekable on the reader screen: drag or tap to jump to any ayah, or within the ayah being recited.
+ */
+@Composable
+private fun SurahProgress(surah: Int, ayah: Int, playing: Boolean, seekable: Boolean) {
+    val ar = isAr()
+    val count = SURAHS.getOrNull(surah - 1)?.ayahs ?: return
+    var within by remember(surah, ayah) { mutableStateOf(0f) }
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(surah, ayah, playing) {
+        while (true) {
+            val d = sharedAudio.durationMs()
+            within = if (d > 0) (sharedAudio.positionMs().toFloat() / d).coerceIn(0f, 1f) else 0f
+            if (!playing) break
+            kotlinx.coroutines.delay(250)
+        }
+    }
+    val done = ((ayah.coerceAtLeast(1) - 1) + if (ayah > 0) within else 0f) / count
+    if (!seekable) {
+        androidx.compose.material3.LinearProgressIndicator(
+            progress = { done }, modifier = Modifier.fillMaxWidth().height(2.dp),
+            color = Tilawa.colors.brand, trackColor = Tilawa.colors.border, drawStopIndicator = {},
+        )
+        return
+    }
+    val f = dragging ?: done
+    val shown = if (dragging != null) (f * count).toInt().plus(1).coerceIn(1, count) else ayah.coerceAtLeast(1)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(if (ar) arabicDigits(shown) else "$shown", style = MaterialTheme.typography.labelMedium, color = Tilawa.colors.muted)
+        SeekBar(
+            fraction = f, enabled = true,
+            onSeeking = { dragging = it },
+            onSeek = { x ->
+                dragging = null
+                val pos = x * count
+                val a = (pos.toInt() + 1).coerceIn(1, count)
+                QuranPlayer.seekInSurah(a, pos - (a - 1))
+            },
+            modifier = Modifier.weight(1f),
+        )
+        Text(if (ar) arabicDigits(count) else "$count", style = MaterialTheme.typography.labelMedium, color = Tilawa.colors.muted)
     }
 }

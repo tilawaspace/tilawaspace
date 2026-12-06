@@ -107,7 +107,7 @@ private var audioSpeed by mutableStateOf(1f)
 
 /** Thin progress bar: tap or drag to seek (fills from the reading start side, RTL aware). */
 @Composable
-private fun SeekBar(fraction: Float, enabled: Boolean, onSeeking: (Float) -> Unit, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+internal fun SeekBar(fraction: Float, enabled: Boolean, onSeeking: (Float) -> Unit, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val brand = Tilawa.colors.brand
     val track = Tilawa.colors.border

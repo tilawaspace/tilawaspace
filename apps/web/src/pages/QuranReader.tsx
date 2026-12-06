@@ -114,7 +114,16 @@ export function QuranReaderPage() {
   const reciter = RECITERS.find((r) => r.id === reciterId) ?? RECITERS[0];
 
   // Playback: `track` is the ayah being recited, or the basmala intro before ayah 1.
-  const audio = useRef<HTMLAudioElement | null>(null);
+  // Two players take turns: while one recites, the other already holds the next ayah, so it starts the
+  // instant the current one ends (no gap between ayahs).
+  const audioA = useRef<HTMLAudioElement | null>(null);
+  const audioB = useRef<HTMLAudioElement | null>(null);
+  const activeB = useRef(false);
+  const cur = () => (activeB.current ? audioB.current : audioA.current);
+  const other = () => (activeB.current ? audioA.current : audioB.current);
+  const audio = { get current() { return cur(); } };
+  const nextTrack = useRef<{ ref: Ref; basmala: boolean } | null>(null);
+  const [within, setWithin] = useState(0); // 0..1 through the ayah being recited
   const [current, setCurrent] = useState<Ref | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -129,7 +138,7 @@ export function QuranReaderPage() {
 
   useEffect(() => { store.set("tilawa.quranSize", String(size)); }, [size]);
   useEffect(() => { store.set("tilawa.reciter", reciterId); }, [reciterId]);
-  useEffect(() => { if (audio.current) audio.current.playbackRate = speed; }, [speed]);
+  useEffect(() => { for (const el of [audioA.current, audioB.current]) if (el) el.playbackRate = speed; }, [speed]);
   useEffect(() => { if (meta) document.title = `${lang === "ar" ? `سورة ${meta.nameAr}` : meta.nameTranslit} · ${t("appName")}`; }, [meta, lang, t]);
 
   // Scroll to a linked ayah once the page is shown.
@@ -147,21 +156,44 @@ export function QuranReaderPage() {
 
   const srcs = useCallback((r: Ref, basmala: boolean) => (surahs ? (basmala ? ayahAudio(reciter, surahs, 1, 1) : ayahAudio(reciter, surahs, r.s, r.a)) : []), [surahs, reciter]);
 
+  /** What follows [trk]: ayah 1 after its basmala, the same ayah (repeat ayah), the next one, or the range/surah again (repeat surah). */
+  const upcoming = (trk: { ref: Ref; basmala: boolean }): { ref: Ref; basmala: boolean } | null => {
+    if (trk.basmala) return { ref: trk.ref, basmala: false };
+    if (repeat === "ayah") return trk;
+    const end = endAt.current;
+    if (end && trk.ref.s === end.s && trk.ref.a < end.a) return { ref: { s: trk.ref.s, a: trk.ref.a + 1 }, basmala: false };
+    if (repeat === "surah" && startAt.current) { const st = startAt.current; return { ref: st, basmala: st.a === 1 && st.s !== 1 && st.s !== 9 }; }
+    return null;
+  };
+
+  /** Load the following ayah into the idle player now, so it is ready the moment this one ends. */
+  const prepareNext = (trk: { ref: Ref; basmala: boolean }) => {
+    const o = other();
+    const up = upcoming(trk);
+    nextTrack.current = up;
+    if (!o) return;
+    if (!up) { o.removeAttribute("src"); return; }
+    const url = srcs(up.ref, up.basmala)[0];
+    if (o.getAttribute("src") !== url) { o.src = url; o.preload = "auto"; o.load(); }
+    o.playbackRate = speed;
+  };
+
   const load = useCallback((r: Ref, basmala = false) => {
-    const a = audio.current;
+    const a = cur();
     if (!a) return;
+    other()?.pause();
     track.current = { ref: r, basmala };
     urlIndex.current = 0;
     plays.current = 0;
     setAudioError(false);
     setCurrent(r);
+    setWithin(0);
     a.src = srcs(r, basmala)[0];
     a.playbackRate = speed;
     setLoading(true);
     a.play().catch(() => { /* the error handler takes over */ });
-    // Warm up the next ayah so the recitation flows.
-    if (!basmala && r.a < ayahCount(r.s)) { const pre = new Audio(); pre.preload = "auto"; pre.src = srcs({ s: r.s, a: r.a + 1 }, false)[0]; }
-  }, [srcs, speed, ayahCount]);
+    prepareNext({ ref: r, basmala });
+  }, [srcs, speed, ayahCount, repeat]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const playFrom = (r: Ref) => {
     setFollow(true);
@@ -174,8 +206,7 @@ export function QuranReaderPage() {
   };
 
   function stop() {
-    const a = audio.current;
-    if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
+    for (const a of [audioA.current, audioB.current]) if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
     track.current = null;
     setPlaying(false);
     setLoading(false);
@@ -199,26 +230,32 @@ export function QuranReaderPage() {
     load({ s: current.s, a });
   };
 
-  const onEnded = () => {
+  const onEnded = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    if (e.currentTarget !== cur()) return;
     const trk = track.current;
     if (!trk) return;
-    if (trk.basmala) { load(trk.ref); return; } // basmala → ayah 1
     plays.current += 1;
-    if (repeat === "ayah") {
-      const a = audio.current!;
-      a.currentTime = 0;
-      a.play().catch(() => {});
-      return;
-    }
-    const end = endAt.current;
-    if (end && trk.ref.s === end.s && trk.ref.a < end.a) load({ s: trk.ref.s, a: trk.ref.a + 1 });
-    else if (repeat === "surah" && startAt.current) {
-      const st = startAt.current;
-      load(st, st.a === 1 && st.s !== 1 && st.s !== 9);
-    } else { setPlaying(false); track.current = null; }
+    const up = upcoming(trk);
+    if (!up) { setPlaying(false); track.current = null; return; }
+    const o = other();
+    const ready = nextTrack.current;
+    if (o && ready && ready.ref.s === up.ref.s && ready.ref.a === up.ref.a && ready.basmala === up.basmala && o.getAttribute("src")) {
+      // Hand over to the player that already holds the next ayah: it starts right away.
+      activeB.current = !activeB.current;
+      track.current = up;
+      urlIndex.current = 0;
+      setCurrent(up.ref);
+      setWithin(0);
+      o.currentTime = 0;
+      o.playbackRate = speed;
+      if (o.readyState < 3) setLoading(true);
+      o.play().catch(() => {});
+      prepareNext(up);
+    } else load(up.ref, up.basmala);
   };
 
-  const onError = () => {
+  const onError = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    if (e.currentTarget !== cur()) return; // the idle player failing to preload: the active one retries later
     const trk = track.current;
     if (!trk) return;
     const urls = srcs(trk.ref, trk.basmala);
@@ -293,9 +330,15 @@ export function QuranReaderPage() {
     navigator.mediaSession.setActionHandler("pause", () => audio.current?.pause());
     navigator.mediaSession.setActionHandler("previoustrack", () => step(-1));
     navigator.mediaSession.setActionHandler("nexttrack", () => step(1));
+    // Lock-screen seek bar (within the ayah being recited).
+    navigator.mediaSession.setActionHandler("seekto", (d) => { const a = cur(); if (a && d.seekTime != null) a.currentTime = d.seekTime; });
+    const a = cur();
+    if (a && Number.isFinite(a.duration) && a.duration > 0) {
+      try { navigator.mediaSession.setPositionState({ duration: a.duration, position: Math.min(a.currentTime, a.duration), playbackRate: a.playbackRate || 1 }); } catch { /* ignore */ }
+    }
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => { audio.current?.pause(); }, []);
+  useEffect(() => () => { audioA.current?.pause(); audioB.current?.pause(); }, []);
 
   const onAyahClick = (r: Ref) => {
     if (memorize && !revealed.has(key(r))) { setRevealed(new Set(revealed).add(key(r))); return; }
@@ -385,17 +428,21 @@ export function QuranReaderPage() {
       <p className="small muted reader-source">{t("reader.source")} · {t("reader.swipeHint")}</p>
 
       <div className="reader-player" role="region" aria-label={t("reader.player")}>
-        <audio
-          ref={audio}
-          preload="auto"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onPlaying={() => setLoading(false)}
-          onWaiting={() => setLoading(true)}
-          onCanPlay={() => setLoading(false)}
-          onEnded={onEnded}
-          onError={onError}
-        />
+        {[audioA, audioB].map((r, i) => (
+          <audio
+            key={i}
+            ref={r}
+            preload="auto"
+            onPlay={(e) => { if (e.currentTarget === cur()) setPlaying(true); }}
+            onPause={(e) => { if (e.currentTarget === cur() && !e.currentTarget.ended) setPlaying(false); }}
+            onPlaying={(e) => { if (e.currentTarget === cur()) setLoading(false); }}
+            onWaiting={(e) => { if (e.currentTarget === cur()) setLoading(true); }}
+            onCanPlay={(e) => { if (e.currentTarget === cur()) setLoading(false); }}
+            onTimeUpdate={(e) => { const a = e.currentTarget; if (a === cur() && a.duration > 0) setWithin(Math.min(1, a.currentTime / a.duration)); }}
+            onEnded={onEnded}
+            onError={onError}
+          />
+        ))}
         <div className="rp-info">
           <SpeakerHigh size={18} className="muted" aria-hidden />
           <span className="small">
@@ -411,6 +458,28 @@ export function QuranReaderPage() {
             <button className="rp-chip on rp-follow" onClick={resumeFollow} title={t("reader.follow")} aria-label={t("reader.follow")}><Crosshair size={16} weight="bold" /><span className="rp-follow-label">{t("reader.follow")}</span></button>
           )}
         </div>
+        {current && track.current && (() => {
+          const count = ayahCount(current.s);
+          const value = current.a - 1 + within;
+          return (
+            <div className="rp-seek" dir="ltr">
+              <span className="small muted">{lang === "ar" ? arabicDigits(current.a) : current.a}</span>
+              <input
+                type="range" min={0} max={count} step={0.01} value={value}
+                style={{ ["--pct" as string]: `${(value / count) * 100}%` }}
+                aria-label={t("audio.seek")}
+                aria-valuetext={t("reader.ayahN", { n: current.a })}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  const a = Math.min(count, Math.floor(v) + 1);
+                  if (a === current.a) { const el = cur(); if (el && el.duration > 0) el.currentTime = (v - (a - 1)) * el.duration; }
+                  else { setFollow(true); load({ s: current.s, a }); }
+                }}
+              />
+              <span className="small muted">{lang === "ar" ? arabicDigits(count) : count}</span>
+            </div>
+          );
+        })()}
         <div className="rp-controls" dir="ltr">
           <button className="btn-icon" onClick={() => step(-1)} disabled={!current || current.a <= 1} aria-label={t("reader.prevAyah")}><SkipBack size={20} weight="fill" /></button>
           <button className="rp-play" onClick={toggle} aria-label={playing ? t("audio.pause") : t("audio.play")}>

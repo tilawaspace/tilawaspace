@@ -126,38 +126,59 @@ actual class AudioPlayer actual constructor() {
     private var watchdog: NSTimer? = null
     /** A seek asked for before the item was ready: applied as soon as it is. */
     private var pendingSeek: Long? = null
+    /** Called when the loaded track ends (true) or fails (false). Replaced by each play(). */
+    private var onDone: ((Boolean) -> Unit)? = null
+    // The track that follows, already buffered in its own player: started the instant the current one ends.
+    private var next: AVPlayer? = null
+    private var nextUrl: String? = null
 
     actual fun play(url: String, onDone: (ok: Boolean) -> Unit) {
         // Plays with the silent switch on and keeps playing in the background (UIBackgroundModes: audio).
         AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, error = null)
         AVAudioSession.sharedInstance().setActive(true, error = null)
         IosNowPlaying.setup()
+        this.onDone = onDone
         if (player == null || loaded != url) {
             clear()
             val u = NSURL.URLWithString(url) ?: run { onDone(false); return }
-            val item = AVPlayerItem(uRL = u)
-            player = AVPlayer(playerItem = item)
+            val p = AVPlayer(playerItem = AVPlayerItem(uRL = u))
+            player = p
             loaded = url
-            val center = NSNotificationCenter.defaultCenter
-            observers += center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _: NSNotification? ->
-                finished(url, true, onDone)
-            }
-            observers += center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _: NSNotification? ->
-                finished(url, false, onDone)
-            }
-            // A URL that can't be loaded never posts "failed to play to end": watch the item's status.
-            watchdog = NSTimer.scheduledTimerWithTimeInterval(0.5, repeats = true) { _ ->
-                val st = player?.currentItem?.status
-                if (st == AVPlayerItemStatusFailed) finished(url, false, onDone)
-                else if (st == platform.AVFoundation.AVPlayerItemStatusReadyToPlay) pendingSeek?.let { ms ->
-                    pendingSeek = null
-                    player?.seekToTime(CMTimeMakeWithSeconds(ms / 1000.0, 600))
-                }
-            }
+            watch(p, url)
         }
         player?.play()
         if (speed != 1f) player?.rate = speed
         _playing.value = url
+    }
+
+    private fun watch(p: AVPlayer, url: String) {
+        val item = p.currentItem ?: return
+        val center = NSNotificationCenter.defaultCenter
+        observers += center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _: NSNotification? ->
+            finished(url, true)
+        }
+        observers += center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _: NSNotification? ->
+            finished(url, false)
+        }
+        // A URL that can't be loaded never posts "failed to play to end": watch the item's status.
+        watchdog = NSTimer.scheduledTimerWithTimeInterval(0.5, repeats = true) { _ ->
+            val st = player?.currentItem?.status
+            if (st == AVPlayerItemStatusFailed) finished(url, false)
+            else if (st == platform.AVFoundation.AVPlayerItemStatusReadyToPlay) pendingSeek?.let { ms ->
+                pendingSeek = null
+                player?.seekToTime(CMTimeMakeWithSeconds(ms / 1000.0, 600))
+            }
+        }
+    }
+
+    /** Buffer [url] now so it starts right after the current track, without a gap (null clears it). */
+    actual fun setNext(url: String?) {
+        if (url == nextUrl) return
+        next?.pause(); next = null; nextUrl = null
+        val u = url?.let { NSURL.URLWithString(it) } ?: return
+        // Creating the player starts buffering the item right away.
+        next = AVPlayer(playerItem = AVPlayerItem(uRL = u))
+        nextUrl = url
     }
 
     actual fun positionMs(): Long {
@@ -183,18 +204,40 @@ actual class AudioPlayer actual constructor() {
         if (_playing.value != null) player?.rate = speed
     }
 
-    private fun finished(url: String, ok: Boolean, onDone: (Boolean) -> Unit) {
+    private fun finished(url: String, ok: Boolean) {
         if (loaded != url) return
+        val done = onDone
+        val n = next
+        val nUrl = nextUrl
+        if (ok && n != null && nUrl != null && n.currentItem?.status != AVPlayerItemStatusFailed) {
+            // Switch to the buffered next track at once: no gap.
+            next = null; nextUrl = null
+            clearObservers()
+            player?.pause()
+            player = n
+            loaded = nUrl
+            n.play()
+            if (speed != 1f) n.rate = speed
+            _playing.value = nUrl
+            watch(n, nUrl)
+            done?.invoke(true)
+            return
+        }
         clear()
         _playing.value = null
-        onDone(ok)
+        done?.invoke(ok)
+    }
+
+    private fun clearObservers() {
+        watchdog?.invalidate(); watchdog = null
+        observers.forEach { NSNotificationCenter.defaultCenter.removeObserver(it) }
+        observers.clear()
     }
 
     private fun clear() {
-        watchdog?.invalidate(); watchdog = null
+        clearObservers()
         pendingSeek = null
-        observers.forEach { NSNotificationCenter.defaultCenter.removeObserver(it) }
-        observers.clear()
+        next?.pause(); next = null; nextUrl = null
         player?.pause(); player = null; loaded = null
     }
 
