@@ -44,7 +44,7 @@ object Prayer {
      */
     suspend fun nameOf(lat: Double, lng: Double, lang: String): String? {
         com.tilawaspace.app.placeName(lat, lng, lang)?.let { return it }
-        val cities = runCatching { Api.cities() }.getOrNull().orEmpty()
+        val cities = runCatching { AppState.api.cities() }.getOrNull().orEmpty()
         val near = cities.minByOrNull { distanceKm(lat, lng, it.lat, it.lng) } ?: return null
         return if (distanceKm(lat, lng, near.lat, near.lng) <= 60) (if (lang == "ar") near.nameAr else near.nameEn) else null
     }

@@ -627,6 +627,7 @@ actual object PrayerAlarms {
         val i = if (Build.VERSION.SDK_INT >= 26) Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
             else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
         runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     actual fun exactAllowed(): Boolean =
         Build.VERSION.SDK_INT < 31 || (AndroidPlatform.context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()

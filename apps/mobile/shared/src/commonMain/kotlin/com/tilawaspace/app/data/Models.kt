@@ -178,7 +178,7 @@ data class CityList(val cities: List<City> = emptyList())
 data class PrayerTime(val iso: String, val local: String)
 
 @Serializable
-data class Hijri(val formatted: String = "")
+data class Hijri(val formatted: String = "", val day: Int = 0, val month: Int = 0, val year: Int = 0)
 
 @Serializable
 data class PrayerTimes(
