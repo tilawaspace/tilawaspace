@@ -431,6 +431,10 @@ actual object PrayerAlarms {
 
     actual val adhanPlaying: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
     actual fun stopAdhan() {}
+    actual fun notificationsEnabled(): Boolean = true
+    actual fun openNotificationSettings() {
+        NSURL.URLWithString(platform.UIKit.UIApplicationOpenSettingsURLString)?.let { UIApplication.sharedApplication.openURL(it, options = emptyMap<Any?, Any>(), completionHandler = null) }
+    }
     actual fun exactAllowed(): Boolean = true
     actual fun requestExact() {}
     actual fun batteryRestricted(): Boolean = false
@@ -499,3 +503,16 @@ actual fun VideoPlayer(url: String, modifier: androidx.compose.ui.Modifier, paus
 actual fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int): ByteArray =
     org.jetbrains.skia.Image.makeFromBitmap(bitmap.asSkiaBitmap())
         .encodeToData(org.jetbrains.skia.EncodedImageFormat.JPEG, quality)?.bytes ?: ByteArray(0)
+
+// ---------------------------------------------------------------- Place name (reverse geocoding)
+
+actual suspend fun placeName(lat: Double, lng: Double, lang: String): String? =
+    kotlinx.coroutines.withTimeoutOrNull(8000) {
+        kotlinx.coroutines.suspendCancellableCoroutine<String?> { cont ->
+            platform.CoreLocation.CLGeocoder().reverseGeocodeLocation(CLLocation(latitude = lat, longitude = lng)) { marks, _ ->
+                val m = marks?.firstOrNull() as? platform.CoreLocation.CLPlacemark
+                val name = m?.let { shortPlace(it.subLocality, it.locality ?: it.subAdministrativeArea, it.administrativeArea, it.country) }
+                if (cont.isActive) cont.resumeWith(Result.success(name))
+            }
+        }
+    }

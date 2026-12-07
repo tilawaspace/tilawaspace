@@ -617,6 +617,17 @@ actual object PrayerAlarms {
     actual val adhanPlaying: StateFlow<Boolean> get() = AdhanService.playing
     actual fun stopAdhan() = AdhanService.stopAll(AndroidPlatform.context)
 
+    actual fun notificationsEnabled(): Boolean = runCatching {
+        androidx.core.app.NotificationManagerCompat.from(AndroidPlatform.context).areNotificationsEnabled() &&
+            (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(AndroidPlatform.context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    }.getOrDefault(true)
+
+    actual fun openNotificationSettings() {
+        val ctx = AndroidPlatform.activity?.get() ?: AndroidPlatform.context
+        val i = if (Build.VERSION.SDK_INT >= 26) Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+            else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
+        runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
     actual fun exactAllowed(): Boolean =
         Build.VERSION.SDK_INT < 31 || (AndroidPlatform.context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
 
@@ -643,7 +654,7 @@ actual object PrayerAlarms {
     actual fun test(fajr: Boolean, seconds: Int) {
         val ctx = AndroidPlatform.context
         val ar = isArabicSafe()
-        val title = if (ar) (if (fajr) "تجربة: حان الآن وقت صلاة الفجر" else "تجربة: حان الآن وقت الصلاة") else (if (fajr) "Test: it's time for Fajr" else "Test: it's time to pray")
+        val title = if (ar) (if (fajr) "تجربة: حان الآن موعد أذان الفجر" else "تجربة: حان الآن موعد الأذان") else (if (fajr) "Test: time for the Fajr adhan" else "Test: time for the adhan")
         val extras = Intent().putExtra("title", title).putExtra("body", "TilawaSpace").putExtra("id", 99)
         val intent = extras.setClass(ctx, AdhanReceiver::class.java).setAction("com.tilawaspace.ADHAN.test")
         val pi = PendingIntent.getBroadcast(ctx, 8999, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -670,6 +681,19 @@ class AdhanReceiver : BroadcastReceiver() {
                 // Full adhan with sound (default) through the foreground service. If the system refuses to
                 // start it from the background, the adhan still sounds: a notification whose channel sound is
                 // the bundled adhan recording (alarm stream). A plain alert only when the full adhan is off.
+                if (AdhanService.isSunrise(title)) {
+                    // Sunrise: a plain reminder with the normal notification sound, never the adhan.
+                    PrayerAlarms.ensureChannel(ctx)
+                    val n = NotificationCompat.Builder(ctx, PrayerAlarms.CHANNEL)
+                        .setSmallIcon(AndroidPlatform.notificationIcon(ctx))
+                        .setContentTitle(title).setContentText(body)
+                        .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                        .setContentIntent(AndroidPlatform.launchIntent(ctx))
+                        .setAutoCancel(true).build()
+                    runCatching { ctx.getSystemService(NotificationManager::class.java).notify(8000 + intent.getIntExtra("id", 0), n) }
+                    return
+                }
                 val full = AdhanService.isFull(ctx)
                 if (full && AdhanService.start(ctx, title, body)) return
                 val channel = if (full) AdhanService.soundChannel(ctx, title) else { PrayerAlarms.ensureChannel(ctx); PrayerAlarms.CHANNEL }
@@ -842,3 +866,26 @@ private fun sharedAudioPause() = runCatching { com.tilawaspace.app.data.sharedAu
 
 actual fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality: Int): ByteArray =
     ByteArrayOutputStream().use { os -> bitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.JPEG, quality, os); os.toByteArray() }
+
+// ---------------------------------------------------------------- Place name (reverse geocoding)
+
+actual suspend fun placeName(lat: Double, lng: Double, lang: String): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    runCatching {
+        if (!android.location.Geocoder.isPresent()) return@runCatching null
+        val g = android.location.Geocoder(AndroidPlatform.context, java.util.Locale(lang))
+        val list: List<android.location.Address>? = if (Build.VERSION.SDK_INT >= 33) {
+            kotlinx.coroutines.withTimeoutOrNull(8000) {
+                kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+                    g.getFromLocation(lat, lng, 1, object : android.location.Geocoder.GeocodeListener {
+                        override fun onGeocode(addresses: MutableList<android.location.Address>) { if (cont.isActive) cont.resumeWith(Result.success(addresses)) }
+                        override fun onError(errorMessage: String?) { if (cont.isActive) cont.resumeWith(Result.success(null)) }
+                    })
+                }
+            }
+        } else {
+            @Suppress("DEPRECATION") g.getFromLocation(lat, lng, 1)
+        }
+        val a = list?.firstOrNull() ?: return@runCatching null
+        shortPlace(a.subLocality, a.locality ?: a.subAdminArea, a.adminArea, a.countryName)
+    }.getOrNull()
+}

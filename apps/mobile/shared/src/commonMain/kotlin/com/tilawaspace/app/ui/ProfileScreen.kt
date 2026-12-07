@@ -183,7 +183,7 @@ private fun Header(p: Profile, isMe: Boolean, onFollow: (Boolean) -> Unit) {
             }
             p.reputation?.takeIf { it.score > 0 }?.let { r ->
                 Text(
-                    (if (LocalLang.current == "ar") "السمعة ${r.score}/100" else "Reputation ${r.score}/100") + (r.recitation.communityAverage?.let { " · ★ $it" } ?: ""),
+                    (if (LocalLang.current == "ar") "التقييم ${r.score}/100" else "Rating ${r.score}/100") + (r.recitation.communityAverage?.let { " · ★ $it" } ?: ""),
                     color = c.gold, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                 )
             }

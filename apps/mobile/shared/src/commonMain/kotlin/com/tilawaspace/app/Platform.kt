@@ -69,6 +69,9 @@ expect object PrayerAlarms {
     /** The adhan is sounding right now (Android); the app shows a big stop banner. */
     val adhanPlaying: StateFlow<Boolean>
     fun stopAdhan()
+    /** Notifications are allowed for the app (the adhan notification with its stop button needs this). */
+    fun notificationsEnabled(): Boolean
+    fun openNotificationSettings()
     fun exactAllowed(): Boolean
     /** Opens the system screen where "Alarms & reminders" is allowed for the app. */
     fun requestExact()
@@ -146,4 +149,17 @@ expect object Network {
     val online: StateFlow<Boolean>
     /** Start listening (idempotent). */
     fun start()
+}
+
+/** A short name for a place (e.g. "Nasr City, Cairo") from the phone's geocoder; null when unknown/offline. */
+expect suspend fun placeName(lat: Double, lng: Double, lang: String): String?
+
+/** "Area, City" — the two most specific distinct parts (the country only when nothing finer is known). */
+fun shortPlace(sub: String?, city: String?, region: String?, country: String?): String? {
+    val parts = listOf(sub, city, region).mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }.distinct()
+    val two = parts.take(2)
+    return when {
+        two.isNotEmpty() -> two.joinToString("، ".takeIf { two.any { s -> s.any { c -> c in '؀'..'ۿ' } } } ?: ", ")
+        else -> country?.trim()?.takeIf(String::isNotEmpty)
+    }
 }

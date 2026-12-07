@@ -132,7 +132,18 @@ fun PrayerScreen(contentPadding: PaddingValues) {
     val locate = rememberLocationRequest { loc ->
         locating = false
         if (loc == null) note = locationFailed
-        else { Prayer.setLocation(loc.first, loc.second, myLocation); place = Prayer.place(); note = null }
+        else {
+            Prayer.setLocation(loc.first, loc.second, myLocation); place = Prayer.place(); note = null
+            // Then the place's short name (area, city) instead of just "My location".
+            scope.launch { if (Prayer.nameSavedLocation(loc.first, loc.second, lang) != null) { place = Prayer.place(); Prayer.scheduleAlerts(lang) } }
+        }
+    }
+    // A location saved before names were shown: name it now.
+    LaunchedEffect(place?.lat, place?.lng) {
+        val p = place ?: return@LaunchedEffect
+        if (AppState.pref("prayer.city") == null && (p.label.isBlank() || p.label == myLocation || p.label == "موقعي الحالي" || p.label == "My location")) {
+            if (Prayer.nameSavedLocation(p.lat, p.lng, lang) != null) { place = Prayer.place(); Prayer.scheduleAlerts(lang) }
+        }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -313,8 +324,21 @@ fun QiblaScreen() {
     val myLocation = t(T.myLocation)
     // The Qibla is worked out from where the phone is right now (the saved prayer city can be elsewhere when
     // travelling); the saved place is shown at once and kept if the location can't be read.
+    val lang = LocalLang.current
+    var placeLabel by remember { mutableStateOf(place?.label?.takeIf { it.isNotBlank() }) }
+    var naming by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val locate = rememberLocationRequest { l ->
-        if (l == null) failed = loc == null else { loc = l; if (place == null) Prayer.setLocation(l.first, l.second, myLocation) }
+        if (l == null) failed = loc == null else {
+            loc = l
+            if (place == null) Prayer.setLocation(l.first, l.second, myLocation)
+            naming = true
+            scope.launch {
+                val name = if (place == null) Prayer.nameSavedLocation(l.first, l.second, lang) else Prayer.nameOf(l.first, l.second, lang)
+                placeLabel = name ?: placeLabel ?: myLocation
+                naming = false
+            }
+        }
     }
     LaunchedEffect(Unit) { locate() }
     val compass = remember { Compass() }
@@ -337,6 +361,11 @@ fun QiblaScreen() {
                     OutlinedButton(onClick = { failed = false; locate() }) { Text(t(T.useMyLocation)) }
                 } else Loading(kind = SkeletonKind.Block, count = 1)
             } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(PhR.MapPin, null, Modifier.size(18.dp), tint = Tilawa.colors.brand)
+                    if (naming && placeLabel == null) androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = Tilawa.colors.brand)
+                    Text(placeLabel ?: myLocation, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
                 QiblaDial(l, heading)
                 if (calibrate && heading != null) Surface(shape = RoundedCornerShape(14.dp), color = Tilawa.colors.goldSoft, modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -491,8 +520,19 @@ private fun AdhanReadiness() {
     val c = Tilawa.colors
     var exact by remember { mutableStateOf(PrayerAlarms.exactAllowed()) }
     var battery by remember { mutableStateOf(PrayerAlarms.batteryRestricted()) }
+    var notifs by remember { mutableStateOf(PrayerAlarms.notificationsEnabled()) }
     // Re-check while this card is on screen (the person comes back from the settings screen).
-    LaunchedEffect(Unit) { while (true) { delay(1500); exact = PrayerAlarms.exactAllowed(); battery = PrayerAlarms.batteryRestricted() } }
+    LaunchedEffect(Unit) { while (true) { delay(1500); exact = PrayerAlarms.exactAllowed(); battery = PrayerAlarms.batteryRestricted(); notifs = PrayerAlarms.notificationsEnabled() } }
+    if (!notifs) Surface(shape = RoundedCornerShape(12.dp), color = c.goldSoft, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (ar) "الإشعارات متوقفة للتطبيق" else "Notifications are off for the app", fontWeight = FontWeight.SemiBold)
+            Text(
+                if (ar) "فعّلها ليظهر إشعار «حان الآن موعد أذان…» مع زر إيقاف الأذان، وتنبيه الشروق." else "Turn them on to see the \"Time for the adhan\" notification with its Stop button, and the sunrise reminder.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Button(onClick = { PrayerAlarms.requestPermission(); PrayerAlarms.openNotificationSettings() }) { Text(if (ar) "تفعيل الإشعارات" else "Turn on notifications") }
+        }
+    }
     if (!exact) Surface(shape = RoundedCornerShape(12.dp), color = c.goldSoft, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (ar) "لازم إذن «المنبهات والتذكيرات»" else "\"Alarms & reminders\" is needed", fontWeight = FontWeight.SemiBold)

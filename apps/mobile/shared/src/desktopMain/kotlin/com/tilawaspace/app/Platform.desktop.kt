@@ -53,6 +53,8 @@ actual object PrayerAlarms {
     actual fun setSound(full: Boolean, file: String?, url: String?, fajrFile: String?, fajrUrl: String?) {}
     actual val adhanPlaying: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
     actual fun stopAdhan() {}
+    actual fun notificationsEnabled(): Boolean = true
+    actual fun openNotificationSettings() {}
     actual fun exactAllowed(): Boolean = true
     actual fun requestExact() {}
     actual fun batteryRestricted(): Boolean = false
@@ -90,3 +92,5 @@ actual object Widgets {
     actual fun savePrayerTimes(json: String) {}
     actual fun saveAzkar(json: String) {}
 }
+
+actual suspend fun placeName(lat: Double, lng: Double, lang: String): String? = null

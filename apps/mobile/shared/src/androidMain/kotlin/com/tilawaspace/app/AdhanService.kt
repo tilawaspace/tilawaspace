@@ -53,6 +53,7 @@ class AdhanService : Service() {
             .setDeleteIntent(stop)
             .addAction(0, if (ar) "إيقاف الأذان" else "Stop adhan", stop)
             .setOngoing(false)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
         runCatching {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, n, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
@@ -62,7 +63,10 @@ class AdhanService : Service() {
                 val alt = NotificationCompat.Builder(this, soundChannel(this, title))
                     .setSmallIcon(AndroidPlatform.notificationIcon(this)).setContentTitle(title).setContentText(body)
                     .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_ALARM)
-                    .setContentIntent(AndroidPlatform.launchIntent(this)).setAutoCancel(true).build()
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                    .addAction(0, if (ar) "إيقاف الأذان" else "Stop adhan", stopAllPi(this))
+                    .setDeleteIntent(stopAllPi(this))
+                    .setContentIntent(stopAllPi(this)).setAutoCancel(true).build()
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID + 1, alt)
             }
             stopSelf(); return START_NOT_STICKY
@@ -209,7 +213,13 @@ class AdhanService : Service() {
             })
         }
 
+        /** Broadcast that stops every adhan sound and removes its notifications (works without the service). */
+        fun stopAllPi(ctx: Context): PendingIntent = PendingIntent.getBroadcast(ctx, 8102,
+            Intent(ctx, AdhanReceiver::class.java).setAction(AdhanReceiver.STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
         fun isFull(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("full", true)
+
+        fun isSunrise(title: String) = title.contains("الشروق") || title.contains("Sunrise", ignoreCase = true)
 
         private fun isFajrTitle(title: String) = title.contains("الفجر") || title.contains("Fajr", ignoreCase = true)
 

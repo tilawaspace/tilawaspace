@@ -38,6 +38,31 @@ object Prayer {
         AppState.setPref("prayer.label", label)
     }
 
+    /**
+     * A short name for where the phone is ("Nasr City, Cairo"): the phone's geocoder, else the nearest known
+     * city within ~60 km. Null when neither is available (then "My location" stays).
+     */
+    suspend fun nameOf(lat: Double, lng: Double, lang: String): String? {
+        com.tilawaspace.app.placeName(lat, lng, lang)?.let { return it }
+        val cities = runCatching { Api.cities() }.getOrNull().orEmpty()
+        val near = cities.minByOrNull { distanceKm(lat, lng, it.lat, it.lng) } ?: return null
+        return if (distanceKm(lat, lng, near.lat, near.lng) <= 60) (if (lang == "ar") near.nameAr else near.nameEn) else null
+    }
+
+    /** Names the saved "my location" place once its name is known (only if the place hasn't changed since). */
+    suspend fun nameSavedLocation(lat: Double, lng: Double, lang: String): String? {
+        val name = nameOf(lat, lng, lang) ?: return null
+        if (AppState.pref("prayer.lat") == lat.toString() && AppState.pref("prayer.lng") == lng.toString() && AppState.pref("prayer.city") == null)
+            AppState.setPref("prayer.label", name)
+        return name
+    }
+
+    private fun distanceKm(a1: Double, o1: Double, a2: Double, o2: Double): Double {
+        val r = 6371.0; val d = kotlin.math.PI / 180
+        val x = kotlin.math.sin((a2 - a1) * d / 2).let { it * it } + kotlin.math.cos(a1 * d) * kotlin.math.cos(a2 * d) * kotlin.math.sin((o2 - o1) * d / 2).let { it * it }
+        return 2 * r * kotlin.math.asin(kotlin.math.sqrt(x))
+    }
+
     fun deviceTz(): String = TimeZone.currentSystemDefault().id
 
     var madhab: String
@@ -96,11 +121,13 @@ object Prayer {
         if (!alertsOn) { PrayerAlarms.cancelAll(); return 0 }
         val now = Clock.System.now()
         val alerts = all.flatMap { day ->
-            ALERT_NAMES.mapNotNull { name ->
+            ALL_NAMES.mapNotNull { name ->
                 val t = day.times[name] ?: return@mapNotNull null
                 val at = runCatching { Instant.parse(t.iso) }.getOrNull() ?: return@mapNotNull null
                 if (at <= now) return@mapNotNull null
-                val title = if (lang == "ar") "حان الآن وقت صلاة ${nameAr(name)}" else "It's time for ${nameEn(name)}"
+                // Sunrise: a reminder only (no adhan). The alarm side recognises it by its title.
+                val title = if (name == "sunrise") { if (lang == "ar") "حان الآن موعد الشروق" else "Sunrise time" }
+                    else if (lang == "ar") "حان الآن موعد أذان ${nameAr(name)}" else "Time for the ${nameEn(name)} adhan"
                 val body = if (lang == "ar") "${t.local} · ${p.label}" else "${t.local} · ${p.label}"
                 Triple(at.toEpochMilliseconds(), title, body)
             }
