@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { DailyTasksCard } from "./DailyTasks";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp } from "@phosphor-icons/react";
@@ -56,6 +57,7 @@ function Sidebar() {
   const opps = useQuery({ queryKey: ["opps", "side"], queryFn: () => api<Page<Opportunity>>("/opportunities?limit=3") });
   return (
     <>
+      <DailyTasksCard />
       <DailyCard />
       <div className="card">
         <h3>{t("side.suggested")}</h3>

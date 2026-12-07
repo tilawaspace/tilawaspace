@@ -22,7 +22,7 @@ import { usePushMessages } from "./PushPrompt";
 import { useCallback } from "react";
 import { Coins,
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
-  GraduationCap, House, Lightbulb, Mosque, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, MagnifyingGlass, X, Translate, type Icon,
+  GraduationCap, House, Lightbulb, Mosque, ListChecks, HandsPraying, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, MagnifyingGlass, X, Translate, type Icon,
 } from "@phosphor-icons/react";
 
 function Logo() {
@@ -95,6 +95,8 @@ export function Layout() {
     { to: "/explore", icon: Compass, label: "nav.explore" },
     { to: "/teachers", icon: ChalkboardTeacher, label: "nav.teachers" },
     { to: "/utilities", icon: Mosque, label: "nav.utilities", short: "nav.prayerShort" },
+    { to: "/tasks", icon: ListChecks, label: "nav.tasks" },
+    { to: "/azkar", icon: HandsPraying, label: "nav.azkar" },
     { to: "/institutions", icon: Buildings, label: "nav.institutions" },
     { to: "/zakat", icon: Coins, label: "nav.zakat" },
     { to: "/opportunities", icon: Lightbulb, label: "nav.opportunities" },

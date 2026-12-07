@@ -2058,3 +2058,72 @@ html[dir="ltr"] :is(input, textarea)::placeholder { text-align: left; }
 
 /* Code / PIN fields: the placeholder dots sit in the middle too (beats the per-language placeholder alignment). */
 html[dir] input.code-input::placeholder { text-align: center; }
+
+/* ---------------------------------------------------------------- Daily tasks */
+.row.end { justify-content: flex-end; }
+.strike { text-decoration: line-through; opacity: .7; }
+.tasks-page { max-width: 760px; }
+.tk-ring { position: relative; flex-shrink: 0; }
+.tk-ring svg { display: block; }
+.tk-ring-track { stroke: var(--border); }
+.tk-ring-bar { stroke: var(--brand); transition: stroke-dashoffset .5s ease; }
+.tk-ring-track-light { stroke: rgba(255, 255, 255, .18); }
+.tk-ring-gold { stroke: #f3d991; transition: stroke-dashoffset .6s ease; }
+.tk-ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; font-size: 12px; }
+.tk-hero { display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #13755a, #0b4a39); box-shadow: 0 10px 30px rgba(11, 74, 57, .25); }
+.tk-hero-text { flex: 1; min-width: 0; }
+.tk-hero h2 { margin: 0; color: #fff; font-size: 1.45rem; }
+.tk-hero-date { opacity: .82; margin-top: 4px; }
+.tk-hero p { margin: 10px 0 0; opacity: .92; font-size: .9rem; }
+.tk-hero .tk-ring-label strong { font-size: 22px; color: #fff; }
+.tk-hero .tk-ring-label span { opacity: .8; color: #fff; }
+.tk-streak { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .16); color: #f3d991; font-weight: 600; font-size: .82rem; }
+.tk-week { display: flex; justify-content: space-between; gap: 4px; margin: 16px 0 6px; }
+.tk-day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 14px; border: 0; background: none; cursor: pointer; color: var(--muted); font: inherit; }
+.tk-day.sel { background: var(--brand-50); color: var(--brand); font-weight: 700; }
+.tk-day-name { font-size: 11px; }
+.tk-day .tk-ring-label { font-size: 11px; font-weight: 600; color: var(--text); }
+.tk-day .tk-full { color: var(--brand); }
+.tk-note { margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: var(--gold-50); font-weight: 500; }
+.tk-group { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.tk-group-head { display: flex; align-items: center; justify-content: space-between; }
+.tk-group-head h3 { margin: 0; }
+.tk-count { color: var(--muted); font-weight: 600; }
+.tk-count.ok { color: var(--brand); }
+.tk-row { display: flex; align-items: center; gap: 6px; padding: 0 10px 0 0; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); transition: background .2s, border-color .2s; }
+[dir="rtl"] .tk-row { padding: 0 0 0 10px; }
+.tk-row.done { background: var(--brand-50); border-color: color-mix(in srgb, var(--brand) 35%, transparent); }
+.tk-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; background: none; cursor: pointer; text-align: start; font: inherit; color: inherit; }
+.tk-check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--brand); }
+.tk-row.done .tk-check { border-color: transparent; }
+.tk-row.today.done .tk-check { color: var(--gold); }
+.tk-emoji { font-size: 20px; flex-shrink: 0; }
+.tk-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.tk-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 600; }
+.tk-hint { color: var(--muted); font-size: .82rem; }
+.tk-badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--brand-50); color: var(--brand); }
+.tk-badge.gold { background: var(--gold-50); color: var(--gold); }
+.tk-progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; }
+.tk-bar { flex: 1; height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.tk-bar span { display: block; height: 100%; background: var(--brand); border-radius: 99px; transition: width .2s; }
+.tk-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.tk-add { display: flex; gap: 8px; }
+.tk-add input { flex: 1; min-width: 0; }
+.tk-modal { max-width: 520px; width: calc(100% - 32px); max-height: 85vh; overflow: auto; }
+.tk-switches { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.tk-switch { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-radius: 10px; cursor: pointer; }
+.tk-switch:hover { background: var(--brand-50); }
+.tk-switch input { width: 20px; height: 20px; accent-color: var(--brand); flex-shrink: 0; }
+.tk-card { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+.tk-card h3 { margin: 0 0 2px; color: var(--brand); }
+.tk-card p { margin: 0; }
+.tk-card .tk-ring-label b { color: var(--brand); }
+.azkar-item { display: flex; flex-direction: column; gap: 8px; text-align: start; cursor: pointer; border: 1px solid var(--border); font: inherit; color: inherit; width: 100%; }
+.azkar-item.done { background: var(--brand-50); }
+.azkar-ar { font-size: 1.25rem; line-height: 2.1; margin: 0; }
+@media (max-width: 560px) {
+  .tk-hero { padding: 18px; }
+  .tk-hero h2 { font-size: 1.2rem; }
+  .tk-main { padding: 12px 10px; gap: 10px; }
+  .tk-day { padding: 6px 4px; }
+}

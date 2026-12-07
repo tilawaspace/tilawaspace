@@ -147,7 +147,7 @@ fun MyAdhanScreen() {
         if (me == null) {
             Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
                 Text("🕌", fontSize = 52.sp)
-                Text(if (ar) "سجّل الأذان بصوتك" else "Record the adhan in your voice", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                Text(if (ar) "سجّل الأذان بصوتك" else "Record the adhan in your voice", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Text(if (ar) "سجّل الدخول لحفظ تسجيلاتك في حسابك" else "Sign in to keep your recordings in your account", color = c.muted, textAlign = TextAlign.Center)
                 Button(onClick = { nav.push(Screen.Login) }) { Text(t(T.login)) }
             }
