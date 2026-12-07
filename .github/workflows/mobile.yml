@@ -159,6 +159,7 @@ jobs:
           script: |
             adb install -r "$(find apk -name tilawaspace.apk | head -1)"
             mkdir -p shots
+            adb shell pm grant com.tilawaspace.app android.permission.POST_NOTIFICATIONS || true
             adb shell am start -n com.tilawaspace.app/.MainActivity
             sleep 25
             adb shell pidof com.tilawaspace.app && echo "App is running" || (echo "APP NOT RUNNING"; adb logcat -d -s AndroidRuntime:E | tail -60)
