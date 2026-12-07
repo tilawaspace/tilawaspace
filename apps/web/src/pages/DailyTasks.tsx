@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CheckCircle, Gear, Plus, Trash, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useI18n } from "../lib/i18n";
 import { api } from "../lib/api";
-import { prayerParams, savedCity, savedCoords, savedMadhab, usePrayerTimes } from "../lib/prayer";
+import { prayerParams, savedCity, savedCoords, savedMadhab, useNow, usePrayerTimes, type Times } from "../lib/prayer";
 import { LAST_READ_KEY, quranUrl } from "../lib/quran";
 import { PageHeader, Spinner } from "../components/ui";
 import {
@@ -199,6 +199,25 @@ export function DailyTasksPage() {
   );
 }
 
+/**
+ * What comes next: the next prayer by its time (a missed prayer is left as it is, never "next"); when no prayer
+ * is left today, the first task not done yet.
+ */
+function nextTask(list: DayTask[], m: Record<string, number>, times: Times | undefined, now: number): { task: DayTask; time?: string } | null {
+  if (times) {
+    const upcoming = list
+      .filter((t) => t.group === "FARD" && t.prayer && (m[t.id] ?? 0) < target(t))
+      .map((t) => ({ task: t, at: Date.parse(times.times[t.prayer as keyof Times["times"]]?.iso ?? ""), time: times.times[t.prayer as keyof Times["times"]]?.local }))
+      .filter((x) => x.at > now)
+      .sort((a, b) => a.at - b.at)[0];
+    if (upcoming) return { task: upcoming.task, time: upcoming.time };
+    const rest = list.find((t) => t.group !== "FARD" && (m[t.id] ?? 0) < target(t));
+    return rest ? { task: rest } : null;
+  }
+  const first = list.find((t) => (m[t.id] ?? 0) < target(t));
+  return first ? { task: first } : null;
+}
+
 /** Compact card for the home sidebar. */
 export function DailyTasksCard() {
   const { lang } = useI18n();
@@ -210,13 +229,15 @@ export function DailyTasksCard() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const m = useMemo(() => counts(today), [v]);
   const done = list.filter((t) => (m[t.id] ?? 0) >= target(t)).length;
-  const next = list.find((t) => t.group === "FARD" && (m[t.id] ?? 0) < target(t)) ?? list.find((t) => (m[t.id] ?? 0) < target(t));
+  const times = usePrayerTimes(prayerParams({ city: savedCity(), coords: savedCoords(), madhab: savedMadhab(), lang }));
+  const now = useNow();
+  const next = nextTask(list, m, times.data, now);
   return (
     <Link to="/tasks" className="card tk-card">
       <Ring value={list.length ? done / list.length : 0} size={52} stroke={5}><b>{done}/{list.length}</b></Ring>
       <div>
         <h3>✅ {ar ? "مهامي اليومية" : "Daily tasks"}</h3>
-        <p className="small">{next ? (ar ? "التالي: " : "Next: ") + (ar ? next.ar : next.en) : ar ? "أتممت مهام اليوم، ما شاء الله 🌿" : "All done today, MashaAllah 🌿"}</p>
+        <p className="small">{next ? (ar ? "التالي: " : "Next: ") + (ar ? next.task.ar : next.task.en) + (next.time ? ` · ${next.time}` : "") : ar ? "أتممت مهام اليوم، ما شاء الله 🌿" : "All done today, MashaAllah 🌿"}</p>
       </div>
     </Link>
   );

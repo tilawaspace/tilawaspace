@@ -2114,7 +2114,8 @@ html[dir] input.code-input::placeholder { text-align: center; }
 .tk-switch { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-radius: 10px; cursor: pointer; }
 .tk-switch:hover { background: var(--brand-50); }
 .tk-switch input { width: 20px; height: 20px; accent-color: var(--brand); flex-shrink: 0; }
-.tk-card { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+.tk-card, .tk-card:hover, .tk-card * { text-decoration: none; }
+.tk-card { display: flex; align-items: center; gap: 14px; color: inherit; }
 .tk-card h3 { margin: 0 0 2px; color: var(--brand); }
 .tk-card p { margin: 0; }
 .tk-card .tk-ring-label b { color: var(--brand); }

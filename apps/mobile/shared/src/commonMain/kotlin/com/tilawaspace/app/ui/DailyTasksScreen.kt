@@ -418,8 +418,24 @@ fun DailyTasksCard() {
     val list = remember(version, ar) { DailyTasks.forDay(today, ar) }
     val counts = remember(version) { DailyTasks.counts(today) }
     val done = list.count { (counts[it.id] ?: 0) >= it.target }
-    val next = list.firstOrNull { (counts[it.id] ?: 0) < it.target && it.group == TaskGroup.FARD }
-        ?: list.firstOrNull { (counts[it.id] ?: 0) < it.target }
+    val lang = LocalLang.current
+    // Next = the next prayer by its time (a missed prayer is left as it is); once no prayer is left today,
+    // the first task not done yet.
+    var now by remember { mutableStateOf(kotlinx.datetime.Clock.System.now()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); now = kotlinx.datetime.Clock.System.now() } }
+    val times = remember(lang, version) { Prayer.place()?.let { Prayer.cachedToday(it, lang) } }
+    val upcoming = times?.let { tt ->
+        list.filter { it.group == TaskGroup.FARD && it.prayer != null && (counts[it.id] ?: 0) < it.target }
+            .mapNotNull { t -> tt.times[t.prayer]?.let { pt -> runCatching { kotlinx.datetime.Instant.parse(pt.iso) }.getOrNull()?.let { Triple(t, it, pt.local) } } }
+            .filter { it.second > now }
+            .minByOrNull { it.second }
+    }
+    val next = when {
+        upcoming != null -> upcoming.first
+        times != null -> list.firstOrNull { it.group != TaskGroup.FARD && (counts[it.id] ?: 0) < it.target }
+        else -> list.firstOrNull { (counts[it.id] ?: 0) < it.target }
+    }
+    val nextTime = upcoming?.third
     Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.DailyTasks) }) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
@@ -435,7 +451,7 @@ fun DailyTasksCard() {
             Column(Modifier.weight(1f)) {
                 Text("✅ " + (if (ar) "مهامي اليومية" else "Daily tasks"), fontWeight = FontWeight.Bold, color = c.brand)
                 Text(
-                    next?.let { (if (ar) "التالي: " else "Next: ") + (if (ar) it.ar else it.en) } ?: (if (ar) "أتممت مهام اليوم، ما شاء الله 🌿" else "All done today, MashaAllah 🌿"),
+                    next?.let { (if (ar) "التالي: " else "Next: ") + (if (ar) it.ar else it.en) + (nextTime?.let { t -> " · $t" } ?: "") } ?:(if (ar) "أتممت مهام اليوم، ما شاء الله 🌿" else "All done today, MashaAllah 🌿"),
                     style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
