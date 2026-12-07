@@ -20,6 +20,7 @@ import { adminRouter, moderationRouter } from "./modules/moderation.js";
 import { certificatesPublicRouter, learningRouter, workspaceRouter } from "./modules/workspace.js";
 import { utilitiesRouter } from "./modules/utilities.js";
 import { uploadsRouter } from "./modules/uploads.js";
+import { adhansRouter } from "./modules/adhans.js";
 import { searchRouter } from "./modules/search.js";
 import { geoRouter } from "./modules/geo.js";
 import { contactRouter } from "./modules/contact.js";
@@ -145,6 +146,7 @@ export function createApp() {
   api.use("/learning", learningRouter);
   api.use("/certificates", certificatesPublicRouter);
   api.use("/uploads", uploadsRouter);
+  api.use("/me/adhans", adhansRouter);
   api.use("/search", searchRouter);
   api.use("/admin", adminRouter);
   api.use("/", moderationRouter);

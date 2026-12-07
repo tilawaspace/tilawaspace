@@ -25,14 +25,52 @@ object Adhan {
     /** The general Fajr adhan, for voices without their own Fajr recording. */
     const val FAJR = "fajr"
 
-    fun fajrOf(id: String) = voices.firstOrNull { it.id == id }?.fajr ?: FAJR
+    /** The person's own recording ("my voice"), and optionally their own Fajr recording. */
+    const val MINE = "mine"
+    const val MINE_FAJR = "mine-fajr"
 
-    fun url(id: String) = "$SITE/adhan/$id.mp3"
-    private fun file(id: String) = "adhan/$id.mp3"
+    fun fajrOf(id: String) = if (id == MINE) (if (AppState.pref("adhan.mineFajr.id") != null) MINE_FAJR else FAJR)
+        else voices.firstOrNull { it.id == id }?.fajr ?: FAJR
+
+    fun url(id: String) = when (id) {
+        MINE -> mediaUrl(AppState.pref("adhan.mine.url")) ?: "$SITE/adhan/${voices.first().id}.mp3"
+        MINE_FAJR -> mediaUrl(AppState.pref("adhan.mineFajr.url")) ?: "$SITE/adhan/$FAJR.mp3"
+        else -> "$SITE/adhan/$id.mp3"
+    }
+    private fun file(id: String) = when (id) {
+        MINE -> "adhan/mine-${AppState.pref("adhan.mine.id")}.m4a"
+        MINE_FAJR -> "adhan/mine-${AppState.pref("adhan.mineFajr.id")}.m4a"
+        else -> "adhan/$id.mp3"
+    }
+    fun mineFile(adhanId: String) = "adhan/mine-$adhanId.m4a"
 
     var voice: String
-        get() = AppState.pref("adhan.voice")?.takeIf { v -> voices.any { it.id == v } } ?: voices.first().id
+        get() = AppState.pref("adhan.voice")?.takeIf { v -> voices.any { it.id == v } || (v == MINE && AppState.pref("adhan.mine.id") != null) } ?: voices.first().id
         set(v) { AppState.setPref("adhan.voice", v); apply() }
+
+    /** The id of the own recording used for the adhan (and for Fajr), if any. */
+    fun mineId(): String? = AppState.pref("adhan.mine.id")
+    fun mineFajrId(): String? = AppState.pref("adhan.mineFajr.id")
+
+    /** Use one of my recordings at prayer time ([forFajr]: at Fajr only). Keeps a copy on the phone. */
+    suspend fun useMine(a: VoiceAdhan, forFajr: Boolean): Boolean {
+        val k = if (forFajr) "adhan.mineFajr" else "adhan.mine"
+        AppState.setPref("$k.id", a.id); AppState.setPref("$k.url", a.url)
+        if (!forFajr) AppState.setPref("adhan.voice", MINE)
+        apply()
+        return ensureDownloaded(MINE)
+    }
+
+    /** My recording was deleted: stop using it (back to the first voice / the general Fajr adhan). */
+    fun forgetMine(adhanId: String) {
+        if (mineId() == adhanId) {
+            AppState.setPref("adhan.mine.id", null); AppState.setPref("adhan.mine.url", null)
+            if (AppState.pref("adhan.voice") == MINE) AppState.setPref("adhan.voice", null)
+        }
+        if (mineFajrId() == adhanId) { AppState.setPref("adhan.mineFajr.id", null); AppState.setPref("adhan.mineFajr.url", null) }
+        LocalFiles.delete(mineFile(adhanId))
+        apply()
+    }
 
     /** true: the full adhan plays with sound; false: a notification with the phone's sound. */
     var full: Boolean
@@ -67,7 +105,7 @@ object Adhan {
         _downloading.value = id
         return try {
             val bytes = AppState.api.download(url(id))
-            if (bytes.size < 20_000) false else { LocalFiles.write(file(id), bytes); apply(); true }
+            if (bytes.size < (if (id == MINE || id == MINE_FAJR) 2_000 else 20_000)) false else { LocalFiles.write(file(id), bytes); apply(); true }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             false

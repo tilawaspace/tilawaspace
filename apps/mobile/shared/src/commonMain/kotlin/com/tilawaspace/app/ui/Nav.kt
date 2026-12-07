@@ -60,6 +60,7 @@ sealed interface Screen {
     data class Report(val scope: String, val enrollmentId: String) : Screen
     data object Azkar : Screen
     data object DailyTasks : Screen
+    data object MyAdhan : Screen
     data object Zakat : Screen
     data object Prayer : Screen
     data class Legal(val kind: String) : Screen
@@ -101,6 +102,7 @@ class Navigator {
             "zakat" -> Screen.Zakat
             "azkar" -> Screen.Azkar
             "tasks" -> Screen.DailyTasks
+            "myadhan" -> Screen.MyAdhan
             "prayer", "utilities" -> Screen.Prayer
             "saved" -> Screen.Saved
             "teachers" -> Screen.Teachers
@@ -163,6 +165,7 @@ class Navigator {
             r == "institutions" -> push(Screen.Institutions)
             r == "azkar" -> push(Screen.Azkar)
             r == "tasks" -> push(Screen.DailyTasks)
+            r == "myadhan" -> push(Screen.MyAdhan)
             r == "zakat" -> push(Screen.Zakat)
             r == "offline" -> push(Screen.Offline)
             r.startsWith("opportunity:") -> push(Screen.OpportunityDetail(r.removePrefix("opportunity:")))

@@ -104,6 +104,7 @@ fun HubScreen() {
         if (me?.isTeacher == true) add(HubItem(PhR.Briefcase, T3.workspace, T3.workspaceHint, Screen.Workspace))
         add(HubItem(PhR.BookmarkSimple, T4.saved, null, Screen.Saved))
         add(HubItem(PhR.CheckCircle, Str("مهامي اليومية", "Daily tasks"), Str("الفروض والسنن والأذكار والورد", "Prayers, sunnah, adhkar and Quran wird"), Screen.DailyTasks, needsLogin = false))
+        add(HubItem(PhR.Microphone, Str("أذاني بصوتي", "My adhan"), Str("سجّل الأذان بصوتك واستخدمه أو شاركه", "Record the adhan in your voice, use or share it"), Screen.MyAdhan))
         add(HubItem(PhR.Sun, T6.azkar, null, Screen.Azkar, needsLogin = false))
         add(HubItem(PhR.Coins, Str("حاسبة الزكاة", "Zakat calculator"), Str("المال والذهب والتجارة والزروع والأنعام والفطر", "Money, gold, trade, crops, livestock, fitr"), Screen.Zakat, needsLogin = false))
         add(HubItem(PhR.Compass, T.qibla, null, Screen.Qibla, needsLogin = false))

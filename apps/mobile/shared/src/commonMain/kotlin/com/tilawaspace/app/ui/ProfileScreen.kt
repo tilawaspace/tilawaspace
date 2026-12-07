@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -180,6 +181,20 @@ private fun Header(p: Profile, isMe: Boolean, onFollow: (Boolean) -> Unit) {
                 Stat(compact(p.stats.followers), t(T.followers), Modifier.weight(1f).then(if (own) Modifier.clickable { nav.push(Screen.FollowList(p.username, "followers")) } else Modifier))
                 Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
                 Stat(compact(p.stats.following), t(T.followingCount), Modifier.weight(1f).then(if (own) Modifier.clickable { nav.push(Screen.FollowList(p.username, "following")) } else Modifier))
+            }
+            // Private to the owner: their adhan recordings (only shown on their own profile).
+            if (isMe) Surface(
+                shape = RoundedCornerShape(12.dp), color = c.brandSoft,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.push(Screen.MyAdhan) },
+            ) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(PhR.Microphone, null, Modifier.size(20.dp), tint = c.brand)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(if (LocalLang.current == "ar") "أذاني بصوتي" else "My adhan", fontWeight = FontWeight.SemiBold, color = c.brand)
+                        Text(if (LocalLang.current == "ar") "تسجيلاتك خاصة بك 🔒 — سجّل، استخدم، أو شارك" else "Private to you 🔒 — record, use or share", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
             p.reputation?.takeIf { it.score > 0 }?.let { r ->
                 Text(

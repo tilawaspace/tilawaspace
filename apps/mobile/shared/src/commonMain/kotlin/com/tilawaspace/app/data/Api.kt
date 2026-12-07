@@ -144,6 +144,18 @@ class Api(private val token: () -> String?) {
     /** Raw bytes of any URL (offline audio downloads). */
     suspend fun download(url: String): ByteArray = client.get(url).also { if (it.status.value >= 400) throw ApiException(it.status.value, null, "HTTP ${it.status.value}") }.readRawBytes()
 
+    // ---- My adhan (own voice): private list, shared as an audio post on request.
+    suspend fun myAdhans(): List<VoiceAdhan> = client.get("me/adhans") { auth() }.read<VoiceAdhanList>().adhans
+    suspend fun saveAdhan(url: String, title: String, durationSec: Int, fajr: Boolean): VoiceAdhan = client.post("me/adhans") {
+        auth(); contentType(ContentType.Application.Json)
+        setBody(buildJsonObject { put("url", url); put("title", title); put("durationSec", durationSec); put("fajr", fajr) })
+    }.read<VoiceAdhanEnvelope>().adhan
+    suspend fun updateAdhan(id: String, title: String? = null, fajr: Boolean? = null, postId: String? = null): VoiceAdhan = client.patch("me/adhans/$id") {
+        auth(); contentType(ContentType.Application.Json)
+        setBody(buildJsonObject { title?.let { put("title", it) }; fajr?.let { put("fajr", it) }; postId?.let { put("postId", it) } })
+    }.read<VoiceAdhanEnvelope>().adhan
+    suspend fun deleteAdhan(id: String) = client.delete("me/adhans/$id") { auth() }.ok()
+
     suspend fun cities(): List<City> = client.get("utilities/cities").read<CityList>().cities
 
     suspend fun prayerTimes(city: String?, lat: Double?, lng: Double?, tz: String?, madhab: String, date: String?, locale: String): PrayerTimes =

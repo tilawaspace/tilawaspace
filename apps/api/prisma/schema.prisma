@@ -116,6 +116,7 @@ model User {
   competitionsCreated Competition[]            @relation("competitionsCreated")
   competitionEntries  CompetitionParticipant[] @relation("competitionEntries")
   competitionWins     CompetitionWinner[]      @relation("competitionWins")
+  voiceAdhans         VoiceAdhan[]
 }
 
 /// One-time 6-digit email verification code (stored hashed).
@@ -1069,4 +1070,20 @@ model CompetitionWinner {
 
   @@unique([competitionId, userId])
   @@index([competitionId, rank])
+}
+
+/// The adhan recorded in the user's own voice: private to them (their account only) until they share it as
+/// an audio post; can be used as their adhan sound in the app.
+model VoiceAdhan {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String   @default("")
+  url         String
+  durationSec Int      @default(0)
+  fajr        Boolean  @default(false)
+  postId      String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

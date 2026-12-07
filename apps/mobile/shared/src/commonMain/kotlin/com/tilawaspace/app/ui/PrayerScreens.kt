@@ -490,6 +490,26 @@ private fun AdhanSoundCard() {
                         PreviewButton(isPlaying, preview) { if (isPlaying) preview.pause() else preview.play(url) }
                     }
                 }
+                // My own voice (recorded in "My adhan").
+                if (Adhan.mineId() != null) {
+                    val url = Adhan.previewUrl(Adhan.MINE)
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { voice = Adhan.MINE; Adhan.voice = Adhan.MINE }.padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(selected = voice == Adhan.MINE, onClick = { voice = Adhan.MINE; Adhan.voice = Adhan.MINE })
+                        Column(Modifier.weight(1f)) {
+                            Text(if (ar) "🎙️ أذاني بصوتي" else "🎙️ My own voice", style = MaterialTheme.typography.bodyLarge)
+                            if (downloading == Adhan.MINE) Text(if (ar) "جارٍ التحميل على الجهاز…" else "Downloading to the phone…", color = c.brand, style = MaterialTheme.typography.bodySmall)
+                        }
+                        PreviewButton(playingUrl == url, preview) { if (playingUrl == url) preview.pause() else preview.play(url) }
+                    }
+                }
+                val nav = nav()
+                androidx.compose.material3.OutlinedButton(onClick = { preview.pause(); nav.push(Screen.MyAdhan) }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(PhR.Microphone, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp))
+                    Text(if (ar) "سجّل الأذان بصوتك" else "Record the adhan in your voice")
+                }
                 // Fajr always plays its own adhan ("الصلاة خير من النوم"); listen to the one for this voice.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {

@@ -198,3 +198,13 @@ data class LiveCount(val id: String, val likeCount: Int = 0, val commentCount: I
 
 @Serializable
 data class LiveCounts(val counts: List<LiveCount> = emptyList())
+
+/** The adhan recorded in the user's own voice (private to them until shared as a post). */
+@Serializable
+data class VoiceAdhan(val id: String, val title: String = "", val url: String, val durationSec: Int = 0, val fajr: Boolean = false, val postId: String? = null, val createdAt: String = "")
+
+@Serializable
+data class VoiceAdhanList(val adhans: List<VoiceAdhan> = emptyList())
+
+@Serializable
+data class VoiceAdhanEnvelope(val adhan: VoiceAdhan)
