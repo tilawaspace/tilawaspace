@@ -99,6 +99,11 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     // Keep the adhan alerts topped up for the coming days each time the app opens.
     LaunchedEffect(Unit) {
         if (Prayer.alertsOn && Prayer.place() != null) PrayerAlarms.requestPermission()
+        // "My location" saved without a name: look up the short place name (for the prayer screen and widget).
+        Prayer.place()?.let { p ->
+            if (AppState.pref("prayer.city") == null && (p.label.isBlank() || p.label == "موقعي الحالي" || p.label == "My location"))
+                runCatching { Prayer.nameSavedLocation(p.lat, p.lng, lang) }
+        }
         runCatching { Prayer.scheduleAlerts(lang) }
         runCatching { Prayer.prefetch(lang) }
         // Remembrances for the widget.

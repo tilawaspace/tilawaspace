@@ -134,6 +134,11 @@ class Navigator {
             r == "home" -> {}
             r == "quran" -> startTab = 1
             // Rings the real prayer-time adhan 5 seconds from now (same alarm path) — used by the automated check.
+            // Sunrise reminder 5 seconds from now (a notification only, never the adhan) — automated check.
+            r == "sunrisetest" -> {
+                com.tilawaspace.app.PrayerAlarms.schedule(listOf(Triple(kotlinx.datetime.Clock.System.now().toEpochMilliseconds() + 5000, "حان الآن موعد الشروق", "TilawaSpace")))
+                push(Screen.Prayer)
+            }
             r == "adhantest" || r == "adhantest-fajr" -> { com.tilawaspace.app.PrayerAlarms.test(fajr = r.endsWith("fajr"), seconds = 5); push(Screen.Prayer) }
             r.startsWith("prayer") -> {
                 startTab = 3
