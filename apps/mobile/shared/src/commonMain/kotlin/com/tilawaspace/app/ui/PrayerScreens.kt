@@ -228,6 +228,7 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                 }
             }
             note?.let { Text(it, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
+            if (alerts) PerPrayerAlerts(lang)
             if (alerts) AdhanSoundCard()
             // Asr calculation.
             Card {
@@ -587,6 +588,51 @@ private fun PreviewButton(playing: Boolean, player: com.tilawaspace.app.AudioPla
             playing -> Icon(PhF.Stop, if (ar) "إيقاف" else "Stop", tint = Tilawa.colors.brand)
             else -> Icon(PhF.Play, if (ar) "استماع" else "Listen", tint = Tilawa.colors.brand,
                 modifier = Modifier.graphicsLayer { scaleX = if (ar) -1f else 1f })
+        }
+    }
+}
+
+
+/** For each prayer: the full adhan, a notification only, or nothing (sunrise: a notification or nothing). */
+@Composable
+private fun PerPrayerAlerts(lang: String) {
+    val ar = isAr()
+    val c = Tilawa.colors
+    val scope = rememberCoroutineScope()
+    var version by remember { mutableStateOf(0) }
+    Card {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(if (ar) "تنبيه كل صلاة" else "Alert for each prayer", fontWeight = FontWeight.SemiBold)
+            Text(
+                if (ar) "اختر لكل صلاة: الأذان بالصوت، أو إشعار فقط بدون أذان، أو إيقاف." else "For each prayer: the adhan with sound, a notification only (no adhan), or off.",
+                color = c.muted, style = MaterialTheme.typography.bodySmall,
+            )
+            Prayer.ALL_NAMES.forEach { name ->
+                val mode = remember(version) { Prayer.alertMode(name) }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (ar) Prayer.nameAr(name) else Prayer.nameEn(name), fontWeight = FontWeight.Medium)
+                    val options = if (name == "sunrise") listOf(Prayer.AlertMode.NOTIFY, Prayer.AlertMode.OFF) else Prayer.AlertMode.entries
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        options.forEach { m ->
+                            FilterChip(
+                                selected = mode == m,
+                                onClick = {
+                                    Prayer.setAlertMode(name, m); version++
+                                    if (m == Prayer.AlertMode.ADHAN && !Adhan.full) Adhan.full = true
+                                    scope.launch { Prayer.scheduleAlerts(lang) }
+                                },
+                                label = {
+                                    Text(when (m) {
+                                        Prayer.AlertMode.ADHAN -> if (ar) "🔊 أذان" else "🔊 Adhan"
+                                        Prayer.AlertMode.NOTIFY -> if (ar) "🔔 إشعار" else "🔔 Notify"
+                                        Prayer.AlertMode.OFF -> if (ar) "🔕 إيقاف" else "🔕 Off"
+                                    }, style = MaterialTheme.typography.labelMedium)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

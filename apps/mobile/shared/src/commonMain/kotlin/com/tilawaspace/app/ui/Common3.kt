@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** Loads [load] when [key] changes, shows a spinner / error with retry, then [content]. [reload] re-runs it. */
 class LoadState<T> {
@@ -111,3 +112,12 @@ fun Labeled(label: String, content: @Composable () -> Unit) {
         content()
     }
 }
+
+/** "نسألكم الدعاء لي ولوالديّ بظهر الغيب 🤲" — a quiet line at the end of the menu, settings and daily tasks. */
+@Composable
+fun DuaLine(modifier: Modifier = Modifier) = Text(
+    t(Str("نسألكم الدعاء لي ولوالديّ بظهر الغيب 🤲", "Please remember me and my parents in your prayers 🤲")),
+    modifier.fillMaxWidth().padding(vertical = 14.dp),
+    color = Tilawa.colors.gold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+    fontFamily = quranFont(), fontSize = 17.sp,
+)

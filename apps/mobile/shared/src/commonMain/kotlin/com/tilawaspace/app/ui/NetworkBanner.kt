@@ -39,6 +39,12 @@ import kotlinx.coroutines.delay
 
 private enum class NetBanner { NONE, OFFLINE, BACK }
 
+/** Whether the strip is showing (the screen below then leaves out the status-bar space the strip already takes). */
+object NetworkStrip {
+    internal val _visible = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val visible: kotlinx.coroutines.flow.StateFlow<Boolean> = _visible
+}
+
 /**
  * A slim strip under the status bar, like the big social apps: grey "No internet connection" while offline,
  * then green "Back online" for a moment when the connection returns. Short drops (switching Wi-Fi to mobile
@@ -62,6 +68,7 @@ fun NetworkBanner(modifier: Modifier = Modifier) {
     // Keep the last colours/text while the strip slides away.
     var shown by remember { mutableStateOf(NetBanner.OFFLINE) }
     if (state != NetBanner.NONE) shown = state
+    LaunchedEffect(state) { NetworkStrip._visible.value = state != NetBanner.NONE }
     AnimatedVisibility(
         visible = state != NetBanner.NONE, modifier = modifier,
         enter = expandVertically(tween(260)) + fadeIn(tween(260)),

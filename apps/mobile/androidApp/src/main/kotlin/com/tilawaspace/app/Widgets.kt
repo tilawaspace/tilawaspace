@@ -130,9 +130,9 @@ class PrayerWidget : AppWidgetProvider() {
             val frac = ((now - start).toDouble() / (next.at - start)).coerceIn(0.0, 1.0)
             v.setProgressBar(R.id.progress, 1000, (frac * 1000).toInt(), false)
             // Redraw at the prayer time, and every 15 minutes for the progress bar and the date.
-            runCatching {
-                (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, minOf(next.at + 1000, now + 15 * 60_000L), tick(ctx))
-            }
+            // An inexact alarm can be put off by the system for a long time (the countdown then ran below zero):
+            // at the prayer itself the redraw is exact (or within a minute when exact alarms aren't allowed).
+            scheduleTick(ctx, next.at + 1000, now)
         } else {
             v.setTextViewText(R.id.nextName, if (ar) "افتح التطبيق لتحديث المواقيت" else "Open the app to refresh")
             v.setTextViewText(R.id.nextTime, "")
@@ -140,6 +140,16 @@ class PrayerWidget : AppWidgetProvider() {
             v.setViewVisibility(R.id.countdown, View.GONE)
         }
         return v
+    }
+
+    private fun scheduleTick(ctx: Context, prayerAt: Long, now: Long) = runCatching {
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        val at = minOf(prayerAt, now + 15 * 60_000L)
+        if (at == prayerAt) {
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC, at, tick(ctx))
+            else am.setWindow(AlarmManager.RTC, at, 60_000L, tick(ctx))
+        } else am.setWindow(AlarmManager.RTC, at, 5 * 60_000L, tick(ctx))
     }
 
     private enum class Size { FULL, SHORT, NARROW }

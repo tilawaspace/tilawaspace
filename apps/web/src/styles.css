@@ -2128,3 +2128,5 @@ html[dir] input.code-input::placeholder { text-align: center; }
   .tk-main { padding: 12px 10px; gap: 10px; }
   .tk-day { padding: 6px 4px; }
 }
+.tk-row.dim { opacity: .62; }
+.tk-toast { position: fixed; inset-inline: 16px; bottom: 84px; margin: 0 auto; max-width: 520px; z-index: 60; padding: 14px 16px; border-radius: 14px; background: var(--text); color: var(--bg); text-align: center; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.2); }

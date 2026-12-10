@@ -69,6 +69,17 @@ object Prayer {
         get() = AppState.pref("prayer.madhab") ?: "shafi"
         set(v) { AppState.setPref("prayer.madhab", v) }
 
+    /** Per prayer: the adhan, a notification only, or nothing. Sunrise is never an adhan. */
+    enum class AlertMode { ADHAN, NOTIFY, OFF }
+
+    fun alertMode(name: String): AlertMode {
+        val saved = AppState.pref("prayer.alert.$name")?.let { v -> AlertMode.entries.firstOrNull { it.name == v } }
+        val mode = saved ?: if (name == "sunrise" || !Adhan.full) AlertMode.NOTIFY else AlertMode.ADHAN
+        return if (name == "sunrise" && mode == AlertMode.ADHAN) AlertMode.NOTIFY else mode
+    }
+
+    fun setAlertMode(name: String, mode: AlertMode) { AppState.setPref("prayer.alert.$name", mode.name) }
+
     var alertsOn: Boolean
         // On by default (the adhan at prayer time is what people expect); "0" once turned off.
         get() = AppState.pref("prayer.alerts") != "0"
@@ -122,6 +133,8 @@ object Prayer {
         val now = Clock.System.now()
         val alerts = all.flatMap { day ->
             ALL_NAMES.mapNotNull { name ->
+                val mode = alertMode(name)
+                if (mode == AlertMode.OFF) return@mapNotNull null
                 val t = day.times[name] ?: return@mapNotNull null
                 val at = runCatching { Instant.parse(t.iso) }.getOrNull() ?: return@mapNotNull null
                 if (at <= now) return@mapNotNull null
@@ -129,7 +142,7 @@ object Prayer {
                 val title = if (name == "sunrise") { if (lang == "ar") "حان الآن موعد الشروق" else "Sunrise time" }
                     else if (lang == "ar") "حان الآن موعد أذان ${nameAr(name)}" else "Time for the ${nameEn(name)} adhan"
                 val body = if (lang == "ar") "${t.local} · ${p.label}" else "${t.local} · ${p.label}"
-                Triple(at.toEpochMilliseconds(), title, body)
+                com.tilawaspace.app.PrayerAlert(at.toEpochMilliseconds(), title, body, adhan = mode == AlertMode.ADHAN)
             }
         }
         PrayerAlarms.schedule(alerts)

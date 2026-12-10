@@ -409,12 +409,13 @@ actual object PrayerAlarms {
         ) { _, _ -> }
     }
 
-    actual fun schedule(alerts: List<Triple<Long, String, String>>) {
+    actual fun schedule(alerts: List<PrayerAlert>) {
         val center = UNUserNotificationCenter.currentNotificationCenter()
         cancelAll()
         val now = (NSDate().timeIntervalSince1970 * 1000).toLong()
         // iOS keeps at most 64 pending notifications per app.
-        alerts.filter { it.first > now + 1000 }.sortedBy { it.first }.take(60).forEachIndexed { i, (at, title, body) ->
+        alerts.filter { it.at > now + 1000 }.sortedBy { it.at }.take(60).forEachIndexed { i, a ->
+            val at = a.at; val title = a.title; val body = a.body
             val content = UNMutableNotificationContent().apply {
                 setTitle(title)
                 setBody(body)

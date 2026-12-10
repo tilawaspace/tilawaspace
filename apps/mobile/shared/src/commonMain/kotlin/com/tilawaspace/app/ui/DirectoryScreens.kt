@@ -134,7 +134,8 @@ fun HubScreen() {
                         }
                     }
                 }
-            }
+            }}
+            item { DuaLine() }
         }
     }
 }

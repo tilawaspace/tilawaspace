@@ -51,6 +51,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.datetime.toLocalDateTime
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -103,8 +105,13 @@ fun DailyTasksScreen() {
     val counts = remember(version, day) { DailyTasks.counts(day) }
     val done = list.count { (counts[it.id] ?: 0) >= it.target }
     val streak = remember(version) { DailyTasks.streak(today) }
-    val times = remember(day, lang) { Prayer.place()?.let { Prayer.cached(it, day.toString(), lang) } }
+    val times = remember(day, lang) { Prayer.place()?.let { Prayer.cached(it, day.toString(), lang) } ?: DailyTasks.timesFor(day) }
     val hijri = times?.hijri?.formatted?.takeIf { it.isNotBlank() }
+    // The time of day decides the order, what is locked (a prayer before its time) and what has passed.
+    var now by remember { mutableStateOf(kotlinx.datetime.Clock.System.now()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(20_000); now = kotlinx.datetime.Clock.System.now() } }
+    var lockedMsg by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(lockedMsg) { if (lockedMsg != null) { kotlinx.coroutines.delay(3500); lockedMsg = null } }
     val note = remember(day) { if (day == today) DailyTasks.tomorrowNote(today, ar) else null }
 
     fun open(t: DayTask) = when (t.link) {
@@ -120,8 +127,9 @@ fun DailyTasksScreen() {
         title = if (ar) "مهامي اليومية" else "Daily tasks",
         actions = { IconButton(onClick = { customize = true }) { Icon(PhR.Gear, if (ar) "تخصيص" else "Customize") } },
     ) { padding ->
+      Box(Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -143,7 +151,7 @@ fun DailyTasksScreen() {
                 TaskGroup.MINE to (if (ar) "مهامي الخاصة" else "My tasks"),
             )
             groups.forEach { (g, title) ->
-                val rows = list.filter { it.group == g }
+                val rows = DailyTasks.ordered(list.filter { it.group == g }, counts, times, day, now)
                 if (rows.isEmpty() && g != TaskGroup.MINE) return@forEach
                 item(key = "h-$g") {
                     val gDone = rows.count { (counts[it.id] ?: 0) >= it.target }
@@ -153,10 +161,20 @@ fun DailyTasksScreen() {
                     }
                 }
                 items(rows, key = { "t-${it.id}" }) { t ->
+                    val state = DailyTasks.timeState(t, times, day, now)
+                    val startAt = DailyTasks.windowOf(t, times, day)?.first?.let { i ->
+                        val l = i.toLocalDateTime(kotlinx.datetime.TimeZone.of(Prayer.place()?.tz ?: kotlinx.datetime.TimeZone.currentSystemDefault().id))
+                        "${l.hour.toString().padStart(2, '0')}:${l.minute.toString().padStart(2, '0')}"
+                    }
                     TaskRow(
                         t, counts[t.id] ?: 0, ar,
                         time = t.prayer?.let { times?.times?.get(it)?.local },
-                        onTap = { DailyTasks.tap(day, t) },
+                        state = state, startAt = startAt,
+                        onTap = {
+                            if (state == com.tilawaspace.app.data.TaskTime.LOCKED)
+                                lockedMsg = if (ar) "لم يحن وقت «${t.ar}» بعد — يبدأ ${startAt ?: ""}" else "It's not time for ${t.en} yet — starts at ${startAt ?: ""}"
+                            else DailyTasks.tap(day, t)
+                        },
                         onReset = { DailyTasks.setCount(day, t, 0) },
                         onOpen = if (t.link != TaskLink.NONE) ({ open(t) }) else null,
                         onRemove = when {
@@ -187,7 +205,15 @@ fun DailyTasksScreen() {
                     color = c.muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 )
             }
+            item { DuaLine() }
         }
+        lockedMsg?.let { m ->
+            Surface(
+                shape = RoundedCornerShape(14.dp), color = c.text, shadowElevation = 6.dp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth(),
+            ) { Text(m, Modifier.padding(14.dp), color = c.bg, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium) }
+        }
+      }
     }
 
     if (adding) {
@@ -227,7 +253,7 @@ fun DailyTasksScreen() {
                 LazyColumn(Modifier.fillMaxWidth().height(420.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     item {
                         Text(
-                            if (ar) "الصلوات الخمس وصلاة الشروق أساسية ولا يمكن إزالتها. اختر ما يناسبك من السنن والأذكار:" else "The five prayers and the sunrise prayer are fixed. Choose the sunnah and adhkar you want:",
+                            if (ar) "الصلوات الخمس فروض أساسية ولا يمكن إزالتها. اختر ما يناسبك من السنن والأذكار:" else "The five obligatory prayers are fixed. Choose the sunnah and adhkar you want:",
                             color = c.muted, style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -329,15 +355,18 @@ private fun WeekStrip(today: LocalDate, selected: LocalDate, ar: Boolean, versio
 @Composable
 private fun TaskRow(
     t: DayTask, count: Int, ar: Boolean, time: String?,
+    state: com.tilawaspace.app.data.TaskTime, startAt: String?,
     onTap: () -> Unit, onReset: () -> Unit, onOpen: (() -> Unit)?, onRemove: (() -> Unit)?,
 ) {
     val c = Tilawa.colors
     val done = count >= t.target
+    val locked = state == com.tilawaspace.app.data.TaskTime.LOCKED && !done
+    val passed = state == com.tilawaspace.app.data.TaskTime.PASSED && !done
     val accent = if (t.group == TaskGroup.FARD) c.brand else if (t.group == TaskGroup.TODAY) c.gold else c.brand
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = if (done) c.brandSoft else c.surface,
-        modifier = Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(16.dp))
+        modifier = Modifier.fillMaxWidth().animateContentSize().graphicsLayer { alpha = if (locked || passed) 0.62f else 1f }.clip(RoundedCornerShape(16.dp))
             .border(1.dp, if (done) c.brand.copy(alpha = 0.35f) else c.border, RoundedCornerShape(16.dp))
             // Long-press: a counter resets; a removable task asks to be removed.
             .combinedClickable(onClick = onTap, onLongClick = if (t.target > 1 && count > 0) onReset else onRemove),
@@ -379,8 +408,13 @@ private fun TaskRow(
                         }
                     }
                     val hint = if (ar) t.hintAr else t.hintEn
-                    if (hint.isNotBlank() || time != null) Text(
-                        listOfNotNull(time, hint.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    val status = when {
+                        locked -> "🔒 " + (if (ar) "يبدأ ${startAt ?: ""}" else "Starts ${startAt ?: ""}")
+                        passed && t.group != TaskGroup.FARD -> if (ar) "فات وقتها اليوم" else "Its time has passed today"
+                        else -> null
+                    }
+                    if (hint.isNotBlank() || time != null || status != null) Text(
+                        listOfNotNull(status, time.takeIf { !locked }, hint.takeIf { it.isNotBlank() }).joinToString(" · "),
                         color = c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -419,23 +453,13 @@ fun DailyTasksCard() {
     val counts = remember(version) { DailyTasks.counts(today) }
     val done = list.count { (counts[it.id] ?: 0) >= it.target }
     val lang = LocalLang.current
-    // Next = the next prayer by its time (a missed prayer is left as it is); once no prayer is left today,
-    // the first task not done yet.
+    // Next, by the time of day (see DailyTasks.next): never a task whose time has passed.
     var now by remember { mutableStateOf(kotlinx.datetime.Clock.System.now()) }
     androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); now = kotlinx.datetime.Clock.System.now() } }
-    val times = remember(lang, version) { Prayer.place()?.let { Prayer.cachedToday(it, lang) } }
-    val upcoming = times?.let { tt ->
-        list.filter { it.group == TaskGroup.FARD && it.prayer != null && (counts[it.id] ?: 0) < it.target }
-            .mapNotNull { t -> tt.times[t.prayer]?.let { pt -> runCatching { kotlinx.datetime.Instant.parse(pt.iso) }.getOrNull()?.let { Triple(t, it, pt.local) } } }
-            .filter { it.second > now }
-            .minByOrNull { it.second }
-    }
-    val next = when {
-        upcoming != null -> upcoming.first
-        times != null -> list.firstOrNull { it.group != TaskGroup.FARD && (counts[it.id] ?: 0) < it.target }
-        else -> list.firstOrNull { (counts[it.id] ?: 0) < it.target }
-    }
-    val nextTime = upcoming?.third
+    val times = remember(lang, version) { DailyTasks.timesFor(today) }
+    val nx = DailyTasks.next(list, counts, times, now)
+    val next = nx?.first
+    val nextTime = nx?.second
     Card(Modifier.fillMaxWidth().clickable { nav.push(Screen.DailyTasks) }) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {

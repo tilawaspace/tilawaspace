@@ -544,11 +544,11 @@ actual object PrayerAlarms {
         ) act.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 41)
     }
 
-    actual fun schedule(alerts: List<Triple<Long, String, String>>) {
+    actual fun schedule(alerts: List<PrayerAlert>) {
         val ctx = AndroidPlatform.context
         cancelAll()
         val arr = JSONArray()
-        alerts.forEach { (at, title, body) -> arr.put(JSONObject().put("at", at).put("title", title).put("body", body)) }
+        alerts.forEach { a -> arr.put(JSONObject().put("at", a.at).put("title", a.title).put("body", a.body).put("adhan", a.adhan)) }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("alerts", arr.toString()).apply()
         reschedule(ctx)
     }
@@ -585,7 +585,7 @@ actual object PrayerAlarms {
             val o = arr.getJSONObject(k)
             val at = o.getLong("at")
             if (at <= now) continue
-            val extras = Intent().putExtra("title", o.getString("title")).putExtra("body", o.getString("body")).putExtra("id", i)
+            val extras = Intent().putExtra("title", o.getString("title")).putExtra("body", o.getString("body")).putExtra("id", i).putExtra("adhan", o.optBoolean("adhan", true))
             val pi = pending(ctx, i, extras, PendingIntent.FLAG_UPDATE_CURRENT) ?: continue
             val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
             runCatching {
@@ -677,6 +677,8 @@ class AdhanReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED, "android.intent.action.MY_PACKAGE_REPLACED",
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> PrayerAlarms.reschedule(ctx)
             else -> {
+                // Prayer time: the home-screen widget moves on to the next prayer right now.
+                runCatching { ctx.sendBroadcast(Intent("com.tilawaspace.app.PRAYER_WIDGET_TICK").setClassName(ctx.packageName, "com.tilawaspace.app.PrayerWidget")) }
                 val title = intent.getStringExtra("title") ?: ""
                 val body = intent.getStringExtra("body") ?: ""
                 // Full adhan with sound (default) through the foreground service. If the system refuses to
@@ -695,7 +697,8 @@ class AdhanReceiver : BroadcastReceiver() {
                     runCatching { ctx.getSystemService(NotificationManager::class.java).notify(8000 + intent.getIntExtra("id", 0), n) }
                     return
                 }
-                val full = AdhanService.isFull(ctx)
+                // This prayer may be set to "notification only" (the person's choice per prayer).
+                val full = AdhanService.isFull(ctx) && intent.getBooleanExtra("adhan", true)
                 if (full && AdhanService.start(ctx, title, body)) return
                 val channel = if (full) AdhanService.soundChannel(ctx, title) else { PrayerAlarms.ensureChannel(ctx); PrayerAlarms.CHANNEL }
                 val stopPi = PendingIntent.getBroadcast(ctx, 8102, Intent(ctx, AdhanReceiver::class.java).setAction(AdhanReceiver.STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

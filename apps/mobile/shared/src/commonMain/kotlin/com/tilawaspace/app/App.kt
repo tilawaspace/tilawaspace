@@ -14,6 +14,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -140,6 +143,15 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
             }
             PlatformBackHandler(enabled = navigator.canGoBack) { navigator.pop() }
             Box(Modifier.fillMaxSize().background(Tilawa.colors.bg)) {
+              // The connection strip sits at the top and pushes the screen down (it never covers the content).
+              androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                com.tilawaspace.app.ui.NetworkBanner()
+                val strip by com.tilawaspace.app.ui.NetworkStrip.visible.collectAsState()
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().then(
+                        if (strip) Modifier.consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.statusBars) else Modifier,
+                    ),
+                ) {
                 AnimatedContent(targetState = navigator.current, transitionSpec = { fadeIn() togetherWith fadeOut() }) { screen ->
                   saveable.SaveableStateProvider(screen.toString()) {
                     when (screen) {
@@ -204,7 +216,8 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                     }
                   }
                 }
-                com.tilawaspace.app.ui.NetworkBanner(Modifier.align(Alignment.TopCenter))
+                }
+              }
                 com.tilawaspace.app.ui.AdhanStopBanner(Modifier.align(Alignment.TopCenter))
             }
         }

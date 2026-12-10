@@ -7,6 +7,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
@@ -38,7 +39,14 @@ data class DayTask(
     val link: TaskLink = TaskLink.NONE,
     /** Prayer-time key (fajr, sunrise, …) to show its time next to the task. */
     val prayer: String? = null,
+    /** When it belongs in the day (null = any time): from a prayer time (+ minutes) until another ("eod" = midnight). */
+    val window: Window? = null,
 )
+
+data class Window(val from: String, val fromMin: Int = 0, val to: String)
+
+/** Where a task stands right now. */
+enum class TaskTime { ANYTIME, LOCKED, OPEN, PASSED }
 
 @Serializable
 data class CustomTask(val id: String, val title: String)
@@ -55,30 +63,30 @@ object DailyTasks {
     val version: StateFlow<Int> = _version
 
     val FARD = listOf(
-        DayTask("fajr", "صلاة الفجر", "Fajr prayer", TaskGroup.FARD, "🌅", "ركعتان", "2 rak'ahs", fixed = true, prayer = "fajr"),
-        DayTask("sunrise", "صلاة الشروق (الضحى)", "Sunrise (Duha) prayer", TaskGroup.FARD, "☀️", "بعد الشروق بربع ساعة · ركعتان أو أكثر", "15 min after sunrise · 2+ rak'ahs", fixed = true, prayer = "sunrise"),
-        DayTask("dhuhr", "صلاة الظهر", "Dhuhr prayer", TaskGroup.FARD, "🕛", "أربع ركعات", "4 rak'ahs", fixed = true, prayer = "dhuhr"),
-        DayTask("asr", "صلاة العصر", "Asr prayer", TaskGroup.FARD, "🌤️", "أربع ركعات", "4 rak'ahs", fixed = true, prayer = "asr"),
-        DayTask("maghrib", "صلاة المغرب", "Maghrib prayer", TaskGroup.FARD, "🌇", "ثلاث ركعات", "3 rak'ahs", fixed = true, prayer = "maghrib"),
-        DayTask("isha", "صلاة العشاء", "Isha prayer", TaskGroup.FARD, "🌙", "أربع ركعات", "4 rak'ahs", fixed = true, prayer = "isha"),
+        DayTask("fajr", "صلاة الفجر", "Fajr prayer", TaskGroup.FARD, "🌅", "ركعتان", "2 rak'ahs", fixed = true, prayer = "fajr", window = Window("fajr", 0, "sunrise")),
+        DayTask("dhuhr", "صلاة الظهر", "Dhuhr prayer", TaskGroup.FARD, "🕛", "أربع ركعات", "4 rak'ahs", fixed = true, prayer = "dhuhr", window = Window("dhuhr", 0, "asr")),
+        DayTask("asr", "صلاة العصر", "Asr prayer", TaskGroup.FARD, "🌤️", "أربع ركعات", "4 rak'ahs", fixed = true, prayer = "asr", window = Window("asr", 0, "maghrib")),
+        DayTask("maghrib", "صلاة المغرب", "Maghrib prayer", TaskGroup.FARD, "🌇", "ثلاث ركعات", "3 rak'ahs", fixed = true, prayer = "maghrib", window = Window("maghrib", 0, "isha")),
+        DayTask("isha", "صلاة العشاء", "Isha prayer", TaskGroup.FARD, "🌙", "أربع ركعات", "4 rak'ahs", fixed = true, prayer = "isha", window = Window("isha", 0, "eod")),
     )
     /** The five obligatory prayers (the streak counts days with all five). */
     val FIVE = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
     val SUGGESTED = listOf(
+        DayTask("sunrise", "صلاة الشروق (الضحى)", "Sunrise (Duha) prayer", TaskGroup.SUNNAH, "☀️", "بعد الشروق بربع ساعة · ركعتان أو أكثر", "15 min after sunrise · 2+ rak'ahs", prayer = "sunrise", window = Window("sunrise", 15, "dhuhr")),
+        DayTask("morning", "أذكار الصباح", "Morning adhkar", TaskGroup.SUNNAH, "🌄", "بعد الفجر — وأفضلها قبل الشروق", "After Fajr — best before sunrise", link = TaskLink.AZKAR, window = Window("fajr", 0, "dhuhr")),
+        DayTask("evening", "أذكار المساء", "Evening adhkar", TaskGroup.SUNNAH, "🌆", "بعد العصر — وأفضلها قبل المغرب", "After Asr — best before Maghrib", link = TaskLink.AZKAR, window = Window("asr", 0, "isha")),
         DayTask("istighfar", "الاستغفار ١٠٠ مرة", "Istighfar ×100", TaskGroup.SUNNAH, "🤲", "«أستغفر الله وأتوب إليه»", "\"Astaghfirullah wa atubu ilayh\"", target = 100),
-        DayTask("morning", "أذكار الصباح", "Morning adhkar", TaskGroup.SUNNAH, "🌄", "من الفجر إلى الشروق", "From Fajr to sunrise", link = TaskLink.AZKAR),
-        DayTask("evening", "أذكار المساء", "Evening adhkar", TaskGroup.SUNNAH, "🌆", "من العصر إلى المغرب", "From Asr to Maghrib", link = TaskLink.AZKAR),
         DayTask("wird", "الورد القرآني", "Daily Quran wird", TaskGroup.SUNNAH, "📖", "ولو صفحة واحدة كل يوم", "Even one page a day", link = TaskLink.QURAN),
+        DayTask("parents", "برّ الوالدين", "Honour your parents", TaskGroup.SUNNAH, "🤍", "إن كانا حيّين فبرّهما وصِلهما، وإن توفّاهما الله فادعُ لهما بالرحمة", "If alive, be good to them; if Allah has taken them, pray for His mercy on them"),
         DayTask("rawatib", "السنن الرواتب", "Sunnah prayers (rawatib)", TaskGroup.SUNNAH, "🕌", "١٢ ركعة: ٢ قبل الفجر، ٤ قبل الظهر و٢ بعده، ٢ بعد المغرب، ٢ بعد العشاء", "12 rak'ahs: 2 before Fajr, 4 before & 2 after Dhuhr, 2 after Maghrib, 2 after Isha"),
-        DayTask("witr", "صلاة الوتر", "Witr prayer", TaskGroup.SUNNAH, "✨", "ختام صلاة الليل", "To close the night prayer"),
         DayTask("tasbih", "التسبيح بعد الصلوات", "Tasbih after prayers", TaskGroup.SUNNAH, "📿", "سبحان الله ٣٣ · الحمد لله ٣٣ · الله أكبر ٣٤", "SubhanAllah 33 · Alhamdulillah 33 · Allahu akbar 34"),
         DayTask("salawat", "الصلاة على النبي ﷺ ١٠٠ مرة", "Salawat on the Prophet ﷺ ×100", TaskGroup.SUNNAH, "💚", "«اللهم صلِّ وسلم على نبينا محمد»", "\"Allahumma salli wa sallim 'ala nabiyyina Muhammad\"", target = 100),
-        DayTask("mulk", "سورة الملك قبل النوم", "Surat Al-Mulk before sleep", TaskGroup.SUNNAH, "🌌", "المنجية من عذاب القبر", "The protector from the grave's punishment", defaultOn = false, link = TaskLink.MULK),
-        DayTask("sleep", "أذكار النوم", "Bedtime adhkar", TaskGroup.SUNNAH, "😴", "آية الكرسي والمعوذات", "Ayat al-Kursi and the Mu'awwidhat", defaultOn = false, link = TaskLink.AZKAR),
-        DayTask("qiyam", "قيام الليل", "Night prayer (Qiyam)", TaskGroup.SUNNAH, "🌠", "ولو ركعتين في الثلث الأخير", "Even two rak'ahs in the last third", defaultOn = false),
+        DayTask("witr", "صلاة الوتر", "Witr prayer", TaskGroup.SUNNAH, "✨", "بعد العشاء — ختام صلاة الليل", "After Isha — to close the night prayer", window = Window("isha", 0, "eod")),
+        DayTask("mulk", "سورة الملك قبل النوم", "Surat Al-Mulk before sleep", TaskGroup.SUNNAH, "🌌", "المنجية من عذاب القبر", "The protector from the grave's punishment", defaultOn = false, link = TaskLink.MULK, window = Window("isha", 0, "eod")),
+        DayTask("sleep", "أذكار النوم", "Bedtime adhkar", TaskGroup.SUNNAH, "😴", "آية الكرسي والمعوذات", "Ayat al-Kursi and the Mu'awwidhat", defaultOn = false, link = TaskLink.AZKAR, window = Window("isha", 0, "eod")),
+        DayTask("qiyam", "قيام الليل", "Night prayer (Qiyam)", TaskGroup.SUNNAH, "🌠", "ولو ركعتين في الثلث الأخير", "Even two rak'ahs in the last third", defaultOn = false, window = Window("isha", 0, "eod")),
         DayTask("sadaqa", "صدقة اليوم", "Today's charity", TaskGroup.SUNNAH, "🎁", "ولو بشق تمرة", "Even half a date", defaultOn = false),
-        DayTask("parents", "بر الوالدين وصلة الرحم", "Kindness to parents & family", TaskGroup.SUNNAH, "👨‍👩‍👧", "اتصال أو زيارة أو دعاء", "A call, a visit or a prayer", defaultOn = false),
     )
 
     // -------------------------------------------------------------- Calendar
@@ -114,13 +122,13 @@ object DailyTasks {
         val out = mutableListOf<DayTask>()
         if (hm == 9) {
             out += DayTask("ramadan", "صيام رمضان", "Ramadan fast", TaskGroup.TODAY, "🌙", "فريضة", "Obligatory", fixed = true)
-            out += DayTask("taraweeh", "صلاة التراويح", "Taraweeh prayer", TaskGroup.TODAY, "🕌", "قيام رمضان", "Ramadan night prayer")
+            out += DayTask("taraweeh", "صلاة التراويح", "Taraweeh prayer", TaskGroup.TODAY, "🕌", "قيام رمضان", "Ramadan night prayer", window = Window("isha", 0, "eod"))
         }
         if (date.dayOfWeek == DayOfWeek.FRIDAY) {
             out += DayTask("kahf", "قراءة سورة الكهف", "Read Surat Al-Kahf", TaskGroup.TODAY, "🕋", "نورٌ ما بين الجمعتين", "A light between the two Fridays", link = TaskLink.KAHF)
-            out += DayTask("jumuah", "صلاة الجمعة والتبكير إليها", "Jumu'ah — go early", TaskGroup.TODAY, "🕌", "والغسل والطيب", "With ghusl and perfume")
+            out += DayTask("jumuah", "صلاة الجمعة والتبكير إليها", "Jumu'ah — go early", TaskGroup.TODAY, "🕌", "والغسل والطيب", "With ghusl and perfume", window = Window("dhuhr", 0, "asr"))
             out += DayTask("fridaySalawat", "الإكثار من الصلاة على النبي ﷺ", "Plenty of salawat on the Prophet ﷺ", TaskGroup.TODAY, "💚", "يوم الجمعة", "On Friday")
-            out += DayTask("fridayDua", "الدعاء في ساعة الإجابة", "Du'a in the hour of answer", TaskGroup.TODAY, "🤲", "آخر ساعة بعد العصر", "The last hour after Asr")
+            out += DayTask("fridayDua", "الدعاء في ساعة الإجابة", "Du'a in the hour of answer", TaskGroup.TODAY, "🤲", "آخر ساعة بعد العصر", "The last hour after Asr", window = Window("asr", 0, "maghrib"))
         }
         if (hm != 9) {
             when {
@@ -237,5 +245,81 @@ object DailyTasks {
         if (list.isEmpty()) return 0f
         val m = counts(date)
         return list.count { (m[it.id] ?: 0) >= it.target }.toFloat() / list.size
+    }
+
+    // -------------------------------------------------------------- Time of day
+
+    /** The saved prayer times of [date] (any language), for the time windows. */
+    fun timesFor(date: LocalDate): PrayerTimes? {
+        val p = Prayer.place() ?: return null
+        return Prayer.cached(p, date.toString(), AppState.lang.value) ?: Prayer.cached(p, date.toString(), if (AppState.lang.value == "ar") "en" else "ar")
+    }
+
+    private fun zone(): TimeZone = Prayer.place()?.tz?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
+
+    private fun at(times: PrayerTimes, date: LocalDate, key: String): kotlinx.datetime.Instant? =
+        if (key == "eod") date.plus(DatePeriod(days = 1)).atStartOfDayIn(zone())
+        else times.times[key]?.iso?.let { runCatching { kotlinx.datetime.Instant.parse(it) }.getOrNull() }
+
+    /** Start and end of a task's window on [date] (null = any time, or the times aren't known). */
+    fun windowOf(t: DayTask, times: PrayerTimes?, date: LocalDate): Pair<kotlinx.datetime.Instant, kotlinx.datetime.Instant>? {
+        val w = t.window ?: return null
+        val tt = times ?: return null
+        val from = at(tt, date, w.from)?.plus(w.fromMin, kotlinx.datetime.DateTimeUnit.MINUTE) ?: return null
+        val to = at(tt, date, w.to) ?: return null
+        return from to to
+    }
+
+    /** Only today has a "now": earlier days are open for catching up, later days don't exist. */
+    fun timeState(t: DayTask, times: PrayerTimes?, date: LocalDate, now: kotlinx.datetime.Instant): TaskTime {
+        if (date != today()) return TaskTime.ANYTIME
+        val (from, to) = windowOf(t, times, date) ?: return TaskTime.ANYTIME
+        return when {
+            now < from -> TaskTime.LOCKED
+            now < to -> TaskTime.OPEN
+            else -> TaskTime.PASSED
+        }
+    }
+
+    /** A prayer (or a timed task) can't be marked done before its time comes. */
+    fun canTick(t: DayTask, times: PrayerTimes?, date: LocalDate, now: kotlinx.datetime.Instant) = timeState(t, times, date, now) != TaskTime.LOCKED
+
+    /**
+     * Today's order within a section: what is due now, then what comes later in the day (by its time), then
+     * any-time tasks, and last what's done or whose time has passed. The obligatory prayers keep their order.
+     */
+    fun ordered(list: List<DayTask>, counts: Map<String, Int>, times: PrayerTimes?, date: LocalDate, now: kotlinx.datetime.Instant): List<DayTask> {
+        if (date != today()) return list
+        fun rank(t: DayTask): Pair<Int, Long> {
+            if (t.group == TaskGroup.FARD) return 0 to (windowOf(t, times, date)?.first?.toEpochMilliseconds() ?: 0L)
+            val done = (counts[t.id] ?: 0) >= t.target
+            val w = windowOf(t, times, date)
+            return when {
+                done -> 4 to 0L
+                w == null -> 2 to 0L
+                timeState(t, times, date, now) == TaskTime.OPEN -> 0 to w.second.toEpochMilliseconds()
+                timeState(t, times, date, now) == TaskTime.LOCKED -> 1 to w.first.toEpochMilliseconds()
+                else -> 3 to w.first.toEpochMilliseconds()
+            }
+        }
+        return list.sortedWith(compareBy<DayTask>({ rank(it).first }, { rank(it).second }))
+    }
+
+    /**
+     * What to do next, by the time of day: the current prayer if not prayed yet; else a task whose time is
+     * now (morning adhkar after Fajr, evening adhkar after Asr, witr after Isha… soonest to end first);
+     * else the coming prayer; else any undone any-time task. Tasks whose time has passed are never "next".
+     * Returns the task and, for a later prayer, its time.
+     */
+    fun next(list: List<DayTask>, counts: Map<String, Int>, times: PrayerTimes?, now: kotlinx.datetime.Instant): Pair<DayTask, String?>? {
+        val day = today()
+        fun undone(t: DayTask) = (counts[t.id] ?: 0) < t.target
+        if (times == null) return list.firstOrNull { undone(it) }?.let { it to null }
+        list.firstOrNull { it.group == TaskGroup.FARD && undone(it) && timeState(it, times, day, now) == TaskTime.OPEN }?.let { return it to null }
+        list.filter { it.group != TaskGroup.FARD && undone(it) && timeState(it, times, day, now) == TaskTime.OPEN }
+            .minByOrNull { windowOf(it, times, day)!!.second }?.let { return it to null }
+        list.filter { it.window != null && undone(it) && timeState(it, times, day, now) == TaskTime.LOCKED && (it.group == TaskGroup.FARD || it.prayer != null) }
+            .minByOrNull { windowOf(it, times, day)!!.first }?.let { t -> return t to t.prayer?.let { times.times[it]?.local } }
+        return list.firstOrNull { it.window == null && undone(it) }?.let { it to null }
     }
 }

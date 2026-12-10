@@ -1,15 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle, Gear, Plus, Trash, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useI18n } from "../lib/i18n";
 import { api } from "../lib/api";
-import { prayerParams, savedCity, savedCoords, savedMadhab, useNow, usePrayerTimes, type Times } from "../lib/prayer";
+import { prayerParams, savedCity, savedCoords, savedMadhab, useNow, usePrayerTimes } from "../lib/prayer";
 import { LAST_READ_KEY, quranUrl } from "../lib/quran";
 import { PageHeader, Spinner } from "../components/ui";
 import {
   SUGGESTED, addCustom, addDays, counts, forDay, isOn, isoDay, ratio, removeCustom, setCount, setOn, streak, tap, target,
-  tomorrowNote, useTasksVersion, type DayTask, type TaskGroup,
+  tomorrowNote, useTasksVersion, nextTask, ordered, timeState, windowOf, type DayTask, type TaskGroup,
 } from "../lib/dailyTasks";
 
 const DAYS_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -47,6 +47,11 @@ export function DailyTasksPage() {
   const [newTask, setNewTask] = useState("");
   const times = usePrayerTimes(prayerParams({ city: savedCity(), coords: savedCoords(), madhab: savedMadhab(), lang }));
   const isToday = isoDay(day) === isoDay(today);
+  const now = useNow();
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 3500); return () => clearTimeout(id); }, [toast]);
+  const tdata = isToday ? times.data : undefined;
+  const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const list = useMemo(() => forDay(day), [v, isoDay(day)]);
@@ -123,7 +128,7 @@ export function DailyTasksPage() {
       {note && <div className="tk-note">🔔 {note}</div>}
 
       {groups.map(([g, title]) => {
-        const rows = list.filter((t) => t.group === g);
+        const rows = ordered(list.filter((t) => t.group === g), m, tdata, day, now);
         if (!rows.length && g !== "MINE") return null;
         const gDone = rows.filter((t) => (m[t.id] ?? 0) >= target(t)).length;
         return (
@@ -137,17 +142,25 @@ export function DailyTasksPage() {
               const isDone = c >= target(t);
               const time = t.prayer ? times.data?.times[t.prayer as keyof NonNullable<typeof times.data>["times"]]?.local : undefined;
               const hint = ar ? t.hintAr : t.hintEn;
+              const st = timeState(t, tdata, day, now);
+              const locked = st === "locked" && !isDone;
+              const passed = st === "passed" && !isDone;
+              const startAt = locked ? hhmm(windowOf(t, tdata, day)![0]) : null;
+              const status = locked ? `🔒 ${L("يبدأ", "Starts")} ${startAt}` : passed && t.group !== "FARD" ? L("فات وقتها اليوم", "Its time has passed today") : null;
               return (
-                <div key={t.id} className={`tk-row ${isDone ? "done" : ""} ${t.group === "TODAY" ? "today" : ""}`}>
-                  <button className="tk-main" onClick={() => tap(day, t)} aria-pressed={isDone}>
+                <div key={t.id} className={`tk-row ${isDone ? "done" : ""} ${t.group === "TODAY" ? "today" : ""} ${locked || passed ? "dim" : ""}`}>
+                  <button className="tk-main" aria-pressed={isDone} aria-disabled={locked} onClick={() => {
+                    if (locked) setToast(ar ? `لم يحن وقت «${t.ar}» بعد — يبدأ ${startAt}` : `It's not time for ${t.en} yet — starts at ${startAt}`);
+                    else tap(day, t);
+                  }}>
                     <span className="tk-check">{isDone && <CheckCircle weight="fill" size={30} />}</span>
                     <span className="tk-emoji" aria-hidden>{t.emoji}</span>
                     <span className="tk-body">
                       <span className="tk-title">
                         <span className={isDone && target(t) <= 1 ? "strike" : ""}>{ar ? t.ar : t.en}</span>
-                        {t.id === "sunrise" ? <span className="tk-badge gold">{L("سنة", "Sunnah")}</span> : t.fixed ? <span className="tk-badge">{L("فرض", "Fard")}</span> : null}
+                        {t.id === "sunrise" || (t.group === "SUNNAH" && t.prayer) ? <span className="tk-badge gold">{L("سنة", "Sunnah")}</span> : t.fixed ? <span className="tk-badge">{L("فرض", "Fard")}</span> : null}
                       </span>
-                      {(hint || time) && <span className="tk-hint">{[time, hint].filter(Boolean).join(" · ")}</span>}
+                      {(hint || time || status) && <span className="tk-hint">{[status, locked ? null : time, hint].filter(Boolean).join(" · ")}</span>}
                       {target(t) > 1 && (
                         <span className="tk-progress">
                           <span className="tk-bar"><span style={{ width: `${(c / target(t)) * 100}%` }} /></span>
@@ -175,13 +188,14 @@ export function DailyTasksPage() {
         );
       })}
 
+      {toast && <div className="tk-toast" role="status">{toast}</div>}
       <p className="small muted center mt">{L("الفروض ثابتة لا تُحذف · تُحفظ مهامك في هذا المتصفح", "Obligatory prayers are fixed · your tasks are saved in this browser")}</p>
 
       {customize && (
         <div className="modal-backdrop" onClick={() => setCustomize(false)}>
           <div className="modal card tk-modal" onClick={(e) => e.stopPropagation()}>
             <h3>{L("تخصيص المهام", "Customize tasks")}</h3>
-            <p className="small muted">{L("الصلوات الخمس وصلاة الشروق أساسية ولا يمكن إزالتها. اختر ما يناسبك من السنن والأذكار:", "The five prayers and the sunrise prayer are fixed. Choose the sunnah and adhkar you want:")}</p>
+            <p className="small muted">{L("الصلوات الخمس فروض أساسية ولا يمكن إزالتها. اختر ما يناسبك من السنن والأذكار:", "The five obligatory prayers are fixed. Choose the sunnah and adhkar you want:")}</p>
             <div className="tk-switches">
               {SUGGESTED.map((s) => (
                 <label key={s.id} className="tk-switch">
@@ -197,25 +211,6 @@ export function DailyTasksPage() {
       )}
     </div>
   );
-}
-
-/**
- * What comes next: the next prayer by its time (a missed prayer is left as it is, never "next"); when no prayer
- * is left today, the first task not done yet.
- */
-function nextTask(list: DayTask[], m: Record<string, number>, times: Times | undefined, now: number): { task: DayTask; time?: string } | null {
-  if (times) {
-    const upcoming = list
-      .filter((t) => t.group === "FARD" && t.prayer && (m[t.id] ?? 0) < target(t))
-      .map((t) => ({ task: t, at: Date.parse(times.times[t.prayer as keyof Times["times"]]?.iso ?? ""), time: times.times[t.prayer as keyof Times["times"]]?.local }))
-      .filter((x) => x.at > now)
-      .sort((a, b) => a.at - b.at)[0];
-    if (upcoming) return { task: upcoming.task, time: upcoming.time };
-    const rest = list.find((t) => t.group !== "FARD" && (m[t.id] ?? 0) < target(t));
-    return rest ? { task: rest } : null;
-  }
-  const first = list.find((t) => (m[t.id] ?? 0) < target(t));
-  return first ? { task: first } : null;
 }
 
 /** Compact card for the home sidebar. */

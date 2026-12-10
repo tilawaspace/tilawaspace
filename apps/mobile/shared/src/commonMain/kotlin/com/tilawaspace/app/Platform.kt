@@ -55,11 +55,14 @@ expect class Compass() {
 }
 
 /** Prayer-time alerts that fire even when the app is closed. */
+/** One prayer-time alert: [adhan] = play the adhan (false = a notification with the normal sound). */
+data class PrayerAlert(val at: Long, val title: String, val body: String, val adhan: Boolean = true)
+
 expect object PrayerAlarms {
     /** Ask for notification permission where needed (iOS, Android 13+). */
     fun requestPermission()
-    /** Replace all scheduled alerts. [alerts] = (epoch millis, title, body). */
-    fun schedule(alerts: List<Triple<Long, String, String>>)
+    /** Replace all scheduled alerts. */
+    fun schedule(alerts: List<PrayerAlert>)
     fun cancelAll()
     /** Sound at prayer time: [full] plays the adhan recording ([file] on the phone, else [url]); otherwise a
      *  notification sound. [fajrFile]/[fajrUrl]: the Fajr adhan (null = the same voice at Fajr). */
