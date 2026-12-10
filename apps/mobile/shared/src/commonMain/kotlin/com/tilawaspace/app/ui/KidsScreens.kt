@@ -81,6 +81,7 @@ import com.tilawaspace.app.data.children
 import com.tilawaspace.app.data.deleteChild
 import com.tilawaspace.app.data.guardianInvitations
 import com.tilawaspace.app.data.hasPin
+import com.tilawaspace.app.data.pinInfo
 import com.tilawaspace.app.data.respondGuardian
 import com.tilawaspace.app.data.saveGame
 import com.tilawaspace.app.data.setChildSurah
