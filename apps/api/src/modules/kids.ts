@@ -268,7 +268,7 @@ export const starsFor = (score: number, total: number) => {
   return pct >= 0.9 ? 3 : pct >= 0.6 ? 2 : pct >= 0.3 ? 1 : 0;
 };
 
-const gameLimiter = rateLimit({ windowMs: 60_000, limit: config.isTest ? 10_000 : 30, keyGenerator: (req) => req.user?.id ?? "anon", standardHeaders: true, legacyHeaders: false });
+const gameLimiter = rateLimit({ windowMs: 60_000, limit: config.isTest ? 10_000 : 30, keyGenerator: (req) => req.user?.id ?? "anon", standardHeaders: true, legacyHeaders: false, message: { error: { code: "RATE_LIMITED", message: "Too many requests, please try again later." } } });
 
 kidsRouter.post("/children/:id/games", gameLimiter, async (req, res) => {
   const c = await ownChild(me(req).id, String(req.params.id));

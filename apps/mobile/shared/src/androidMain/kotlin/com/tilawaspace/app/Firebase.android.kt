@@ -1,5 +1,6 @@
 package com.tilawaspace.app
 
+import com.tilawaspace.app.data.userMessage
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -91,7 +92,7 @@ actual object GoogleAuth {
     actual fun signIn(onResult: (idToken: String?, error: String?) -> Unit) {
         val act = AndroidPlatform.activity?.get()
         val clientId = act?.let { webClientId(it) }
-        if (act == null || clientId == null) { onResult(null, "Google sign-in is not set up yet"); return }
+        if (act == null || clientId == null) { onResult(null, if (com.tilawaspace.app.data.AppState.lang.value != "en") "تسجيل الدخول بـ Google غير متاح حاليًا." else "Google sign-in isn't available right now."); return }
         MainScope().launch {
             try {
                 val request = GetCredentialRequest.Builder()
@@ -99,17 +100,25 @@ actual object GoogleAuth {
                     .build()
                 val cred = CredentialManager.create(act).getCredential(act, request).credential
                 if (cred !is CustomCredential || cred.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    onResult(null, "Unexpected sign-in result"); return@launch
+                    onResult(null, if (com.tilawaspace.app.data.AppState.lang.value != "en") "تعذّر تسجيل الدخول بـ Google. حاول مرة أخرى." else "Couldn't sign in with Google. Please try again."); return@launch
                 }
                 val google = GoogleIdTokenCredential.createFrom(cred.data)
                 // The API accepts Firebase ID tokens: sign in to Firebase with the Google token first.
                 val user = FirebaseAuth.getInstance().signInWithCredential(GoogleAuthProvider.getCredential(google.idToken, null)).await().user
                 val token = user?.getIdToken(true)?.await()?.token
-                onResult(token, if (token == null) "Google sign-in failed" else null)
+                onResult(token, if (token == null) (if (com.tilawaspace.app.data.AppState.lang.value != "en") "تعذّر تسجيل الدخول بـ Google. حاول مرة أخرى." else "Couldn't sign in with Google. Please try again.") else null)
             } catch (e: GetCredentialCancellationException) {
                 onResult(null, null)
             } catch (e: Exception) {
-                onResult(null, e.message ?: "Google sign-in failed")
+                val ar = com.tilawaspace.app.data.AppState.lang.value != "en"
+                val name = e::class.simpleName.orEmpty()
+                val text = when {
+                    name.contains("NoCredential") -> if (ar) "لا يوجد حساب Google على هذا الجهاز. أضف حسابًا من إعدادات الهاتف ثم حاول مرة أخرى." else "No Google account on this device. Add one in the phone's settings and try again."
+                    else -> e.userMessage().let { m ->
+                        if (m.startsWith("حدث خطأ ما") || m.startsWith("Something went wrong")) (if (ar) "تعذّر تسجيل الدخول بـ Google. حاول مرة أخرى." else "Couldn't sign in with Google. Please try again.") else m
+                    }
+                }
+                onResult(null, text)
             }
         }
     }

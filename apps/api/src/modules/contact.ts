@@ -11,7 +11,7 @@ import { renderEmail } from "../lib/email-templates.js";
 
 export const contactRouter = Router();
 
-const limiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: config.isTest ? 10_000 : 8, standardHeaders: true, legacyHeaders: false });
+const limiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: config.isTest ? 10_000 : 8, standardHeaders: true, legacyHeaders: false, message: { error: { code: "RATE_LIMITED", message: "Too many requests, please try again later." } } });
 
 export const CONTACT_SUBJECTS = ["GENERAL", "SUPPORT", "REPORT", "TEACHERS", "PARTNERSHIP", "SUGGESTION"] as const;
 

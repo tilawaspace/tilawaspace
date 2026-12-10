@@ -1,3 +1,4 @@
+import { PinBoxes } from "../../components/PinBoxes";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => 
     <Modal open={open} onClose={onClose} title={t("kids.exitTitle")}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
         <p className="muted small">{t("kids.exitHelp")}</p>
-        <input className="code-input" inputMode="numeric" maxLength={6} dir="ltr" autoFocus value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••" aria-label={t("kids.pin")} />
+        <PinBoxes value={pin} onChange={setPin} label={t("kids.pin")} />
         <ErrorBox error={m.error} />
         <button className="btn btn-primary" disabled={pin.length < 4 || m.isPending}>{t("kids.unlock")}</button>
       </form>

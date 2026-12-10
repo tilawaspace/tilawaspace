@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -223,7 +224,7 @@ fun NewReviewRequestScreen(reviewerId: String, name: String, services: String) {
                     scope.launch {
                         val f = from.toIntOrNull()
                         runCatching { AppState.api.createReviewRequest(reviewerId, service, surah!!, f, to.toIntOrNull()?.takeIf { f != null }, message) }
-                            .onSuccess { nav.replace(Screen.ReviewRequest(it.id)) }.onFailure { error = it.message }
+                            .onSuccess { nav.replace(Screen.ReviewRequest(it.id)) }.onFailure { error = it.userMessage() }
                         busy = false
                     }
                 },
@@ -247,7 +248,7 @@ fun ReviewRequestScreen(id: String) {
     fun act(action: String, payload: kotlinx.serialization.json.JsonObject = body()) {
         busy = true; error = null
         scope.launch {
-            runCatching { AppState.api.reviewAction(id, action, payload) }.onSuccess { r = it }.onFailure { error = it.message }
+            runCatching { AppState.api.reviewAction(id, action, payload) }.onSuccess { r = it }.onFailure { error = it.userMessage() }
             busy = false
         }
     }
@@ -308,7 +309,7 @@ fun ReviewRequestScreen(id: String) {
                             runCatching {
                                 val up = AppState.api.upload(bytes, name, mime)
                                 AppState.api.reviewAction(id, "submit", body("recordingUrl" to up.url, "recordingKind" to "AUDIO"))
-                            }.onSuccess { r = it }.onFailure { error = it.message }
+                            }.onSuccess { r = it }.onFailure { error = it.userMessage() }
                             busy = false
                         }
                     }
@@ -406,7 +407,7 @@ fun ReviewerSettingsScreen() {
                 Button(onClick = {
                     scope.launch {
                         runCatching { AppState.api.updateReviewerMe(available, services.toList(), maxOpen.toInt(), note) }
-                            .onSuccess { nav.pop() }.onFailure { error = it.message }
+                            .onSuccess { nav.pop() }.onFailure { error = it.userMessage() }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text(t(T.save)) }
                 }

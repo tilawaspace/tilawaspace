@@ -11,6 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
 import { errorHandler, notFoundHandler } from "./lib/errors.js";
+import { localizeErrors } from "./lib/error-i18n.js";
+import { prisma } from "./lib/prisma.js";
 import { authRouter } from "./modules/auth.js";
 import { usersRouter } from "./modules/users.js";
 import { postsRouter } from "./modules/posts.js";
@@ -86,6 +88,19 @@ export function createApp() {
     next();
   });
   app.use(compression());
+  app.use(localizeErrors);
+  // Response time on every answer (Server-Timing) and a log line for slow requests.
+  app.use((req, res, next) => {
+    const start = process.hrtime.bigint();
+    const writeHead = res.writeHead;
+    res.writeHead = function (this: typeof res, ...args: Parameters<typeof writeHead>) {
+      const ms = Number(process.hrtime.bigint() - start) / 1e6;
+      if (!res.headersSent) res.setHeader("Server-Timing", `app;dur=${ms.toFixed(1)}`);
+      if (ms > 1500 && !req.path.endsWith("/realtime")) console.warn(`slow request ${ms.toFixed(0)}ms ${req.method} ${req.originalUrl.split("?")[0]}`);
+      return writeHead.apply(this, args);
+    } as typeof writeHead;
+    next();
+  });
   app.use(cors({ origin: config.corsOrigin, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   if (!config.isTest) app.use(morgan(config.isProd ? "combined" : "dev"));
@@ -124,7 +139,16 @@ export function createApp() {
     realtimeHandler,
   );
   // "recaptcha": whether both reCAPTCHA keys were loaded from .env (true/false only, never the keys).
-  api.get("/health", (_req, res) => res.json({ status: "ok", name: "TilawaSpace API", version: "0.1.0", recaptcha: Boolean(process.env.RECAPTCHA_SITE_KEY && process.env.RECAPTCHA_SECRET_KEY) }));
+  api.get("/health", async (req, res) => {
+    // ?db=1 also times a database round trip (diagnosing slow answers); uptime shows unexpected restarts.
+    let dbMs: number | undefined;
+    if (req.query.db === "1") {
+      const t = Date.now();
+      await prisma.$queryRaw`SELECT 1`;
+      dbMs = Date.now() - t;
+    }
+    res.json({ status: "ok", name: "TilawaSpace API", version: "0.1.0", uptimeSec: Math.round(process.uptime()), ...(dbMs !== undefined ? { dbMs } : {}), recaptcha: Boolean(process.env.RECAPTCHA_SITE_KEY && process.env.RECAPTCHA_SECRET_KEY) });
+  });
   api.use(requireVerifiedForWrites);
   api.use("/auth", authRouter);
   api.use("/geo", geoRouter);

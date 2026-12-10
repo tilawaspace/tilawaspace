@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -188,7 +189,7 @@ fun CompetitionCard(initial: Competition, organizerId: String, full: Boolean = f
     var asking by remember { mutableStateOf(false) }
     val info = remember { mutableStateMapOf<String, String>() }
     val isOrganizer = me?.id == organizerId
-    fun run(block: suspend () -> Competition) { busy = true; error = null; scope.launch { runCatching { block() }.onSuccess { comp = it }.onFailure { error = it.message }; busy = false } }
+    fun run(block: suspend () -> Competition) { busy = true; error = null; scope.launch { runCatching { block() }.onSuccess { comp = it }.onFailure { error = it.userMessage() }; busy = false } }
 
     if (confirmLeave) AlertDialog(
         onDismissRequest = { confirmLeave = false },
@@ -384,14 +385,14 @@ private fun ManageCompetition(comp: Competition, onChange: () -> Unit) {
     val approved = list.data.orEmpty().filter { it.status == "APPROVED" }
     fun decide(userId: String, action: String) {
         busy = userId; error = null
-        scope.launch { runCatching { AppState.api.decideParticipant(comp.id, userId, action) }.onSuccess { list.reload(); onChange() }.onFailure { error = it.message }; busy = null }
+        scope.launch { runCatching { AppState.api.decideParticipant(comp.id, userId, action) }.onSuccess { list.reload(); onChange() }.onFailure { error = it.userMessage() }; busy = null }
     }
 
     if (confirmCancel) AlertDialog(
         onDismissRequest = { confirmCancel = false },
         title = { Text(if (ar) "إلغاء المسابقة" else "Cancel competition") },
         text = { Text(if (ar) "سيُبلَّغ كل المشاركين وأصحاب الطلبات بالإلغاء. لا يمكن التراجع." else "Everyone taking part or waiting will be told. This can't be undone.") },
-        confirmButton = { TextButton(onClick = { confirmCancel = false; scope.launch { runCatching { AppState.api.cancelCompetition(comp.id) }.onSuccess { onChange() }.onFailure { error = it.message } } }) { Text(if (ar) "إلغاء المسابقة" else "Cancel competition", color = c.danger) } },
+        confirmButton = { TextButton(onClick = { confirmCancel = false; scope.launch { runCatching { AppState.api.cancelCompetition(comp.id) }.onSuccess { onChange() }.onFailure { error = it.userMessage() } } }) { Text(if (ar) "إلغاء المسابقة" else "Cancel competition", color = c.danger) } },
         dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(if (ar) "تراجع" else "Back") } },
     )
     confirmRemove?.let { p ->
@@ -511,7 +512,7 @@ private fun ResultsEditor(comp: Competition, approved: List<CompetitionParticipa
             saving = true; error = null
             scope.launch {
                 runCatching { AppState.api.publishResults(comp.id, rows.map { Triple(it.userId, it.rank.toIntOrNull()?.coerceAtLeast(1) ?: 1, it.note.trim().ifBlank { null }) }) }
-                    .onSuccess { onSaved() }.onFailure { error = it.message }
+                    .onSuccess { onSaved() }.onFailure { error = it.userMessage() }
                 saving = false
             }
         }) { Text(if (comp.status == "FINISHED") (if (ar) "تحديث النتائج" else "Update results") else (if (ar) "نشر النتائج" else "Publish results")) }
@@ -701,7 +702,7 @@ fun CompetitionFormScreen(id: String?) {
                     scope.launch {
                         runCatching { AppState.api.saveCompetition(id, fields) }
                             .onSuccess { saved -> if (id == null) nav.replace(Screen.Competition(saved.id)) else nav.pop() }
-                            .onFailure { error = it.message }
+                            .onFailure { error = it.userMessage() }
                         saving = false
                     }
                 },

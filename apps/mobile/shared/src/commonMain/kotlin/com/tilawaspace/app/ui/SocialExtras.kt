@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -114,7 +115,7 @@ fun ReportDialog(targetType: String, targetId: String, onDone: () -> Unit) {
         },
         confirmButton = {
             if (sent) TextButton(onClick = onDone) { Text("OK") }
-            else Button(onClick = { scope.launch { runCatching { AppState.api.report(targetType, targetId, reason, details) }.onSuccess { sent = true }.onFailure { error = it.message } } }) { Text(t(T3.send)) }
+            else Button(onClick = { scope.launch { runCatching { AppState.api.report(targetType, targetId, reason, details) }.onSuccess { sent = true }.onFailure { error = it.userMessage() } } }) { Text(t(T3.send)) }
         },
         dismissButton = { if (!sent) TextButton(onClick = onDone) { Text(t(T.cancel)) } },
     )
@@ -157,7 +158,7 @@ fun PostMenu(post: Post, content: String, onEdited: (String) -> Unit, onDeleted:
             },
             confirmButton = {
                 Button(onClick = {
-                    scope.launch { runCatching { AppState.api.editPost(post.id, text.trim(), post.visibility) }.onSuccess { onEdited(it.content); editing = false }.onFailure { error = it.message } }
+                    scope.launch { runCatching { AppState.api.editPost(post.id, text.trim(), post.visibility) }.onSuccess { onEdited(it.content); editing = false }.onFailure { error = it.userMessage() } }
                 }) { Text(t(T.save)) }
             },
             dismissButton = { TextButton(onClick = { editing = false }) { Text(t(T.cancel)) } },

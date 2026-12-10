@@ -1,3 +1,4 @@
+import { PinBoxes } from "../../components/PinBoxes";
 import { PasswordInput } from "../../components/PasswordInput";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -130,7 +131,7 @@ export function PinDialog({ open, onClose, onSet, hasPin }: { open: boolean; onC
       <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
         {hasPin && !forgot && (
           <Field label={L("الرقم السري الحالي", "Current PIN")}>
-            <input className="code-input" inputMode="numeric" type="password" maxLength={6} dir="ltr" value={current} onChange={(e) => setCurrent(e.target.value.replace(/\D/g, ""))} placeholder="••••" autoFocus autoComplete="off" />
+            <PinBoxes value={current} onChange={setCurrent} label={L("الرقم السري الحالي", "Current PIN")} />
           </Field>
         )}
         {hasPin && !forgot && <button type="button" className="btn-link small" onClick={() => setForgot(true)}>{L("نسيت الرقم السري؟", "Forgot the PIN?")}</button>}
@@ -145,14 +146,14 @@ export function PinDialog({ open, onClose, onSet, hasPin }: { open: boolean; onC
               : <button type="button" className="btn btn-ghost" onClick={async () => {
                   setGErr(null);
                   try { const { googleIdToken } = await import("../../lib/firebase"); setGoogleToken(await googleIdToken()); }
-                  catch (e) { setGErr(e instanceof Error ? e.message : String(e)); }
+                  catch (e) { const { isPopupCancel } = await import("../../lib/firebase"); if (!isPopupCancel(e)) setGErr(L("تعذّر التأكيد بحساب Google. حاول مرة أخرى.", "Couldn't confirm with Google. Please try again.")); }
                 }}>{L("تأكيد بحساب Google", "Confirm with Google")}</button>}
             {gErr && <p className="small" style={{ color: "var(--danger)" }}>{gErr}</p>}
           </div>
         )}
         <p className="muted small">{t("kids.pinHelp")}</p>
         <Field label={hasPin ? L("الرقم السري الجديد", "New PIN") : t("kids.pin")}>
-          <input className="code-input" inputMode="numeric" type="password" maxLength={6} dir="ltr" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••" autoFocus={!hasPin} autoComplete="new-password" />
+          <PinBoxes value={pin} onChange={setPin} autoFocus={!hasPin} autoComplete="new-password" label={t("kids.pin")} />
         </Field>
         <ErrorBox error={m.error} />
         <button className="btn btn-primary" disabled={pin.length < 4 || !proofOk || m.isPending}>{t("common.save")}</button>

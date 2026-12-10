@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import com.tilawaspace.app.data.removeStudent
 import com.tilawaspace.app.data.inviteGuardian
 import com.tilawaspace.app.data.setStudentGroup
@@ -269,7 +270,7 @@ private fun StudentsTab() {
             confirmButton = {
                 Button(enabled = name.isNotBlank() || username.isNotBlank(), onClick = {
                     scope.launch {
-                        runCatching { AppState.api.addStudent(name, username, target) }.onSuccess { adding = false; st.reload() }.onFailure { error = it.message }
+                        runCatching { AppState.api.addStudent(name, username, target) }.onSuccess { adding = false; st.reload() }.onFailure { error = it.userMessage() }
                     }
                 }) { Text(t(T.save)) }
             },
@@ -426,7 +427,7 @@ fun WsStudentScreen(id: String) {
                         err?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
                     }
                 },
-                confirmButton = { Button(enabled = user.isNotBlank(), onClick = { scope.launch { runCatching { AppState.api.inviteGuardian(id, user.trim()) }.onSuccess { dialog = null; st.reload() }.onFailure { err = it.message } } }) { Text(t(T3.send)) } },
+                confirmButton = { Button(enabled = user.isNotBlank(), onClick = { scope.launch { runCatching { AppState.api.inviteGuardian(id, user.trim()) }.onSuccess { dialog = null; st.reload() }.onFailure { err = it.userMessage() } } }) { Text(t(T3.send)) } },
                 dismissButton = { TextButton(onClick = { dialog = null }) { Text(t(T.cancel)) } },
             )
         }
@@ -614,7 +615,7 @@ fun NewLessonScreen() {
                                 title.trim(), startsAt, duration.toInt(), weeks.toInt(),
                                 target?.takeIf { it.first == "group" }?.second, target?.takeIf { it.first == "student" }?.second, location, link,
                             )
-                        }.onSuccess { nav.pop() }.onFailure { error = it.message }
+                        }.onSuccess { nav.pop() }.onFailure { error = it.userMessage() }
                         busy = false
                     }
                 },

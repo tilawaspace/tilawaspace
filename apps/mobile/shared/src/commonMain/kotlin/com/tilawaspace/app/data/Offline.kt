@@ -69,7 +69,7 @@ object Offline {
                     }
                     done += batch.size; _text.value = done / 114f
                 }
-            }.onFailure { _error.value = it.message }
+            }.onFailure { _error.value = it.userMessage() }
             _text.value = null; _version.value++
         }
     }
@@ -103,7 +103,7 @@ object Offline {
                     }
                     done += batch.size; _audio.value = _audio.value + (k to done.toFloat() / list.size)
                 }
-            }.onFailure { _error.value = it.message }.isSuccess
+            }.onFailure { _error.value = it.userMessage() }.isSuccess
             if (ok && isActive && done == list.size) LocalFiles.write(doneName(r, s), byteArrayOf(1))
             _audio.value = _audio.value - k; jobs.remove(k); _version.value++
         }

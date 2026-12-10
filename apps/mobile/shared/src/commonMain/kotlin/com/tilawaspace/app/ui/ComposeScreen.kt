@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.ui.graphics.drawscope.scale
 import com.tilawaspace.app.encodeJpeg
 import androidx.compose.foundation.layout.aspectRatio
@@ -347,7 +348,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
                                 evaluation = if (isRecitation) evaluation else null,
                                 images = media?.takeIf { extra.isNotEmpty() }?.let { listOf(it.url) + extra },
                             )
-                        }.onSuccess { onPublished() }.onFailure { error = it.message }
+                        }.onSuccess { onPublished() }.onFailure { error = it.userMessage() }
                         busy = false
                     }
                 },

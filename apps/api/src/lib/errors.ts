@@ -21,7 +21,7 @@ export const notFoundHandler: RequestHandler = (req, _res, next) => {
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ZodError) {
     res.status(400).json({
-      error: { code: "VALIDATION_ERROR", message: "Invalid input", issues: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })) },
+      error: { code: "VALIDATION_ERROR", message: "Invalid input", issues: err.issues.map((i) => ({ path: i.path.join("."), code: i.code, ...("format" in i ? { format: String(i.format) } : {}), message: i.message })) },
     });
     return;
   }

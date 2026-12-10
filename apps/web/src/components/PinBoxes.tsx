@@ -1,0 +1,52 @@
+import { useEffect, useRef, useState } from "react";
+import { useI18n } from "../lib/i18n";
+
+/**
+ * A PIN entry made of digit boxes. One real (transparent) input sits on top so the
+ * phone's number pad, paste and password managers all work; focus is taken on open.
+ */
+export function PinBoxes({ value, onChange, length = 6, autoFocus = true, label, autoComplete = "off" }: {
+  value: string; onChange: (v: string) => void; length?: number; autoFocus?: boolean; label?: string; autoComplete?: string;
+}) {
+  const { lang } = useI18n();
+  const ref = useRef<HTMLInputElement>(null);
+  const [show, setShow] = useState(false);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!autoFocus) return;
+    const id = setTimeout(() => ref.current?.focus(), 60); // after the dialog's open animation
+    return () => clearTimeout(id);
+  }, [autoFocus]);
+  return (
+    <div className="pin-wrap">
+      <div className="pin-boxes" dir="ltr" onClick={() => ref.current?.focus()}>
+        {Array.from({ length }, (_, i) => {
+          const ch = value[i];
+          const active = focused && (i === value.length || (value.length === length && i === length - 1));
+          return (
+            <span key={i} className={`pin-box${ch ? " filled" : ""}${active ? " active" : ""}`} aria-hidden>
+              {ch ? (show ? ch : "●") : ""}
+            </span>
+          );
+        })}
+        <input
+          ref={ref}
+          className="pin-input"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          type={show ? "text" : "password"}
+          maxLength={length}
+          autoComplete={autoComplete}
+          value={value}
+          aria-label={label}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, length))}
+        />
+      </div>
+      <button type="button" className="btn-link small" onClick={() => { setShow((s) => !s); ref.current?.focus(); }}>
+        {show ? (lang === "ar" ? "🙈 إخفاء الأرقام" : "🙈 Hide digits") : (lang === "ar" ? "👁 إظهار الأرقام" : "👁 Show digits")}
+      </button>
+    </div>
+  );
+}

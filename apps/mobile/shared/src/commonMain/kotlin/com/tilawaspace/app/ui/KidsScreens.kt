@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.border
 import androidx.compose.ui.focus.focusRequester
@@ -231,7 +232,7 @@ private fun AddChildDialog(onDismiss: () -> Unit, initial: Child? = null, onAdde
                     runCatching {
                         if (initial != null) AppState.api.updateChild(initial.id, name.trim(), year.toIntOrNull(), gender, avatar, goal)
                         else AppState.api.addChild(name.trim(), year.toIntOrNull(), gender, avatar).let { c -> if (goal.isNotBlank()) AppState.api.updateChild(c.id, c.name, c.birthYear, c.gender, avatar, goal) else c }
-                    }.onSuccess(onAdded).onFailure { error = it.message }
+                    }.onSuccess(onAdded).onFailure { error = it.userMessage() }
                 }
             }) { Text(t(T.save)) }
         },
@@ -335,7 +336,7 @@ private fun PinDialog(setting: Boolean, onDismiss: () -> Unit, onOk: () -> Unit)
         busy = true
         scope.launch {
             runCatching { if (setting) AppState.api.setPin(pin) else AppState.api.verifyPin(pin) }
-                .onSuccess { onOk() }.onFailure { error = it.message; pin = "" }
+                .onSuccess { onOk() }.onFailure { error = it.userMessage(); pin = "" }
             busy = false
         }
     }
@@ -850,7 +851,7 @@ private fun PinCard() {
                                 AppState.api.setPin(pin, password = password.ifEmpty { null }, currentPin = current.ifEmpty { null }, googleIdToken = googleToken)
                             }.onSuccess { open = false; st.reload() }.onFailure { e ->
                                 // The proof was wrong: start over from it.
-                                error = e.message; pin = ""; if (change) { step = "proof"; current = "" }
+                                error = e.userMessage(); pin = ""; if (change) { step = "proof"; current = "" }
                             }
                             busy = false
                         }
@@ -859,7 +860,7 @@ private fun PinCard() {
                         busy = true
                         // Check the current PIN before asking for the new one.
                         scope.launch {
-                            runCatching { AppState.api.verifyPin(current) }.onSuccess { step = "new"; error = null }.onFailure { error = it.message; current = "" }
+                            runCatching { AppState.api.verifyPin(current) }.onSuccess { step = "new"; error = null }.onFailure { error = it.userMessage(); current = "" }
                             busy = false
                         }
                     }) { Text(if (ar) "التالي" else "Next") }

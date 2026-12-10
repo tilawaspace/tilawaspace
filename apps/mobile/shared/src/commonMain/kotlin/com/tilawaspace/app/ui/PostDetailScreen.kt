@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import com.tilawaspace.app.data.deleteComment
 import com.tilawaspace.app.data.reply
 import androidx.compose.foundation.clickable
@@ -69,7 +70,7 @@ fun PostDetailScreen(id: String) {
 
     suspend fun load() {
         error = null
-        runCatching { AppState.api.post(id) }.onSuccess { post = it }.onFailure { error = it.message }
+        runCatching { AppState.api.post(id) }.onSuccess { post = it }.onFailure { error = it.userMessage() }
         runCatching { AppState.api.comments(id) }.onSuccess { comments.clear(); comments.addAll(it.data) }
     }
     LaunchedEffect(id) { load() }

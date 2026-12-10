@@ -16,7 +16,7 @@ import { canonicalEmail, checkDisposable } from "../lib/email-guard.js";
 
 export const authRouter = Router();
 
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.isTest ? 10_000 : 30, standardHeaders: true, legacyHeaders: false });
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.isTest ? 10_000 : 30, standardHeaders: true, legacyHeaders: false, message: { error: { code: "RATE_LIMITED", message: "Too many requests, please try again later." } } });
 
 /** Names members cannot take: the official account and look-alikes of staff/site accounts. */
 const RESERVED = new Set(["admin", "administrator", "tilawa", "official", "support", "moderator", "staff", "help", "team", "root", "system"]);

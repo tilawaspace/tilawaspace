@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -424,7 +425,7 @@ fun NewOpportunityScreen() {
                                 "type" to type, "title" to title.trim(), "description" to desc.trim(), "isFree" to free, "isOnline" to online,
                                 "city" to city.trim().ifBlank { null }, "contactInfo" to contact.trim().ifBlank { null },
                             ))
-                        }.onSuccess { nav.replace(Screen.OpportunityDetail(it.id)) }.onFailure { error = it.message }
+                        }.onSuccess { nav.replace(Screen.OpportunityDetail(it.id)) }.onFailure { error = it.userMessage() }
                         busy = false
                     }
                 },

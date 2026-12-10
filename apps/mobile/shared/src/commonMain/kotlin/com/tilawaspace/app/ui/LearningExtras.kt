@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
@@ -220,7 +221,7 @@ fun WsCertificatesScreen() {
             },
             confirmButton = {
                 Button(enabled = student != null && title.isNotBlank() && desc.isNotBlank(), onClick = {
-                    scope.launch { runCatching { AppState.api.issueCertificate(student!!, type, title.trim(), desc.trim()) }.onSuccess { issuing = false; st.reload() }.onFailure { error = it.message } }
+                    scope.launch { runCatching { AppState.api.issueCertificate(student!!, type, title.trim(), desc.trim()) }.onSuccess { issuing = false; st.reload() }.onFailure { error = it.userMessage() } }
                 }) { Text(t(T6.issue)) }
             },
             dismissButton = { TextButton(onClick = { issuing = false }) { Text(t(T.cancel)) } },

@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,7 +69,7 @@ fun GoogleButton() {
                                     )
                                 }
                             }
-                            .onFailure { error = it.message }
+                            .onFailure { error = it.userMessage() }
                         busy = false
                     }
                 }
@@ -115,7 +116,7 @@ fun GoogleCompleteScreen(signupToken: String, name: String, username: String) {
                 scope.launch {
                     runCatching { AppState.api.googleComplete(signupToken, user, displayName.trim(), lang, accountType, gender.takeIf { accountType == "PERSONAL" }, country.ifBlank { null }, city.ifBlank { null }) }
                         .onSuccess { AppState.signIn(it); if (it.user.emailVerified) nav.resetToMain() else nav.replace(Screen.VerifyEmail) }
-                        .onFailure { error = it.message }
+                        .onFailure { error = it.userMessage() }
                     busy = false
                 }
             },
