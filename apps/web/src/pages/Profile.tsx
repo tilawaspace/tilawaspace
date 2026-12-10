@@ -135,7 +135,7 @@ function Reviews({ p }: { p: Profile }) {
 
 export function ProfilePage() {
   const { username } = useParams();
-  const { t, fmtNum } = useI18n();
+  const { t, fmtNum, lang } = useI18n();
   const countryName = useCountryName();
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -223,6 +223,12 @@ export function ProfilePage() {
             </>
           )}
         </div>
+        {isMe && (
+          <Link to="/my-adhan" className="ph-myadhan">
+            <span aria-hidden>🎙️</span>
+            <span><strong>{lang === "ar" ? "أذاني بصوتي" : "My adhan"}</strong><small>{lang === "ar" ? "خاص بك 🔒 — سجّل، شارك أو احذف" : "Private to you 🔒 — record, share or delete"}</small></span>
+          </Link>
+        )}
         {reviewable && <div className="ph-rating"><Stars value={p.reputation.reviews.average} count={p.reputation.reviews.count} /></div>}
       </div>
       {user && !isMe && <ReportDialog open={reporting} onClose={() => setReporting(false)} targetType="USER" targetId={p.id} />}

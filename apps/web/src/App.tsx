@@ -1,5 +1,6 @@
 import { ConfirmHost } from "./components/ConfirmDialog";
 import { AzkarPage, DailyTasksPage } from "./pages/DailyTasks";
+import { MyAdhanPage } from "./pages/MyAdhan";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Spinner } from "./components/ui";
@@ -81,6 +82,7 @@ export function App() {
         <Route path="zakat" element={<ZakatPage />} />
         <Route path="tasks" element={<DailyTasksPage />} />
         <Route path="azkar" element={<AzkarPage />} />
+        <Route path="my-adhan" element={<RequireAuth><MyAdhanPage /></RequireAuth>} />
         <Route path="quran" element={<Navigate to="/quran/1" replace />} />
         <Route path="quran/:surah" element={<QuranReaderPage />} />
         <Route path="contact" element={<ContactPage />} />

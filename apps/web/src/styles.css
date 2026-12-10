@@ -2157,3 +2157,20 @@ html[dir] input.code-input::placeholder { text-align: center; }
 .photo-failed { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(180, 35, 24, .55); color: #fff; font-weight: 800; font-size: 22px; }
 .photo-add { border: 2px dashed var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--brand); cursor: pointer; font-size: 12px; font-weight: 600; text-align: center; }
 .photo-add:hover { border-color: var(--brand); background: var(--brand-50); }
+
+/* ---------------------------------------------------------------- My adhan */
+.my-adhan { max-width: 720px; }
+.ma-hero { text-align: center; padding: 26px 20px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #13755a, #0b4a39); }
+.ma-hero h2 { color: #fff; margin: 0 0 6px; }
+.ma-hero p { opacity: .88; margin: 0 auto 14px; max-width: 460px; font-size: .9rem; }
+.ma-mic { width: 92px; height: 92px; border-radius: 50%; border: 4px solid rgba(243, 217, 145, .7); background: #fff; color: var(--brand); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); transition: transform .15s; }
+.ma-mic:hover { transform: scale(1.05); }
+.ma-item { display: flex; flex-direction: column; gap: 10px; }
+.ma-preview { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #13755a, #0b4a39); }
+.ma-preview .small { color: #f3d991; }
+.ma-preview-icon { width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .15); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.danger-text { color: var(--danger, #b42318); }
+.ph-myadhan { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--brand-50); color: var(--brand); text-decoration: none; }
+.ph-myadhan:hover { text-decoration: none; filter: brightness(.98); }
+.ph-myadhan > span:first-child { font-size: 22px; }
+.ph-myadhan small { display: block; color: var(--muted); }
