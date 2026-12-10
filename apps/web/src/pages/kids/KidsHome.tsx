@@ -98,24 +98,64 @@ function RespondModal({ inv, onClose }: { inv: GuardianInvitation | null; onClos
   );
 }
 
-/** First-time PIN setup before entering kids mode (and PIN changes later). */
+/**
+ * First-time PIN setup before entering kids mode, and PIN changes later. Changing needs proof it's the parent:
+ * the current PIN — or, if forgotten, the account password (accounts with one) or signing in again with Google.
+ */
 export function PinDialog({ open, onClose, onSet, hasPin }: { open: boolean; onClose: () => void; onSet: () => void; hasPin: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const L = (a: string, e: string) => (lang === "ar" ? a : e);
   const qc = useQueryClient();
+  const info = useQuery({ queryKey: ["kids", "pin"], queryFn: () => api<{ hasPin: boolean; passwordSet?: boolean; google?: boolean }>("/kids/pin"), enabled: open });
   const [pin, setPin] = useState("");
+  const [current, setCurrent] = useState("");
+  const [forgot, setForgot] = useState(false);
   const [password, setPassword] = useState("");
+  const [googleToken, setGoogleToken] = useState<string | null>(null);
+  const [gErr, setGErr] = useState<string | null>(null);
+  const passwordSet = info.data?.passwordSet !== false;
+  const reset = () => { setPin(""); setCurrent(""); setPassword(""); setGoogleToken(null); setForgot(false); setGErr(null); };
   const m = useMutation({
-    mutationFn: () => api("/kids/pin", { method: "PUT", body: { pin, password: password || undefined } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["kids", "pin"] }); setPin(""); setPassword(""); onSet(); },
+    mutationFn: () => api("/kids/pin", { method: "PUT", body: {
+      pin,
+      currentPin: !forgot && current ? current : undefined,
+      password: forgot && password ? password : undefined,
+      googleIdToken: forgot && googleToken ? googleToken : undefined,
+    } }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["kids", "pin"] }); reset(); onSet(); },
   });
+  const proofOk = !hasPin || (!forgot ? current.length >= 4 : passwordSet ? password.length > 0 : !!googleToken);
   return (
-    <Modal open={open} onClose={onClose} title={hasPin ? t("kids.changePin") : t("kids.setPin")}>
+    <Modal open={open} onClose={() => { reset(); onClose(); }} title={hasPin ? t("kids.changePin") : t("kids.setPin")}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+        {hasPin && !forgot && (
+          <Field label={L("الرقم السري الحالي", "Current PIN")}>
+            <input className="code-input" inputMode="numeric" type="password" maxLength={6} dir="ltr" value={current} onChange={(e) => setCurrent(e.target.value.replace(/\D/g, ""))} placeholder="••••" autoFocus autoComplete="off" />
+          </Field>
+        )}
+        {hasPin && !forgot && <button type="button" className="btn-link small" onClick={() => setForgot(true)}>{L("نسيت الرقم السري؟", "Forgot the PIN?")}</button>}
+        {hasPin && forgot && passwordSet && (
+          <Field label={t("auth.password")}><PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" autoFocus /></Field>
+        )}
+        {hasPin && forgot && !passwordSet && (
+          <div className="stack-sm">
+            <p className="small muted">{L("حسابك مسجّل بـGoogle: أكّد بتسجيل الدخول بنفس الحساب.", "Your account uses Google: confirm by signing in with the same account.")}</p>
+            {googleToken
+              ? <p className="small ok-text">✓ {L("تم التأكيد", "Confirmed")}</p>
+              : <button type="button" className="btn btn-ghost" onClick={async () => {
+                  setGErr(null);
+                  try { const { googleIdToken } = await import("../../lib/firebase"); setGoogleToken(await googleIdToken()); }
+                  catch (e) { setGErr(e instanceof Error ? e.message : String(e)); }
+                }}>{L("تأكيد بحساب Google", "Confirm with Google")}</button>}
+            {gErr && <p className="small" style={{ color: "var(--danger)" }}>{gErr}</p>}
+          </div>
+        )}
         <p className="muted small">{t("kids.pinHelp")}</p>
-        <Field label={t("kids.pin")}><input className="code-input" inputMode="numeric" maxLength={6} dir="ltr" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••" autoFocus /></Field>
-        {hasPin && <Field label={t("auth.password")}><PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>}
+        <Field label={hasPin ? L("الرقم السري الجديد", "New PIN") : t("kids.pin")}>
+          <input className="code-input" inputMode="numeric" type="password" maxLength={6} dir="ltr" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••" autoFocus={!hasPin} autoComplete="new-password" />
+        </Field>
         <ErrorBox error={m.error} />
-        <button className="btn btn-primary" disabled={pin.length < 4 || m.isPending}>{t("common.save")}</button>
+        <button className="btn btn-primary" disabled={pin.length < 4 || !proofOk || m.isPending}>{t("common.save")}</button>
       </form>
     </Modal>
   );

@@ -219,6 +219,11 @@ describe("kids-mode PIN", () => {
     expect((await api().put(`${K}/pin`).set(auth(p.token)).send({ pin: "9999" })).status).toBe(400);
     expect((await api().put(`${K}/pin`).set(auth(p.token)).send({ pin: "9999", password: "wrong" })).status).toBe(400);
     expect((await api().put(`${K}/pin`).set(auth(p.token)).send({ pin: "9999", password: "password123" })).status).toBe(200);
+    // …or the current PIN (works for every account, including Google sign-in with no password)
+    expect((await api().put(`${K}/pin`).set(auth(p.token)).send({ pin: "4321", currentPin: "1111" })).status).toBe(400);
+    expect((await api().put(`${K}/pin`).set(auth(p.token)).send({ pin: "4321", currentPin: "9999" })).status).toBe(200);
+    expect((await api().put(`${K}/pin`).set(auth(p.token)).send({ pin: "9999", currentPin: "4321" })).status).toBe(200);
+    expect((await api().get(`${K}/pin`).set(auth(p.token))).body).toMatchObject({ hasPin: true, passwordSet: true, google: false });
     expect((await api().post(`${K}/pin/verify`).set(auth(p.token)).send({ pin: "9999" })).body.ok).toBe(true);
     for (let i = 0; i < 5; i++) expect((await api().post(`${K}/pin/verify`).set(auth(p.token)).send({ pin: "0000" })).body.error.code).toBe("WRONG_PIN");
     expect((await api().post(`${K}/pin/verify`).set(auth(p.token)).send({ pin: "9999" })).status).toBe(429); // locked

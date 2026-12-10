@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { verifyGoogleIdToken } from "../lib/google.js";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
@@ -292,16 +293,30 @@ kidsRouter.get("/children/:id/games", async (req, res) => {
 // ── Kids-mode PIN ──
 
 kidsRouter.get("/pin", async (req, res) => {
-  res.json({ hasPin: !!me(req).kidsPinHash });
+  const u = me(req);
+  // How the parent can prove it is them when changing a forgotten PIN.
+  res.json({ hasPin: !!u.kidsPinHash, passwordSet: u.passwordSet, google: !!u.googleUid });
 });
 
 kidsRouter.put("/pin", async (req, res) => {
   const user = me(req);
-  const { pin, password } = z
-    .object({ pin: z.string().regex(/^\d{4,6}$/, "PIN must be 4–6 digits"), password: z.string().optional() })
+  const { pin, currentPin, password, googleIdToken } = z
+    .object({
+      pin: z.string().regex(/^\d{4,6}$/, "PIN must be 4–6 digits"),
+      currentPin: z.string().max(6).optional(),
+      password: z.string().optional(),
+      googleIdToken: z.string().max(4096).optional(),
+    })
     .parse(req.body);
-  // Changing an existing PIN requires the account password (a child could otherwise reset it).
-  if (user.kidsPinHash && !(password && (await verifyPassword(password, user.passwordHash)))) throw badRequest("Enter your account password to change the PIN");
+  // Changing an existing PIN needs proof that it's the parent (a child could otherwise reset it): the current
+  // PIN; or, if it's forgotten, the account password — or, for accounts that sign in with Google (no password),
+  // signing in with that same Google account again.
+  if (user.kidsPinHash) {
+    let ok = !!currentPin && (await bcrypt.compare(currentPin, user.kidsPinHash));
+    if (!ok && password && user.passwordSet) ok = await verifyPassword(password, user.passwordHash);
+    if (!ok && googleIdToken && user.googleUid) ok = (await verifyGoogleIdToken(googleIdToken)).uid === user.googleUid;
+    if (!ok) throw badRequest(user.passwordSet ? "Enter the current PIN (or your account password)" : "Enter the current PIN (or confirm with Google)");
+  }
   await prisma.user.update({ where: { id: user.id }, data: { kidsPinHash: await bcrypt.hash(pin, config.isTest ? 4 : 10) } });
   res.json({ hasPin: true });
 });
