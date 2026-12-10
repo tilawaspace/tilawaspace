@@ -89,6 +89,31 @@ actual object GoogleAuth {
     actual val available: Boolean
         get() = runCatching { firebaseReady(AndroidPlatform.context) && webClientId(AndroidPlatform.context) != null }.getOrDefault(false)
 
+    private fun failText(e: Throwable?): String {
+        val ar = AppState.lang.value != "en"
+        val m = e?.userMessage()
+        return if (m == null || m.startsWith("حدث خطأ ما") || m.startsWith("Something went wrong"))
+            (if (ar) "تعذّر تسجيل الدخول بـ Google. حاول مرة أخرى." else "Couldn't sign in with Google. Please try again.")
+        else m
+    }
+
+    /** Google sign-in in a secure browser tab (Firebase), used when the native sheet can't be used. */
+    private fun browserSignIn(act: android.app.Activity, onResult: (String?, String?) -> Unit, cause: Throwable?) {
+        MainScope().launch {
+            try {
+                val auth = FirebaseAuth.getInstance()
+                val provider = com.google.firebase.auth.OAuthProvider.newBuilder("google.com").addCustomParameter("prompt", "select_account").build()
+                val result = auth.pendingAuthResult?.await() ?: auth.startActivityForSignInWithProvider(act, provider).await()
+                val token = result.user?.getIdToken(true)?.await()?.token
+                onResult(token, if (token == null) failText(cause) else null)
+            } catch (e: Exception) {
+                android.util.Log.w("GoogleAuth", "Browser sign-in failed (${e::class.simpleName}): ${e.message}")
+                val cancelled = e::class.simpleName.orEmpty().contains("WebException") && (e.message ?: "").contains("cancel", true)
+                onResult(null, if (cancelled) null else failText(e))
+            }
+        }
+    }
+
     actual fun signIn(onResult: (idToken: String?, error: String?) -> Unit) {
         val act = AndroidPlatform.activity?.get()
         val clientId = act?.let { webClientId(it) }
@@ -110,15 +135,11 @@ actual object GoogleAuth {
             } catch (e: GetCredentialCancellationException) {
                 onResult(null, null)
             } catch (e: Exception) {
-                val ar = com.tilawaspace.app.data.AppState.lang.value != "en"
-                val name = e::class.simpleName.orEmpty()
-                val text = when {
-                    name.contains("NoCredential") -> if (ar) "لا يوجد حساب Google على هذا الجهاز. أضف حسابًا من إعدادات الهاتف ثم حاول مرة أخرى." else "No Google account on this device. Add one in the phone's settings and try again."
-                    else -> e.userMessage().let { m ->
-                        if (m.startsWith("حدث خطأ ما") || m.startsWith("Something went wrong")) (if (ar) "تعذّر تسجيل الدخول بـ Google. حاول مرة أخرى." else "Couldn't sign in with Google. Please try again.") else m
-                    }
-                }
-                onResult(null, text)
+                // The native sheet fails when Google doesn't know this install's signing key
+                // (e.g. the Play-signed build before its SHA-1 reaches Google). Fall back to the
+                // browser sign-in, which doesn't depend on the app's signing certificate.
+                android.util.Log.w("GoogleAuth", "Credential Manager failed (${e::class.simpleName}): ${e.message}")
+                browserSignIn(act, onResult, e)
             }
         }
     }
