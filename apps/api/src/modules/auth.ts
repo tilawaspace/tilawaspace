@@ -268,6 +268,37 @@ authRouter.post("/google/complete", limiter, async (req, res) => {
   res.status(201).json({ token: signToken(user), user: publicUser(user, user.id), verification });
 });
 
+/**
+ * Google sign-in handed over from the website to the app. Used when the phone's native
+ * Google sheet can't sign in (e.g. the store-signed build isn't recognised yet): the app
+ * opens tilawaspace.com/app-google?c=<challenge>, the member signs in there, the page
+ * leaves the Firebase ID token here under that challenge, and only the app — which holds
+ * the secret verifier (sha256(verifier) = challenge) — can claim it. Nothing secret
+ * travels in a link. Entries live 5 minutes and are claimed once.
+ */
+const handoffs = new Map<string, { idToken: string; exp: number }>();
+const b64url = (b: Buffer) => b.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const sweepHandoffs = () => { const now = Date.now(); for (const [k, v] of handoffs) if (v.exp < now) handoffs.delete(k); };
+
+authRouter.post("/google/handoff", limiter, async (req, res) => {
+  const { challenge, idToken } = z.object({ challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/), idToken: z.string().min(20).max(5000) }).parse(req.body);
+  await verifyGoogleIdToken(idToken); // only real Google sign-ins are kept
+  sweepHandoffs();
+  if (handoffs.size > 5000) throw badRequest("Too many requests, please try again later.");
+  handoffs.set(challenge, { idToken, exp: Date.now() + 5 * 60_000 });
+  res.json({ ok: true });
+});
+
+const claimLimiter = rateLimit({ windowMs: 60_000, limit: config.isTest ? 10_000 : 120, standardHeaders: true, legacyHeaders: false, message: { error: { code: "RATE_LIMITED", message: "Too many requests, please try again later." } } });
+authRouter.post("/google/handoff/claim", claimLimiter, async (req, res) => {
+  const { verifier } = z.object({ verifier: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/) }).parse(req.body);
+  const challenge = b64url(crypto.createHash("sha256").update(verifier).digest());
+  const h = handoffs.get(challenge);
+  if (!h || h.exp < Date.now()) { res.json({ idToken: null }); return; }
+  handoffs.delete(challenge);
+  res.json({ idToken: h.idToken });
+});
+
 /** Link Google to the signed-in account (Settings › Security). */
 authRouter.post("/google/link", limiter, requireAuth, async (req, res) => {
   const { idToken } = z.object({ idToken: z.string().min(20).max(5000) }).parse(req.body);

@@ -1,6 +1,7 @@
 package com.tilawaspace.app
 
 import com.tilawaspace.app.data.userMessage
+import com.tilawaspace.app.data.claimGoogleHandoff
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -97,19 +98,51 @@ actual object GoogleAuth {
         else m
     }
 
-    /** Google sign-in in a secure browser tab (Firebase), used when the native sheet can't be used. */
-    private fun browserSignIn(act: android.app.Activity, onResult: (String?, String?) -> Unit, cause: Throwable?) {
-        MainScope().launch {
+    private var bridgeJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Google sign-in on the website (tilawaspace.com/app-google), used when the phone's own
+     * Google sheet can't sign in — e.g. the Play-signed build isn't recognised by Google yet,
+     * which shows the account list and then silently "cancels". The page leaves the token on
+     * the server under our challenge; only this app (holding the verifier) can claim it.
+     */
+    private fun websiteSignIn(act: android.app.Activity, onResult: (String?, String?) -> Unit) {
+        bridgeJob?.cancel()
+        val rnd = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        val b64 = { b: ByteArray -> android.util.Base64.encodeToString(b, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP) }
+        val verifier = b64(rnd)
+        val challenge = b64(java.security.MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+        val url = "${com.tilawaspace.app.data.SITE}/app-google?c=$challenge&lang=${AppState.lang.value}"
+        try {
+            act.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            onResult(null, failText(e)); return
+        }
+        // Back in the app without finishing on the website → stop waiting shortly after.
+        var backAt = 0L
+        var left = false
+        val cb = object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityPaused(a: android.app.Activity) { left = true }
+            override fun onActivityResumed(a: android.app.Activity) { if (left) backAt = System.currentTimeMillis() }
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
+            override fun onActivityStarted(a: android.app.Activity) {}
+            override fun onActivityStopped(a: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
+            override fun onActivityDestroyed(a: android.app.Activity) {}
+        }
+        act.application.registerActivityLifecycleCallbacks(cb)
+        bridgeJob = MainScope().launch {
             try {
-                val auth = FirebaseAuth.getInstance()
-                val provider = com.google.firebase.auth.OAuthProvider.newBuilder("google.com").addCustomParameter("prompt", "select_account").build()
-                val result = auth.pendingAuthResult?.await() ?: auth.startActivityForSignInWithProvider(act, provider).await()
-                val token = result.user?.getIdToken(true)?.await()?.token
-                onResult(token, if (token == null) failText(cause) else null)
-            } catch (e: Exception) {
-                android.util.Log.w("GoogleAuth", "Browser sign-in failed (${e::class.simpleName}): ${e.message}")
-                val cancelled = e::class.simpleName.orEmpty().contains("WebException") && (e.message ?: "").contains("cancel", true)
-                onResult(null, if (cancelled) null else failText(e))
+                val until = System.currentTimeMillis() + 5 * 60_000
+                while (System.currentTimeMillis() < until) {
+                    kotlinx.coroutines.delay(1500)
+                    val token = runCatching { AppState.api.claimGoogleHandoff(verifier) }.getOrNull()
+                    if (token != null) { onResult(token, null); return@launch }
+                    if (backAt > 0 && System.currentTimeMillis() - backAt > 20_000) break
+                }
+                onResult(null, null)
+            } finally {
+                act.application.unregisterActivityLifecycleCallbacks(cb)
             }
         }
     }
@@ -133,13 +166,16 @@ actual object GoogleAuth {
                 val token = user?.getIdToken(true)?.await()?.token
                 onResult(token, if (token == null) (if (com.tilawaspace.app.data.AppState.lang.value != "en") "تعذّر تسجيل الدخول بـ Google. حاول مرة أخرى." else "Couldn't sign in with Google. Please try again.") else null)
             } catch (e: GetCredentialCancellationException) {
-                onResult(null, null)
+                // A real "back" from the member says "cancelled by the user"; Google's own
+                // failures after an account is chosen (e.g. "[16] Account reauth failed", when
+                // it doesn't recognise this build's signing key) arrive as a cancel too.
+                val msg = e.message.orEmpty()
+                android.util.Log.w("GoogleAuth", "Credential Manager cancel: $msg")
+                if (msg.contains("user", true) && !msg.contains("reauth", true)) onResult(null, null)
+                else websiteSignIn(act, onResult)
             } catch (e: Exception) {
-                // The native sheet fails when Google doesn't know this install's signing key
-                // (e.g. the Play-signed build before its SHA-1 reaches Google). Fall back to the
-                // browser sign-in, which doesn't depend on the app's signing certificate.
                 android.util.Log.w("GoogleAuth", "Credential Manager failed (${e::class.simpleName}): ${e.message}")
-                browserSignIn(act, onResult, e)
+                websiteSignIn(act, onResult)
             }
         }
     }

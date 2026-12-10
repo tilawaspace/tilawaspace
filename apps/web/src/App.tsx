@@ -1,6 +1,7 @@
 import { ConfirmHost } from "./components/ConfirmDialog";
 import { AzkarPage, DailyTasksPage } from "./pages/DailyTasks";
 import { MyAdhanPage } from "./pages/MyAdhan";
+import { AppGooglePage } from "./pages/AppGoogle";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Spinner } from "./components/ui";
@@ -57,6 +58,7 @@ export function App() {
     <ConfirmHost />
     <Routes>
       <Route path="/certificates/:ref" element={<CertificatePage />} />
+      <Route path="/app-google" element={<AppGooglePage />} />
       <Route path="/report/:scope/:id/:month" element={<RequireAuth><ReportPage /></RequireAuth>} />
       <Route path="/kids/play/:childId" element={<RequireAuth><KidsModePage /></RequireAuth>} />
       <Route element={<Layout />}>

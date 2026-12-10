@@ -10,6 +10,8 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 private suspend inline fun <reified T> Api.sendJson(method: String, path: String, payload: JsonObject): T = when (method) {
     "PATCH" -> client.patch(path) { auth(); contentType(ContentType.Application.Json); setBody(payload) }.read()
@@ -123,3 +125,13 @@ suspend fun Api.unlinkTeacher(childId: String, enrollmentId: String) = client.de
 
 @kotlinx.serialization.Serializable
 data class TokenReply(val ok: Boolean = true, val token: String? = null)
+
+@kotlinx.serialization.Serializable
+data class HandoffReply(val idToken: String? = null)
+
+/** Google sign-in finished on the website for this app (see auth/google/handoff): null while pending. */
+suspend fun Api.claimGoogleHandoff(verifier: String): String? =
+    client.post("auth/google/handoff/claim") {
+        contentType(ContentType.Application.Json)
+        setBody(buildJsonObject { put("verifier", verifier) })
+    }.read<HandoffReply>().idToken
