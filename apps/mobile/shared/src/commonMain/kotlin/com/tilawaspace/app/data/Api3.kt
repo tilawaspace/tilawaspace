@@ -145,8 +145,11 @@ suspend fun Api.saveGame(id: String, game: String, score: Int, total: Int): Game
     auth(); contentType(ContentType.Application.Json); setBody(body("game" to game, "score" to score, "total" to total))
 }.read()
 suspend fun Api.hasPin(): Boolean = if (Demo.on) true else client.get("kids/pin") { auth() }.read<HasPin>().hasPin
-suspend fun Api.setPin(pin: String, password: String?) = client.put("kids/pin") {
-    auth(); contentType(ContentType.Application.Json); setBody(body("pin" to pin, "password" to omitIfNull(password)))
+suspend fun Api.pinInfo(): HasPin = if (Demo.on) HasPin(true) else client.get("kids/pin") { auth() }.read()
+/** Changing an existing PIN needs ONE proof: [currentPin], or the account [password], or a Google sign-in ([googleIdToken]). */
+suspend fun Api.setPin(pin: String, password: String? = null, currentPin: String? = null, googleIdToken: String? = null) = client.put("kids/pin") {
+    auth(); contentType(ContentType.Application.Json)
+    setBody(body("pin" to pin, "password" to omitIfNull(password), "currentPin" to omitIfNull(currentPin), "googleIdToken" to omitIfNull(googleIdToken)))
 }.ok()
 suspend fun Api.verifyPin(pin: String) = client.post("kids/pin/verify") { auth(); contentType(ContentType.Application.Json); setBody(body("pin" to pin)) }.ok()
 suspend fun Api.guardianInvitations(): List<GuardianInvitation> = if (Demo.on) emptyList() else client.get("kids/invitations") { auth() }.read<Invitations>().invitations

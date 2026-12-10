@@ -30,8 +30,32 @@ export class ApiError extends Error {
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
+const uiLang = () => (typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "ar");
+
+/** Clear, translated text for failures that never reached the API or got no JSON answer. */
+const FAIL: Record<string, { ar: string; en: string }> = {
+  OFFLINE: { ar: "لا يوجد اتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.", en: "You're offline. Check your connection and try again." },
+  NETWORK: { ar: "تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.", en: "Couldn't reach the server. Check your connection and try again." },
+  TIMEOUT: { ar: "الخادم يستغرق وقتًا أطول من المعتاد. حاول مرة أخرى.", en: "The server is taking too long. Please try again." },
+  RATE_LIMITED: { ar: "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.", en: "Too many attempts. Wait a moment and try again." },
+  UNAUTHORIZED: { ar: "انتهت جلستك. سجّل الدخول مرة أخرى.", en: "Your session ended. Please sign in again." },
+  FORBIDDEN: { ar: "ليست لديك صلاحية للقيام بهذا.", en: "You don't have permission to do this." },
+  NOT_FOUND: { ar: "العنصر غير موجود أو حُذف.", en: "Not found — it may have been deleted." },
+  TOO_LARGE: { ar: "الملف أو الطلب كبير جدًا.", en: "The file or request is too large." },
+  SERVER: { ar: "حدث خطأ في الخادم. حاول مرة أخرى بعد قليل.", en: "Something went wrong on the server. Please try again shortly." },
+  ERROR: { ar: "حدث خطأ ما. حاول مرة أخرى.", en: "Something went wrong. Please try again." },
+  ABORTED: { ar: "أُلغي الرفع.", en: "Upload cancelled." },
+};
+export const failText = (code: keyof typeof FAIL) => FAIL[code][uiLang()];
+const statusCode = (s: number): keyof typeof FAIL =>
+  s === 401 ? "UNAUTHORIZED" : s === 403 ? "FORBIDDEN" : s === 404 ? "NOT_FOUND" : s === 413 ? "TOO_LARGE" : s === 429 ? "RATE_LIMITED" : s === 408 || s === 504 ? "TIMEOUT" : s >= 500 ? "SERVER" : "ERROR";
+const networkError = (timedOut: boolean) => {
+  const code = timedOut ? "TIMEOUT" : typeof navigator !== "undefined" && navigator.onLine === false ? "OFFLINE" : "NETWORK";
+  return new ApiError(0, failText(code), code);
+};
+
 export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; form?: FormData } = {}): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { "X-Lang": uiLang() };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   let body: BodyInit | undefined;
@@ -40,12 +64,23 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(opts.body);
   }
-  const res = await fetch(BASE + path, { method: opts.method ?? (body ? "POST" : "GET"), headers, body });
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, opts.form ? 120_000 : 30_000);
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, { method: opts.method ?? (body ? "POST" : "GET"), headers, body, signal: ctrl.signal });
+  } catch {
+    throw networkError(timedOut);
+  } finally {
+    clearTimeout(timer);
+  }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = data?.error ?? {};
-    const message = err.issues?.length ? err.issues.map((i: { message: string }) => i.message).join(" · ") : err.message ?? res.statusText;
+    // 5xx: never show internals; other errors: the server's (translated) message, else a clear text by status.
+    const message = res.status >= 500 ? failText(statusCode(res.status)) : err.message || failText(statusCode(res.status));
     const e = new ApiError(res.status, message, err.code, err.issues, err.details);
     if (err.code === "ACCOUNT_SUSPENDED") window.dispatchEvent(new CustomEvent("tilawa:suspended", { detail: err.details ?? {} }));
     throw e;
@@ -70,6 +105,7 @@ export function uploadWithProgress(file: Blob, filename: string, onProgress?: (l
   const xhr = new XMLHttpRequest();
   const promise = new Promise<UploadResult>((resolve, reject) => {
     xhr.open("POST", BASE + "/uploads");
+    xhr.setRequestHeader("X-Lang", uiLang());
     const token = getToken();
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded, e.total);
@@ -77,10 +113,11 @@ export function uploadWithProgress(file: Blob, filename: string, onProgress?: (l
       let data: { error?: { code?: string; message?: string } } & Partial<UploadResult> = {};
       try { data = JSON.parse(xhr.responseText); } catch { /* ignore */ }
       if (xhr.status >= 200 && xhr.status < 300) resolve(data as UploadResult);
-      else reject(new ApiError(xhr.status, data.error?.message ?? `Upload failed (${xhr.status})`, data.error?.code));
+      else reject(new ApiError(xhr.status, xhr.status < 500 && data.error?.message ? data.error.message : failText(statusCode(xhr.status)), data.error?.code));
     };
-    xhr.onerror = () => reject(new ApiError(0, "Network error — check your connection and try again.", "NETWORK"));
-    xhr.onabort = () => reject(new ApiError(0, "Upload cancelled", "ABORTED"));
+    xhr.onerror = () => reject(networkError(false));
+    xhr.ontimeout = () => reject(networkError(true));
+    xhr.onabort = () => reject(new ApiError(0, failText("ABORTED"), "ABORTED"));
     const form = new FormData();
     form.append("file", file, filename);
     xhr.send(form);

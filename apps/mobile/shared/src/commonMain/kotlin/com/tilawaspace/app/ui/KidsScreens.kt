@@ -1,7 +1,9 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.border
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import com.tilawaspace.shared.res.*
 import com.tilawaspace.app.data.unlinkTeacher
@@ -79,6 +81,7 @@ import com.tilawaspace.app.data.children
 import com.tilawaspace.app.data.deleteChild
 import com.tilawaspace.app.data.guardianInvitations
 import com.tilawaspace.app.data.hasPin
+import com.tilawaspace.app.data.pinInfo
 import com.tilawaspace.app.data.respondGuardian
 import com.tilawaspace.app.data.saveGame
 import com.tilawaspace.app.data.setChildSurah
@@ -230,7 +233,7 @@ private fun AddChildDialog(onDismiss: () -> Unit, initial: Child? = null, onAdde
                     runCatching {
                         if (initial != null) AppState.api.updateChild(initial.id, name.trim(), year.toIntOrNull(), gender, avatar, goal)
                         else AppState.api.addChild(name.trim(), year.toIntOrNull(), gender, avatar).let { c -> if (goal.isNotBlank()) AppState.api.updateChild(c.id, c.name, c.birthYear, c.gender, avatar, goal) else c }
-                    }.onSuccess(onAdded).onFailure { error = it.message }
+                    }.onSuccess(onAdded).onFailure { error = it.userMessage() }
                 }
             }) { Text(t(T.save)) }
         },
@@ -322,34 +325,33 @@ fun ChildScreen(id: String) {
     )
 }
 
-/** Sets the parent PIN (first time) or checks it (to enter / leave kids mode). */
+/** Sets the parent PIN (first time) or checks it (to enter / leave kids mode). The number pad opens at once. */
 @Composable
 private fun PinDialog(setting: Boolean, onDismiss: () -> Unit, onOk: () -> Unit) {
     val scope = rememberCoroutineScope()
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    fun submit() {
+        if (pin.length < 4 || busy) return
+        busy = true
+        scope.launch {
+            runCatching { if (setting) AppState.api.setPin(pin) else AppState.api.verifyPin(pin) }
+                .onSuccess { onOk() }.onFailure { error = it.userMessage(); pin = "" }
+            busy = false
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(t(T3.enterPin)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (setting) Text(t(T3.setPin), style = MaterialTheme.typography.bodySmall)
-                val pwPin = rememberPasswordVisibility()
-                OutlinedTextField(
-                    pin, { pin = it.filter(Char::isDigit).take(6) }, singleLine = true, visualTransformation = pwPin.transformation, trailingIcon = pwPin.trailing,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
-                )
-                error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (setting) Text(t(T3.setPin), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                PinBoxes(pin, { pin = it; error = null }, error = error != null)
+                error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
             }
         },
-        confirmButton = {
-            Button(enabled = pin.length >= 4, onClick = {
-                scope.launch {
-                    runCatching { if (setting) AppState.api.setPin(pin, null) else AppState.api.verifyPin(pin) }
-                        .onSuccess { onOk() }.onFailure { error = it.message }
-                }
-            }) { Text(t(T.verify)) }
-        },
+        confirmButton = { Button(enabled = pin.length >= 4 && !busy, onClick = { submit() }) { Text(t(T.verify)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t(T.cancel)) } },
     )
 }
@@ -729,7 +731,14 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                         Text(if (ar) "🎤 مهلة للترديد" else "🎤 Time to repeat", fontWeight = FontWeight.Bold, color = brown)
                         Text(if (ar) "سكوت بعد كل آية بطولها ليردّدها الطفل" else "A pause after each ayah, as long as it, for the child to repeat", fontSize = 13.sp, color = gold)
                     }
-                    androidx.compose.material3.Switch(checked = pause, onCheckedChange = { pause = it; changed() })
+                    androidx.compose.material3.Switch(
+                        checked = pause, onCheckedChange = { pause = it; changed() },
+                        // Kids mode keeps its own light palette in dark mode too, so the switch has fixed, clear colours.
+                        colors = androidx.compose.material3.SwitchDefaults.colors(
+                            checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1F8A74), checkedBorderColor = Color(0xFF1F8A74),
+                            uncheckedThumbColor = Color(0xFF8A5A00), uncheckedTrackColor = Color(0xFFFFF1C9), uncheckedBorderColor = Color(0xFFC99A2E),
+                        ),
+                    )
                 }
             }
         }
@@ -771,43 +780,98 @@ private fun KidChoices(label: String, options: List<Int>, value: Int, ar: Boolea
 }
 
 
-/** Kids-mode PIN: shows whether it's set; set it, or change it with the account password. */
+/**
+ * Kids-mode PIN: set it, or change it. Changing needs proof it's the parent: the current PIN — or, if it's
+ * forgotten, the account password (accounts with a password) or signing in again with Google (Google accounts).
+ */
 @Composable
 private fun PinCard() {
     val ar = isAr()
     val scope = rememberCoroutineScope()
-    val st = rememberLoad("pin") { AppState.api.hasPin() }
+    val st = rememberLoad("pin") { AppState.api.pinInfo() }
     var open by remember { mutableStateOf(false) }
     Card(Modifier.clickable { open = true }) {
         ListRow(null) {
             Text("🔒", fontSize = 22.sp)
             Column(Modifier.weight(1f)) {
                 Text(if (ar) "الرقم السري لوضع الأطفال" else "Kids-mode PIN", fontWeight = FontWeight.SemiBold)
-                Text(if (st.data == true) (if (ar) "مفعّل — اضغط للتغيير" else "Set — tap to change") else (if (ar) "غير مفعّل — اضغط للإعداد" else "Not set — tap to set"), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                Text(if (st.data?.hasPin == true) (if (ar) "مفعّل — اضغط للتغيير" else "Set — tap to change") else (if (ar) "غير مفعّل — اضغط للإعداد" else "Not set — tap to set"), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
     if (open) {
-        var pin by remember { mutableStateOf("") }
+        val info = st.data
+        val change = info?.hasPin == true
+        // Steps: "proof" (current PIN, or a fallback) → "new" (the new PIN).
+        var step by remember { mutableStateOf(if (change) "proof" else "new") }
+        var forgot by remember { mutableStateOf(false) }
+        var viaGoogle by remember { mutableStateOf(false) }
+        var current by remember { mutableStateOf("") }
         var password by remember { mutableStateOf("") }
+        var googleToken by remember { mutableStateOf<String?>(null) }
+        var pin by remember { mutableStateOf("") }
         var error by remember { mutableStateOf<String?>(null) }
-        val change = st.data == true
+        var busy by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text(if (ar) "الرقم السري" else "PIN") },
+            title = { Text(if (step == "new") (if (change) (if (ar) "الرقم السري الجديد" else "New PIN") else t(T3.enterPin)) else (if (ar) "تأكيد أنك وليّ الأمر" else "Confirm it's you")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(t(T3.setPin), style = MaterialTheme.typography.bodySmall)
-                    val pwPin2 = rememberPasswordVisibility(); val pwPass = rememberPasswordVisibility()
-                    OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text(t(T3.enterPin)) }, singleLine = true, visualTransformation = pwPin2.transformation, trailingIcon = pwPin2.trailing, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
-                    if (change) OutlinedTextField(password, { password = it }, label = { Text(t(T.password)) }, singleLine = true, visualTransformation = pwPass.transformation, trailingIcon = pwPass.trailing, modifier = Modifier.fillMaxWidth())
-                    error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    when {
+                        step == "new" -> {
+                            Text(t(T3.setPin), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                            PinBoxes(pin, { pin = it; error = null }, error = error != null)
+                        }
+                        !forgot -> {
+                            Text(if (ar) "أدخل الرقم السري الحالي" else "Enter the current PIN", style = MaterialTheme.typography.bodySmall)
+                            PinBoxes(current, { current = it; error = null }, error = error != null)
+                            TextButton(onClick = { forgot = true; error = null }) { Text(if (ar) "نسيت الرقم السري؟" else "Forgot the PIN?") }
+                        }
+                        info?.passwordSet == true && !viaGoogle -> {
+                            Text(if (ar) "أدخل كلمة مرور حسابك" else "Enter your account password", style = MaterialTheme.typography.bodySmall)
+                            val pw = rememberPasswordVisibility()
+                            val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+                            LaunchedEffect(Unit) { kotlinx.coroutines.delay(150); runCatching { focus.requestFocus() } }
+                            OutlinedTextField(password, { password = it; error = null }, label = { Text(t(T.password)) }, singleLine = true, visualTransformation = pw.transformation, trailingIcon = pw.trailing, modifier = Modifier.fillMaxWidth().focusRequester(focus))
+                            if (info.google) TextButton(onClick = { password = ""; viaGoogle = true }) { Text(if (ar) "أو تأكيد بحساب Google" else "Or confirm with Google") }
+                        }
+                        else -> {
+                            Text(if (ar) "حسابك مسجّل بـGoogle: أكّد بتسجيل الدخول بنفس الحساب" else "Your account uses Google: confirm by signing in with the same account", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                            if (googleToken != null) Text(if (ar) "✓ تم التأكيد" else "✓ Confirmed", color = Tilawa.colors.brand, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
                 }
             },
             confirmButton = {
-                Button(enabled = pin.length >= 4 && (!change || password.isNotEmpty()), onClick = {
-                    scope.launch { runCatching { AppState.api.setPin(pin, password.ifEmpty { null }) }.onSuccess { open = false; st.reload() }.onFailure { error = it.message } }
-                }) { Text(t(T.save)) }
+                when {
+                    step == "new" -> Button(enabled = pin.length >= 4 && !busy, onClick = {
+                        busy = true
+                        scope.launch {
+                            runCatching {
+                                AppState.api.setPin(pin, password = password.ifEmpty { null }, currentPin = current.ifEmpty { null }, googleIdToken = googleToken)
+                            }.onSuccess { open = false; st.reload() }.onFailure { e ->
+                                // The proof was wrong: start over from it.
+                                error = e.userMessage(); pin = ""; if (change) { step = "proof"; current = "" }
+                            }
+                            busy = false
+                        }
+                    }) { Text(t(T.save)) }
+                    !forgot -> Button(enabled = current.length >= 4 && !busy, onClick = {
+                        busy = true
+                        // Check the current PIN before asking for the new one.
+                        scope.launch {
+                            runCatching { AppState.api.verifyPin(current) }.onSuccess { step = "new"; error = null }.onFailure { error = it.userMessage(); current = "" }
+                            busy = false
+                        }
+                    }) { Text(if (ar) "التالي" else "Next") }
+                    info?.passwordSet == true && !viaGoogle -> Button(enabled = password.isNotEmpty(), onClick = { step = "new"; error = null }) { Text(if (ar) "التالي" else "Next") }
+                    else -> Button(enabled = !busy && com.tilawaspace.app.GoogleAuth.available, onClick = {
+                        com.tilawaspace.app.GoogleAuth.signIn { token, err ->
+                            if (token != null) { googleToken = token; step = "new"; error = null } else if (err != null) error = err
+                        }
+                    }) { Text(if (ar) "تأكيد بحساب Google" else "Confirm with Google") }
+                }
             },
             dismissButton = { TextButton(onClick = { open = false }) { Text(t(T.cancel)) } },
         )
@@ -850,6 +914,62 @@ private fun MemoryMatch(ar: Boolean, onFinish: (Int, Int) -> Unit) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * A PIN entry made for PINs: six boxes (left to right in every language), a dot per digit, the number pad opens
+ * at once, and an eye to show the digits. The hidden text field takes the input; tapping the boxes refocuses it.
+ */
+@Composable
+internal fun PinBoxes(value: String, onChange: (String) -> Unit, autoFocus: Boolean = true, error: Boolean = false, length: Int = 6) {
+    val c = Tilawa.colors
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    var show by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (autoFocus) { kotlinx.coroutines.delay(150); runCatching { focus.requestFocus() }; keyboard?.show() } }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Box(contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.text.BasicTextField(
+                    value, { v -> onChange(v.filter(Char::isDigit).take(length)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.size(1.dp).focusRequester(focus),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.Transparent),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.Transparent),
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
+                        runCatching { focus.requestFocus() }; keyboard?.show()
+                    },
+                ) {
+                    repeat(length) { i ->
+                        val filled = i < value.length
+                        val current = i == value.length.coerceAtMost(length - 1) && value.length < length
+                        Box(
+                            Modifier.size(width = 42.dp, height = 52.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if (filled) c.brandSoft else c.surface2)
+                                .border(
+                                    if (current || error) 2.dp else 1.dp,
+                                    when { error -> c.danger; current -> c.brand; filled -> c.brand.copy(alpha = 0.4f); else -> c.border },
+                                    RoundedCornerShape(12.dp),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (filled) {
+                                if (show) Text(value[i].toString(), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = c.text)
+                                else Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.text))
+                            }
+                        }
+                    }
+                }
+            }
+            TextButton(onClick = { show = !show }) {
+                Text(if (show) (if (isAr()) "🙈 إخفاء الأرقام" else "🙈 Hide digits") else (if (isAr()) "👁 إظهار الأرقام" else "👁 Show digits"), color = c.muted, fontSize = 13.sp)
             }
         }
     }

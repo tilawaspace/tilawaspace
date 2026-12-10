@@ -299,7 +299,7 @@ data class ChildSurahs(val surahs: List<ChildSurah> = emptyList())
 data class GameResult(val stars: Int = 0, val rewards: Rewards = Rewards(), val newBadges: List<String> = emptyList())
 
 @Serializable
-data class HasPin(val hasPin: Boolean = false)
+data class HasPin(val hasPin: Boolean = false, val passwordSet: Boolean = true, val google: Boolean = false)
 
 @Serializable
 data class GuardianInvitation(val id: String, val studentName: String = "", val teacher: UserSummary, val group: NamedRef? = null)

@@ -21,14 +21,19 @@ private suspend inline fun <reified T> Api.sendJson(method: String, path: String
 // ── Profile & settings ──
 suspend fun Api.saveInstitution(fields: JsonObject) { sendJson<JsonObject>("PUT", "institutions/me", fields) }
 suspend fun Api.updateMe(fields: JsonObject): Me = sendJson<MeEnvelope>("PATCH", "users/me", fields).user
-suspend fun Api.deleteAccount(password: String?, confirm: String?) =
-    client.delete("users/me") { auth(); contentType(ContentType.Application.Json); setBody(body("password" to omitIfNull(password), "confirm" to omitIfNull(confirm))) }.ok()
+suspend fun Api.deleteAccount(password: String?, confirm: String?, googleIdToken: String? = null) =
+    client.delete("users/me") { auth(); contentType(ContentType.Application.Json); setBody(body("password" to omitIfNull(password), "confirm" to omitIfNull(confirm), "googleIdToken" to omitIfNull(googleIdToken))) }.ok()
 suspend fun Api.updatePrefs(prefs: NotificationPrefs): NotificationPrefs = sendJson<PrefsEnvelope>("PUT", "users/me/notification-preferences", body(
     "social" to prefs.social, "reviews" to prefs.reviews, "teaching" to prefs.teaching, "email" to prefs.email,
     "push" to prefs.push, "messages" to prefs.messages, "announcements" to prefs.announcements,
 )).preferences
-suspend fun Api.changePassword(current: String, new: String) =
-    client.post("auth/change-password") { auth(); contentType(ContentType.Application.Json); setBody(body("currentPassword" to current, "newPassword" to new)) }.ok()
+/** Returns the new session token (this device stays signed in; the others are signed out). [googleIdToken]: proof by
+ *  signing in with the linked Google account instead of the current password. */
+suspend fun Api.changePassword(current: String, new: String, googleIdToken: String? = null): String? =
+    client.post("auth/change-password") {
+        auth(); contentType(ContentType.Application.Json)
+        setBody(body("currentPassword" to current, "newPassword" to new, "googleIdToken" to omitIfNull(googleIdToken)))
+    }.read<TokenReply>().token
 suspend fun Api.forgotPassword(email: String): OkDev =
     client.post("auth/forgot-password") { contentType(ContentType.Application.Json); setBody(body("email" to email)) }.read()
 suspend fun Api.resetPassword(email: String, code: String, newPassword: String) =
@@ -115,3 +120,6 @@ suspend fun Api.daily(): Daily {
 suspend fun Api.updateChild(id: String, name: String, birthYear: Int?, gender: String?, avatar: String, goal: String?): Child =
     client.patch("kids/children/$id") { auth(); contentType(ContentType.Application.Json); setBody(body("name" to name, "birthYear" to birthYear, "gender" to gender, "avatar" to avatar, "goal" to goal?.takeIf { it.isNotBlank() })) }.read<ChildEnvelope>().child
 suspend fun Api.unlinkTeacher(childId: String, enrollmentId: String) = client.delete("kids/children/$childId/enrollments/$enrollmentId") { auth() }.ok()
+
+@kotlinx.serialization.Serializable
+data class TokenReply(val ok: Boolean = true, val token: String? = null)

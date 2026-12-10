@@ -19,7 +19,7 @@ import { normalizeCountry } from "./geo.js";
 export const pushRouter = Router();
 
 const MAX_DEVICES_PER_USER = 20;
-const deviceLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: config.isTest ? 10_000 : 60, standardHeaders: true, legacyHeaders: false });
+const deviceLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: config.isTest ? 10_000 : 60, standardHeaders: true, legacyHeaders: false, message: { error: { code: "RATE_LIMITED", message: "Too many requests, please try again later." } } });
 
 pushRouter.get("/push/config", (_req, res) => {
   res.json({

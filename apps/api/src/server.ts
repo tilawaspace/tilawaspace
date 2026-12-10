@@ -7,6 +7,14 @@ const app = createApp();
 const server = app.listen(config.port, () => {
   console.log(`TilawaSpace API listening on http://localhost:${config.port}/api/v1`);
 });
+// The web server in front (Apache/LiteSpeed/nginx) reuses connections to this app for longer
+// than Node's 5-second default. When Node closes an idle connection first, the proxy's next
+// request on it fails (502 / "connection reset") and the app shows a network error or waits.
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
+
+// Open the database connection now, not on the first visitor's request.
+prisma.$queryRaw`SELECT 1`.catch((e) => console.error("database warm-up", e));
 
 const shutdown = async () => {
   server.close();

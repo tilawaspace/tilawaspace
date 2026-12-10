@@ -16,7 +16,7 @@ import { canonicalEmail, checkDisposable } from "../lib/email-guard.js";
 
 export const authRouter = Router();
 
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.isTest ? 10_000 : 30, standardHeaders: true, legacyHeaders: false });
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.isTest ? 10_000 : 30, standardHeaders: true, legacyHeaders: false, message: { error: { code: "RATE_LIMITED", message: "Too many requests, please try again later." } } });
 
 /** Names members cannot take: the official account and look-alikes of staff/site accounts. */
 const RESERVED = new Set(["admin", "administrator", "tilawa", "official", "support", "moderator", "staff", "help", "team", "root", "system"]);
@@ -114,12 +114,16 @@ authRouter.get("/me", requireAuth, async (req, res) => {
 });
 
 authRouter.post("/change-password", requireAuth, async (req, res) => {
-  const { currentPassword, newPassword } = z
-    .object({ currentPassword: z.string().default(""), newPassword: z.string().min(8).max(200) })
+  const { currentPassword, newPassword, googleIdToken } = z
+    .object({ currentPassword: z.string().default(""), newPassword: z.string().min(8).max(200), googleIdToken: z.string().max(4096).optional() })
     .parse(req.body);
   const user = me(req);
-  // Accounts created with Google set their first password without a current one.
-  if (user.passwordSet && !(await verifyPassword(currentPassword, user.passwordHash))) throw badRequest("Current password is incorrect");
+  // Accounts created with Google set their first password without a current one. An account linked to Google
+  // can also prove it's the owner by signing in with that Google account again (no need to remember the old one).
+  if (user.passwordSet) {
+    const byGoogle = !!googleIdToken && !!user.googleUid && (await verifyGoogleIdToken(googleIdToken)).uid === user.googleUid;
+    if (!byGoogle && !(await verifyPassword(currentPassword, user.passwordHash))) throw badRequest("Current password is incorrect");
+  }
   // Bumping the token version signs out every other device.
   const updated = await prisma.user.update({
     where: { id: user.id },

@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -230,7 +231,7 @@ fun MyAdhanScreen() {
                                                 list = listOf(a) + list.orEmpty()
                                                 draft = null; title = ""; isFajr = false; LocalFiles.delete(DRAFT)
                                                 message = null
-                                            }.onFailure { e -> message = e.message ?: (if (ar) "تعذّر الحفظ" else "Couldn't save") }
+                                            }.onFailure { e -> message = e.userMessage() }
                                             saving = false
                                         }
                                     },
@@ -355,7 +356,7 @@ fun MyAdhanScreen() {
                                 list = list?.filterNot { it.id == a.id }
                                 deleting = null
                             }
-                            .onFailure { message = it.message; deleting = null }
+                            .onFailure { message = it.userMessage(); deleting = null }
                         busy = false
                     }
                 }) { if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(if (ar) "حذف" else "Delete", color = c.danger) }
@@ -429,7 +430,7 @@ private fun ShareAdhanDialog(a: VoiceAdhan, onDismiss: () -> Unit, onShared: (St
                         val post = AppState.api.createPost("AUDIO", caption.trim(), visibility, com.tilawaspace.app.data.UploadResult(url = a.url, kind = "AUDIO"))
                         runCatching { AppState.api.updateAdhan(a.id, postId = post.id) }
                         post.id
-                    }.onSuccess { postedId = it }.onFailure { error = it.message ?: (if (ar) "تعذّر النشر" else "Couldn't share") }
+                    }.onSuccess { postedId = it }.onFailure { error = it.userMessage() }
                     busy = false
                 }
             }) {

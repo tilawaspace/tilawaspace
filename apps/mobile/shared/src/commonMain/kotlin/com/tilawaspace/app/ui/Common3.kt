@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +54,7 @@ fun <T> rememberLoad(key: Any?, load: suspend () -> T): LoadState<T> {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                st.error = e.message ?: e::class.simpleName ?: "error"
+                st.error = e.userMessage()
                 if (attempt == 0) kotlinx.coroutines.delay(1200)
             }
         }

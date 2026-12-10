@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -89,7 +90,7 @@ fun LoginScreen() {
                 scope.launch {
                     runCatching { AppState.api.login(login.trim(), password) }
                         .onSuccess { AppState.signIn(it); if (it.user.emailVerified) nav.resetToMain() else nav.replace(Screen.VerifyEmail) }
-                        .onFailure { error = it.message }
+                        .onFailure { error = it.userMessage() }
                     busy = false
                 }
             },
@@ -146,7 +147,7 @@ fun RegisterScreen() {
                         )
                     }
                         .onSuccess { AppState.signIn(it); nav.replace(Screen.VerifyEmail) }
-                        .onFailure { error = it.message }
+                        .onFailure { error = it.userMessage() }
                     busy = false
                 }
             },
@@ -180,14 +181,14 @@ fun VerifyEmailScreen() {
                 scope.launch {
                     runCatching { AppState.api.verifyEmail(code) }
                         .onSuccess { AppState.refreshMe(); nav.resetToMain() }
-                        .onFailure { note = it.message }
+                        .onFailure { note = it.userMessage() }
                     busy = false
                 }
             },
             enabled = code.length >= 4 && !busy,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(t(T.verify)) }
-        TextButton(onClick = { scope.launch { runCatching { AppState.api.resendVerification() }.onSuccess { note = codeSent }.onFailure { note = it.message } } }) {
+        TextButton(onClick = { scope.launch { runCatching { AppState.api.resendVerification() }.onSuccess { note = codeSent }.onFailure { note = it.userMessage() } } }) {
             Text(t(T.resend))
         }
     }

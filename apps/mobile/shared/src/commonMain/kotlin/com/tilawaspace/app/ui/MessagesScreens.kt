@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import com.tilawaspace.app.data.Realtime
@@ -101,7 +102,7 @@ fun openChat(scope: CoroutineScope, nav: Navigator, userId: String, onError: (St
     scope.launch {
         runCatching { AppState.api.startConversation(userId) }
             .onSuccess { nav.push(Screen.Chat(it)) }
-            .onFailure { onError(it.message ?: "") }
+            .onFailure { onError(it.userMessage()) }
     }
 }
 
@@ -247,7 +248,7 @@ fun ChatScreen(id: String) {
                 val media = bytes?.let { AppState.api.upload(it, fileName, mime) }
                 AppState.api.sendMessage(id, body, media)
             }.onSuccess { m -> msgs.add(0, m); text = ""; list.animateScrollToItem(0); refreshConversation() }
-                .onFailure { error = it.message }
+                .onFailure { error = it.userMessage() }
             sending = false
         }
     }

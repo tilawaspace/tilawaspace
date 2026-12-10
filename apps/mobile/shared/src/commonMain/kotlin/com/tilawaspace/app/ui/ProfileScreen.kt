@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.shadow
@@ -67,7 +68,7 @@ fun ProfileScreen(username: String, asTab: Boolean = false, contentPadding: Padd
     val pager = remember(username) { Pager<Post>(scope, { it.id }) { AppState.api.userPosts(username, it) } }
     val list = rememberLazyListState()
     AutoLoad(pager, list)
-    suspend fun load() { error = null; runCatching { AppState.api.profile(username) }.onSuccess { profile = it }.onFailure { error = it.message } }
+    suspend fun load() { error = null; runCatching { AppState.api.profile(username) }.onSuccess { profile = it }.onFailure { error = it.userMessage() } }
     LaunchedEffect(username) { load() }
 
     val body: @Composable (PaddingValues) -> Unit = { padding ->

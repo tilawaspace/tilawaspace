@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
@@ -166,7 +167,7 @@ fun rememberImageUpload(onUploaded: (String) -> Unit, onError: (String) -> Unit,
             runCatching {
                 val jpg = imageToJpeg(f.readBytes()) ?: error("image")
                 AppState.api.upload(jpg, "photo.jpg", "image/jpeg").url
-            }.onSuccess(onUploaded).onFailure { onError(it.message ?: "") }
+            }.onSuccess(onUploaded).onFailure { onError(it.userMessage()) }
             onBusy(false)
         }
     }
@@ -246,7 +247,7 @@ fun EditProfileScreen() {
                                 "interests" to interests.split(',', '،').map { it.trim() }.filter { it.isNotEmpty() },
                                 "contactEmail" to cEmail.trim().ifBlank { null }, "contactPhone" to cPhone.trim().ifBlank { null }, "showContact" to showContact,
                             ))
-                        }.onSuccess { AppState.refreshMe(); nav.pop() }.onFailure { error = it.message }
+                        }.onSuccess { AppState.refreshMe(); nav.pop() }.onFailure { error = it.userMessage() }
                         busy = false
                     }
                 },
@@ -306,7 +307,7 @@ fun TeacherProfileScreen() {
                             "currency" to currency.trim().ifBlank { null }, "experienceYears" to years.toIntOrNull(),
                             "qualifications" to quals.trim().ifBlank { null }, "availability" to avail.trim().ifBlank { null },
                         ))
-                    }.onSuccess { AppState.refreshMe(); nav.pop() }.onFailure { error = it.message }
+                    }.onSuccess { AppState.refreshMe(); nav.pop() }.onFailure { error = it.userMessage() }
                 }
             }) { Text(if (me.isTeacher) t(T.save) else t(T4.becomeTeacher)) }
             if (me.isTeacher) TextButton(onClick = { scope.launch { runCatching { AppState.api.stopTeaching() }.onSuccess { AppState.refreshMe(); nav.pop() } } }) {
@@ -359,24 +360,47 @@ fun SecurityScreen() {
     val changed = t(T4.passwordChanged)
     ScreenFrame(title = t(T4.security)) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionTitle(t(T4.changePassword))
+            val ar = isAr()
+            // No password yet (signed up with Google): "set a password", without asking for a current one.
+            SectionTitle(if (me.hasPassword) t(T4.changePassword) else (if (ar) "إنشاء كلمة مرور" else "Set a password"))
+            if (!me.hasPassword) Text(
+                if (ar) "حسابك مسجّل بـGoogle بدون كلمة مرور. يمكنك إضافة كلمة مرور لتسجّل الدخول بالبريد أيضًا." else "Your account uses Google with no password. Add one to also sign in with your email.",
+                color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall,
+            )
+            var googleProof by remember { mutableStateOf<String?>(null) }
             val pwCur = rememberPasswordVisibility(); val pwNew = rememberPasswordVisibility()
-            if (me.hasPassword) OutlinedTextField(current, { current = it }, label = { Text(t(T4.currentPassword)) }, singleLine = true, visualTransformation = pwCur.transformation, trailingIcon = pwCur.trailing, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(new, { new = it }, label = { Text(t(T4.newPassword)) }, singleLine = true, visualTransformation = pwNew.transformation, trailingIcon = pwNew.trailing, modifier = Modifier.fillMaxWidth())
-            Button(enabled = new.length >= 8, onClick = {
+            if (me.hasPassword && googleProof == null) {
+                OutlinedTextField(current, { current = it }, label = { Text(t(T4.currentPassword)) }, singleLine = true, visualTransformation = pwCur.transformation, trailingIcon = pwCur.trailing, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Linked to Google: no need to remember the old password.
+                    if (me.googleLinked && GoogleAuth.available) TextButton(onClick = {
+                        GoogleAuth.signIn { token, err -> if (token != null) { googleProof = token; error = null } else if (err != null) error = err }
+                    }) { Text(if (ar) "تأكيد بحساب Google بدلًا منها" else "Confirm with Google instead") }
+                    TextButton(onClick = { nav.push(Screen.ForgotPassword) }) { Text(if (ar) "نسيت كلمة المرور؟" else "Forgot password?") }
+                }
+            }
+            if (googleProof != null) Text("✓ " + (if (ar) "تم التأكيد بحساب Google" else "Confirmed with Google"), color = Tilawa.colors.brand)
+            OutlinedTextField(new, { new = it }, label = { Text(t(T4.newPassword)) }, supportingText = { Text(if (ar) "8 أحرف على الأقل" else "At least 8 characters") }, singleLine = true, visualTransformation = pwNew.transformation, trailingIcon = pwNew.trailing, modifier = Modifier.fillMaxWidth())
+            Button(enabled = new.length >= 8 && (!me.hasPassword || current.isNotEmpty() || googleProof != null), onClick = {
                 error = null; note = null
-                scope.launch { runCatching { AppState.api.changePassword(current, new) }.onSuccess { note = changed; current = ""; new = ""; AppState.refreshMe() }.onFailure { error = it.message } }
-            }, modifier = Modifier.fillMaxWidth()) { Text(t(T4.changePassword)) }
+                scope.launch {
+                    runCatching { AppState.api.changePassword(current, new, googleProof) }
+                        .onSuccess { token -> token?.let { AppState.replaceToken(it) }; note = changed; current = ""; new = ""; googleProof = null; AppState.refreshMe() }
+                        .onFailure { error = it.userMessage() }
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text(if (me.hasPassword) t(T4.changePassword) else (if (ar) "حفظ كلمة المرور" else "Save password")) }
             HorizontalDivider(color = Tilawa.colors.border)
             SectionTitle(t(T4.googleAccount))
             if (me.googleLinked) {
                 Text("✓ " + t(T4.linked), color = Tilawa.colors.brand)
-                OutlinedButton(onClick = { scope.launch { runCatching { AppState.api.unlinkGoogle() }.onSuccess { AppState.refreshMe() }.onFailure { error = it.message } } }) { Text(t(T4.unlinkGoogle)) }
+                // Without a password, unlinking Google would lock the member out: set a password first.
+                OutlinedButton(enabled = me.hasPassword, onClick = { scope.launch { runCatching { AppState.api.unlinkGoogle() }.onSuccess { AppState.refreshMe() }.onFailure { error = it.userMessage() } } }) { Text(t(T4.unlinkGoogle)) }
+                if (!me.hasPassword) Text(if (isAr()) "أنشئ كلمة مرور أولًا قبل إلغاء الربط حتى لا تفقد الدخول لحسابك." else "Set a password first, so you can still sign in after unlinking.", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
             } else if (GoogleAuth.available) {
                 OutlinedButton(onClick = {
                     GoogleAuth.signIn { token, err ->
                         if (token == null) { error = err; return@signIn }
-                        scope.launch { runCatching { AppState.api.linkGoogle(token) }.onSuccess { AppState.refreshMe() }.onFailure { error = it.message } }
+                        scope.launch { runCatching { AppState.api.linkGoogle(token) }.onSuccess { AppState.refreshMe() }.onFailure { error = it.userMessage() } }
                     }
                 }) { Text(t(T4.linkGoogle)) }
             }
@@ -402,6 +426,16 @@ fun SecurityScreen() {
                         visualTransformation = if (me.hasPassword) pwDel.transformation else androidx.compose.ui.text.input.VisualTransformation.None,
                         trailingIcon = if (me.hasPassword) pwDel.trailing else null,
                     )
+                    // Google-linked: confirm with Google instead of a password you may not remember.
+                    if (me.googleLinked && GoogleAuth.available) TextButton(onClick = {
+                        GoogleAuth.signIn { token, e ->
+                            if (token == null) { if (e != null) err = e; return@signIn }
+                            scope.launch {
+                                runCatching { AppState.api.deleteAccount(null, null, token) }
+                                    .onSuccess { deleting = false; AppState.signOut(); nav.resetToMain() }.onFailure { err = it.userMessage() }
+                            }
+                        }
+                    }) { Text(if (isAr()) "أو التأكيد بحساب Google" else "Or confirm with Google", color = Tilawa.colors.danger) }
                     err?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
                 }
             },
@@ -409,7 +443,7 @@ fun SecurityScreen() {
                 TextButton(enabled = confirm.isNotBlank(), onClick = {
                     scope.launch {
                         runCatching { AppState.api.deleteAccount(if (me.hasPassword) confirm else null, if (me.hasPassword) null else confirm) }
-                            .onSuccess { deleting = false; AppState.signOut(); nav.resetToMain() }.onFailure { err = it.message }
+                            .onSuccess { deleting = false; AppState.signOut(); nav.resetToMain() }.onFailure { err = it.userMessage() }
                     }
                 }) { Text(t(T3.delete), color = Tilawa.colors.danger) }
             },
@@ -445,7 +479,7 @@ fun VerificationScreen() {
                 OutlinedTextField(links, { links = it.take(1000) }, label = { Text(t(T4.links)) }, modifier = Modifier.fillMaxWidth())
                 error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
                 Button(enabled = details.trim().length >= 20, modifier = Modifier.fillMaxWidth(), onClick = {
-                    scope.launch { runCatching { AppState.api.requestVerification(kind, details.trim(), links) }.onSuccess { details = ""; st.reload() }.onFailure { error = it.message } }
+                    scope.launch { runCatching { AppState.api.requestVerification(kind, details.trim(), links) }.onSuccess { details = ""; st.reload() }.onFailure { error = it.userMessage() } }
                 }) { Text(t(T4.submit)) }
             } else Text(t(T4.requestSent), color = Tilawa.colors.muted)
         }
@@ -488,7 +522,7 @@ fun ContactScreen() {
             OutlinedTextField(message, { message = it.take(5000) }, label = { Text(t(T4.message)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp))
             error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
             Button(enabled = name.isNotBlank() && email.contains("@") && message.trim().length >= 10, modifier = Modifier.fillMaxWidth(), onClick = {
-                scope.launch { runCatching { AppState.api.contact(name.trim(), email, subject, message.trim()) }.onSuccess { done = true }.onFailure { error = it.message } }
+                scope.launch { runCatching { AppState.api.contact(name.trim(), email, subject, message.trim()) }.onSuccess { done = true }.onFailure { error = it.userMessage() } }
             }) { Text(t(T3.send)) }
             }
         }
@@ -516,11 +550,11 @@ fun ForgotPasswordScreen() {
         error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
         if (step == 0) Button(enabled = email.contains("@"), modifier = Modifier.fillMaxWidth(), onClick = {
             error = null
-            scope.launch { runCatching { AppState.api.forgotPassword(email) }.onSuccess { step = 1; note = sentText + (it.devCode?.let { c -> " ($c)" } ?: "") }.onFailure { error = it.message } }
+            scope.launch { runCatching { AppState.api.forgotPassword(email) }.onSuccess { step = 1; note = sentText + (it.devCode?.let { c -> " ($c)" } ?: "") }.onFailure { error = it.userMessage() } }
         }) { Text(t(T4.sendCode)) }
         else Button(enabled = code.length == 6 && pass.length >= 8, modifier = Modifier.fillMaxWidth(), onClick = {
             error = null
-            scope.launch { runCatching { AppState.api.resetPassword(email, code, pass) }.onSuccess { nav.replace(Screen.Login) }.onFailure { error = it.message } }
+            scope.launch { runCatching { AppState.api.resetPassword(email, code, pass) }.onSuccess { nav.replace(Screen.Login) }.onFailure { error = it.userMessage() } }
         }) { Text(t(T4.changePassword)) }
     }
 }
@@ -562,7 +596,7 @@ fun InstitutionProfileScreen() {
                                 "address" to address.trim().ifBlank { null }, "website" to website.ifBlank { null },
                                 "programs" to programs.trim().ifBlank { null }, "registrationInfo" to registration.trim().ifBlank { null }, "socialLinks" to links,
                             ))
-                        }.onSuccess { AppState.refreshMe(); nav.pop() }.onFailure { error = it.message }
+                        }.onSuccess { AppState.refreshMe(); nav.pop() }.onFailure { error = it.userMessage() }
                         busy = false
                     }
                 },

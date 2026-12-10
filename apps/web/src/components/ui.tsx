@@ -144,7 +144,7 @@ export function ErrorBox({ error }: { error: unknown }) {
         {t("verify.banner")} <Link to="/verify-email">{t("verify.bannerCta")}</Link>
       </div>
     );
-  return <div className="alert alert-error">{error instanceof Error ? error.message : t("common.error")}</div>;
+  return <div className="alert alert-error" role="alert">{error instanceof ApiError && error.message ? error.message : t("common.error")}</div>;
 }
 
 export function Field({ label, children, hint }: { label: ReactNode; children: ReactNode; hint?: ReactNode }) {

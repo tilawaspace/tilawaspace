@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,7 +85,7 @@ class Pager<T>(
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 // Saved items on screen and the first page failed: keep them and say we're offline.
                 if (reset && stale && items.isNotEmpty()) offline = true
-                else error = e.message ?: "error"
+                else error = e.userMessage()
             } finally {
                 loading = false
                 refreshing = false

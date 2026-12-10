@@ -1,5 +1,6 @@
 package com.tilawaspace.app.ui
 
+import com.tilawaspace.app.data.userMessage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -121,7 +122,7 @@ fun TeacherSection(p: Profile, isMe: Boolean) {
                 Button(onClick = {
                     scope.launch {
                         runCatching { AppState.api.writeReview(p.id, rating, comment.trim().ifBlank { null }) }
-                            .onSuccess { writing = false; reviews.reload() }.onFailure { err = it.message }
+                            .onSuccess { writing = false; reviews.reload() }.onFailure { err = it.userMessage() }
                     }
                 }) { Text(t(T3.send)) }
             },
@@ -186,7 +187,7 @@ fun EvaluationsSection(post: Post) {
                 Button(enabled = scores.values.all { it > 0 }, onClick = {
                     scope.launch {
                         runCatching { AppState.api.evaluate(post.id, scores.toMap(), comment.trim()) }
-                            .onSuccess { open = false; st.reload() }.onFailure { err = it.message }
+                            .onSuccess { open = false; st.reload() }.onFailure { err = it.userMessage() }
                     }
                 }) { Text(t(T3.send)) }
             },

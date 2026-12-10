@@ -10,6 +10,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.patch
@@ -53,7 +54,7 @@ class Api(private val token: () -> String?) {
         expectSuccess = false
         install(ContentNegotiation) { json(json) }
         install(HttpTimeout) { requestTimeoutMillis = 30_000; connectTimeoutMillis = 15_000 }
-        defaultRequest { url("$SITE/api/v1/") }
+        defaultRequest { url("$SITE/api/v1/"); header("X-Lang", if (AppState.lang.value == "en") "en" else "ar") }
     }
 
     internal fun HttpRequestBuilder.auth() { token()?.let { bearerAuth(it) } }
