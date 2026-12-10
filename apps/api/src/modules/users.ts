@@ -12,6 +12,7 @@ import { computeReputation } from "./reputation.js";
 import { normalizeCountry } from "./geo.js";
 import { assertOwnUpload } from "./uploads.js";
 import { canMessage } from "./messages.js";
+import { visiblePostsWhere } from "./posts.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { verifyPassword } from "../lib/auth.js";
@@ -109,20 +110,25 @@ usersRouter.get("/:username", optionalAuth, async (req, res) => {
   const viewerId = req.user?.id;
   if (viewerId && (await isBlockedBetween(viewerId, user.id))) throw notFound("User");
 
-  const [isFollowing, reputation, messaging] = await Promise.all([
+  const [isFollowing, reputation, messaging, visiblePosts] = await Promise.all([
     viewerId
       ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: user.id } } })
       : null,
     computeReputation(user.id),
     canMessage(req.user, user),
+    // The count matches the list this viewer actually sees (private accounts, followers-only posts).
+    visiblePostsWhere(viewerId).then((where) => prisma.post.count({ where: { AND: [where, { authorId: user.id }] } })),
   ]);
+  // A private account's posts are only for its followers: say so instead of an empty list.
+  const postsLocked = user.isPrivate && viewerId !== user.id && !isFollowing;
   const { teacherProfile, institutionProfile, _count, ...u } = user;
   res.json({
     user: {
       ...publicUser(u, viewerId),
       teacherProfile,
       institutionProfile,
-      stats: { followers: _count.followers, following: _count.following, posts: _count.posts },
+      stats: { followers: _count.followers, following: _count.following, posts: visiblePosts },
+      postsLocked,
       isFollowing: !!isFollowing,
       reputation,
       canMessage: messaging.canMessage,

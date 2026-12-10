@@ -100,19 +100,38 @@ actual object GoogleAuth {
 
     private var bridgeJob: kotlinx.coroutines.Job? = null
 
+    /** SHA-1 of the certificate this install is signed with (Play-signed vs. our key). */
+    private fun signingSha1(ctx: Context): String = runCatching {
+        val pm = ctx.packageManager
+        val cert: ByteArray = if (Build.VERSION.SDK_INT >= 28) {
+            pm.getPackageInfo(ctx.packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo!!.apkContentsSigners[0].toByteArray()
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(ctx.packageName, android.content.pm.PackageManager.GET_SIGNATURES).signatures!![0].toByteArray()
+        }
+        java.security.MessageDigest.getInstance("SHA-1").digest(cert).joinToString(":") { "%02X".format(it) }
+    }.getOrDefault("?")
+
+    /** Short, non-secret diagnostic shown on the website sign-in page: Google's error + this build's key. */
+    private fun diagnostic(ctx: Context, e: Throwable?): String {
+        val m = e?.message.orEmpty()
+        val code = Regex("\\[(\\d+)]").find(m)?.groupValues?.get(1) ?: (e?.let { it::class.simpleName?.take(24) } ?: "-")
+        return "$code·${signingSha1(ctx)}"
+    }
+
     /**
      * Google sign-in on the website (tilawaspace.com/app-google), used when the phone's own
      * Google sheet can't sign in — e.g. the Play-signed build isn't recognised by Google yet,
      * which shows the account list and then silently "cancels". The page leaves the token on
      * the server under our challenge; only this app (holding the verifier) can claim it.
      */
-    private fun websiteSignIn(act: android.app.Activity, onResult: (String?, String?) -> Unit) {
+    private fun websiteSignIn(act: android.app.Activity, onResult: (String?, String?) -> Unit, cause: Throwable? = null) {
         bridgeJob?.cancel()
         val rnd = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
         val b64 = { b: ByteArray -> android.util.Base64.encodeToString(b, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP) }
         val verifier = b64(rnd)
         val challenge = b64(java.security.MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
-        val url = "${com.tilawaspace.app.data.SITE}/app-google?c=$challenge&lang=${AppState.lang.value}"
+        val url = "${com.tilawaspace.app.data.SITE}/app-google?c=$challenge&lang=${AppState.lang.value}&d=${android.net.Uri.encode(diagnostic(act, cause))}"
         try {
             act.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
@@ -172,10 +191,10 @@ actual object GoogleAuth {
                 val msg = e.message.orEmpty()
                 android.util.Log.w("GoogleAuth", "Credential Manager cancel: $msg")
                 if (msg.contains("user", true) && !msg.contains("reauth", true)) onResult(null, null)
-                else websiteSignIn(act, onResult)
+                else websiteSignIn(act, onResult, e)
             } catch (e: Exception) {
                 android.util.Log.w("GoogleAuth", "Credential Manager failed (${e::class.simpleName}): ${e.message}")
-                websiteSignIn(act, onResult)
+                websiteSignIn(act, onResult, e)
             }
         }
     }

@@ -74,6 +74,8 @@ export interface Reputation {
 export interface Profile extends Omit<Me, "notificationPrefs" | "email" | "emailVerified" | "messagePrivacy" | "hasPassword" | "googleLinked"> {
   createdAt: string;
   stats: { followers: number; following: number; posts: number };
+  /** A private account whose posts this viewer can't see (not following / signed out). */
+  postsLocked?: boolean;
   isFollowing: boolean;
   reputation: Reputation;
   canMessage: boolean;

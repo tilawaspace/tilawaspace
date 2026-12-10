@@ -14,6 +14,8 @@ export function AppGooglePage() {
   const L = (ar: string, en: string) => (lang === "en" ? en : ar);
   const challenge = new URLSearchParams(location.search).get("c") ?? "";
   const valid = /^[A-Za-z0-9_-]{43}$/.test(challenge);
+  // Why the phone's own Google sheet failed + the installed build's signing key (not secret).
+  const diag = (new URLSearchParams(location.search).get("d") ?? "").replace(/[^A-Za-z0-9:·?_-]/g, "").slice(0, 120);
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const back = () => { location.href = "intent://google-done#Intent;scheme=tilawaspace;package=com.tilawaspace.app;end"; };
 
@@ -50,6 +52,7 @@ export function AppGooglePage() {
             {state === "error" && <p className="small" style={{ color: "var(--danger)" }}>{L("تعذّر تسجيل الدخول بـ Google. حاول مرة أخرى.", "Couldn't sign in with Google. Please try again.")}</p>}
           </>
         )}
+        {diag && <p className="muted" dir="ltr" style={{ fontSize: 11, margin: 0, wordBreak: "break-all" }}>{L("رمز التشخيص", "Diagnostic")}: {diag}</p>}
       </div>
     </div>
   );

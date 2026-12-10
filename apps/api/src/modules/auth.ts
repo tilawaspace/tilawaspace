@@ -3,7 +3,7 @@ import { z } from "zod";
 import rateLimit from "express-rate-limit";
 import { prisma } from "../lib/prisma.js";
 import { hashPassword, signToken, verifyPassword } from "../lib/auth.js";
-import { conflict, unauthorized, badRequest } from "../lib/errors.js";
+import { conflict, unauthorized, badRequest, HttpError } from "../lib/errors.js";
 import { publicUser } from "../lib/serialize.js";
 import { me, requireAuth, suspendedError } from "../middleware/auth.js";
 import { config } from "../config.js";
@@ -139,15 +139,20 @@ authRouter.post("/change-password", requireAuth, async (req, res) => {
 authRouter.post("/forgot-password", limiter, async (req, res) => {
   const { email } = z.object({ email: z.email().transform((s) => s.toLowerCase()) }).parse(req.body);
   const user = await prisma.user.findFirst({ where: { OR: [{ email }, { emailCanonical: canonicalEmail(email) }] } });
-  let devCode: string | undefined;
-  if (user && !user.isBanned) {
-    try {
-      devCode = (await issueCode(user, "RESET_PASSWORD", { enforceCooldown: true })).devCode;
-    } catch {
-      /* cooldown — respond identically */
-    }
+  // Tell the member plainly when no account uses this email (the auth limiter keeps this
+  // from being used to probe many addresses), instead of pretending a code was sent.
+  if (!user) throw new HttpError(404, "No account uses this email. Check it, or create a new account.", "NO_ACCOUNT");
+  if (user.isBanned) throw suspendedError(user);
+  // Accounts created with Google have no password yet: the code lets them set one.
+  const googleOnly = !user.passwordSet && !!user.googleUid;
+  try {
+    const { devCode } = await issueCode(user, "RESET_PASSWORD", { enforceCooldown: true });
+    res.json({ ok: true, googleOnly, ...(config.emailDevShowCode && devCode ? { devCode } : {}) });
+  } catch (e) {
+    // A code was sent moments ago: it is still valid; say so instead of sending another.
+    if (e instanceof HttpError && e.code === "COOLDOWN") { res.json({ ok: true, googleOnly, alreadySent: true, wait: e.details?.wait }); return; }
+    throw e;
   }
-  res.json({ ok: true, ...(config.emailDevShowCode && devCode ? { devCode } : {}) });
 });
 
 authRouter.post("/reset-password", limiter, async (req, res) => {

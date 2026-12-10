@@ -43,6 +43,7 @@ const AR: Record<string, string> = {
   "This Google account is linked to another TilawaSpace account": "حساب Google هذا مربوط بحساب آخر على تلاوة سبيس.",
   "This email is already registered. Sign in with your password, then link Google from Settings.": "هذا البريد مسجّل بالفعل. سجّل الدخول بكلمة المرور ثم اربط Google من الإعدادات.",
   "Set a password first so you can still sign in after unlinking Google": "أنشئ كلمة مرور أولًا حتى تستطيع الدخول بعد فك ربط Google.",
+  "No account uses this email. Check it, or create a new account.": "لا يوجد حساب بهذا البريد الإلكتروني. تأكد منه أو أنشئ حسابًا جديدًا.",
   "Type your username to confirm": "اكتب اسم المستخدم للتأكيد.",
   "You are the only admin. Make another member an admin before deleting this account.": "أنت المشرف الوحيد. اجعل عضوًا آخر مشرفًا قبل حذف الحساب.",
   // Kids

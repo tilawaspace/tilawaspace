@@ -95,14 +95,16 @@ describe("password management", () => {
   it("resets a forgotten password with an emailed code and signs out old sessions", async () => {
     const u = await register({ email: `reset${Date.now()}@test.com` }, { verified: false });
     const email = (await api().get("/api/v1/auth/me").set(auth(u.token))).body.user.email;
-    // Unknown emails get the same answer (no account enumeration) and no code.
+    // Unknown emails are told plainly that no account uses them (and get no code).
     const unknown = await api().post("/api/v1/auth/forgot-password").send({ email: "nobody@nowhere.test" });
-    expect(unknown.status).toBe(200);
-    expect(unknown.body.devCode).toBeUndefined();
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.error.code).toBe("NO_ACCOUNT");
     const f = await api().post("/api/v1/auth/forgot-password").send({ email });
     expect(f.body.devCode).toMatch(/^\d{6}$/);
-    // A cooldown resend still answers OK
-    expect((await api().post("/api/v1/auth/forgot-password").send({ email })).status).toBe(200);
+    // A resend during the cooldown answers OK and says the code was already sent
+    const again = await api().post("/api/v1/auth/forgot-password").send({ email });
+    expect(again.status).toBe(200);
+    expect(again.body.alreadySent).toBe(true);
     const bad = f.body.devCode === "000000" ? "111111" : "000000";
     expect((await api().post("/api/v1/auth/reset-password").send({ email, code: bad, newPassword: "newpassword1" })).status).toBe(400);
     expect((await api().post("/api/v1/auth/reset-password").send({ email, code: f.body.devCode, newPassword: "short" })).status).toBe(400);

@@ -252,7 +252,18 @@ export function ProfilePage() {
               { value: "about", label: t("profile.about") },
             ]}
           />
-          {tab === "posts" && <InfiniteList<Post> queryKey={["posts", "user", p.username]} path={`/posts?author=${p.username}`} render={(x) => <PostCard post={x} />} />}
+          {tab === "posts" && (p.postsLocked ? (
+            <div className="card center stack" style={{ padding: "2rem 1rem" }}>
+              <div style={{ fontSize: 34 }} aria-hidden>🔒</div>
+              <strong>{lang === "ar" ? "هذا الحساب خاص" : "This account is private"}</strong>
+              <p className="muted small" style={{ margin: 0 }}>
+                {user
+                  ? (lang === "ar" ? "تابِع هذا الحساب لرؤية منشوراته." : "Follow this account to see its posts.")
+                  : (lang === "ar" ? "سجّل الدخول وتابِع هذا الحساب لرؤية منشوراته." : "Sign in and follow this account to see its posts.")}
+              </p>
+              {!user && <Link className="btn btn-primary btn-sm" to={`/login?next=${encodeURIComponent(`/u/${p.username}`)}`}>{t("auth.login")}</Link>}
+            </div>
+          ) : <InfiniteList<Post> queryKey={["posts", "user", p.username]} path={`/posts?author=${p.username}`} render={(x) => <PostCard post={x} />} />)}
           {tab === "reviews" && <Reviews p={p} />}
           {tab === "about" && <About p={p} />}
         </div>

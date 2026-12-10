@@ -147,6 +147,8 @@ data class Profile(
     val isVerified: Boolean = false,
     val createdAt: String = "",
     val stats: Stats = Stats(),
+    /** A private account whose posts this viewer can't see (not following / signed out). */
+    val postsLocked: Boolean = false,
     val isFollowing: Boolean = false,
     val teacherProfile: TeacherProfile? = null,
     val canMessage: Boolean = false,

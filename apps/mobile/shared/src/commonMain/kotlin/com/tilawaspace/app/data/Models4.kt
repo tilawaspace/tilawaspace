@@ -29,7 +29,7 @@ data class Reputation(val score: Int = 0, val completeness: Int = 0, val recitat
 data class MeEnvelope(val user: Me)
 
 @Serializable
-data class OkDev(val ok: Boolean = true, val devCode: String? = null)
+data class OkDev(val ok: Boolean = true, val devCode: String? = null, val googleOnly: Boolean = false, val alreadySent: Boolean = false)
 
 @Serializable
 data class VerificationRequest(val id: String, val kind: String = "", val status: String = "PENDING", val details: String = "", val decisionNote: String? = null, val createdAt: String = "")

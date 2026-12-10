@@ -96,6 +96,8 @@ fun ProfileScreen(username: String, asTab: Boolean = false, contentPadding: Padd
                 when {
                     pager.loading -> Loading(count = if (pager.items.isEmpty()) 3 else 1)
                     pager.error != null -> ErrorState(t(T.loadError)) { pager.retry() }
+                    pager.endReached && pager.items.isEmpty() && profile?.postsLocked == true ->
+                        EmptyState(if (isAr()) "🔒 هذا الحساب خاص — تابِعه لرؤية منشوراته." else "🔒 This account is private — follow it to see its posts.")
                     pager.endReached && pager.items.isEmpty() -> EmptyState(t(T.emptyFeed))
                 }
             }

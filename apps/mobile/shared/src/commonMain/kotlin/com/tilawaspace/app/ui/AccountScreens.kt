@@ -539,7 +539,23 @@ fun ForgotPasswordScreen() {
     var step by remember { mutableStateOf(0) }
     var note by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var noAccount by remember { mutableStateOf(false) }
     val sentText = t(T4.codeSentTo)
+    val ar = isAr()
+    fun send() {
+        error = null; noAccount = false
+        scope.launch {
+            runCatching { AppState.api.forgotPassword(email) }.onSuccess {
+                step = 1
+                note = (if (it.alreadySent) (if (ar) "أرسلنا رمزًا منذ قليل وما زال صالحًا. تحقق من بريدك (والرسائل غير المرغوبة)." else "We sent a code a moment ago and it is still valid. Check your inbox (and spam).") else sentText) +
+                    (it.devCode?.let { c -> " ($c)" } ?: "") +
+                    (if (it.googleOnly) (if (ar) "\nحسابك مُسجَّل بـ Google وليس له كلمة مرور بعد — يمكنك إنشاء واحدة بهذا الرمز." else "\nYour account uses Google and has no password yet — you can create one with this code.") else "")
+            }.onFailure { e ->
+                error = e.userMessage()
+                noAccount = (e as? com.tilawaspace.app.data.ApiException)?.code == "NO_ACCOUNT"
+            }
+        }
+    }
     AuthLayout(t(T4.forgotTitle)) {
         Field(email, { email = it.trim() }, t(T.email), keyboard = KeyboardType.Email)
         if (step == 1) {
@@ -548,10 +564,8 @@ fun ForgotPasswordScreen() {
         }
         note?.let { Text(it, color = Tilawa.colors.brand, style = MaterialTheme.typography.bodySmall) }
         error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
-        if (step == 0) Button(enabled = email.contains("@"), modifier = Modifier.fillMaxWidth(), onClick = {
-            error = null
-            scope.launch { runCatching { AppState.api.forgotPassword(email) }.onSuccess { step = 1; note = sentText + (it.devCode?.let { c -> " ($c)" } ?: "") }.onFailure { error = it.userMessage() } }
-        }) { Text(t(T4.sendCode)) }
+        if (noAccount) OutlinedButton(onClick = { nav.replace(Screen.Register) }, modifier = Modifier.fillMaxWidth()) { Text(if (ar) "إنشاء حساب جديد" else "Create a new account") }
+        if (step == 0) Button(enabled = email.contains("@"), modifier = Modifier.fillMaxWidth(), onClick = { send() }) { Text(t(T4.sendCode)) }
         else Button(enabled = code.length == 6 && pass.length >= 8, modifier = Modifier.fillMaxWidth(), onClick = {
             error = null
             scope.launch { runCatching { AppState.api.resetPassword(email, code, pass) }.onSuccess { nav.replace(Screen.Login) }.onFailure { error = it.userMessage() } }
