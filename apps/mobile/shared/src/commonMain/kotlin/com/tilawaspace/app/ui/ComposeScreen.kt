@@ -64,6 +64,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import com.tilawaspace.app.AudioRecorder
 import com.tilawaspace.app.data.AppState
 import com.tilawaspace.app.data.SURAHS
@@ -102,6 +104,8 @@ fun ComposeScreen(onPublished: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var attachment by remember { mutableStateOf<Attachment?>(null) }
+    /** Photos 2…10 of a multi-photo post (the first one, the cover, is [attachment]). */
+    var morePhotos by remember { mutableStateOf(listOf<Attachment>()) }
     var surah by remember { mutableStateOf<Int?>(null) }
     var fromAyah by remember { mutableStateOf("") }
     var toAyah by remember { mutableStateOf("") }
@@ -120,17 +124,26 @@ fun ComposeScreen(onPublished: () -> Unit) {
     val recordedLabel = t(T.recordedAudio)
     val needsAudio = t(T.recitationNeedsAudio)
 
-    val pickImage = rememberFilePickerLauncher(type = PickerType.Image, mode = PickerMode.Single) { file ->
-        if (file != null) scope.launch {
+    val maxPhotos = if (ar) "حتى 10 صور في المنشور الواحد" else "Up to 10 photos in one post"
+    // Several photos at once (up to 10 per post): the first is the cover, the rest follow in order.
+    val pickImage = rememberFilePickerLauncher(type = PickerType.Image, mode = PickerMode.Multiple(maxItems = 10)) { files ->
+        if (!files.isNullOrEmpty()) scope.launch {
             error = null
-            val raw = runCatching { file.readBytes() }.getOrNull() ?: return@launch
-            val gif = file.name.endsWith(".gif", ignoreCase = true)
-            val bytes = if (gif) raw else imageToJpeg(raw)
-            when {
-                bytes == null -> error = notImage
-                bytes.size > MAX_IMAGE -> error = tooBig
-                else -> attachment = Attachment(bytes, if (gif) "photo.gif" else "photo.jpg", if (gif) "image/gif" else "image/jpeg", "IMAGE", file.name)
+            val room = 10 - (if (attachment?.kind == "IMAGE") 1 + morePhotos.size else 0)
+            if (files.size > room) error = maxPhotos
+            val added = files.take(room.coerceAtLeast(0)).mapNotNull { file ->
+                val raw = runCatching { file.readBytes() }.getOrNull() ?: return@mapNotNull null
+                val gif = file.name.endsWith(".gif", ignoreCase = true)
+                val bytes = if (gif) raw else imageToJpeg(raw)
+                when {
+                    bytes == null -> { error = notImage; null }
+                    bytes.size > MAX_IMAGE -> { error = tooBig; null }
+                    else -> Attachment(bytes, if (gif) "photo.gif" else "photo.jpg", if (gif) "image/gif" else "image/jpeg", "IMAGE", file.name)
+                }
             }
+            if (added.isEmpty()) return@launch
+            if (attachment?.kind == "IMAGE") morePhotos = morePhotos + added
+            else { attachment = added.first(); morePhotos = added.drop(1) }
         }
     }
     val pickAudio = rememberFilePickerLauncher(type = PickerType.File(AUDIO_TYPES.keys.toList()), mode = PickerMode.Single) { file ->
@@ -228,6 +241,14 @@ fun ComposeScreen(onPublished: () -> Unit) {
                         }) { Icon(PhF.Stop, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.stop)) }
                     }
                 }
+                att != null && att.kind == "IMAGE" -> PhotoStrip(
+                    listOf(att) + morePhotos,
+                    onRemove = { i ->
+                        if (i == 0) { attachment = morePhotos.firstOrNull(); morePhotos = morePhotos.drop(1) }
+                        else morePhotos = morePhotos.filterIndexed { k, _ -> k != i - 1 }
+                    },
+                    onAdd = if (1 + morePhotos.size < 10) ({ pickImage.launch() }) else null,
+                )
                 att != null -> Box(Modifier.fillMaxWidth()) {
                     val preview = att.preview
                     if (preview != null) {
@@ -314,6 +335,8 @@ fun ComposeScreen(onPublished: () -> Unit) {
                                 return@runCatching AppState.api.createPost(type = "IMAGE", content = "", visibility = visibility, media = up)
                             }
                             val media = attachment?.let { AppState.api.upload(it.bytes, it.fileName, it.mime) }
+                            // The other photos of a multi-photo post (in order, after the cover).
+                            val extra = if (attachment?.kind == "IMAGE") morePhotos.map { AppState.api.upload(it.bytes, it.fileName, it.mime).url } else emptyList()
                             val ref = surah?.takeIf { isRecitation || media?.kind == "AUDIO" || media?.kind == "VIDEO" }
                             val from = fromAyah.toIntOrNull()?.takeIf { ref != null }
                             val to = toAyah.toIntOrNull()?.takeIf { from != null && it >= from }
@@ -322,6 +345,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
                                 surah = ref,
                                 ayahFrom = from, ayahTo = to,
                                 evaluation = if (isRecitation) evaluation else null,
+                                images = media?.takeIf { extra.isNotEmpty() }?.let { listOf(it.url) + extra },
                             )
                         }.onSuccess { onPublished() }.onFailure { error = it.message }
                         busy = false
@@ -331,5 +355,39 @@ fun ComposeScreen(onPublished: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (busy) t(T.uploading) else t(T.publish)) }
         }
+    }
+}
+
+
+/** The photos of a new post: cover first, each removable, and a tile to add more (up to 10). */
+@Composable
+private fun PhotoStrip(photos: List<Attachment>, onRemove: (Int) -> Unit, onAdd: (() -> Unit)?) {
+    val ar = isAr()
+    val c = Tilawa.colors
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(photos.size) { i ->
+                Box(Modifier.size(104.dp).clip(RoundedCornerShape(14.dp)).background(c.surface2)) {
+                    photos[i].preview?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                    if (i == 0 && photos.size > 1) Text(
+                        if (ar) "الغلاف" else "Cover", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(6.dp)).background(c.brand).padding(horizontal = 6.dp, vertical = 1.dp),
+                    )
+                    Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.6f), modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(26.dp).clickable { onRemove(i) }) {
+                        Box(contentAlignment = Alignment.Center) { Icon(PhR.X, if (ar) "إزالة" else "Remove", tint = Color.White, modifier = Modifier.size(14.dp)) }
+                    }
+                }
+            }
+            if (onAdd != null) item {
+                Column(
+                    Modifier.size(104.dp).clip(RoundedCornerShape(14.dp)).border(2.dp, c.brand.copy(alpha = 0.4f), RoundedCornerShape(14.dp)).clickable(onClick = onAdd),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(PhR.Plus, null, tint = c.brand)
+                    Text(if (ar) "أضف صورًا" else "Add photos", color = c.brand, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        Text("${photos.size} / 10", color = c.muted, fontSize = 12.sp)
     }
 }

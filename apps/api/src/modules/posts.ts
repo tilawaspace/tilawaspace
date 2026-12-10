@@ -28,6 +28,8 @@ const postSchema = z
     content: z.string().max(5000).default(""),
     mediaUrl: z.string().max(500).nullish(),
     mediaKind: z.enum(["AUDIO", "VIDEO", "IMAGE"]).nullish(),
+    /** Several photos (2–10). The first also becomes mediaUrl. */
+    images: z.array(z.string().max(500)).max(10).optional(),
     surahNumber: z.number().int().nullish(),
     ayahFrom: z.number().int().nullish(),
     ayahTo: z.number().int().nullish(),
@@ -39,7 +41,7 @@ const postSchema = z
     const refErr = validateReference(p.surahNumber, p.ayahFrom, p.ayahTo);
     if (refErr) ctx.addIssue({ code: "custom", message: refErr, path: ["surahNumber"] });
     if (p.mediaUrl && !p.mediaKind) ctx.addIssue({ code: "custom", message: "mediaKind is required with mediaUrl", path: ["mediaKind"] });
-    if (!p.content.trim() && !p.mediaUrl) ctx.addIssue({ code: "custom", message: "A post needs text or media", path: ["content"] });
+    if (!p.content.trim() && !p.mediaUrl && !p.images?.length) ctx.addIssue({ code: "custom", message: "A post needs text or media", path: ["content"] });
     if (p.type === "RECITATION") {
       if (!p.mediaUrl || (p.mediaKind !== "AUDIO" && p.mediaKind !== "VIDEO"))
         ctx.addIssue({ code: "custom", message: "A recitation needs an audio or video file", path: ["mediaUrl"] });
@@ -196,6 +198,13 @@ postsRouter.get("/saved", requireAuth, async (req, res) => {
 
 postsRouter.post("/", requireAuth, async (req, res) => {
   const input = postSchema.parse(req.body);
+  if (input.images?.length) {
+    const unique = [...new Set(input.images)];
+    for (const url of unique) await assertOwnUpload(me(req).id, url, ["IMAGE"]);
+    input.images = unique;
+    input.mediaUrl = unique[0];
+    input.mediaKind = "IMAGE";
+  }
   if (input.mediaUrl) {
     const rec = await assertOwnUpload(me(req).id, input.mediaUrl, [input.mediaKind!]);
     input.mediaKind = rec.kind;

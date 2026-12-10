@@ -81,7 +81,7 @@ fun SettingsScreen() {
                     confirmButton = { androidx.compose.material3.Button(onClick = { confirmLogout = false; AppState.signOut(); nav.resetToMain() }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Tilawa.colors.danger)) { Text(t(T.logout)) } },
                     dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(t(T.cancel)) } },
                 )
-            }}
+            }
             DuaLine()
         }
     }

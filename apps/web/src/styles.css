@@ -2130,3 +2130,30 @@ html[dir] input.code-input::placeholder { text-align: center; }
 }
 .tk-row.dim { opacity: .62; }
 .tk-toast { position: fixed; inset-inline: 16px; bottom: 84px; margin: 0 auto; max-width: 520px; z-index: 60; padding: 14px 16px; border-radius: 14px; background: var(--text); color: var(--bg); text-align: center; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+
+/* ---------------------------------------------------------------- Multi-photo posts */
+.gallery { position: relative; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2); }
+.gallery-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.gallery-track::-webkit-scrollbar { display: none; }
+.gallery-slide { flex: 0 0 100%; scroll-snap-align: center; border: 0; padding: 0; background: none; cursor: zoom-in; display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 5; max-height: 560px; }
+.post-media .gallery-slide img { width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0; min-height: 0; }
+.gallery-count { position: absolute; top: 10px; inset-inline-end: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; font-weight: 600; direction: ltr; unicode-bidi: isolate; }
+.gallery-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .88); color: #111; font-size: 24px; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+.gallery-nav.prev { inset-inline-start: 10px; }
+.gallery-nav.next { inset-inline-end: 10px; }
+[dir="rtl"] .gallery-nav { transform: translateY(-50%) scaleX(-1); }
+.gallery-dots { position: absolute; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+.gallery-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .55); transition: all .2s; }
+.gallery-dots span.on { background: #fff; width: 16px; border-radius: 4px; }
+.lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, .92); display: flex; align-items: center; justify-content: center; }
+.lightbox img { max-width: 96vw; max-height: 90vh; object-fit: contain; }
+.lightbox-x { position: absolute; top: 14px; inset-inline-end: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 26px; cursor: pointer; }
+.photo-grid-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.photo-tile, .photo-add { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; }
+.photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-x { position: absolute; top: 5px; inset-inline-end: 5px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .6); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.photo-cover { position: absolute; bottom: 5px; inset-inline-start: 5px; padding: 1px 7px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; }
+.photo-progress { position: absolute; bottom: 0; inset-inline-start: 0; height: 4px; background: var(--brand); transition: width .2s; }
+.photo-failed { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(180, 35, 24, .55); color: #fff; font-weight: 800; font-size: 22px; }
+.photo-add { border: 2px dashed var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--brand); cursor: pointer; font-size: 12px; font-weight: 600; text-align: center; }
+.photo-add:hover { border-color: var(--brand); background: var(--brand-50); }

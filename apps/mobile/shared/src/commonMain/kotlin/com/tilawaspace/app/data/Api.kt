@@ -110,6 +110,7 @@ class Api(private val token: () -> String?) {
     suspend fun createPost(
         type: String, content: String, visibility: String,
         media: UploadResult? = null, surah: Int? = null, ayahFrom: Int? = null, ayahTo: Int? = null, evaluation: Boolean? = null,
+        images: List<String>? = null,
     ): Post = client.post("posts") {
         auth(); contentType(ContentType.Application.Json)
         setBody(buildJsonObject {
@@ -119,6 +120,7 @@ class Api(private val token: () -> String?) {
             ayahFrom?.let { put("ayahFrom", it) }
             ayahTo?.let { put("ayahTo", it) }
             evaluation?.let { put("evaluationEnabled", it) }
+            images?.takeIf { it.size > 1 }?.let { put("images", kotlinx.serialization.json.JsonArray(it.map { u -> kotlinx.serialization.json.JsonPrimitive(u) })) }
         })
     }.read<PostEnvelope>().post
 

@@ -32,6 +32,9 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
   const [content, setContent] = useState("");
   const [ref, setRef] = useState<Ref>({ surahNumber: null, ayahFrom: null, ayahTo: null });
   const [media, setMedia] = useState<Media | null>(null);
+  /** Photos 2…10 of a multi-photo post (the first one is `media`). */
+  const [more, setMore] = useState<Media[]>([]);
+  const MAX_PHOTOS = 10;
   const [recording, setRecording] = useState(false);
   const [visibility, setVisibility] = useState<"PUBLIC" | "FOLLOWERS" | "PRIVATE">("PUBLIC");
   const [allowEval, setAllowEval] = useState(true);
@@ -55,6 +58,37 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
 
   useEffect(() => () => { if (media) URL.revokeObjectURL(media.preview); }, [media]);
 
+  /** Several photos picked at once (or added later): the first becomes the cover, the rest follow in order. */
+  const attachPhotos = (files: File[]) => {
+    setFileError(null);
+    const room = MAX_PHOTOS - (media ? 1 + more.length : 0);
+    if (files.length > room) setFileError(t("composer.maxPhotos", { max: MAX_PHOTOS }));
+    const picked = files.slice(0, Math.max(0, room));
+    const ok: Media[] = [];
+    for (const f of picked) {
+      if (kindOf(f.type) !== "IMAGE") continue;
+      if (f.size > limits.IMAGE * 1024 * 1024) { setFileError(t("upload.tooBig", { max: limits.IMAGE, kind: tx("upload.kind", "IMAGE") })); continue; }
+      ok.push({ taskId: uploads.start(f, f.name, "IMAGE"), kind: "IMAGE", preview: URL.createObjectURL(f), name: f.name });
+    }
+    if (!ok.length) return;
+    if (!media) { setMedia(ok[0]); setMore(ok.slice(1)); } else setMore((m) => [...m, ...ok]);
+    if (type === "TEXT") setType("IMAGE");
+    setExpanded(true);
+  };
+
+  const removePhoto = (i: number) => {
+    // 0 = the cover: the next photo takes its place.
+    if (i === 0) {
+      if (media) uploads.dismiss(media.taskId);
+      const [first, ...rest] = more;
+      setMedia(first ?? null); setMore(rest);
+    } else {
+      const p = more[i - 1];
+      if (p) uploads.dismiss(p.taskId);
+      setMore((m) => m.filter((_, k) => k !== i - 1));
+    }
+  };
+
   const attach = (blob: Blob, name: string) => {
     setFileError(null);
     const kind = kindOf(blob.type);
@@ -70,12 +104,15 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
 
   const removeMedia = () => {
     if (media) uploads.dismiss(media.taskId);
+    more.forEach((p) => uploads.dismiss(p.taskId));
     setMedia(null);
+    setMore([]);
   };
 
   const reset = () => {
     setContent("");
     setMedia(null);
+    setMore([]);
     setRef({ surahNumber: null, ayahFrom: null, ayahTo: null });
     setType("TEXT");
     setExpanded(false);
@@ -105,11 +142,12 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
     (document.activeElement as HTMLElement | null)?.blur();
   };
 
-  const body = (m?: UploadResult) => ({
+  const body = (m?: UploadResult, extra?: UploadResult[]) => ({
     type,
     content,
     mediaUrl: m?.url,
     mediaKind: m?.kind,
+    ...(m && extra?.length ? { images: [m.url, ...extra.map((x) => x.url)] } : {}),
     ...ref,
     visibility,
     evaluationEnabled: type === "RECITATION" ? allowEval : undefined,
@@ -137,8 +175,13 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
       }
       if (!media) return (await api<{ post: Post }>("/posts", { body: body() })).post;
       const payload = body;
-      const send = async (m: UploadResult) => (await api<{ post: Post }>("/posts", { body: payload(m) })).post;
-      if (task?.status === "uploaded" && task.result) return send(task.result);
+      const extraTasks = media.kind === "IMAGE" ? more.map((p) => p.taskId) : [];
+      // A multi-photo post waits for every photo before it is created.
+      const send = async (m: UploadResult) => {
+        const extra = await Promise.all(extraTasks.map((id) => uploads.whenUploaded(id)));
+        return (await api<{ post: Post }>("/posts", { body: payload(m, extra) })).post;
+      };
+      if (task?.status === "uploaded" && task.result && extraTasks.every((id) => uploads.get(id)?.status === "uploaded")) return send(task.result);
       // Still uploading: hand over to the background manager and let the user keep browsing.
       uploads.publishWhenReady(media.taskId, send);
       return null;
@@ -149,6 +192,7 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
       if (post) {
         qc.invalidateQueries({ queryKey: ["posts"] });
         if (media) uploads.dismiss(media.taskId);
+        more.forEach((p) => uploads.dismiss(p.taskId));
         onPosted?.(post);
         toast.show(t("upload.published"));
       } else toast.show(t("upload.willPublish"));
@@ -204,13 +248,38 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
           {media ? (
             <div className="media-preview card-inset">
               <div className="row between gap-sm">
-                <span className="small"><strong>{tx("upload.kind", media.kind)}</strong> · {media.name} {task && <span className="muted">({fmtBytes(task.size)})</span>}</span>
+                <span className="small">{media.kind === "IMAGE" && more.length > 0
+                  ? <strong>{t("composer.photosCount", { n: 1 + more.length })}</strong>
+                  : <><strong>{tx("upload.kind", media.kind)}</strong> · {media.name} {task && <span className="muted">({fmtBytes(task.size)})</span>}</>}</span>
                 <button type="button" className="btn-icon" onClick={removeMedia} aria-label={t("composer.removeMedia")} title={t("composer.removeMedia")}><X size={18} /></button>
               </div>
               {media.kind === "AUDIO" && <AudioPlayer src={media.preview} preload="auto" />}
               {media.kind === "VIDEO" && <video controls src={media.preview} playsInline />}
-              {media.kind === "IMAGE" && <img src={media.preview} alt="" />}
-              {task && <ProgressBar task={task} />}
+              {media.kind === "IMAGE" && (
+                <div className="photo-grid-edit">
+                  {[media, ...more].map((p, i) => {
+                    const pt = uploads.get(p.taskId);
+                    return (
+                      <div key={p.taskId} className="photo-tile">
+                        <img src={p.preview} alt="" />
+                        {i === 0 && more.length > 0 && <span className="photo-cover">{t("composer.cover")}</span>}
+                        {pt && pt.status === "uploading" && <span className="photo-progress" style={{ width: `${Math.round((pt.loaded / Math.max(1, pt.size)) * 100)}%` }} />}
+                        {pt?.status === "error" && <span className="photo-failed">!</span>}
+                        <button type="button" className="photo-x" onClick={() => removePhoto(i)} aria-label={t("composer.removeMedia")}><X size={14} /></button>
+                      </div>
+                    );
+                  })}
+                  {1 + more.length < MAX_PHOTOS && (
+                    <label className="photo-add">
+                      <input type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => { attachPhotos(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+                      <ImageSquare size={22} />
+                      <span>{t("composer.addPhoto")}</span>
+                      <span className="muted small">{1 + more.length}/{MAX_PHOTOS}</span>
+                    </label>
+                  )}
+                </div>
+              )}
+              {task && media.kind !== "IMAGE" && <ProgressBar task={task} />}
               {uploadFailed && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const m = media; removeMedia(); fileRef.current?.click(); void m; }}>{t("upload.chooseAgain")}</button>}
             </div>
           ) : recording ? (
@@ -221,10 +290,13 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
                 ref={fileRef}
                 type="file"
                 hidden
+                multiple
                 accept="audio/*,video/*,image/jpeg,image/png,image/webp,image/gif"
                 onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) attach(f, f.name);
+                  const fs = Array.from(e.target.files ?? []);
+                  // Photos: up to 10 in one post. Audio or video: one file.
+                  if (fs.length && fs.every((f) => kindOf(f.type) === "IMAGE")) attachPhotos(fs);
+                  else if (fs[0]) attach(fs[0], fs[0].name);
                   e.target.value = "";
                 }}
               />

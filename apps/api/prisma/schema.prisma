@@ -335,6 +335,8 @@ model Post {
   content           String     @default("")
   mediaUrl          String?
   mediaKind         MediaKind?
+  /// A post with several photos (up to 10, in order); mediaUrl is the first one.
+  images            String[]   @default([])
   surahNumber       Int?
   ayahFrom          Int?
   ayahTo            Int?

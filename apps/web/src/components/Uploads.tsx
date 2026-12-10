@@ -31,6 +31,8 @@ interface Ctx {
   publishWhenReady: (id: string, publish: (media: UploadResult) => Promise<Post>) => void;
   cancel: (id: string) => void;
   dismiss: (id: string) => void;
+  /** Resolves with the upload's result once it has finished (rejects if it fails or is canceled). */
+  whenUploaded: (id: string) => Promise<UploadResult>;
 }
 
 const UploadCtx = createContext<Ctx | null>(null);
@@ -117,6 +119,16 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     [patch, runPublish],
   );
 
+  const whenUploaded = useCallback((id: string) => new Promise<UploadResult>((resolve, reject) => {
+    const check = () => {
+      const t = tasksRef.current.find((x) => x.id === id);
+      if (t?.status === "uploaded" && t.result) return resolve(t.result);
+      if (!t || t.status === "error" || t.status === "canceled") return reject(new Error(t?.error ?? "Upload failed"));
+      setTimeout(check, 300);
+    };
+    setTimeout(check, 0);
+  }), []);
+
   const cancel = useCallback((id: string) => files.current.get(id)?.abort?.(), []);
   const dismiss = useCallback((id: string) => {
     files.current.get(id)?.abort?.();
@@ -139,7 +151,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   }, [tasks]);
 
   return (
-    <UploadCtx.Provider value={{ tasks, start, get: (id) => tasks.find((t) => t.id === id), publishWhenReady, cancel, dismiss }}>
+    <UploadCtx.Provider value={{ tasks, start, get: (id) => tasks.find((t) => t.id === id), publishWhenReady, cancel, dismiss, whenUploaded }}>
       {children}
       <UploadDock tasks={tasks.filter((t) => t.queuedPost || t.status === "publishing" || t.status === "published" || (t.status === "error" && t.queuedPost))} onCancel={cancel} onDismiss={dismiss} onRetry={retry} />
     </UploadCtx.Provider>

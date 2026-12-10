@@ -89,6 +89,8 @@ export interface Post {
   content: string;
   mediaUrl: string | null;
   mediaKind: "AUDIO" | "VIDEO" | "IMAGE" | null;
+  /** Several photos (2–10); mediaUrl is the first. */
+  images?: string[];
   surahNumber: number | null;
   ayahFrom: number | null;
   ayahTo: number | null;

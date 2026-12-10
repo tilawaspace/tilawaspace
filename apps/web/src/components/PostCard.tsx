@@ -108,7 +108,9 @@ function PostCardImpl({ post, linkToDetail = true }: { post: Post; linkToDetail?
         <div className="post-media">
           {post.mediaKind === "AUDIO" && <NearScreen placeholder={<div className="media-ph media-ph-audio" />}><AudioPlayer src={mediaUrl(post.mediaUrl)} /></NearScreen>}
           {post.mediaKind === "VIDEO" && <NearScreen placeholder={<div className="media-ph media-ph-video" />}><video controls preload="metadata" playsInline src={mediaUrl(post.mediaUrl)} /></NearScreen>}
-          {post.mediaKind === "IMAGE" && <img src={mediaUrl(post.mediaUrl)} alt="" loading="lazy" decoding="async" />}
+          {post.mediaKind === "IMAGE" && ((post.images?.length ?? 0) > 1
+            ? <PhotoGallery urls={post.images!.map((u) => mediaUrl(u) ?? u)} />
+            : <img src={mediaUrl(post.mediaUrl)} alt="" loading="lazy" decoding="async" />)}
         </div>
       )}
       {post.type === "TEACHING_AD" && <p className="disclaimer small">⚠️ {t("legal.paymentNotice")}</p>}
@@ -134,5 +136,50 @@ function PostCardImpl({ post, linkToDetail = true }: { post: Post; linkToDetail?
       </footer>
       {toast.node}
     </article>
+  );
+}
+
+
+/**
+ * A post with several photos: swipe (or use the arrows) between them, with dots and "2 / 5". Scroll-snap keeps it
+ * smooth on phones; tapping a photo opens it full screen.
+ */
+function PhotoGallery({ urls }: { urls: string[] }) {
+  const { t, dir } = useI18n();
+  const track = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(0);
+  const [full, setFull] = useState<number | null>(null);
+  const rtl = dir === "rtl";
+  const go = (n: number) => {
+    const el = track.current; if (!el) return;
+    const k = Math.max(0, Math.min(urls.length - 1, n));
+    el.scrollTo({ left: (rtl ? -1 : 1) * k * el.clientWidth, behavior: "smooth" });
+  };
+  return (
+    <div className="gallery" aria-roledescription="carousel">
+      <div
+        ref={track} className="gallery-track"
+        onScroll={(e) => { const el = e.currentTarget; setI(Math.round(Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth))); }}
+      >
+        {urls.map((u, k) => (
+          <button type="button" key={u + k} className="gallery-slide" onClick={() => setFull(k)} aria-label={`${k + 1} / ${urls.length}`}>
+            <img src={u} alt="" loading={k === 0 ? "eager" : "lazy"} decoding="async" />
+          </button>
+        ))}
+      </div>
+      <span className="gallery-count">{i + 1} / {urls.length}</span>
+      {i > 0 && <button type="button" className="gallery-nav prev" onClick={() => go(i - 1)} aria-label={t("common.previous")}>‹</button>}
+      {i < urls.length - 1 && <button type="button" className="gallery-nav next" onClick={() => go(i + 1)} aria-label={t("common.next")}>›</button>}
+      <div className="gallery-dots" aria-hidden>{urls.map((_, k) => <span key={k} className={k === i ? "on" : ""} />)}</div>
+      {full != null && (
+        <div className="lightbox" role="dialog" aria-modal onClick={() => setFull(null)}>
+          <img src={urls[full]} alt="" onClick={(e) => e.stopPropagation()} />
+          <span className="gallery-count">{full + 1} / {urls.length}</span>
+          {full > 0 && <button type="button" className="gallery-nav prev" onClick={(e) => { e.stopPropagation(); setFull(full - 1); }} aria-label={t("common.previous")}>‹</button>}
+          {full < urls.length - 1 && <button type="button" className="gallery-nav next" onClick={(e) => { e.stopPropagation(); setFull(full + 1); }} aria-label={t("common.next")}>›</button>}
+          <button type="button" className="lightbox-x" onClick={() => setFull(null)} aria-label={t("common.close")}>×</button>
+        </div>
+      )}
+    </div>
   );
 }

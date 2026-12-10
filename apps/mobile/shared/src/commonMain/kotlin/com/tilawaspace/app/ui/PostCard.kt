@@ -61,6 +61,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import coil3.compose.AsyncImage
 import com.tilawaspace.app.AudioPlayer
 import com.tilawaspace.app.data.AppState
@@ -268,7 +270,8 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
             }
             val media = mediaUrl(post.mediaUrl)
             when (post.mediaKind) {
-                "IMAGE" -> PostImage(media, if (openDetail) Modifier.clickable { nav.push(Screen.PostDetail(post.id)) } else Modifier)
+                "IMAGE" -> if (post.images.size > 1) PhotoGallery(post.images.mapNotNull { mediaUrl(it) })
+                    else PostImage(media, if (openDetail) Modifier.clickable { nav.push(Screen.PostDetail(post.id)) } else Modifier)
                 "AUDIO" -> if (media != null) AudioRow(media, post.author.displayName + (post.surahNumber?.let { n -> com.tilawaspace.app.data.SURAHS.getOrNull(n - 1)?.let { " · " + if (lang == "ar") "سورة ${it.nameAr}" else it.nameTranslit } } ?: ""))
                 "VIDEO" -> if (media != null) VideoBox(media)
             }
@@ -446,6 +449,60 @@ fun PostAudioBar(url: String, title: String) {
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand), modifier = Modifier.size(38.dp),
                 ) { if (rememberAudioPreparing(isPlaying, url)) ButtonSpinner() else Icon(if (isPlaying) PhF.Pause else PhF.Play, null, modifier = Modifier.size(22.dp)) }
                 IconButton(onClick = { audio.release() }) { Icon(PhR.X, t(T.stop)) }
+            }
+        }
+    }
+}
+
+
+/**
+ * A post with several photos: swipe between them (dots and "2 / 5" show where you are); tap a photo to see it
+ * full screen, where it can be swiped too.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun PhotoGallery(urls: List<String>) {
+    val c = Tilawa.colors
+    val pager = androidx.compose.foundation.pager.rememberPagerState { urls.size }
+    var full by remember { mutableStateOf<Int?>(null) }
+    Box(Modifier.fillMaxWidth().aspectRatio(4f / 5f).clip(RoundedCornerShape(12.dp)).background(c.surface2)) {
+        androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { i ->
+            Box(Modifier.fillMaxSize().clickable { full = i }) {
+                var loading by remember(i) { mutableStateOf(true) }
+                AsyncImage(
+                    model = urls[i], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                    onState = { st -> loading = st is coil3.compose.AsyncImagePainter.State.Loading },
+                )
+                if (loading) SkeletonBox(Modifier.fillMaxSize(), RoundedCornerShape(0.dp))
+            }
+        }
+        // "2 / 5" reads left to right in both languages.
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Text(
+                "${pager.currentPage + 1} / ${urls.size}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+        }
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            urls.indices.forEach { k ->
+                val on = k == pager.currentPage
+                Box(Modifier.height(6.dp).width(if (on) 16.dp else 6.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = if (on) 1f else 0.55f)))
+            }
+        }
+    }
+    full?.let { start ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { full = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            val fp = androidx.compose.foundation.pager.rememberPagerState(initialPage = start) { urls.size }
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                androidx.compose.foundation.pager.HorizontalPager(fp, Modifier.fillMaxSize()) { i ->
+                    AsyncImage(model = urls[i], contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                }
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                    Text("${fp.currentPage + 1} / ${urls.size}", color = Color.White, modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp))
+                }
+                androidx.compose.material3.IconButton(onClick = { full = null }, modifier = Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 8.dp)) {
+                    Icon(PhR.X, null, tint = Color.White)
+                }
             }
         }
     }

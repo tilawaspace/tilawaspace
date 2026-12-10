@@ -68,6 +68,8 @@ data class Post(
     val content: String = "",
     val mediaUrl: String? = null,
     val mediaKind: String? = null,
+    /** Several photos (2–10); mediaUrl is the first. */
+    val images: List<String> = emptyList(),
     val surahNumber: Int? = null,
     val ayahFrom: Int? = null,
     val ayahTo: Int? = null,
