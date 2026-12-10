@@ -425,7 +425,7 @@ fun KidsModeScreen(childId: String) {
                 }
                 lastResult?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Tilawa.colors.brand, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 listOf(
-                    Triple("LISTEN", "🎧", T7.listen),
+                    Triple("LISTEN", "📖", Str("المصحف المعلّم", "Teaching mushaf")),
                     Triple("SURAH_ORDER", "🔢", T3.gameSurahOrder), Triple("NEXT_SURAH", if (ar) "⬅️" else "➡️", T3.gameNextSurah),
                     Triple("AYAH_COUNT", "📖", T3.gameAyahCount), Triple("MEMORY_MATCH", "🃏", Str("بطاقات الذاكرة", "Memory match")),
                     Triple("COUNTING", "🍎", T3.gameCounting),
@@ -602,20 +602,168 @@ internal fun funQuestions(game: String, ar: Boolean): List<Triple<String, List<S
     }
 }
 
-/** Listening corner: short surahs read by the chosen reciter. */
+/**
+ * The teaching mushaf (المصحف المعلّم): pick a surah, the sheikh reads and the child repeats. Repeat each ayah,
+ * the whole range, or from ayah X to Y, with an optional pause for the child's turn. Its own player: leaving
+ * this corner (or kids mode) stops it, and it never plays in the main app.
+ */
 @Composable
 internal fun KidsListen() {
     val ar = isAr()
-    val current by QuranPlayer.current.collectAsState()
-    val playing by QuranPlayer.playing.collectAsState()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items((listOf(1) + (114 downTo 78)).map { SURAHS[it - 1] }) { s ->
-            val on = current?.surah == s.number && playing
-            Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().clickable { if (on) QuranPlayer.pause() else QuranPlayer.play(s.number, 1) }) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(if (on) "⏸️" else "▶️", fontSize = 28.sp)
-                    Text(if (ar) "سورة ${s.nameAr}" else s.nameTranslit, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), fontFamily = if (ar) quranFont() else null, modifier = Modifier.weight(1f))
-                    if (on) current?.let { c -> Text(if (c.basmala) "﷽" else arabicDigits(c.ayah), color = Color(0xFF8A5A00)) }
+    var surah by remember { mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.tilawaspace.app.data.KidsQuran.stop() } }
+    PlatformBackHandler(enabled = surah != null) { com.tilawaspace.app.data.KidsQuran.stop(); surah = null }
+    val sel = surah
+    if (sel == null) {
+        var voice by remember { mutableStateOf(com.tilawaspace.app.data.KidsQuran.voice) }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(if (ar) "📖 المصحف المعلّم" else "📖 The teaching mushaf", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+                        Text(if (ar) "اختر الشيخ ثم السورة، واستمع وردّد خلفه" else "Pick the sheikh, then a surah — listen and repeat after him", color = Color(0xFF8A5A00))
+                        com.tilawaspace.app.data.KidsQuran.VOICES.forEach { v ->
+                            val on = v.id == voice.id
+                            Surface(
+                                color = if (on) Color(0xFFFFF1C9) else Color(0xFFFFFBF0), shape = RoundedCornerShape(16.dp),
+                                border = androidx.compose.foundation.BorderStroke(2.dp, if (on) Color(0xFFE8B23A) else Color(0x22000000)),
+                                modifier = Modifier.fillMaxWidth().clickable { voice = v; com.tilawaspace.app.data.KidsQuran.voice = v },
+                            ) {
+                                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(if (on) "✅" else "⚪", fontSize = 20.sp)
+                                    Column {
+                                        Text(if (ar) v.ar else v.en, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+                                        Text(if (ar) v.hintAr else v.hintEn, fontSize = 13.sp, color = Color(0xFF8A5A00))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            items((listOf(1) + (114 downTo 67)).map { SURAHS[it - 1] }) { s ->
+                Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().clickable { surah = s.number }) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("▶️", fontSize = 26.sp)
+                        Text(if (ar) "سورة ${s.nameAr}" else s.nameTranslit, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), fontFamily = if (ar) quranFont() else null, modifier = Modifier.weight(1f))
+                        Text(if (ar) "${arabicDigits(s.ayahs)} آيات" else "${s.ayahs} ayahs", color = Color(0xFF8A5A00), fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+    } else KidsTeacher(sel) { com.tilawaspace.app.data.KidsQuran.stop(); surah = null }
+}
+
+/** One surah in the teaching mushaf: the ayah being read, play/pause, and the repetition settings. */
+@Composable
+private fun KidsTeacher(n: Int, onBack: () -> Unit) {
+    val ar = isAr()
+    val info = SURAHS[n - 1]
+    val st by com.tilawaspace.app.data.KidsQuran.state.collectAsState()
+    var from by remember { mutableIntStateOf(1) }
+    var to by remember { mutableIntStateOf(info.ayahs) }
+    var ayahRepeat by remember { mutableIntStateOf(1) }
+    var rangeRepeat by remember { mutableIntStateOf(1) }
+    var pause by remember { mutableStateOf(false) }
+    var text by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(n) { text = runCatching { com.tilawaspace.app.data.QuranText.get(n).ayahs }.getOrDefault(emptyList()) }
+    fun plan() = com.tilawaspace.app.data.KidsQuran.Plan(n, from, to, ayahRepeat, rangeRepeat, pause)
+    val playing = st?.playing == true
+    // A change while it plays restarts from the current ayah with the new settings.
+    fun changed() { st?.takeIf { it.playing }?.let { s -> com.tilawaspace.app.data.KidsQuran.start(plan(), s.ayah.coerceIn(from, to)) } }
+    val brown = Color(0xFF3D2C00); val gold = Color(0xFF8A5A00)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text(if (ar) "→ السور" else "← Surahs", color = gold) }
+            Spacer(Modifier.weight(1f))
+            Text(if (ar) "سورة ${info.nameAr}" else info.nameTranslit, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = brown, fontFamily = if (ar) quranFont() else null)
+        }
+        // The ayah being read, big and clear.
+        Surface(color = Color.White, shape = RoundedCornerShape(28.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val a = st?.ayah ?: from
+                val line = if (st?.ayah == 0) "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ" else text.getOrNull(a - 1) ?: ""
+                Text(line, fontFamily = quranFont(), fontSize = 28.sp, lineHeight = 52.sp, textAlign = TextAlign.Center, color = brown, modifier = Modifier.fillMaxWidth())
+                st?.let { s ->
+                    Text(
+                        when {
+                            s.failed -> if (ar) "تعذّر تشغيل الصوت — تأكد من الإنترنت" else "Couldn't play — check the internet"
+                            s.yourTurn -> if (ar) "🎤 دورك! ردّد الآية" else "🎤 Your turn! Repeat the ayah"
+                            s.ayah == 0 -> if (ar) "البسملة" else "Bismillah"
+                            else -> (if (ar) "الآية ${arabicDigits(s.ayah)} من ${arabicDigits(s.plan.to)}" else "Ayah ${s.ayah} of ${s.plan.to}") +
+                                (if (s.plan.ayahRepeat > 1) (if (ar) " · المرة ${arabicDigits(s.ayahRound)} من ${arabicDigits(s.plan.ayahRepeat)}" else " · time ${s.ayahRound} of ${s.plan.ayahRepeat}") else "") +
+                                (if (s.plan.rangeRepeat != 1) (if (ar) " · الجولة ${arabicDigits(s.rangeRound)}" else " · round ${s.rangeRound}") else "")
+                        },
+                        color = if (s.yourTurn) Color(0xFF1F8A74) else gold, fontWeight = FontWeight.Bold, fontSize = if (s.yourTurn) 20.sp else 15.sp, textAlign = TextAlign.Center,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFE8B23A), shadowElevation = 3.dp,
+                        modifier = Modifier.size(84.dp).clickable {
+                            when {
+                                playing -> com.tilawaspace.app.data.KidsQuran.pause()
+                                st != null && st?.failed != true && (st?.ayah ?: 0) in from..to -> com.tilawaspace.app.data.KidsQuran.resume()
+                                else -> com.tilawaspace.app.data.KidsQuran.start(plan())
+                            }
+                        },
+                    ) { Box(contentAlignment = Alignment.Center) { Text(if (playing) "⏸️" else "▶️", fontSize = 38.sp) } }
+                    if (st != null) Surface(shape = androidx.compose.foundation.shape.CircleShape, color = Color.White, shadowElevation = 2.dp, modifier = Modifier.size(56.dp).clickable { com.tilawaspace.app.data.KidsQuran.stop() }) {
+                        Box(contentAlignment = Alignment.Center) { Text("⏹️", fontSize = 24.sp) }
+                    }
+                }
+            }
+        }
+        // Repetition settings.
+        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (ar) "🔁 التكرار" else "🔁 Repeat", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = brown)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KidStepper(if (ar) "من آية" else "From ayah", from, 1, to, ar, Modifier.weight(1f)) { from = it; changed() }
+                    KidStepper(if (ar) "إلى آية" else "To ayah", to, from, info.ayahs, ar, Modifier.weight(1f)) { to = it; changed() }
+                }
+                KidChoices(if (ar) "تكرار كل آية" else "Repeat each ayah", listOf(1, 2, 3, 5), ayahRepeat, ar) { ayahRepeat = it; changed() }
+                KidChoices(if (ar) "تكرار المقطع كله" else "Repeat the whole part", listOf(1, 2, 3, 0), rangeRepeat, ar) { rangeRepeat = it; changed() }
+                Row(Modifier.fillMaxWidth().clickable { pause = !pause; changed() }, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (ar) "🎤 مهلة للترديد" else "🎤 Time to repeat", fontWeight = FontWeight.Bold, color = brown)
+                        Text(if (ar) "سكوت بعد كل آية بطولها ليردّدها الطفل" else "A pause after each ayah, as long as it, for the child to repeat", fontSize = 13.sp, color = gold)
+                    }
+                    androidx.compose.material3.Switch(checked = pause, onCheckedChange = { pause = it; changed() })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KidStepper(label: String, value: Int, min: Int, max: Int, ar: Boolean, modifier: Modifier, onChange: (Int) -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFF7E0)).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, fontSize = 13.sp, color = Color(0xFF8A5A00))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { if (value > min) onChange(value - 1) }, enabled = value > min) { Text("−", fontSize = 22.sp) }
+            Text(if (ar) arabicDigits(value) else "$value", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+            TextButton(onClick = { if (value < max) onChange(value + 1) }, enabled = value < max) { Text("+", fontSize = 22.sp) }
+        }
+    }
+}
+
+@Composable
+private fun KidChoices(label: String, options: List<Int>, value: Int, ar: Boolean, onPick: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { o ->
+                val on = o == value
+                Surface(
+                    color = if (on) Color(0xFFE8B23A) else Color(0xFFFFF7E0), shape = RoundedCornerShape(50),
+                    modifier = Modifier.clickable { onPick(o) },
+                ) {
+                    Text(
+                        if (o == 0) "∞" else if (ar) "${arabicDigits(o)}×" else "×$o",
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                        color = if (on) Color.White else Color(0xFF8A5A00),
+                    )
                 }
             }
         }
