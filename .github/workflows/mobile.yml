@@ -31,6 +31,12 @@ jobs:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
+      - name: Teaching-mushaf audio (kids repeat after the sheikh) — which recordings exist
+        continue-on-error: true
+        run: |
+          curl -sL https://everyayah.com/recitations_ayat.html | grep -ioE "[^<>]{0,80}(teacher|muallim|mu'allim|kids|children|child)[^<>]{0,80}" | head -20 || true
+          curl -sL https://everyayah.com/data/ | grep -ioE 'href="[^"]*(teach|muallim|kid|child)[^"]*"' | head -20 || true
+          for d in Minshawy_Teacher_128kbps Husary_Muallim_128kbps Minshawy_Murattal_128kbps; do echo "$d $(curl -s -o /dev/null -w '%{http_code} %{size_download}' https://everyayah.com/data/$d/001001.mp3) $(curl -s -o /dev/null -w '%{http_code} %{size_download}' https://everyayah.com/data/$d/114001.mp3)"; done
       - name: Version (apps/mobile/version.properties)
         run: |
           echo "VERSION_NAME=$(grep ^versionName= version.properties | cut -d= -f2 | tr -d ' ')" >> "$GITHUB_ENV"

@@ -139,8 +139,8 @@ object Prayer {
                 val at = runCatching { Instant.parse(t.iso) }.getOrNull() ?: return@mapNotNull null
                 if (at <= now) return@mapNotNull null
                 // Sunrise: a reminder only (no adhan). The alarm side recognises it by its title.
-                val title = if (name == "sunrise") { if (lang == "ar") "حان الآن موعد الشروق" else "Sunrise time" }
-                    else if (lang == "ar") "حان الآن موعد أذان ${nameAr(name)}" else "Time for the ${nameEn(name)} adhan"
+                // Just the prayer's name (the alarm side recognises Fajr and sunrise by it).
+                val title = if (lang == "ar") nameAr(name) else nameEn(name)
                 val body = if (lang == "ar") "${t.local} · ${p.label}" else "${t.local} · ${p.label}"
                 com.tilawaspace.app.PrayerAlert(at.toEpochMilliseconds(), title, body, adhan = mode == AlertMode.ADHAN)
             }

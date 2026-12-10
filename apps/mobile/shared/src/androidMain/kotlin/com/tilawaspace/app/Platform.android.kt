@@ -703,8 +703,8 @@ class AdhanReceiver : BroadcastReceiver() {
                 val channel = if (full) AdhanService.soundChannel(ctx, title) else { PrayerAlarms.ensureChannel(ctx); PrayerAlarms.CHANNEL }
                 val stopPi = PendingIntent.getBroadcast(ctx, 8102, Intent(ctx, AdhanReceiver::class.java).setAction(AdhanReceiver.STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 val n = NotificationCompat.Builder(ctx, channel)
-                    .addAction(0, if (runCatching { isArabic() }.getOrDefault(true)) "إيقاف الأذان" else "Stop adhan", stopPi)
-                    .setDeleteIntent(stopPi)
+                    // "Stop adhan" only when this notification really plays the adhan (not for a notification only).
+                    .apply { if (full) addAction(0, if (runCatching { isArabic() }.getOrDefault(true)) "إيقاف الأذان" else "Stop adhan", stopPi).setDeleteIntent(stopPi) }
                     .setSmallIcon(AndroidPlatform.notificationIcon(ctx))
                     .setContentTitle(intent.getStringExtra("title") ?: "")
                     .setContentText(intent.getStringExtra("body") ?: "")
