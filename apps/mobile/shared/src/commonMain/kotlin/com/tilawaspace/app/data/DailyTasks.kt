@@ -206,9 +206,18 @@ object DailyTasks {
     private fun key(date: LocalDate) = "tasks.day.$date"
     private val countsSer = MapSerializer(String.serializer(), Int.serializer())
 
-    fun counts(date: LocalDate): Map<String, Int> = AppState.pref(key(date))?.let {
+    fun counts(date: LocalDate): Map<String, Int> = if (Demo.on) demoCounts(date) else AppState.pref(key(date))?.let {
         runCatching { json.decodeFromString(countsSer, it) }.getOrNull()
     }.orEmpty()
+
+    /** Sample progress for the store screenshots (demo mode): a week of prayers kept, today half done. */
+    private fun demoCounts(date: LocalDate): Map<String, Int> {
+        val back = (today().toEpochDays() - date.toEpochDays())
+        if (back < 0) return emptyMap()
+        val five = FIVE.associateWith { 1 }
+        return if (back == 0) mapOf("fajr" to 1, "dhuhr" to 1, "sunrise" to 1, "morning" to 1, "wird" to 1, "parents" to 1, "istighfar" to 63)
+        else five + listOf("morning", "evening", "wird", "istighfar", "witr", "rawatib").take((6 - back.toInt()).coerceAtLeast(1)).associateWith { if (it == "istighfar") 100 else 1 }
+    }
 
     private fun save(date: LocalDate, m: Map<String, Int>) {
         AppState.setPref(key(date), json.encodeToString(countsSer, m.filterValues { it > 0 }))
