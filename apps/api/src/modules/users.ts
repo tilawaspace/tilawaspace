@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { verifyGoogleIdToken } from "../lib/google.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
@@ -54,9 +55,13 @@ usersRouter.patch("/me", requireAuth, async (req, res) => {
  * to it. Confirmed with the password, or (for Google-only accounts) by typing the username.
  */
 usersRouter.delete("/me", requireAuth, async (req, res) => {
-  const { password, confirm } = z.object({ password: z.string().optional(), confirm: z.string().optional() }).parse(req.body ?? {});
+  const { password, confirm, googleIdToken } = z
+    .object({ password: z.string().optional(), confirm: z.string().optional(), googleIdToken: z.string().max(4096).optional() })
+    .parse(req.body ?? {});
   const user = await prisma.user.findUniqueOrThrow({ where: { id: me(req).id } });
-  if (user.passwordSet) {
+  // A Google-linked account can also confirm by signing in with that Google account (no old password needed).
+  const byGoogle = !!googleIdToken && !!user.googleUid && (await verifyGoogleIdToken(googleIdToken)).uid === user.googleUid;
+  if (byGoogle) { /* confirmed */ } else if (user.passwordSet) {
     if (!password || !(await verifyPassword(password, user.passwordHash))) throw badRequest("Wrong password");
   } else if ((confirm ?? "").trim().toLowerCase() !== user.username) {
     throw badRequest("Type your username to confirm");

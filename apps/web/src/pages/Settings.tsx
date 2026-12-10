@@ -1,7 +1,7 @@
 import { PasswordInput } from "../components/PasswordInput";
 import { askConfirm, showNotice } from "../components/ConfirmDialog";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, kindOf, mediaUrl, uploadWithProgress } from "../lib/api";
 import { FilePick } from "../components/FilePick";
@@ -319,10 +319,11 @@ function NotificationsForm({ me }: { me: Me }) {
 function SecurityForm({ me }: { me: Me }) {
   const { t } = useI18n();
   const [f, setF] = useState({ currentPassword: "", newPassword: "" });
+  const [gProof, setGProof] = useState<string | null>(null);
   const { setTokenAndRefresh, refresh } = useAuth();
   const m = useMutation({
-    mutationFn: () => api<{ token: string }>("/auth/change-password", { body: f }),
-    onSuccess: (r) => { setTokenAndRefresh(r.token); setF({ currentPassword: "", newPassword: "" }); },
+    mutationFn: () => api<{ token: string }>("/auth/change-password", { body: { ...f, googleIdToken: gProof ?? undefined } }),
+    onSuccess: (r) => { setTokenAndRefresh(r.token); setF({ currentPassword: "", newPassword: "" }); setGProof(null); },
   });
   const link = useMutation({
     mutationFn: async () => api("/auth/google/link", { body: { idToken: await googleIdToken() } }),
@@ -347,9 +348,16 @@ function SecurityForm({ me }: { me: Me }) {
       <form className="card stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
         <strong>{me.hasPassword ? t("settings.changePassword") : t("settings.setPassword")}</strong>
         {!me.hasPassword && <p className="small muted">{t("settings.setPasswordHint")}</p>}
-        {me.hasPassword && (
+        {me.hasPassword && !gProof && (
           <Field label={t("settings.currentPassword")}><PasswordInput required autoComplete="current-password" value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} /></Field>
         )}
+        {me.hasPassword && !gProof && (
+          <div className="row gap-sm wrap">
+            {me.googleLinked && <button type="button" className="btn-link small" onClick={async () => { try { setGProof(await googleIdToken()); } catch { /* cancelled */ } }}>{t("account.confirmWithGoogle")}</button>}
+            <Link className="btn-link small" to="/forgot-password">{t("forgot.link")}</Link>
+          </div>
+        )}
+        {gProof && <p className="small ok-text">✓ {t("account.googleConfirmed")}</p>}
         <Field label={t("settings.newPassword")}><PasswordInput required minLength={8} autoComplete="new-password" value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} /></Field>
         <SaveBar m={m} />
       </form>
@@ -366,7 +374,7 @@ function DeleteAccount({ me }: { me: Me }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const del = useMutation({
-    mutationFn: () => api("/users/me", { method: "DELETE", body: me.hasPassword ? { password: value } : { confirm: value } }),
+    mutationFn: (googleToken?: string) => api("/users/me", { method: "DELETE", body: googleToken ? { googleIdToken: googleToken } : me.hasPassword ? { password: value } : { confirm: value } }),
     onSuccess: () => {
       // Leave the (signed-in only) settings page first, then sign out.
       nav("/", { replace: true });
@@ -384,12 +392,20 @@ function DeleteAccount({ me }: { me: Me }) {
       {!open ? (
         <button type="button" className="btn btn-danger-outline" onClick={() => setOpen(true)}><Trash size={17} /> {t("account.deleteButton")}</button>
       ) : (
-        <form className="stack" onSubmit={(e) => { e.preventDefault(); void askConfirm({ message: t("account.deleteFinal"), danger: true, confirmLabel: t("account.deleteTitle") }).then((ok) => ok && del.mutate()); }}>
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); void askConfirm({ message: t("account.deleteFinal"), danger: true, confirmLabel: t("account.deleteTitle") }).then((ok) => ok && del.mutate(undefined)); }}>
           <Field label={me.hasPassword ? t("account.confirmPassword") : t("account.confirmUsername", { username: me.username })}>
             {me.hasPassword
               ? <PasswordInput required autoComplete="current-password" value={value} onChange={(e) => setValue(e.target.value)} />
               : <input required dir="ltr" autoCapitalize="none" value={value} onChange={(e) => setValue(e.target.value)} />}
           </Field>
+          {me.googleLinked && (
+            <button type="button" className="btn-link small danger-text" onClick={async () => {
+              try {
+                const tok = await googleIdToken();
+                if (await askConfirm({ message: t("account.deleteFinal"), danger: true, confirmLabel: t("account.deleteTitle") })) del.mutate(tok);
+              } catch (e) { if (!isPopupCancel(e)) throw e; }
+            }}>{t("account.confirmWithGoogle")}</button>
+          )}
           <ErrorBox error={del.error} />
           <div className="row gap-sm wrap">
             <button className="btn btn-danger" disabled={del.isPending || !value}><Trash size={17} /> {t("account.deleteButton")}</button>

@@ -63,6 +63,9 @@ object AppState {
         Push.register()    // this phone receives the member's notifications
     }
 
+    /** A new session token (after a password change the server signs out the other devices). */
+    fun replaceToken(token: String) { settings.putString(KEY_TOKEN, token) }
+
     fun setMe(me: Me) {
         _me.value = me
         settings.putString(KEY_ME, json.encodeToString(me))
