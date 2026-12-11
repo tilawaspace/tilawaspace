@@ -99,6 +99,8 @@ actual object GoogleAuth {
     }
 
     private var bridgeJob: kotlinx.coroutines.Job? = null
+    /** Set after an unfinished native attempt: the next tap goes straight to the website sign-in. */
+    private var preferWebsite = false
 
     /** SHA-1 of the certificate this install is signed with (Play-signed vs. our key). */
     private fun signingSha1(ctx: Context): String = runCatching {
@@ -170,6 +172,7 @@ actual object GoogleAuth {
         val act = AndroidPlatform.activity?.get()
         val clientId = act?.let { webClientId(it) }
         if (act == null || clientId == null) { onResult(null, if (com.tilawaspace.app.data.AppState.lang.value != "en") "تسجيل الدخول بـ Google غير متاح حاليًا." else "Google sign-in isn't available right now."); return }
+        if (preferWebsite) { preferWebsite = false; websiteSignIn(act, onResult, null); return }
         MainScope().launch {
             try {
                 val request = GetCredentialRequest.Builder()
@@ -190,8 +193,13 @@ actual object GoogleAuth {
                 // it doesn't recognise this build's signing key) arrive as a cancel too.
                 val msg = e.message.orEmpty()
                 android.util.Log.w("GoogleAuth", "Credential Manager cancel: $msg")
-                if (msg.contains("user", true) && !msg.contains("reauth", true)) onResult(null, null)
-                else websiteSignIn(act, onResult, e)
+                if (msg.contains("user", true) && !msg.contains("reauth", true)) {
+                    // Maybe a real "back", maybe Google failing quietly: never stay silent —
+                    // say so, and send the next tap to the website sign-in, which always works.
+                    preferWebsite = true
+                    val ar = AppState.lang.value != "en"
+                    onResult(null, if (ar) "لم يكتمل تسجيل الدخول بـ Google. اضغط الزر مرة أخرى للمتابعة عبر المتصفح." else "Google sign-in didn't finish. Tap the button again to continue in the browser.")
+                } else websiteSignIn(act, onResult, e)
             } catch (e: Exception) {
                 android.util.Log.w("GoogleAuth", "Credential Manager failed (${e::class.simpleName}): ${e.message}")
                 websiteSignIn(act, onResult, e)
