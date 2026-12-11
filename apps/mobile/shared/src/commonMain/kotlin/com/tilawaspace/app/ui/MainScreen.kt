@@ -106,6 +106,8 @@ fun MainScreen() {
     val quranPlaying by QuranPlayer.playing.collectAsState()
     val quranFailed by QuranPlayer.failed.collectAsState()
     val quranMissing by QuranPlayer.offlineMissing.collectAsState()
+    // Signed out while on "Profile" (logout, deleted account, expired session): back to Home, never a blank tab.
+    LaunchedEffect(me == null) { if (me == null && tab == 4) tab = 0 }
     val onTab: (Int) -> Unit = { i ->
         when {
             i == 2 -> if (me == null) nav.push(Screen.Login) else nav.push(Screen.Compose)
@@ -201,7 +203,15 @@ fun MainScreen() {
                 0 -> androidx.compose.runtime.key(feedKey) { FeedScreen(padding, feedList, feedRefresh) }
                 1 -> QuranScreen(padding)
                 3 -> PrayerScreen(padding)
-                4 -> me?.let { ProfileScreen(it.username, asTab = true, contentPadding = padding) }
+                4 -> if (me != null) ProfileScreen(me!!.username, asTab = true, contentPadding = padding)
+                     else androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(padding)) {
+                         EmptyState(t(Str("سجّل الدخول لعرض حسابك ومنشوراتك.", "Sign in to see your profile and posts."))) {
+                             Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                                 androidx.compose.material3.Button(onClick = { nav.push(Screen.Login) }) { Text(t(T.login)) }
+                                 androidx.compose.material3.OutlinedButton(onClick = { nav.push(Screen.Register) }) { Text(t(T.register)) }
+                             }
+                         }
+                     }
             }
         }
     }
