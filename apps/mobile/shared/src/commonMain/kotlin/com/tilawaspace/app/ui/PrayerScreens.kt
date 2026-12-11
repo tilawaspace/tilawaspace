@@ -571,6 +571,14 @@ private fun AdhanReadiness() {
         )
         TextButton(onClick = { PrayerAlarms.openBatterySettings() }) { Text(if (ar) "الإعدادات" else "Settings") }
     }
+    // A real test: the same alarm, receiver and adhan as at prayer time, 10 seconds from now —
+    // lock the phone meanwhile to check it sounds with the screen off.
+    var testing by remember { mutableStateOf(false) }
+    LaunchedEffect(testing) { if (testing) { delay(15_000); testing = false } }
+    OutlinedButton(onClick = { PrayerAlarms.test(fajr = false, seconds = 10); testing = true }, modifier = Modifier.fillMaxWidth()) {
+        Text(if (testing) (if (ar) "سيُرفع الأذان بعد 10 ثوانٍ — اقفل الشاشة الآن" else "The adhan plays in 10 seconds — lock the screen now")
+             else (if (ar) "🔔 جرّب الأذان الآن (بعد 10 ثوانٍ)" else "🔔 Test the adhan (in 10 seconds)"))
+    }
 }
 
 /** Listen button: a spinner while the recording loads, stop while it plays; the play arrow follows the reading direction. */

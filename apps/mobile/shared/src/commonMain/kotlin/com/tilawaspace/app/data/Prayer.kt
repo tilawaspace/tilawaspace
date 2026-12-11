@@ -120,7 +120,7 @@ object Prayer {
      * Schedule the adhan alerts of the next [days] days. Called when alerts are turned on and every
      * time the app opens, so the alerts keep going without the app being opened each day.
      */
-    suspend fun scheduleAlerts(lang: String, days: Int = 10): Int {
+    suspend fun scheduleAlerts(lang: String, days: Int = 30): Int {
         val p = place() ?: return 0
         val tz = runCatching { TimeZone.of(p.tz) }.getOrDefault(TimeZone.currentSystemDefault())
         val today = Clock.System.todayIn(tz)

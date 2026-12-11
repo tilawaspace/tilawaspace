@@ -99,9 +99,12 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     // Notification taps open the matching screen.
     val pendingLink by DeepLinks.pending.collectAsState()
     LaunchedEffect(pendingLink) { pendingLink?.let { navigator.openLink(it); DeepLinks.consumed() } }
+    // The adhan needs "Alarms & reminders" (off by default on Android 14+ for store installs): ask at once.
+    var askExact by remember { mutableStateOf(false) }
     // Keep the adhan alerts topped up for the coming days each time the app opens.
     LaunchedEffect(Unit) {
         if (Prayer.alertsOn && Prayer.place() != null) PrayerAlarms.requestPermission()
+        if (Prayer.alertsOn && Prayer.place() != null && com.tilawaspace.app.data.Adhan.full && !PrayerAlarms.exactAllowed()) askExact = true
         // "My location" saved without a name: look up the short place name (for the prayer screen and widget).
         Prayer.place()?.let { p ->
             if (AppState.pref("prayer.city") == null && (p.label.isBlank() || p.label == "موقعي الحالي" || p.label == "My location"))
@@ -142,6 +145,16 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                 return@TilawaTheme
             }
             PlatformBackHandler(enabled = navigator.canGoBack) { navigator.pop() }
+            if (askExact) {
+                val ar = lang == "ar"
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { askExact = false },
+                    title = { androidx.compose.material3.Text(if (ar) "اسمح بتشغيل الأذان في وقته" else "Let the adhan play on time") },
+                    text = { androidx.compose.material3.Text(if (ar) "ليُرفع الأذان بالصوت في وقته حتى والهاتف مقفول، فعّل إذن «المنبهات والتذكيرات» للتطبيق. مرة واحدة فقط." else "So the adhan sounds on time even when the phone is locked, allow \"Alarms & reminders\" for the app. Just once.") },
+                    confirmButton = { androidx.compose.material3.Button(onClick = { askExact = false; PrayerAlarms.requestExact() }) { androidx.compose.material3.Text(if (ar) "السماح الآن" else "Allow now") } },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { askExact = false }) { androidx.compose.material3.Text(if (ar) "لاحقًا" else "Later") } },
+                )
+            }
             Box(Modifier.fillMaxSize().background(Tilawa.colors.bg)) {
               // The connection strip sits at the top and pushes the screen down (it never covers the content).
               androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {

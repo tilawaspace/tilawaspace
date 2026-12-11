@@ -129,8 +129,11 @@ class AdhanService : Service() {
         if (wake?.isHeld != true) {
             wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tilawa:adhan").apply { acquire(10 * 60_000L) }
         }
-        val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        // Alarm volume (heard on silent/vibrate, like an alarm clock). If the alarm volume is all the way
+        // down but media isn't, use the media volume instead so the adhan is never silent.
+        val alarmMuted = runCatching { am.getStreamVolume(AudioManager.STREAM_ALARM) == 0 && am.getStreamVolume(AudioManager.STREAM_MUSIC) > 0 }.getOrDefault(false)
+        val attrs = AudioAttributes.Builder().setUsage(if (alarmMuted) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         if (Build.VERSION.SDK_INT >= 26 && focus == null) {
             focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build().also { am.requestAudioFocus(it) }
         }
@@ -160,6 +163,10 @@ class AdhanService : Service() {
         player = mp
         var started = false
         fun next() { if (player === mp) { stopPlayer(); if (started) stopSelf() else start(sources.drop(1), attrs) } }
+        // A source that doesn't start within a few seconds (slow or no internet for a voice that isn't
+        // downloaded yet) is skipped: the adhan inside the app plays instead — never silence.
+        val local = uri.scheme == null || uri.scheme == "file" || uri.scheme == "android.resource" || uri.scheme == "content"
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (player === mp && !started) { android.util.Log.w("TilawaAdhan", "source too slow: $uri"); next() } }, if (local) 5_000 else 8_000)
         runCatching {
             mp.setAudioAttributes(attrs)
             mp.setDataSource(this, uri)

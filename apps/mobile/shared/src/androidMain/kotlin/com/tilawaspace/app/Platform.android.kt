@@ -587,14 +587,25 @@ actual object PrayerAlarms {
             if (at <= now) continue
             val extras = Intent().putExtra("title", o.getString("title")).putExtra("body", o.getString("body")).putExtra("id", i).putExtra("adhan", o.optBoolean("adhan", true))
             val pi = pending(ctx, i, extras, PendingIntent.FLAG_UPDATE_CURRENT) ?: continue
-            val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
-            runCatching {
-                if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            }
+            arm(ctx, am, at, pi, adhan = o.optBoolean("adhan", true) && !AdhanService.isSunrise(o.getString("title")))
             i++
         }
         prefs.edit().putInt("count", i).apply()
+    }
+
+    /**
+     * Arm one alert. The adhan uses an alarm-clock alarm (setAlarmClock) — the same kind as the clock app:
+     * never delayed by Doze or battery savers (also on Xiaomi/Samsung…), and it lets the app start the adhan
+     * service from the background. Other alerts use an exact alarm. Without the "Alarms & reminders"
+     * permission, the closest allowed (inexact) alarm — the adhan then sounds through its notification.
+     */
+    internal fun arm(ctx: Context, am: AlarmManager, at: Long, pi: PendingIntent, adhan: Boolean) {
+        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        val ok = exact && runCatching {
+            if (adhan) am.setAlarmClock(AlarmManager.AlarmClockInfo(at, AndroidPlatform.launchIntent(ctx)), pi)
+            else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }.isSuccess
+        if (!ok) runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
     }
 
     internal fun ensureChannel(ctx: Context) {
@@ -661,9 +672,7 @@ actual object PrayerAlarms {
         val pi = PendingIntent.getBroadcast(ctx, 8999, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val at = System.currentTimeMillis() + seconds * 1000L
-        runCatching {
-            if (exactAllowed()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        }
+        arm(ctx, am, at, pi, adhan = true)
     }
 }
 
