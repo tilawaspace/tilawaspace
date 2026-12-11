@@ -82,7 +82,6 @@ fun SettingsScreen() {
                     dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(t(T.cancel)) } },
                 )
             }
-            DuaLine()
         }
     }
 }

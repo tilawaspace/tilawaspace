@@ -114,7 +114,7 @@ fun Labeled(label: String, content: @Composable () -> Unit) {
     }
 }
 
-/** "نسألكم الدعاء لي ولوالديّ بظهر الغيب 🤲" — a quiet line at the end of the menu, settings and daily tasks. */
+/** "نسألكم الدعاء لي ولوالديّ بظهر الغيب 🤲" — a quiet line at the end of the menu (its only place). */
 @Composable
 fun DuaLine(modifier: Modifier = Modifier) = Text(
     t(Str("نسألكم الدعاء لي ولوالديّ بظهر الغيب 🤲", "Please remember me and my parents in your prayers 🤲")),

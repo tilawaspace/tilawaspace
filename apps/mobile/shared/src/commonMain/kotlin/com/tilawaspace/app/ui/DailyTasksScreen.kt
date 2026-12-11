@@ -205,7 +205,6 @@ fun DailyTasksScreen() {
                     color = c.muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 )
             }
-            item { DuaLine() }
         }
         lockedMsg?.let { m ->
             Surface(
