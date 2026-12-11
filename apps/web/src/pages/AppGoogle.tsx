@@ -24,8 +24,7 @@ export function AppGooglePage() {
     try {
       const idToken = await googleIdToken();
       await api("/auth/google/handoff", { body: { challenge, idToken } });
-      setState("done");
-      setTimeout(back, 400);
+      setState("done"); // the app closes this sheet by itself within a moment
     } catch (e) {
       setState(isPopupCancel(e) ? "idle" : "error");
     }

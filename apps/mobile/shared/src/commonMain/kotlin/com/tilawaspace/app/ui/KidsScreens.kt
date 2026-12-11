@@ -347,11 +347,11 @@ private fun PinDialog(setting: Boolean, onDismiss: () -> Unit, onOk: () -> Unit)
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (setting) Text(t(T3.setPin), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                PinBoxes(pin, { pin = it; error = null }, error = error != null)
+                PinBoxes(pin, { pin = it; error = null }, error = error != null, maxLength = if (setting) 4 else 6)
                 error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
             }
         },
-        confirmButton = { Button(enabled = pin.length >= 4 && !busy, onClick = { submit() }) { Text(t(T.verify)) } },
+        confirmButton = { Button(enabled = (if (setting) pin.length == 4 else pin.length >= 4) && !busy, onClick = { submit() }) { Text(t(T.verify)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t(T.cancel)) } },
     )
 }
@@ -824,7 +824,7 @@ private fun PinCard() {
                         }
                         !forgot -> {
                             Text(if (ar) "أدخل الرقم السري الحالي" else "Enter the current PIN", style = MaterialTheme.typography.bodySmall)
-                            PinBoxes(current, { current = it; error = null }, error = error != null)
+                            PinBoxes(current, { current = it; error = null }, error = error != null, maxLength = 6)
                             TextButton(onClick = { forgot = true; error = null }) { Text(if (ar) "نسيت الرقم السري؟" else "Forgot the PIN?") }
                         }
                         info?.passwordSet == true && !viaGoogle -> {
@@ -845,7 +845,7 @@ private fun PinCard() {
             },
             confirmButton = {
                 when {
-                    step == "new" -> Button(enabled = pin.length >= 4 && !busy, onClick = {
+                    step == "new" -> Button(enabled = pin.length == 4 && !busy, onClick = {
                         busy = true
                         scope.launch {
                             runCatching {
@@ -924,7 +924,7 @@ private fun MemoryMatch(ar: Boolean, onFinish: (Int, Int) -> Unit) {
  * at once, and an eye to show the digits. The hidden text field takes the input; tapping the boxes refocuses it.
  */
 @Composable
-internal fun PinBoxes(value: String, onChange: (String) -> Unit, autoFocus: Boolean = true, error: Boolean = false, length: Int = 6) {
+internal fun PinBoxes(value: String, onChange: (String) -> Unit, autoFocus: Boolean = true, error: Boolean = false, length: Int = 4, maxLength: Int = length) {
     val c = Tilawa.colors
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -934,7 +934,7 @@ internal fun PinBoxes(value: String, onChange: (String) -> Unit, autoFocus: Bool
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Box(contentAlignment = Alignment.Center) {
                 androidx.compose.foundation.text.BasicTextField(
-                    value, { v -> onChange(v.filter(Char::isDigit).take(length)) },
+                    value, { v -> onChange(v.filter(Char::isDigit).take(maxLength)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.size(1.dp).focusRequester(focus),
@@ -947,11 +947,13 @@ internal fun PinBoxes(value: String, onChange: (String) -> Unit, autoFocus: Bool
                         runCatching { focus.requestFocus() }; keyboard?.show()
                     },
                 ) {
-                    repeat(length) { i ->
+                    // PINs are 4 digits; older 5–6 digit PINs can still be typed (a box appears per extra digit).
+                    val boxes = value.length.coerceIn(length, maxLength)
+                    repeat(boxes) { i ->
                         val filled = i < value.length
-                        val current = i == value.length.coerceAtMost(length - 1) && value.length < length
+                        val current = i == value.length.coerceAtMost(boxes - 1) && value.length < boxes
                         Box(
-                            Modifier.size(width = 42.dp, height = 52.dp).clip(RoundedCornerShape(12.dp))
+                            Modifier.size(width = if (boxes <= 4) 54.dp else 42.dp, height = if (boxes <= 4) 60.dp else 52.dp).clip(RoundedCornerShape(12.dp))
                                 .background(if (filled) c.brandSoft else c.surface2)
                                 .border(
                                     if (current || error) 2.dp else 1.dp,

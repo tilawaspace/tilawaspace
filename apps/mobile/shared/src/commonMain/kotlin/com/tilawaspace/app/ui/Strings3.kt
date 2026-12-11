@@ -65,7 +65,7 @@ object T3 {
     val juzAmma = Str("جزء عمّ", "Juz Amma")
     val kidsMode = Str("وضع الأطفال", "Kids mode")
     val enterPin = Str("أدخل الرقم السري", "Enter the PIN")
-    val setPin = Str("اختر رقمًا سريًا (4–6 أرقام) لحماية الخروج من وضع الأطفال", "Choose a 4–6 digit PIN to lock leaving kids mode")
+    val setPin = Str("اختر رقمًا سريًا من 4 أرقام لحماية الخروج من وضع الأطفال", "Choose a 4-digit PIN to lock leaving kids mode")
     val exitKids = Str("خروج", "Exit")
     val play = Str("العب", "Play")
     val gameSurahOrder = Str("ترتيب السور", "Surah order")

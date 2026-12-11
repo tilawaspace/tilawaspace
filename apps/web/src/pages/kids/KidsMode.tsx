@@ -26,7 +26,7 @@ function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => 
     <Modal open={open} onClose={onClose} title={t("kids.exitTitle")}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
         <p className="muted small">{t("kids.exitHelp")}</p>
-        <PinBoxes value={pin} onChange={setPin} label={t("kids.pin")} />
+        <PinBoxes value={pin} onChange={setPin} maxLength={6} label={t("kids.pin")} />
         <ErrorBox error={m.error} />
         <button className="btn btn-primary" disabled={pin.length < 4 || m.isPending}>{t("kids.unlock")}</button>
       </form>

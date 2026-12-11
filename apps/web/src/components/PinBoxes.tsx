@@ -5,9 +5,11 @@ import { useI18n } from "../lib/i18n";
  * A PIN entry made of digit boxes. One real (transparent) input sits on top so the
  * phone's number pad, paste and password managers all work; focus is taken on open.
  */
-export function PinBoxes({ value, onChange, length = 6, autoFocus = true, label, autoComplete = "off" }: {
-  value: string; onChange: (v: string) => void; length?: number; autoFocus?: boolean; label?: string; autoComplete?: string;
+export function PinBoxes({ value, onChange, length = 4, maxLength = length, autoFocus = true, label, autoComplete = "off" }: {
+  value: string; onChange: (v: string) => void; length?: number; maxLength?: number; autoFocus?: boolean; label?: string; autoComplete?: string;
 }) {
+  // PINs are 4 digits; when checking, an older 5–6 digit PIN can still be typed (a box per extra digit).
+  const boxes = Math.min(Math.max(value.length, length), maxLength);
   const { lang } = useI18n();
   const ref = useRef<HTMLInputElement>(null);
   const [show, setShow] = useState(false);
@@ -20,9 +22,9 @@ export function PinBoxes({ value, onChange, length = 6, autoFocus = true, label,
   return (
     <div className="pin-wrap">
       <div className="pin-boxes" dir="ltr" onClick={() => ref.current?.focus()}>
-        {Array.from({ length }, (_, i) => {
+        {Array.from({ length: boxes }, (_, i) => {
           const ch = value[i];
-          const active = focused && (i === value.length || (value.length === length && i === length - 1));
+          const active = focused && (i === value.length || (value.length === boxes && i === boxes - 1));
           return (
             <span key={i} className={`pin-box${ch ? " filled" : ""}${active ? " active" : ""}`} aria-hidden>
               {ch ? (show ? ch : "●") : ""}
@@ -35,13 +37,13 @@ export function PinBoxes({ value, onChange, length = 6, autoFocus = true, label,
           inputMode="numeric"
           pattern="[0-9]*"
           type={show ? "text" : "password"}
-          maxLength={length}
+          maxLength={maxLength}
           autoComplete={autoComplete}
           value={value}
           aria-label={label}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, length))}
+          onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, maxLength))}
         />
       </div>
       <button type="button" className="btn-link small" onClick={() => { setShow((s) => !s); ref.current?.focus(); }}>

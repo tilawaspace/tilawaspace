@@ -50,6 +50,7 @@ const AR: Record<string, string> = {
   "Wrong PIN": "الرقم السري غير صحيح.",
   "No PIN set": "لم يُعيَّن رقم سري بعد.",
   "PIN must be 4–6 digits": "الرقم السري من 4 إلى 6 أرقام.",
+  "The PIN must be 4 digits": "الرقم السري 4 أرقام.",
   "Enter the current PIN (or your account password)": "أدخل الرقم السري الحالي (أو كلمة مرور حسابك).",
   "Enter the current PIN (or confirm with Google)": "أدخل الرقم السري الحالي (أو أكّد بحساب Google).",
   "Too many wrong attempts. Try again in 15 minutes, or sign in again with your password.": "محاولات خاطئة كثيرة. حاول بعد 15 دقيقة أو سجّل الدخول من جديد.",

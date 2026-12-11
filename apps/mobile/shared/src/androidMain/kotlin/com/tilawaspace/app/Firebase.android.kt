@@ -99,6 +99,7 @@ actual object GoogleAuth {
     }
 
     private var bridgeJob: kotlinx.coroutines.Job? = null
+    private const val TAB_REQUEST = 7531
     /** Set after an unfinished native attempt: the next tap goes straight to the website sign-in. */
     private var preferWebsite = false
 
@@ -134,10 +135,28 @@ actual object GoogleAuth {
         val verifier = b64(rnd)
         val challenge = b64(java.security.MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
         val url = "${com.tilawaspace.app.data.SITE}/app-google?c=$challenge&lang=${AppState.lang.value}&d=${android.net.Uri.encode(diagnostic(act, cause))}"
+        // Inside the app: a Custom Tab sheet over the app (Google's approved in-app sign-in surface;
+        // a WebView is refused by Google). Falls back to the browser when no Custom Tabs browser exists.
+        val uri = android.net.Uri.parse(url)
+        var inApp = false
         try {
-            act.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val h = (act.resources.displayMetrics.heightPixels * 0.9).toInt()
+            val tab = androidx.browser.customtabs.CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .setUrlBarHidingEnabled(true)
+                .setInitialActivityHeightPx(h, androidx.browser.customtabs.CustomTabsIntent.ACTIVITY_HEIGHT_ADJUSTABLE)
+                .setToolbarCornerRadiusDp(16)
+                .build()
+            tab.intent.data = uri
+            @Suppress("DEPRECATION")
+            act.startActivityForResult(tab.intent, TAB_REQUEST)
+            inApp = true
         } catch (e: Exception) {
-            onResult(null, failText(e)); return
+            try {
+                act.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e2: Exception) {
+                onResult(null, failText(e2)); return
+            }
         }
         // Back in the app without finishing on the website → stop waiting shortly after.
         var backAt = 0L
@@ -158,7 +177,12 @@ actual object GoogleAuth {
                 while (System.currentTimeMillis() < until) {
                     kotlinx.coroutines.delay(1500)
                     val token = runCatching { AppState.api.claimGoogleHandoff(verifier) }.getOrNull()
-                    if (token != null) { onResult(token, null); return@launch }
+                    if (token != null) {
+                        // Close the sign-in sheet and bring the app back in front.
+                        if (inApp) runCatching { act.finishActivity(TAB_REQUEST) }
+                        else runCatching { act.startActivity(Intent(act, act.javaClass).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+                        onResult(token, null); return@launch
+                    }
                     if (backAt > 0 && System.currentTimeMillis() - backAt > 20_000) break
                 }
                 onResult(null, null)

@@ -302,7 +302,7 @@ kidsRouter.put("/pin", async (req, res) => {
   const user = me(req);
   const { pin, currentPin, password, googleIdToken } = z
     .object({
-      pin: z.string().regex(/^\d{4,6}$/, "PIN must be 4–6 digits"),
+      pin: z.string().regex(/^\d{4}$/, "The PIN must be 4 digits"),
       currentPin: z.string().max(6).optional(),
       password: z.string().optional(),
       googleIdToken: z.string().max(4096).optional(),

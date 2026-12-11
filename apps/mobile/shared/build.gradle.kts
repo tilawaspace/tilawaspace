@@ -70,6 +70,8 @@ kotlin {
                 implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
                 implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+                // Google sign-in fallback shown inside the app (Custom Tab) instead of the external browser.
+                implementation("androidx.browser:browser:1.8.0")
                 // Turning location on from inside the app (the system "Turn on location?" dialog) and fused location.
                 implementation("com.google.android.gms:play-services-location:21.3.0")
                 // Media-style playback notification + lock-screen controls.
