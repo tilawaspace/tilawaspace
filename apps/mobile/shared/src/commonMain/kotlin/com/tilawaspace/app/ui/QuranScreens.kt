@@ -345,11 +345,11 @@ fun PlayerBar(
         // Hairline that separates the player from the content above it.
         Box(Modifier.fillMaxWidth().height(1.dp).background(Tilawa.colors.border))
         if (onPlay == null) SurahProgress(surah, ayah, playing, seekable)
-        Row(
-            (if (insetBottom) Modifier.navigationBarsPadding() else Modifier).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Column(Modifier.weight(1f).then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)) {
+        // Two rows so the surah name always has the full width (one row left it no room on phones):
+        // the surah and reciter with the close button, then the controls centred under them.
+        Column((if (insetBottom) Modifier.navigationBarsPadding() else Modifier).padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 4.dp)) {
+          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+              Column(Modifier.weight(1f).then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)) {
                 Text(
                     if (ar) "سورة ${s.nameAr}" else s.nameTranslit,
                     fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
@@ -370,6 +370,9 @@ fun PlayerBar(
                     modifier = if (failed && offlineMissing) Modifier.clickable { alt?.let { QuranPlayer.useReciter(it) } ?: nav.push(Screen.Offline) } else Modifier,
                 )
             }
+              if (onPlay == null) IconButton(onClick = { QuranPlayer.stop() }) { Icon(PhR.X, t(T.stop)) }
+          }
+          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
             // Previous / next follow reading order (right-to-left in Arabic).
             IconButton(onClick = { QuranPlayer.skip(-1) }, enabled = onPlay == null) { Icon(PhF.SkipBack, null, Modifier.mirrorInRtl()) }
             FilledIconButton(onClick = { onPlay?.invoke() ?: QuranPlayer.toggle() }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Tilawa.colors.brand)) {
@@ -387,7 +390,7 @@ fun PlayerBar(
                     modifier = Modifier.size(22.dp).then(if (repeat == "off") Modifier else Modifier.clip(CircleShape).background(Tilawa.colors.brandSoft).padding(2.dp)),
                 )
             }
-            if (onPlay == null) IconButton(onClick = { QuranPlayer.stop() }) { Icon(PhR.X, t(T.stop)) }
+          }
         }
         }
     }
