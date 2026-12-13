@@ -40,14 +40,58 @@ fun AndroidPlatform.ensurePushChannel(ctx: Context) {
 }
 
 actual object PushPlatform {
-    actual val name: String = "ANDROID"
+    /** "HUAWEI" when this phone gets its notifications from Huawei Push Kit (no Google services). */
+    actual val name: String get() = if (usesHms()) "HUAWEI" else "ANDROID"
+
+    /**
+     * Google Play services present → Firebase (FCM). Otherwise, in the AppGallery build, Huawei Push Kit
+     * (HMS) — set up by [HmsBridge] at start. Phones with both use FCM.
+     */
+    fun usesHms(): Boolean = HmsBridge.requestToken != null && !gmsAvailable(AndroidPlatform.context)
 
     actual fun requestToken() {
         val ctx = AndroidPlatform.context
-        if (!firebaseReady(ctx)) return
         PrayerAlarms.requestPermission() // Android 13+: permission to show notifications
+        if (usesHms()) { runCatching { HmsBridge.requestToken?.invoke(ctx) }; return }
+        if (!firebaseReady(ctx)) return
         runCatching { FirebaseMessaging.getInstance().token.addOnSuccessListener { Push.onNewToken(it) } }
     }
+}
+
+/** Is Google Play services usable on this phone (not on Huawei phones sold without it)? */
+fun gmsAvailable(ctx: Context): Boolean = runCatching {
+    com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ctx) == com.google.android.gms.common.ConnectionResult.SUCCESS
+}.getOrDefault(false)
+
+/**
+ * Huawei Push Kit hook. Only the AppGallery build (androidApp "huawei" flavor) sets it, so the Google Play
+ * build carries no Huawei code. The flavor's HmsMessageService calls [Push.onNewToken] and [showPushNotification].
+ */
+object HmsBridge {
+    /** Fetch the HMS token (in the background) and hand it to Push.onNewToken. */
+    var requestToken: ((Context) -> Unit)? = null
+}
+
+/** A notification for a push received while the app is open (FCM or HMS). */
+fun showPushNotification(ctx: Context, title: String, body: String, link: String?, tag: String?) {
+    if (!AndroidPlatform.isReady()) AndroidPlatform.context = ctx.applicationContext
+    AndroidPlatform.ensurePushChannel(ctx)
+    val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.apply {
+        putExtra("link", link)
+        addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
+    val id = (tag ?: title).hashCode()
+    val pi = open?.let { PendingIntent.getActivity(ctx, id, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+    val n = NotificationCompat.Builder(ctx, "default")
+        .setSmallIcon(AndroidPlatform.notificationIcon(ctx))
+        .setContentTitle(title)
+        .setContentText(body)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setAutoCancel(true)
+        .setContentIntent(pi)
+        .build()
+    runCatching { ctx.getSystemService(NotificationManager::class.java).notify(id, n) }
 }
 
 /** Receives pushes and token refreshes from Firebase Cloud Messaging. */
@@ -59,26 +103,9 @@ class TilawaMessagingService : FirebaseMessagingService() {
 
     /** In the background Android shows the notification itself; in the foreground we show it here. */
     override fun onMessageReceived(message: RemoteMessage) {
-        if (!AndroidPlatform.isReady()) AndroidPlatform.context = applicationContext
         val title = message.notification?.title ?: message.data["title"] ?: return
         val body = message.notification?.body ?: message.data["body"] ?: ""
-        AndroidPlatform.ensurePushChannel(this)
-        val open = packageManager.getLaunchIntentForPackage(packageName)?.apply {
-            putExtra("link", message.data["link"])
-            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-        val id = (message.data["tag"] ?: message.messageId ?: title).hashCode()
-        val pi = open?.let { PendingIntent.getActivity(this, id, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
-        val n = NotificationCompat.Builder(this, "default")
-            .setSmallIcon(AndroidPlatform.notificationIcon(this))
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(pi)
-            .build()
-        runCatching { getSystemService(NotificationManager::class.java).notify(id, n) }
+        showPushNotification(this, title, body, message.data["link"], message.data["tag"] ?: message.messageId)
     }
 }
 

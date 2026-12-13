@@ -28,6 +28,19 @@ android {
         versionName = appVersion.getProperty("versionName").trim()
     }
 
+    // Two store builds of the same app: "standard" (Google Play + the website APK, Firebase push) and
+    // "huawei" (AppGallery: adds Huawei Push Kit for phones without Google services; FCM still used where available).
+    buildFeatures { buildConfig = true }
+    flavorDimensions += "store"
+    productFlavors {
+        create("standard") { dimension = "store"; isDefault = true }
+        create("huawei") {
+            dimension = "store"
+            buildConfigField("String", "HMS_APP_ID", "\"120258763\"")
+            proguardFile("proguard-huawei.pro")
+        }
+    }
+
     signingConfigs {
         create("release") {
             val store = signing("storeFile", "ANDROID_KEYSTORE_FILE")
@@ -68,4 +81,6 @@ dependencies {
     implementation(project(":shared"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-splashscreen:1.0.1")
+    // Huawei Push Kit (AppGallery build only).
+    add("huaweiImplementation", "com.huawei.hms:push:6.12.0.300")
 }

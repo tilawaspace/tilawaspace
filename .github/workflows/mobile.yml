@@ -44,6 +44,11 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: if [ -n "$GOOGLE_SERVICES_JSON" ]; then echo "$GOOGLE_SERVICES_JSON" | base64 -d > androidApp/google-services.json; fi
+      # AppGallery config (holds Huawei keys): from a secret, never committed.
+      - name: Huawei config
+        env:
+          AGCONNECT_SERVICES_JSON: ${{ secrets.AGCONNECT_SERVICES_JSON }}
+        run: if [ -n "$AGCONNECT_SERVICES_JSON" ]; then mkdir -p androidApp/src/huawei/assets; echo "$AGCONNECT_SERVICES_JSON" | base64 -d > androidApp/src/huawei/assets/agconnect-services.json; fi
       - name: Signing key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -55,25 +60,34 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :shared:desktopTest :androidApp:lintRelease :androidApp:assembleRelease :androidApp:bundleRelease
-          cp androidApp/build/outputs/apk/release/androidApp-release.apk "$RUNNER_TEMP/tilawaspace.apk"
+          ./gradlew --no-daemon :shared:desktopTest :androidApp:lintStandardRelease :androidApp:assembleStandardRelease :androidApp:bundleStandardRelease :androidApp:assembleHuaweiRelease
+          cp androidApp/build/outputs/apk/standard/release/androidApp-standard-release.apk "$RUNNER_TEMP/tilawaspace.apk"
+          cp androidApp/build/outputs/apk/huawei/release/androidApp-huawei-release.apk "$RUNNER_TEMP/tilawaspace-huawei.apk"
           # The APK's signing certificate (for store consoles such as Huawei AppGallery that ask for its SHA-256).
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/tilawaspace.apk" | grep -iE "DN|SHA-256|SHA-1" || true
+          for f in tilawaspace.apk tilawaspace-huawei.apk; do echo "== $f"; "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/$f" | grep -iE "DN|SHA-256|SHA-1" || true; done
       - uses: actions/upload-artifact@v4
         with:
           name: tilawaspace-android-${{ env.VERSION_NAME }}
           path: |
             ${{ runner.temp }}/tilawaspace.apk
-            apps/mobile/androidApp/build/outputs/bundle/release/androidApp-release.aab
+            ${{ runner.temp }}/tilawaspace-huawei.apk
+            apps/mobile/androidApp/build/outputs/bundle/standardRelease/androidApp-standard-release.aab
       # [aab]: print the bundle in the log so it can be fetched where artifact downloads are blocked (signed afterwards with the upload key).
       - name: Print bundle
         if: ${{ contains(github.event.head_commit.message, '[aab]') }}
         working-directory: apps/mobile
         run: |
-          f=androidApp/build/outputs/bundle/release/androidApp-release.aab
+          f=androidApp/build/outputs/bundle/standardRelease/androidApp-standard-release.aab
           echo "VERSION $VERSION_NAME ($VERSION_CODE) size $(stat -c%s $f) sha256 $(sha256sum $f | cut -d' ' -f1)"
           echo "===AAB-BEGIN==="; base64 -w 76 "$f"; echo "===AAB-END==="
+      # [huawei]: the AppGallery APK (signed with the release key) in the log, fetched the same way.
+      - name: Print Huawei APK
+        if: ${{ contains(github.event.head_commit.message, '[huawei]') }}
+        run: |
+          f="$RUNNER_TEMP/tilawaspace-huawei.apk"
+          echo "HUAWEI APK $VERSION_NAME ($VERSION_CODE) size $(stat -c%s $f) sha256 $(sha256sum $f | cut -d' ' -f1)"
+          echo "===HAPK-BEGIN==="; base64 -w 76 "$f"; echo "===HAPK-END==="
 
   ios:
     needs: android

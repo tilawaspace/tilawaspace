@@ -47,6 +47,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="tilawaspace" android:host="google-done" />
             </intent-filter>
+            <!-- Huawei Push notification taps: tilawaspace://open?link=/p/123 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tilawaspace" android:host="open" />
+            </intent-filter>
         </activity>
 
         <service

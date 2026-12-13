@@ -47,7 +47,9 @@ object Push {
                 AppState.api.client.post("push/devices") {
                     AppState.token()?.let { bearerAuth(it) }
                     contentType(ContentType.Application.Json)
-                    setBody(body("token" to token, "platform" to PushPlatform.name, "locale" to AppState.lang.value, "appVersion" to APP_VERSION))
+                    // Huawei phones without Google services: the token comes from Huawei Push Kit.
+                    val platform = PushPlatform.name
+                    setBody(body("token" to token, "platform" to platform, "provider" to (if (platform == "HUAWEI") "HMS" else "FCM"), "locale" to AppState.lang.value, "appVersion" to APP_VERSION))
                 }.also { if (it.status.value in 200..299) AppState.setPref("push.registered", AppState.me.value?.id) }
             }
         }
