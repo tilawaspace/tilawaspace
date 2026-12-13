@@ -1,0 +1,30 @@
+name: Quran data (fetch)
+# Fetches Tafsir al-Muyassar (King Fahd Complex) from api.alquran.cloud, checks it, and prints it
+# (gzip + base64) in the log so it can be stored as static files. Runs only on tools/quran-data.
+on:
+  push:
+    branches: [tools/quran-data]
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tafsir al-Muyassar
+        run: |
+          curl -sfL https://api.alquran.cloud/v1/quran/ar.muyassar -o muyassar.json
+          python3 - <<'PY'
+          import json, gzip, base64
+          d = json.load(open("muyassar.json"))["data"]
+          print("edition:", json.dumps(d.get("edition"), ensure_ascii=False))
+          out, n = {}, 0
+          for s in d["surahs"]:
+              out[s["number"]] = [a["text"] for a in s["ayahs"]]
+              n += len(s["ayahs"])
+              assert [a["numberInSurah"] for a in s["ayahs"]] == list(range(1, len(s["ayahs"]) + 1)), s["number"]
+          print("surahs:", len(out), "ayahs:", n)
+          assert len(out) == 114 and n == 6236
+          print("1:1 ->", out[1][0][:120]); print("112:1 ->", out[112][0][:120])
+          blob = base64.b64encode(gzip.compress(json.dumps(out, ensure_ascii=False).encode())).decode()
+          print("===TAFSIR-BEGIN===")
+          for i in range(0, len(blob), 76): print(blob[i:i+76])
+          print("===TAFSIR-END===")
+          PY
