@@ -682,7 +682,7 @@ const en = {
   "store.text": "Recite, learn and stay connected on your phone.",
   "store.soonBadge": "Coming soon",
   "store.soonTitle": "Coming soon to {store}",
-  "store.soonText": "The TilawaSpace app is on its way to {store}, God willing. Until then, everything is already here on the website, and it works smoothly on your phone.",
+  "store.soonText": "The TilawaSpace app is on its way to {store}, in sha Allah. Until then, everything is already here on the website, and it works smoothly on your phone.",
   "store.soonCta": "Continue on the website",
   "store.qrTitle": "Scan to download",
   "store.qrText": "Point your phone camera at the code to open the right store for your phone.",
@@ -1312,7 +1312,7 @@ const en = {
   "apk.updated": "Last updated",
   "apk.otherStores": "Other stores",
   "apk.otherStoresText": "Prefer an app store? Get TilawaSpace from Google Play, the App Store or Huawei AppGallery.",
-  "apk.soon": "The APK file will be available here soon, God willing. Until then, everything works on the website.",
+  "apk.soon": "The APK file will be available here soon, in sha Allah. Until then, everything works on the website.",
 };
 
 type Dict = typeof en;

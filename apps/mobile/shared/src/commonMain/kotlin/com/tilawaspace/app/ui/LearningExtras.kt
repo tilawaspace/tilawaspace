@@ -104,7 +104,7 @@ object T6 {
     val azkar = Str("الأذكار", "Remembrances")
     val times = Str("مرات", "times")
     val aiTitle = Str("التسميع الذكي (قريبًا)", "AI tasmee' (coming soon)")
-    val aiText = Str("تسميع آلي يستمع لتلاوتك ويشير إلى مواضع الخطأ في الحفظ والتجويد. نعمل عليه الآن بإذن الله.", "An automatic tasmee' that listens to your recitation and points out memorization and tajweed mistakes. We're working on it, God willing.")
+    val aiText = Str("تسميع آلي يستمع لتلاوتك ويشير إلى مواضع الخطأ في الحفظ والتجويد. نعمل عليه الآن بإذن الله.", "An automatic tasmee' that listens to your recitation and points out memorization and tajweed mistakes. We're working on it, in sha Allah.")
     val aiNow = Str("سمّع الآن على معلم", "Recite to a teacher now")
 }
 
