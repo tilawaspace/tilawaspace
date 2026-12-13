@@ -171,7 +171,8 @@ async function sendHms(target: PushTarget, msg: PushMessage): Promise<PushResult
             body: msg.body,
             ...(msg.image ? { image: msg.image } : {}),
             ...(msg.tag ? { tag: msg.tag } : {}),
-            click_action: { type: 1, intent: `tilawaspace://open?link=${encodeURIComponent(msg.link ?? "/")}` },
+            // Opens the app on the notification's screen (MainActivity reads tilawaspace://open?link=…).
+            click_action: { type: 1, intent: `intent://open?link=${encodeURIComponent(msg.link ?? "/")}#Intent;scheme=tilawaspace;launchFlags=0x4000000;end` },
           },
         },
       },

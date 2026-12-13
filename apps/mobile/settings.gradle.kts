@@ -6,6 +6,7 @@ pluginManagement {
         maven("https://maven.google.com") // same repository under another address
         mavenCentral()
         gradlePluginPortal()
+        maven("https://developer.huawei.com/repo/") // Huawei Push Kit (AppGallery build)
     }
 }
 dependencyResolutionManagement {
@@ -13,6 +14,7 @@ dependencyResolutionManagement {
         google()
         maven("https://maven.google.com") // same repository under another address
         mavenCentral()
+        maven("https://developer.huawei.com/repo/") // Huawei Push Kit (AppGallery build)
     }
 }
 

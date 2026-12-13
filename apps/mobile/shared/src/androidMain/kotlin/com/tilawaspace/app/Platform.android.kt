@@ -730,7 +730,7 @@ class AdhanReceiver : BroadcastReceiver() {
     }
 }
 
-internal fun AndroidPlatform.isReady() = runCatching { context }.isSuccess
+fun AndroidPlatform.isReady() = runCatching { context }.isSuccess
 
 // ---------------------------------------------------------------- Location
 
