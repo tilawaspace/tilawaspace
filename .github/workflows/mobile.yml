@@ -11,7 +11,7 @@ name: Mobile apps
 on:
   push:
     branches: [main]
-    paths: ["apps/mobile/**", ".github/workflows/mobile.yml"]
+    paths: ["apps/mobile/**", ".github/workflows/mobile.yml", ".github/scripts-fgs-video.sh"]
   workflow_dispatch:
     inputs:
       ios:
