@@ -145,6 +145,8 @@ class Api(private val token: () -> String?) {
     /** Uthmani text of one surah, served with the website (/quran/N.json). */
     suspend fun surahText(n: Int): SurahText = client.get("$SITE/quran/$n.json").read()
     suspend fun surahTextRaw(n: Int): String = client.get("$SITE/quran/$n.json").also { if (it.status.value >= 400) throw ApiException(it.status.value, null, "HTTP ${it.status.value}") }.bodyAsText()
+    /** A text file served by the site (e.g. quran/en/1.json). */
+    suspend fun siteText(path: String): String = client.get("$SITE/$path").also { if (it.status.value >= 400) throw ApiException(it.status.value, null, "HTTP ${it.status.value}") }.bodyAsText()
     /** Raw bytes of any URL (offline audio downloads). */
     suspend fun download(url: String): ByteArray = client.get(url).also { if (it.status.value >= 400) throw ApiException(it.status.value, null, "HTTP ${it.status.value}") }.readRawBytes()
 

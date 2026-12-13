@@ -312,3 +312,34 @@ object MediaInfo {
         clear()
     }
 }
+
+/**
+ * Under each ayah, optionally: the English meaning (Saheeh International, tanzil.net) and Tafsir al-Muyassar
+ * (King Fahd Complex). Static files on the site (/quran/en/<n>.json, /quran/tafsir/<n>.json), kept on the
+ * phone after the first read so they work offline too.
+ */
+object QuranExtras {
+    @kotlinx.serialization.Serializable
+    private data class File(val source: String = "", val ayahs: List<String> = emptyList())
+    private val cache = mutableMapOf<String, List<String>>()
+    private val lock = Mutex()
+
+    /** [kind] = "en" or "tafsir". */
+    suspend fun get(kind: String, n: Int): List<String> {
+        val key = "$kind/$n"
+        lock.withLock { cache[key] }?.let { return it }
+        val name = "quran/extra-$kind-$n.json"
+        val raw = runCatching { com.tilawaspace.app.LocalFiles.read(name)?.decodeToString() }.getOrNull()
+            ?: AppState.api.siteText("quran/$kind/$n.json").also { r -> runCatching { com.tilawaspace.app.LocalFiles.write(name, r.encodeToByteArray()) } }
+        val list = json.decodeFromString(File.serializer(), raw).ayahs
+        lock.withLock { cache[key] = list }
+        return list
+    }
+
+    var showEn: Boolean
+        get() = AppState.pref("quran.en")?.let { it == "1" } ?: (AppState.lang.value == "en")
+        set(v) = AppState.setPref("quran.en", if (v) "1" else "0")
+    var showTafsir: Boolean
+        get() = AppState.pref("quran.tafsir") == "1"
+        set(v) = AppState.setPref("quran.tafsir", if (v) "1" else "0")
+}

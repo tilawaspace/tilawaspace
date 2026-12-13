@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import {
-  CaretLeft, CaretRight, Pause, Play, SkipBack, SkipForward, Repeat, RepeatOnce, TextAa, Eye, EyeSlash, SpeakerHigh, WarningCircle, Crosshair,
+  CaretLeft, CaretRight, Pause, Play, SkipBack, SkipForward, Repeat, RepeatOnce, TextAa, Eye, EyeSlash, SpeakerHigh, WarningCircle, Crosshair, Translate, BookOpenText,
 } from "@phosphor-icons/react";
 import "@fontsource/amiri-quran/400.css";
 import { useI18n } from "../lib/i18n";
@@ -43,6 +43,13 @@ function usePages() {
     staleTime: Infinity,
   });
 }
+
+/** English meaning (Saheeh International) or Tafsir al-Muyassar of one surah — static files like the text. */
+const fetchExtra = async (kind: "en" | "tafsir", n: number) => {
+  const res = await fetch(`/quran/${kind}/${n}.json`);
+  if (!res.ok) throw new Error("Could not load");
+  return { n, ...((await res.json()) as { source: string; ayahs: string[] }) };
+};
 
 const fetchSurah = async (n: number) => {
   const res = await fetch(`/quran/${n}.json`);
@@ -96,6 +103,17 @@ export function QuranReaderPage() {
     queries: [...new Set([1, ...segments.map((x) => x.s)])].map((s) => ({ queryKey: ["quran-text", s], queryFn: () => fetchSurah(s), staleTime: Infinity })),
   });
   const textOf = (s: number) => texts.find((q) => q.data?.n === s)?.data;
+  // Optional, under each ayah: the English meaning (on by default in English) and the tafsir.
+  const [showEn, setShowEn] = useState(() => { const v = store.get("tilawa.quranEn"); return v ? v === "1" : lang === "en"; });
+  const [showTafsir, setShowTafsir] = useState(() => store.get("tilawa.quranTafsir") === "1");
+  useEffect(() => { store.set("tilawa.quranEn", showEn ? "1" : "0"); }, [showEn]);
+  useEffect(() => { store.set("tilawa.quranTafsir", showTafsir ? "1" : "0"); }, [showTafsir]);
+  const segSurahs = [...new Set(segments.map((x) => x.s))];
+  const enTexts = useQueries({ queries: segSurahs.map((s) => ({ queryKey: ["quran-en", s], queryFn: () => fetchExtra("en", s), staleTime: Infinity, enabled: showEn })) });
+  const tafsirTexts = useQueries({ queries: segSurahs.map((s) => ({ queryKey: ["quran-tafsir", s], queryFn: () => fetchExtra("tafsir", s), staleTime: Infinity, enabled: showTafsir })) });
+  const enOf = (s: number, a: number) => enTexts.find((q) => q.data?.n === s)?.data?.ayahs[a - 1];
+  const tafsirOf = (s: number, a: number) => tafsirTexts.find((q) => q.data?.n === s)?.data?.ayahs[a - 1];
+  const perAyah = showEn || showTafsir;
 
   const goPage = useCallback((p: number) => {
     if (!starts) return;
@@ -380,6 +398,12 @@ export function QuranReaderPage() {
           <button className={`btn-icon ${memorize ? "on" : ""}`} onClick={() => { setMemorize(!memorize); setRevealed(new Set()); }} aria-pressed={memorize} title={t("reader.memorize")} aria-label={t("reader.memorize")}>
             {memorize ? <EyeSlash size={20} /> : <Eye size={20} />}
           </button>
+          <button className={`btn-icon ${showEn ? "on" : ""}`} onClick={() => setShowEn(!showEn)} aria-pressed={showEn} title={lang === "ar" ? "الترجمة الإنجليزية" : "English translation"} aria-label={lang === "ar" ? "الترجمة الإنجليزية" : "English translation"}>
+            <Translate size={20} />
+          </button>
+          <button className={`btn-icon ${showTafsir ? "on" : ""}`} onClick={() => setShowTafsir(!showTafsir)} aria-pressed={showTafsir} title={lang === "ar" ? "التفسير الميسر" : "Tafsir (Arabic)"} aria-label={lang === "ar" ? "التفسير الميسر" : "Tafsir (Arabic)"}>
+            <BookOpenText size={20} />
+          </button>
         </div>
       </div>
       {memorize && <p className="alert alert-info small">{t("reader.memorizeHint")}</p>}
@@ -398,6 +422,26 @@ export function QuranReaderPage() {
                 </header>
               )}
               {sg.from === 1 && sg.s !== 1 && sg.s !== 9 && textOf(1) && <p className="basmala quran-font">{textOf(1)!.ayahs[0]}</p>}
+              {perAyah ? (
+                <div className="ayah-list">
+                  {st.ayahs.slice(sg.from - 1, sg.to).map((text, i) => {
+                    const r = { s: sg.s, a: sg.from + i };
+                    const isCurrent = current && current.s === r.s && current.a === r.a;
+                    const en = showEn ? enOf(r.s, r.a) : undefined;
+                    const tf = showTafsir ? tafsirOf(r.s, r.a) : undefined;
+                    return (
+                      <div key={r.a} id={`ayah-${r.s}-${r.a}`} className={`ayah-block ${isCurrent ? "current" : ""}`}>
+                        <p className={`ayah-ar quran-font ${memorize && !revealed.has(key(r)) ? "hidden" : ""}`} dir="rtl" lang="ar" role="button" tabIndex={0}
+                          onClick={() => onAyahClick(r)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onAyahClick(r))}>
+                          {text}<span className="ayah-num" aria-hidden>﴿{arabicDigits(r.a)}﴾</span>
+                        </p>
+                        {showEn && <p className="ayah-en" dir="ltr" lang="en">{en ?? "…"}</p>}
+                        {showTafsir && <p className="ayah-tafsir" dir="rtl" lang="ar"><strong>التفسير: </strong>{tf ?? "…"}</p>}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
               <p className="mushaf-text quran-font" dir="rtl" lang="ar">
                 {st.ayahs.slice(sg.from - 1, sg.to).map((text, i) => {
                   const r = { s: sg.s, a: sg.from + i };
@@ -419,13 +463,17 @@ export function QuranReaderPage() {
                   );
                 })}
               </p>
+              )}
             </section>
           );
         })}
         <footer className="mushaf-foot">{lang === "ar" ? arabicDigits(page) : page}</footer>
       </article>
       {pageNav("bottom")}
-      <p className="small muted reader-source">{t("reader.source")} · {t("reader.swipeHint")}</p>
+      <p className="small muted reader-source">{t("reader.source")} · {t("reader.swipeHint")}
+        {showEn && <> · {lang === "ar" ? "الترجمة: صحيح إنترناشونال (tanzil.net)" : "Translation: Saheeh International (tanzil.net)"}</>}
+        {showTafsir && <> · {lang === "ar" ? "التفسير الميسر — مجمع الملك فهد" : "Tafsir al-Muyassar — King Fahd Complex"}</>}
+      </p>
 
       <div className="reader-player" role="region" aria-label={t("reader.player")}>
         {[audioA, audioB].map((r, i) => (

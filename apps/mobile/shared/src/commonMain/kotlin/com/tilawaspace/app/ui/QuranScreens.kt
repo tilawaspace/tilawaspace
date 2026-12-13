@@ -198,6 +198,10 @@ fun SurahScreen(number: Int, startAyah: Int) {
         followedPage = target
     }
     var reciterMenu by remember { mutableStateOf(false) }
+    // Under each ayah: the English meaning and/or the tafsir (remembered).
+    var showEn by remember { mutableStateOf(com.tilawaspace.app.data.QuranExtras.showEn) }
+    var showTafsir by remember { mutableStateOf(com.tilawaspace.app.data.QuranExtras.showTafsir) }
+    var extrasMenu by remember { mutableStateOf(false) }
 
     ScreenFrame(
         // Just the surah's name: one line, room for the actions.
@@ -206,6 +210,21 @@ fun SurahScreen(number: Int, startAyah: Int) {
             IconButton(onClick = { nav.push(Screen.Offline) }) { Icon(PhR.CloudArrowDown, t(Str("القرآن بدون إنترنت", "Quran offline"))) }
             IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(16); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassMinus, t(T.fontSize)) }
             IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(40); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassPlus, t(T.fontSize)) }
+            Box {
+                IconButton(onClick = { extrasMenu = true }) {
+                    Icon(PhR.Globe, if (ar) "الترجمة والتفسير" else "Translation & tafsir", tint = if (showEn || showTafsir) Tilawa.colors.brand else androidx.compose.material3.LocalContentColor.current)
+                }
+                DropdownMenu(expanded = extrasMenu, onDismissRequest = { extrasMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text((if (showEn) "✓ " else "") + (if (ar) "الترجمة الإنجليزية" else "English translation")) },
+                        onClick = { showEn = !showEn; com.tilawaspace.app.data.QuranExtras.showEn = showEn; extrasMenu = false },
+                    )
+                    DropdownMenuItem(
+                        text = { Text((if (showTafsir) "✓ " else "") + (if (ar) "التفسير الميسر" else "Tafsir (Arabic)")) },
+                        onClick = { showTafsir = !showTafsir; com.tilawaspace.app.data.QuranExtras.showTafsir = showTafsir; extrasMenu = false },
+                    )
+                }
+            }
             Box {
                 IconButton(onClick = { reciterMenu = true }) { Icon(PhR.UserSound, t(T.reciter)) }
                 if (reciterMenu) ReciterPicker(QuranPlayer.reciter.id, onDismiss = { reciterMenu = false }) { reciterMenu = false; QuranPlayer.setReciter(it.id) }
@@ -217,7 +236,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1, key = { it }) { index ->
                     // Opened at a surah that starts mid-page: scroll to its header (or the linked ayah).
-                    MushafPage(index + 1, fontSize, current, focus = if (index + 1 == startPage) number to startAyah else null)
+                    MushafPage(index + 1, fontSize, current, focus = if (index + 1 == startPage) number to startAyah else null, showEn = showEn, showTafsir = showTafsir)
                 }
             }
             // The player: the recitation in progress, or this page's surah ready to recite from the page.
@@ -234,7 +253,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
 
 /** One Mushaf page: surah headers where a surah begins, the basmala, then the ayahs in one justified flow. */
 @Composable
-private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.data.AyahRef?, focus: Pair<Int, Int>? = null) {
+private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.data.AyahRef?, focus: Pair<Int, Int>? = null, showEn: Boolean = false, showTafsir: Boolean = false) {
     val c = Tilawa.colors
     val ayahs = remember(page) { Mushaf.ayahsOn(page) }
     val surahs = remember(page) { ayahs.map { it.first }.distinct() }
@@ -246,6 +265,10 @@ private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.da
         runCatching { (surahs + listOf(1)).distinct().associateWith { QuranText.get(it) } }
             .onSuccess { texts = it }.onFailure { error = true }
     }
+    var enTx by remember(page) { mutableStateOf<Map<Int, List<String>>>(emptyMap()) }
+    var tafsirTx by remember(page) { mutableStateOf<Map<Int, List<String>>>(emptyMap()) }
+    LaunchedEffect(page, showEn, reload) { if (showEn) runCatching { surahs.associateWith { com.tilawaspace.app.data.QuranExtras.get("en", it) } }.onSuccess { enTx = it } }
+    LaunchedEffect(page, showTafsir, reload) { if (showTafsir) runCatching { surahs.associateWith { com.tilawaspace.app.data.QuranExtras.get("tafsir", it) } }.onSuccess { tafsirTx = it } }
     val tx = texts
     Column(Modifier.fillMaxSize().background(c.bg)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -279,6 +302,35 @@ private fun MushafPage(page: Int, fontSize: Int, current: com.tilawaspace.app.da
                                 color = if (current?.surah == s && current.basmala) brand else textColor,
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                             )
+                        }
+                        if (showEn || showTafsir) {
+                            // Ayah by ayah: the Arabic, then the English meaning and/or the tafsir under it.
+                            list.forEach { (_, n) ->
+                                val active = current?.surah == s && current.ayah == n && !current.basmala
+                                Column(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (active) soft else Color.Transparent)
+                                        .clickable { QuranPlayer.play(s, n) }.padding(horizontal = 6.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                        Text(
+                                            st.ayahs.getOrElse(n - 1) { "" } + "\u00A0\u06DD" + arabicDigits(n), fontFamily = quranFont(), fontSize = fontSize.sp,
+                                            lineHeight = (fontSize * 1.85).sp, color = if (active) brand else textColor, modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                    if (showEn) androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                        Text(enTx[s]?.getOrNull(n - 1) ?: "…", style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.fillMaxWidth())
+                                    }
+                                    if (showTafsir) androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                        Text(
+                                            "التفسير: " + (tafsirTx[s]?.getOrNull(n - 1) ?: "…"), style = MaterialTheme.typography.bodySmall, color = c.muted,
+                                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.surface2).padding(8.dp),
+                                        )
+                                    }
+                                }
+                                HorizontalDivider(color = c.border)
+                            }
+                            return@forEach
                         }
                         val annotated = androidx.compose.ui.text.buildAnnotatedString {
                             list.forEach { (_, n) ->
