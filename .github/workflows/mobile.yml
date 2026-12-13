@@ -321,6 +321,53 @@ jobs:
             echo "=== app log ==="
             adb logcat -d | grep -iE "AdhanService|ForegroundService|tilawaspace|Ringtone|NotificationPlayer" | grep -iE "adhan|exception|not allowed|error|denied|play" | tail -25 || true
 
+  # [video]: screen recording for the store's FOREGROUND_SERVICE_MEDIA_PLAYBACK declaration —
+  # Quran recitation continuing in the background (media notification + lock screen) and the adhan.
+  fgs-video:
+    needs: android
+    if: ${{ contains(github.event.head_commit.message, '[video]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tilawaspace-android-*
+          path: apk
+          merge-multiple: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Record
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash .github/scripts-fgs-video.sh
+      - name: Captions and print
+        run: |
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null
+          F=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+          python3 - <<'PY'
+          import subprocess
+          rows=[l.strip().split("|",1) for l in open("steps.txt") if "|" in l]
+          rows=[(int(t),x) for t,x in rows]
+          parts=[]
+          for i,(t,x) in enumerate(rows):
+              if x=="end": break
+              end=rows[i+1][0]
+              x=x.replace(":","\\:").replace("'","\u2019")
+              parts.append(f"drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='{x}':fontcolor=white:fontsize=26:box=1:boxcolor=0x0F5F4ACC:boxborderw=18:x=(w-text_w)/2:y=h-170:enable='between(t,{t},{end})'")
+          vf="scale=720:-2,"+",".join(parts)
+          subprocess.run(["ffmpeg","-y","-loglevel","error","-i","demo.mp4","-vf",vf,"-c:v","libx264","-crf","28","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart","demo-captioned.mp4"],check=True)
+          PY
+          ls -la demo*.mp4
+          echo "===VIDEO-BEGIN==="; base64 -w 76 demo-captioned.mp4; echo "===VIDEO-END==="
+
   play-shots:
     needs: android
     if: ${{ contains(github.event.head_commit.message, '[play]') }}

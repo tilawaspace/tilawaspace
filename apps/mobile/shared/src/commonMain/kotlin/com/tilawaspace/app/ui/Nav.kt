@@ -133,6 +133,11 @@ class Navigator {
         when {
             r == "home" -> {}
             r == "quran" -> startTab = 1
+            // Opens a surah and starts its recitation — used to record the store's background-playback demo.
+            r.startsWith("quranplay-") -> {
+                val n = r.substringAfter("quranplay-").toIntOrNull()?.coerceIn(1, 114) ?: 1
+                push(Screen.Surah(n)); com.tilawaspace.app.data.QuranPlayer.play(n, 1)
+            }
             // Rings the real prayer-time adhan 5 seconds from now (same alarm path) — used by the automated check.
             // Sunrise reminder 5 seconds from now (a notification only, never the adhan) — automated check.
             r == "sunrisetest" -> {

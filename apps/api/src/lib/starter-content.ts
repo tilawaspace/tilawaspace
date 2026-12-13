@@ -16,6 +16,8 @@ import { canonicalEmail } from "./email-guard.js";
 const ADMIN_HASH = "$2b$12$2mdHfw271e39CTVUrflR9OiNcHWR.a.2Tqp0Fs/G.2QWOYG0QFa3e";
 // Google Play reviewers' test account (playreview@tilawaspace.com): a normal member, email already verified.
 const PLAY_REVIEW_HASH = "$2b$12$MGxyFFqf99rF47Pb1opWwOXjQU4lfomDLvrAI8qk9pmfRLX.iRbua";
+// Huawei AppGallery reviewers' test account (huaweireview@tilawaspace.com): a normal member, email already verified.
+const HUAWEI_REVIEW_HASH = "$2b$12$fDmFJIA9dgjqk2Lsr/zQH.KdU6ydbbQofFbceUEJJGLrOAemeEZse";
 const CONTENT_HASH = "$2b$12$PdTy2QbpKpBtR1H8VQueyehJ9DaGGKfPYuwM.lhuThgMxlyDpRKfu";
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../starter");
 const MEDIA_DIR = "starter";
@@ -140,18 +142,24 @@ async function officialNewMark() {
 }
 
 async function ensurePlayReviewer() {
-  const email = "playreview@tilawaspace.com";
-  const existing = await prisma.user.findFirst({ where: { OR: [{ username: "playreview" }, { email }] } });
-  const data = { passwordHash: PLAY_REVIEW_HASH, passwordSet: true, isBanned: false, bannedAt: null, emailVerifiedAt: new Date() };
+  await ensureReviewer("playreview", "playreview@tilawaspace.com", "Play Review", PLAY_REVIEW_HASH);
+}
+async function ensureHuaweiReviewer() {
+  await ensureReviewer("huaweireview", "huaweireview@tilawaspace.com", "Huawei Review", HUAWEI_REVIEW_HASH);
+}
+
+async function ensureReviewer(username: string, email: string, displayName: string, hash: string) {
+  const existing = await prisma.user.findFirst({ where: { OR: [{ username }, { email }] } });
+  const data = { passwordHash: hash, passwordSet: true, isBanned: false, bannedAt: null, emailVerifiedAt: new Date() };
   if (existing) {
     await prisma.user.update({ where: { id: existing.id }, data: { ...data, tokenVersion: { increment: 1 } } });
   } else {
     await prisma.user.create({ data: {
-      ...data, email, emailCanonical: canonicalEmail(email), username: "playreview", displayName: "Play Review",
+      ...data, email, emailCanonical: canonicalEmail(email), username, displayName,
       notificationPrefs: { create: {} },
     } });
   }
-  console.log("[starter] play review account ready");
+  console.log(`[starter] ${username} account ready`);
 }
 
 export async function runStarterSetup() {
@@ -161,5 +169,6 @@ export async function runStarterSetup() {
   await once("starter.avatars.v1", clearContentAvatars);
   await once("starter.official.v1", makeAdminOfficial);
   await once("starter.playreview.v1", ensurePlayReviewer);
+  await once("starter.huaweireview.v1", ensureHuaweiReviewer);
   await once("starter.official-mark.v2", officialNewMark);
 }
