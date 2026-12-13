@@ -29,6 +29,7 @@ adb shell wm dismiss-keyguard || true; sleep 3
 mark "5. Paused from the media controls|The service stops playing when the member pauses"
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 4
 mark "6. Prayer time: the adhan plays|Foreground service with a Stop button"
+adb shell am force-stop com.tilawaspace.app; sleep 2
 adb shell "am start -n com.tilawaspace.app/.MainActivity --es open 'en|adhantest'"; sleep 3
 adb shell input keyevent KEYCODE_HOME; sleep 9
 adb shell dumpsys activity services com.tilawaspace.app/.AdhanService | grep -E "ServiceRecord|isForeground" || echo "ADHAN SERVICE: none"
