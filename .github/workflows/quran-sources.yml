@@ -1,0 +1,32 @@
+name: Quran sources (check)
+# Lists everyayah.com's verse-by-verse recitations and checks each one really serves audio
+# (first ayah, a middle surah and the last surah). Runs only on the tools/quran-sources branch.
+on:
+  push:
+    branches: [tools/quran-sources]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: everyayah recitations
+        run: |
+          curl -sfL https://everyayah.com/data/recitations.js -o rec.js || { echo "FETCH FAILED"; exit 0; }
+          echo "size: $(wc -c < rec.js)"
+          echo "===REC-BEGIN==="; cat rec.js; echo; echo "===REC-END==="
+          python3 - <<'PY'
+          import re, json, subprocess
+          txt = open("rec.js", encoding="utf-8", errors="ignore").read()
+          start = txt.find("{"); obj = json.loads(txt[start:txt.rfind("}")+1])
+          rows = []
+          for k, v in obj.items():
+              if not isinstance(v, dict) or "subfolder" not in v: continue
+              sub = v["subfolder"]
+              def ok(f):
+                  r = subprocess.run(["curl","-sIL","-o","/dev/null","-w","%{http_code}","-m","20",f"https://everyayah.com/data/{sub}/{f}.mp3"],capture_output=True,text=True)
+                  return r.stdout.strip()
+              codes = [ok("001001"), ok("036001"), ok("114006")]
+              rows.append({"name": v.get("name"), "subfolder": sub, "bitrate": v.get("bitrate"), "codes": codes})
+          print("===CHECK-BEGIN===")
+          for r in rows: print(json.dumps(r, ensure_ascii=False))
+          print("===CHECK-END===")
+          PY
