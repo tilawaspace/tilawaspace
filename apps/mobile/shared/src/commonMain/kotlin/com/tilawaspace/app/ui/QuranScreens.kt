@@ -38,6 +38,8 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ZoomOut
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -206,14 +208,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
             IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(40); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassPlus, t(T.fontSize)) }
             Box {
                 IconButton(onClick = { reciterMenu = true }) { Icon(PhR.UserSound, t(T.reciter)) }
-                DropdownMenu(expanded = reciterMenu, onDismissRequest = { reciterMenu = false }) {
-                    RECITERS.forEach { r ->
-                        DropdownMenuItem(
-                            text = { Text(if (ar) r.ar else r.en, fontWeight = if (r.id == QuranPlayer.reciter.id) FontWeight.Bold else FontWeight.Normal) },
-                            onClick = { reciterMenu = false; QuranPlayer.setReciter(r.id) },
-                        )
-                    }
-                }
+                if (reciterMenu) ReciterPicker(QuranPlayer.reciter.id, onDismiss = { reciterMenu = false }) { reciterMenu = false; QuranPlayer.setReciter(it.id) }
             }
         },
     ) { padding ->
@@ -444,4 +439,44 @@ private fun SurahProgress(surah: Int, ayah: Int, playing: Boolean, seekable: Boo
         )
         Text(if (ar) arabicDigits(count) else "$count", style = MaterialTheme.typography.labelMedium, color = Tilawa.colors.muted)
     }
+}
+
+
+/** Choose a reciter: a searchable list (Arabic or English names), the current one marked. */
+@Composable
+internal fun ReciterPicker(currentId: String, onDismiss: () -> Unit, onPick: (com.tilawaspace.app.data.Reciter) -> Unit) {
+    val ar = isAr()
+    val c = Tilawa.colors
+    var q by remember { mutableStateOf("") }
+    val norm = { x: String -> x.lowercase().replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي") }
+    val list = remember(q) { RECITERS.filter { q.isBlank() || norm(it.ar).contains(norm(q.trim())) || norm(it.en).contains(norm(q.trim())) } }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (ar) "اختر القارئ (${arabicDigits(RECITERS.size)})" else "Choose a reciter (${RECITERS.size})") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedTextField(
+                    q, { q = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(if (ar) "ابحث باسم القارئ" else "Search by name") },
+                    leadingIcon = { Icon(PhR.MagnifyingGlass, null) },
+                )
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(list.size) { i ->
+                        val r = list[i]
+                        val on = r.id == currentId
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) c.brandSoft else Color.Transparent)
+                                .clickable { onPick(r) }.padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(if (ar) r.ar else r.en, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) c.brand else c.text, modifier = Modifier.weight(1f))
+                            if (on) Text("✓", color = c.brand, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (list.isEmpty()) item { Text(if (ar) "لا نتائج" else "No results", color = c.muted, modifier = Modifier.padding(12.dp)) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t(T.cancel)) } },
+    )
 }

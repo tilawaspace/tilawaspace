@@ -57,6 +57,9 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :shared:desktopTest :androidApp:lintRelease :androidApp:assembleRelease :androidApp:bundleRelease
           cp androidApp/build/outputs/apk/release/androidApp-release.apk "$RUNNER_TEMP/tilawaspace.apk"
+          # The APK's signing certificate (for store consoles such as Huawei AppGallery that ask for its SHA-256).
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/tilawaspace.apk" | grep -iE "DN|SHA-256|SHA-1" || true
       - uses: actions/upload-artifact@v4
         with:
           name: tilawaspace-android-${{ env.VERSION_NAME }}

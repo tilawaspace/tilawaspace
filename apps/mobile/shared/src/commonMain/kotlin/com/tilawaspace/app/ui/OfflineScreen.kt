@@ -155,18 +155,20 @@ fun OfflineScreen() {
                             Text(t(TO.audioHint), color = c.muted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RECITERS.forEach { r ->
-                            val on = r.id == reciterId
-                            Text(
-                                if (ar) r.ar else r.en,
-                                Modifier.clip(RoundedCornerShape(50)).background(if (on) c.brand else c.surface2)
-                                    .border(1.dp, if (on) c.brand else c.border, RoundedCornerShape(50))
-                                    .clickable { reciterId = r.id; QuranPlayer.setReciter(r.id) }.padding(horizontal = 14.dp, vertical = 8.dp),
-                                color = if (on) Color.White else c.text, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                            )
+                    // Many reciters: the chosen one, tap to choose another (searchable list).
+                    var picking by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.surface2).border(1.dp, c.border, RoundedCornerShape(12.dp))
+                            .clickable { picking = true }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (ar) "القارئ" else "Reciter", color = c.muted, style = MaterialTheme.typography.labelMedium)
+                            Text(if (ar) reciter.ar else reciter.en, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
+                        Text(if (ar) "تغيير" else "Change", color = c.brand, fontWeight = FontWeight.SemiBold)
                     }
+                    if (picking) ReciterPicker(reciterId, onDismiss = { picking = false }) { r -> picking = false; reciterId = r.id; QuranPlayer.setReciter(r.id) }
                     // Summary bar
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

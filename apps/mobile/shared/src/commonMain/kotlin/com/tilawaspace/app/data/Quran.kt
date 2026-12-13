@@ -16,10 +16,50 @@ val RECITERS = listOf(
     Reciter("alafasy", "مشاري راشد العفاسي", "Mishary Rashid Alafasy", "Alafasy_128kbps", "128/ar.alafasy"),
     Reciter("husary", "محمود خليل الحصري", "Mahmoud Khalil Al-Husary", "Husary_128kbps", "128/ar.husary"),
     Reciter("husary_muallim", "الحصري (المصحف المعلّم)", "Al-Husary (teaching)", "Husary_Muallim_128kbps", "128/ar.husary"),
+    Reciter("husary_mujawwad", "الحصري (مجوّد)", "Al-Husary (Mujawwad)", "Husary_128kbps_Mujawwad", ""),
     Reciter("minshawi", "محمد صديق المنشاوي", "Mohamed Siddiq Al-Minshawi", "Minshawy_Murattal_128kbps", "128/ar.minshawi"),
+    Reciter("minshawi_mujawwad", "المنشاوي (مجوّد)", "Al-Minshawi (Mujawwad)", "Minshawy_Mujawwad_192kbps", ""),
     Reciter("abdulbasit", "عبد الباسط عبد الصمد", "Abdul Basit Abdul Samad", "Abdul_Basit_Murattal_192kbps", "192/ar.abdulbasitmurattal"),
+    Reciter("abdulbasit_mujawwad", "عبد الباسط (مجوّد)", "Abdul Basit (Mujawwad)", "Abdul_Basit_Mujawwad_128kbps", ""),
     Reciter("maher", "ماهر المعيقلي", "Maher Al-Muaiqly", "MaherAlMuaiqly128kbps", "128/ar.mahermuaiqly"),
     Reciter("sudais", "عبد الرحمن السديس", "Abdul Rahman Al-Sudais", "Abdurrahmaan_As-Sudais_192kbps", "192/ar.abdurrahmaansudais"),
+    Reciter("shuraim", "سعود الشريم", "Saud Al-Shuraim", "Saood_ash-Shuraym_128kbps", ""),
+    Reciter("ghamdi", "سعد الغامدي", "Saad Al-Ghamdi", "Ghamadi_40kbps", ""),
+    Reciter("shatri", "أبو بكر الشاطري", "Abu Bakr Al-Shatri", "Abu_Bakr_Ash-Shaatree_128kbps", ""),
+    Reciter("ajamy", "أحمد بن علي العجمي", "Ahmed Al-Ajmy", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", ""),
+    Reciter("hudhaify", "علي الحذيفي", "Ali Al-Hudhaify", "Hudhaify_128kbps", ""),
+    Reciter("dussary", "ياسر الدوسري", "Yasser Al-Dosari", "Yasser_Ad-Dussary_128kbps", ""),
+    Reciter("qatami", "ناصر القطامي", "Nasser Al-Qatami", "Nasser_Alqatami_128kbps", ""),
+    Reciter("budair", "صلاح البدير", "Salah Al-Budair", "Salah_Al_Budair_128kbps", ""),
+    Reciter("basfar", "عبد الله بصفر", "Abdullah Basfar", "Abdullah_Basfar_192kbps", ""),
+    Reciter("juhany", "عبد الله عواد الجهني", "Abdullah Al-Juhany", "Abdullaah_3awwaad_Al-Juhaynee_128kbps", ""),
+    Reciter("matroud", "عبد الله المطرود", "Abdullah Al-Matroud", "Abdullah_Matroud_128kbps", ""),
+    Reciter("qahtani", "خالد القحطاني", "Khalid Al-Qahtani", "Khaalid_Abdullaah_al-Qahtaanee_192kbps", ""),
+    Reciter("ayyoub", "محمد أيوب", "Muhammad Ayyub", "Muhammad_Ayyoub_128kbps", ""),
+    Reciter("jibreel", "محمد جبريل", "Muhammad Jibreel", "Muhammad_Jibreel_128kbps", ""),
+    Reciter("tablawi", "محمد محمود الطبلاوي", "Mohammad Al-Tablawi", "Mohammad_al_Tablaway_128kbps", ""),
+    Reciter("banna", "محمود علي البنا", "Mahmoud Ali Al-Banna", "mahmoud_ali_al_banna_32kbps", ""),
+    Reciter("neana", "أحمد نعينع", "Ahmed Neana", "Ahmed_Neana_128kbps", ""),
+    Reciter("suesy", "علي حجاج السويسي", "Ali Hajjaj Al-Suesy", "Ali_Hajjaj_AlSuesy_128kbps", ""),
+    Reciter("ali_jaber", "علي جابر", "Ali Jaber", "Ali_Jaber_64kbps", ""),
+    Reciter("abbad", "فارس عباد", "Fares Abbad", "Fares_Abbad_64kbps", ""),
+    Reciter("rifai", "هاني الرفاعي", "Hani Ar-Rifai", "Hani_Rifai_192kbps", ""),
+    Reciter("nabil_rifai", "نبيل الرفاعي", "Nabil Ar-Rifai", "Nabil_Rifa3i_48kbps", ""),
+    Reciter("akhdar", "إبراهيم الأخضر", "Ibrahim Al-Akhdar", "Ibrahim_Akhdar_32kbps", ""),
+    Reciter("qasim", "محسن القاسم", "Muhsin Al-Qasim", "Muhsin_Al_Qasim_192kbps", ""),
+    Reciter("bukhatir", "صلاح بو خاطر", "Salah Bukhatir", "Salaah_AbdulRahman_Bukhatir_128kbps", ""),
+    Reciter("abdulkareem", "محمد عبد الكريم", "Muhammad Abdul Kareem", "Muhammad_AbdulKareem_128kbps", ""),
+    Reciter("akram", "أكرم العلاقمي", "Akram Al-Alaqimy", "Akram_AlAlaqimy_128kbps", ""),
+    Reciter("sowaid", "أيمن سويد", "Ayman Sowaid", "Ayman_Sowaid_64kbps", ""),
+    Reciter("tunaiji", "خليفة الطنيجي", "Khalifa Al-Tunaiji", "khalefa_al_tunaiji_64kbps", ""),
+    Reciter("salamah", "ياسر سلامة", "Yaser Salamah", "Yaser_Salamah_128kbps", ""),
+    Reciter("sahl", "سهل ياسين", "Sahl Yassin", "Sahl_Yassin_128kbps", ""),
+    Reciter("alili", "عزيز عليلي", "Aziz Alili", "aziz_alili_128kbps", ""),
+    Reciter("mansoori", "كريم منصوري", "Karim Mansoori", "Karim_Mansoori_40kbps", ""),
+    Reciter("warsh_dosary", "إبراهيم الدوسري (ورش)", "Ibrahim Al-Dosary (Warsh)", "warsh/warsh_ibrahim_aldosary_128kbps", ""),
+    Reciter("warsh_jazaery", "ياسين الجزائري (ورش)", "Yassin Al-Jazaery (Warsh)", "warsh/warsh_yassin_al_jazaery_64kbps", ""),
+    Reciter("warsh_abdulbasit", "عبد الباسط (ورش)", "Abdul Basit (Warsh)", "warsh/warsh_Abdul_Basit_128kbps", ""),
+    Reciter("parhizgar", "شهريار پرهيزگار", "Shahriar Parhizgar", "Parhizgar_48kbps", ""),
 )
 
 private val cumulative: IntArray by lazy {
@@ -29,9 +69,9 @@ private val cumulative: IntArray by lazy {
 /** Candidate audio URLs for one ayah, best source first. */
 fun ayahAudio(r: Reciter, surah: Int, ayah: Int): List<String> {
     fun pad(n: Int) = n.toString().padStart(3, '0')
-    return listOf(
+    return listOfNotNull(
         "https://everyayah.com/data/${r.everyayah}/${pad(surah)}${pad(ayah)}.mp3",
-        "https://cdn.islamic.network/quran/audio/${r.islamic}/${cumulative[surah - 1] + ayah}.mp3",
+        r.islamic.takeIf { it.isNotBlank() }?.let { "https://cdn.islamic.network/quran/audio/$it/${cumulative[surah - 1] + ayah}.mp3" },
     )
 }
 
