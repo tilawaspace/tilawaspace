@@ -4,8 +4,6 @@
     <color name="ic_launcher_background">#0C4F3D</color>
     <style name="Theme.Tilawa" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#F6F4EE</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     <style name="Theme.Tilawa.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/brand</item>

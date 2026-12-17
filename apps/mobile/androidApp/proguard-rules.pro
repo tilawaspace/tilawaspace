@@ -1,3 +1,6 @@
+# The final configuration R8 used (all libraries' rules merged), checked in CI.
+-printconfiguration build/outputs/r8-merged-config.txt
+
 # kotlinx.serialization
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.**

@@ -77,6 +77,19 @@ jobs:
             ${{ runner.temp }}/tilawaspace.apk
             ${{ runner.temp }}/tilawaspace-huawei.apk
             apps/mobile/androidApp/build/outputs/bundle/standardRelease/androidApp-standard-release.aab
+      - name: R8 and edge-to-edge report
+        if: always()
+        working-directory: apps/mobile
+        run: |
+          f=androidApp/build/outputs/r8-merged-config.txt
+          if [ -f "$f" ]; then
+            echo "R8 config: $(wc -l < $f) lines"
+            grep -nE "^-(dontoptimize|dontshrink|dontobfuscate|optimizations|optimizationpasses)" $f | sed 's/^/R8RULE /' || echo "R8RULE none"
+            grep -nE "^-keep(,[a-z]+)? class (\*\*|[a-z]+\.\*\*)[ ]*\{" $f | head -20 | sed 's/^/R8BROAD /' || true
+            awk '/^# The proguard configuration file for the following section is/{src=$0} /-dontoptimize/{print "R8SRC " src}' $f | head
+          else echo "R8 config not written"; fi
+          grep -E "android.enableR8|fullMode" gradle.properties || true
+          for a in activity/activity core/core compose/material3/material3; do echo "VERS $a $(curl -s https://dl.google.com/android/maven2/androidx/$a/maven-metadata.xml | grep -o '<version>[^<]*</version>' | grep -v -E 'alpha|beta|rc' | tail -3 | tr -d '\n')"; done
       # [aab]: print the bundle in the log so it can be fetched where artifact downloads are blocked (signed afterwards with the upload key).
       - name: Print bundle
         if: ${{ contains(github.event.head_commit.message, '[aab]') || inputs.files }}
