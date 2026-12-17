@@ -91,6 +91,9 @@ actual fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality:
 actual object Widgets {
     actual fun savePrayerTimes(json: String) {}
     actual fun saveAzkar(json: String) {}
+    actual fun raw(key: String): String? = null
+    actual fun putRaw(key: String, json: String) {}
+    actual fun refreshAll() {}
 }
 
 actual suspend fun placeName(lat: Double, lng: Double, lang: String): String? = null

@@ -81,4 +81,7 @@ actual object Widgets {
         platform.Foundation.NSUserDefaults(suiteName = GROUP).setObject(json, forKey = key)
         IosBridge.services?.reloadWidgets()
     }
+    actual fun raw(key: String): String? = platform.Foundation.NSUserDefaults(suiteName = GROUP).stringForKey(key)
+    actual fun putRaw(key: String, json: String) { platform.Foundation.NSUserDefaults(suiteName = GROUP).setObject(json, forKey = key) }
+    actual fun refreshAll() { IosBridge.services?.reloadWidgets() }
 }

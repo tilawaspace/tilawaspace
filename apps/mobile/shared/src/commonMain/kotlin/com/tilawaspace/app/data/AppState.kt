@@ -86,7 +86,12 @@ object AppState {
     fun pref(key: String): String? = settings.getStringOrNull("pref.$key")
     fun setPref(key: String, value: String?) { if (value == null) settings.remove("pref.$key") else settings.putString("pref.$key", value) }
 
-    fun setLang(lang: String) { _lang.value = lang; settings.putString(KEY_LANG, lang) }
+    fun setLang(lang: String) {
+        val changed = _lang.value != lang
+        _lang.value = lang; settings.putString(KEY_LANG, lang)
+        // The home-screen widgets follow the app's language right away.
+        if (changed) com.tilawaspace.app.switchWidgetsLanguage(lang)
+    }
     fun setTheme(theme: String) { _theme.value = theme; settings.putString(KEY_THEME, theme) }
 
     private const val KEY_TOKEN = "token"

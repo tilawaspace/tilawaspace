@@ -12,6 +12,15 @@ actual object Widgets {
     actual fun savePrayerTimes(json: String) = save("prayer", json, "com.tilawaspace.app.PrayerWidget")
     actual fun saveAzkar(json: String) = save("azkar", json, "com.tilawaspace.app.AzkarWidget")
 
+    actual fun raw(key: String): String? = AndroidPlatform.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null)
+    actual fun putRaw(key: String, json: String) {
+        AndroidPlatform.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, json).commit()
+    }
+    actual fun refreshAll() {
+        val ctx = AndroidPlatform.context
+        listOf("com.tilawaspace.app.PrayerWidget", "com.tilawaspace.app.AzkarWidget", TasbihStore.PROVIDER).forEach { refresh(ctx, it) }
+    }
+
     private fun save(key: String, json: String, provider: String) {
         val ctx = AndroidPlatform.context
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, json).apply()

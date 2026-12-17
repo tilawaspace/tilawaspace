@@ -129,6 +129,26 @@ expect fun encodeJpeg(bitmap: androidx.compose.ui.graphics.ImageBitmap, quality:
 expect object Widgets {
     fun savePrayerTimes(json: String)
     fun saveAzkar(json: String)
+    /** A widget's stored JSON ("prayer", "azkar", "tasbih"), and writing it back without redrawing. */
+    fun raw(key: String): String?
+    fun putRaw(key: String, json: String)
+    /** Redraw every widget now. */
+    fun refreshAll()
+}
+
+/**
+ * The app's language changed: switch every widget to it at once. Each widget's stored data carries
+ * the language ("lang"); it is changed in place and the widgets redraw immediately, instead of waiting
+ * for the prayer times / remembrances to be fetched again.
+ */
+fun switchWidgetsLanguage(lang: String) = runCatching {
+    val json = kotlinx.serialization.json.Json
+    for (key in listOf("prayer", "azkar", "tasbih")) {
+        val raw = Widgets.raw(key) ?: continue
+        val obj = runCatching { json.parseToJsonElement(raw) as? kotlinx.serialization.json.JsonObject }.getOrNull() ?: continue
+        Widgets.putRaw(key, kotlinx.serialization.json.JsonObject(obj + ("lang" to kotlinx.serialization.json.JsonPrimitive(lang))).toString())
+    }
+    Widgets.refreshAll()
 }
 
 /**
