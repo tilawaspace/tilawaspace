@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { createRequire } from "node:module";
 import countries from "i18n-iso-countries";
-import tzlookup from "@photostructure/tz-lookup";
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Qibla, type CalculationParameters } from "adhan";
 import { CITY_AR } from "../data/cities-ar.js";
 import { hijriDate } from "./utilities.js";
@@ -15,6 +14,20 @@ import { notFound } from "../lib/errors.js";
 export const prayerCitiesRouter = Router();
 
 const require = createRequire(import.meta.url);
+
+/**
+ * Coordinates → time zone. Loaded on first use, never at start-up: if the package is missing on a
+ * server the site keeps running and the zone falls back to the solar offset of the longitude.
+ */
+let tzlookup: ((lat: number, lng: number) => string) | null | undefined;
+function zoneOf(lat: number, lng: number): string {
+  if (tzlookup === undefined) {
+    try { tzlookup = require("@photostructure/tz-lookup") as (lat: number, lng: number) => string; } catch { tzlookup = null; }
+  }
+  if (tzlookup) { try { return tzlookup(lat, lng); } catch { /* ocean */ } }
+  const off = Math.round(lng / 15);
+  return off === 0 ? "UTC" : `Etc/GMT${off > 0 ? "-" : "+"}${Math.abs(off)}`;
+}
 countries.registerLocale(require("i18n-iso-countries/langs/en.json"));
 countries.registerLocale(require("i18n-iso-countries/langs/ar.json"));
 
@@ -72,8 +85,7 @@ export function prayerCities(): PrayerCity[] {
     if (seen.has(key)) slug = `${slug}-${c.cityId}`;
     seen.add(`${c.country.toLowerCase()}/${slug}`);
     const [lng, lat] = c.loc.coordinates;
-    let tz = "UTC";
-    try { tz = tzlookup(lat, lng); } catch { /* ocean / unknown */ }
+    const tz = zoneOf(lat, lng);
     out.push({ slug, country: c.country, nameEn: c.name, nameAr: CITY_AR[c.country]?.[c.name] ?? c.name, lat, lng, tz, population: c.population });
   }
   cities = out;
