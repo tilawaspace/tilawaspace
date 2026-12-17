@@ -82,6 +82,7 @@ export function TasbihPage() {
     return out;
   }, [s.days]);
   const today = s.day === T.todayString() ? s.today : 0;
+  const max = Math.max(1, ...week.map((w) => w[1]));
   const top = Object.entries(s.per).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const quick = ["subhan", "hamd", "takbir", "istighfar", "salawat", "tahlil"];
 
@@ -143,9 +144,11 @@ export function TasbihPage() {
         <div className="tasbih-week">
           {week.map(([d, n]) => (
             <div key={d} title={`${d}: ${n}`}>
-              <b className="tasbih-week-n">{n > 0 ? num(n) : "·"}</b>
-              <i className={n === 0 ? "zero" : d === T.todayString() ? "today" : ""} />
-              <span>{ar ? arabicDigits(Number(d.slice(-2))) : Number(d.slice(-2))}</span>
+              <b className="tasbih-week-n">{n > 0 ? num(n) : "\u00a0"}</b>
+              <i className={`tasbih-col ${d === T.todayString() ? "today" : ""}`}>
+                <em style={{ height: n > 0 ? `${Math.max(10, (100 * n) / max)}%` : 0 }} />
+              </i>
+              <span className={d === T.todayString() ? "today" : ""}>{ar ? arabicDigits(Number(d.slice(-2))) : Number(d.slice(-2))}</span>
             </div>
           ))}
         </div>

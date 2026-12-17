@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -327,16 +328,30 @@ private fun Stats(s: com.tilawaspace.app.data.TasbihState, ar: Boolean) {
             StatBox(if (ar) "المجموع" else "All time", num(s.total), Modifier.weight(1f))
         }
         if (week.any { it.second > 0 }) {
-            // Every day the same thin line: green on days with tasbih (today darker), grey otherwise; the count above it.
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            // Every day the same rounded column; the green fill rises with that day's count (today darker).
+            val max = week.maxOf { it.second }.coerceAtLeast(1)
+            val todayKey = TasbihEngine.todayString()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
                 week.forEach { (d, n) ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(if (n > 0) num(n.toLong()) else "·", color = if (n > 0) c.brand else c.muted, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 13.sp)
+                    val isToday = d == todayKey
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(if (n > 0) num(n.toLong()) else " ", color = c.brand, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 13.sp)
                         Box(
-                            Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp))
-                                .background(if (n == 0) c.border else if (d == TasbihEngine.todayString()) c.brand else c.brand.copy(alpha = 0.45f)),
+                            Modifier.fillMaxWidth().widthIn(max = 34.dp).height(64.dp).clip(RoundedCornerShape(10.dp))
+                                .background(c.brandSoft.copy(alpha = 0.5f))
+                                .border(1.dp, if (isToday) c.brand.copy(alpha = 0.5f) else c.border, RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            if (n > 0) Box(
+                                Modifier.fillMaxWidth().fillMaxHeight((n.toFloat() / max).coerceIn(0.1f, 1f))
+                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                                    .background(if (isToday) Brush.verticalGradient(listOf(c.brand.copy(alpha = 0.8f), c.brand)) else Brush.verticalGradient(listOf(c.brand.copy(alpha = 0.45f), c.brand.copy(alpha = 0.45f)))),
+                            )
+                        }
+                        Text(
+                            d.takeLast(2).let { if (ar) arabicDigits(it.toInt()) else it.trimStart('0') },
+                            color = if (isToday) c.brand else c.muted, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal, fontSize = 10.sp,
                         )
-                        Text(d.takeLast(2).let { if (ar) arabicDigits(it.toInt()) else it.trimStart('0') }, color = c.muted, fontSize = 10.sp)
                     }
                 }
             }
