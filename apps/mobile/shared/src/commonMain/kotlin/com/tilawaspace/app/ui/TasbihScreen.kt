@@ -77,7 +77,7 @@ import com.tilawaspace.app.data.Dhikr
 import com.tilawaspace.app.data.Tasbih
 import com.tilawaspace.app.data.TasbihEngine
 import com.tilawaspace.app.data.TasbihEvent
-import com.tilawaspace.app.data.TasbihStore
+import com.tilawaspace.app.TasbihStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
