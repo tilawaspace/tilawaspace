@@ -13,6 +13,8 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
@@ -224,12 +226,30 @@ actual object GoogleAuth {
         val clientId = act?.let { webClientId(it) }
         if (act == null || clientId == null) { onResult(null, if (com.tilawaspace.app.data.AppState.lang.value != "en") "تسجيل الدخول بـ Google غير متاح حاليًا." else "Google sign-in isn't available right now."); return }
         if (preferWebsite) { preferWebsite = false; websiteSignIn(act, onResult, null); return }
+        // Phones without Google Play services (Huawei): Google's own sheet can't exist there.
+        if (!gmsAvailable(act)) { websiteSignIn(act, onResult, null); return }
         MainScope().launch {
             try {
-                val request = GetCredentialRequest.Builder()
-                    .addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build())
-                    .build()
-                val cred = CredentialManager.create(act).getCredential(act, request).credential
+                val cm = CredentialManager.create(act)
+                // 1) Google's account sheet at the bottom of the app (every Google account on the phone).
+                // 2) If the phone has no account to offer it, Google's full sign-in dialog (add an account).
+                // 3) Only if Google itself refuses (see below): the website sign-in in an in-app tab.
+                val sheet = GetCredentialRequest.Builder()
+                    .addCredentialOption(
+                        GetGoogleIdOption.Builder()
+                            .setServerClientId(clientId)
+                            .setFilterByAuthorizedAccounts(false)
+                            .setAutoSelectEnabled(false)
+                            .build(),
+                    ).build()
+                val cred = try {
+                    cm.getCredential(act, sheet).credential
+                } catch (e: NoCredentialException) {
+                    android.util.Log.i("GoogleAuth", "No account for the sheet, opening Google's dialog: ${e.message}")
+                    cm.getCredential(act, GetCredentialRequest.Builder()
+                        .addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build())
+                        .build()).credential
+                }
                 if (cred !is CustomCredential || cred.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     onResult(null, if (com.tilawaspace.app.data.AppState.lang.value != "en") "تعذّر تسجيل الدخول بـ Google. حاول مرة أخرى." else "Couldn't sign in with Google. Please try again."); return@launch
                 }

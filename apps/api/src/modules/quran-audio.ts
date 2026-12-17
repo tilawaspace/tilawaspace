@@ -1,0 +1,185 @@
+import { Router, type Request, type Response } from "express";
+import { SOBHI_TIMING } from "../data/sobhi-timing.js";
+
+/**
+ * Per-ayah audio for reciters published as one file per surah (with ayah timings), so the app and the
+ * website play them exactly like the per-ayah reciters (offline download, repeat, gapless next ayah).
+ *
+ *   GET /api/v1/quran/audio/islam-sobhi/{surah}/{ayah}.mp3   (ayah 0 = the basmala, where recorded apart)
+ *
+ * The surah file is constant-bitrate MP3, so an ayah's bytes are found from its times: only that byte
+ * range is fetched from the source, cut on MP3 frame boundaries, and sent back (with Range support,
+ * which Safari / iPhone players need). Responses are immutable and cached by browsers and the app.
+ */
+export const quranAudioRouter = Router();
+
+interface Source {
+  base: string;
+  timing: Record<number, [number, number, number[]]>;
+  /** Constant bitrate (kbps) and sample rate of the files. */
+  kbps: number;
+  rate: number;
+}
+
+const SOURCES: Record<string, Source> = {
+  "islam-sobhi": { base: "https://cdn.mp3quran.net/audio/islam-sobhi/r1/", timing: SOBHI_TIMING, kbps: 128, rate: 44100 },
+};
+
+const UA = { "User-Agent": "TilawaSpace/1.0 (+https://tilawaspace.com)" };
+const FETCH_TIMEOUT = 20_000;
+
+/** Where the audio starts in each surah file (after its ID3 tag). */
+const audioStart = new Map<string, number>();
+/** A few recent ayahs kept in memory (the next ayah is usually asked for right away by the player). */
+const recent = new Map<string, Buffer>();
+const RECENT_MAX = 40;
+
+async function fetchRange(url: string, from: number, to: number): Promise<Buffer> {
+  const res = await fetch(url, { headers: { ...UA, Range: `bytes=${from}-${to}` }, signal: AbortSignal.timeout(FETCH_TIMEOUT) });
+  if (res.status !== 206 && res.status !== 200) throw new Error(`source ${res.status}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  // A server that ignores Range sends the whole file: keep the asked part only.
+  return res.status === 200 ? buf.subarray(from, to + 1) : buf;
+}
+
+async function startOf(url: string): Promise<number> {
+  const known = audioStart.get(url);
+  if (known !== undefined) return known;
+  const h = await fetchRange(url, 0, 9);
+  const start = h.subarray(0, 3).toString("latin1") === "ID3" ? 10 + (((h[6] & 0x7f) << 21) | ((h[7] & 0x7f) << 14) | ((h[8] & 0x7f) << 7) | (h[9] & 0x7f)) : 0;
+  audioStart.set(url, start);
+  return start;
+}
+
+const BITRATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+const RATES = [44100, 48000, 32000];
+
+/** Length of the MPEG-1 Layer III frame starting at [i], or 0 when there is no valid frame header there. */
+function frameLength(b: Buffer, i: number): number {
+  if (i + 4 > b.length || b[i] !== 0xff || (b[i + 1] & 0xfe) !== 0xfa) return 0;
+  const bi = b[i + 2] >> 4;
+  const si = (b[i + 2] >> 2) & 3;
+  if (bi === 0 || bi === 15 || si === 3) return 0;
+  return Math.floor((144000 * BITRATES[bi]) / RATES[si]) + ((b[i + 2] >> 1) & 1);
+}
+
+/** The first offset from which three frames follow one another (a real frame, not a stray 0xFF byte). */
+function firstFrame(b: Buffer, from = 0): number {
+  for (let i = from; i < Math.min(b.length - 4, from + 4000); i++) {
+    const a = frameLength(b, i);
+    if (!a) continue;
+    const c = frameLength(b, i + a);
+    if (c && frameLength(b, i + a + c)) return i;
+  }
+  return -1;
+}
+
+/** Cut whole frames only: drop a partial frame at the end. */
+function wholeFrames(b: Buffer): Buffer {
+  let i = 0;
+  while (i < b.length) {
+    const n = frameLength(b, i);
+    if (!n || i + n > b.length) break;
+    i += n;
+  }
+  return b.subarray(0, i);
+}
+
+async function ayahAudio(id: string, src: Source, surah: number, ayah: number): Promise<Buffer | null> {
+  const t = src.timing[surah];
+  if (!t) return null;
+  const [basmala, lastEnd, starts] = t;
+  let from: number;
+  let to: number;
+  if (ayah === 0) {
+    if (basmala < 0) return null;
+    from = basmala;
+    to = starts[0];
+  } else {
+    if (ayah < 1 || ayah > starts.length) return null;
+    from = starts[ayah - 1];
+    // Up to the start of the next ayah (keeps the reciter's natural pause), the last one a little after its end.
+    to = ayah < starts.length ? starts[ayah] : lastEnd + 400;
+  }
+  const key = `${id}/${surah}/${ayah}`;
+  const hit = recent.get(key);
+  if (hit) return hit;
+
+  const url = `${src.base}${String(surah).padStart(3, "0")}.mp3`;
+  const start = await startOf(url);
+  const frameMs = (1152 * 1000) / src.rate;
+  const frameBytes = (src.kbps * 1000 * 1152) / 8 / src.rate;
+  const f0 = Math.floor(from / frameMs);
+  const f1 = Math.ceil(to / frameMs);
+  const margin = 2048;
+  const b0 = Math.max(start, start + Math.round(f0 * frameBytes) - margin);
+  const b1 = start + Math.round(f1 * frameBytes) + margin;
+  const raw = await fetchRange(url, b0, b1);
+  // The frame nearest the computed position (within the margin): constant bitrate keeps it within a few bytes.
+  const want = start + Math.round(f0 * frameBytes) - b0;
+  let i = firstFrame(raw, Math.max(0, want - 8));
+  if (i < 0) i = firstFrame(raw, 0);
+  if (i < 0) throw new Error("no MP3 frames in the source range");
+  const end = Math.min(raw.length, i + Math.round((f1 - f0) * frameBytes) + 4);
+  const out = wholeFrames(raw.subarray(i, end));
+  if (out.length < 1000) throw new Error("ayah too short");
+
+  recent.set(key, out);
+  if (recent.size > RECENT_MAX) recent.delete(recent.keys().next().value as string);
+  return out;
+}
+
+function send(req: Request, res: Response, body: Buffer) {
+  res.set({
+    "Content-Type": "audio/mpeg",
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "Access-Control-Allow-Origin": "*",
+  });
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
+  if (m && (m[1] || m[2])) {
+    let a = m[1] ? Number(m[1]) : body.length - Number(m[2]);
+    let b = m[1] && m[2] ? Number(m[2]) : body.length - 1;
+    a = Math.max(0, a);
+    b = Math.min(b, body.length - 1);
+    if (a > b) {
+      res.status(416).set("Content-Range", `bytes */${body.length}`).end();
+      return;
+    }
+    res.status(206).set({ "Content-Range": `bytes ${a}-${b}/${body.length}`, "Content-Length": String(b - a + 1) });
+    if (req.method === "HEAD") { res.end(); return; }
+    res.end(body.subarray(a, b + 1));
+    return;
+  }
+  res.set("Content-Length", String(body.length));
+  if (req.method === "HEAD") { res.end(); return; }
+  res.end(body);
+}
+
+quranAudioRouter.get("/quran/audio/:reciter/:surah/:ayah.mp3", async (req, res) => {
+  const src = SOURCES[req.params.reciter];
+  const surah = Number(req.params.surah);
+  const ayah = Number(req.params.ayah);
+  if (!src || !Number.isInteger(surah) || !Number.isInteger(ayah)) {
+    res.status(404).json({ error: { code: "NOT_FOUND", message: "Not found" } });
+    return;
+  }
+  try {
+    const body = await ayahAudio(req.params.reciter, src, surah, ayah);
+    if (!body) {
+      res.status(404).json({ error: { code: "NOT_FOUND", message: "This surah isn't recorded by this reciter" } });
+      return;
+    }
+    send(req, res, body);
+  } catch (e) {
+    res.set("Cache-Control", "no-store").status(502).json({ error: { code: "AUDIO_SOURCE", message: (e as Error).message } });
+  }
+});
+
+/** For tests: point a reciter at another source (a local server). */
+export const __testing = { SOURCES, recent, audioStart };
+
+/** The surahs each reciter recorded (for the reader to say when a surah isn't available). */
+export const RECITER_SURAHS: Record<string, number[]> = Object.fromEntries(
+  Object.entries(SOURCES).map(([id, s]) => [id, Object.keys(s.timing).map(Number)]),
+);

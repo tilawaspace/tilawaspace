@@ -230,7 +230,7 @@ class AdhanService : Service() {
 
         private fun isFajrTitle(title: String) = title.contains("الفجر") || title.contains("Fajr", ignoreCase = true)
 
-        /** The adhan recording that ships in the app (res/raw): Makkah, and the Fajr adhan at Fajr. */
+        /** The adhan recording that ships in the app (res/raw): Mishary Alafasy, and his Fajr adhan at Fajr. */
         fun bundled(ctx: Context, fajr: Boolean): Uri? {
             val id = ctx.resources.getIdentifier(if (fajr) "adhan_fajr_default" else "adhan_default", "raw", ctx.packageName)
             return if (id == 0) null else Uri.parse("android.resource://${ctx.packageName}/$id")

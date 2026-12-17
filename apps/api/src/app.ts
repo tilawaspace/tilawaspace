@@ -21,6 +21,7 @@ import { notificationsRouter } from "./modules/notifications.js";
 import { adminRouter, moderationRouter } from "./modules/moderation.js";
 import { certificatesPublicRouter, learningRouter, workspaceRouter } from "./modules/workspace.js";
 import { utilitiesRouter } from "./modules/utilities.js";
+import { quranAudioRouter } from "./modules/quran-audio.js";
 import { uploadsRouter } from "./modules/uploads.js";
 import { adhansRouter } from "./modules/adhans.js";
 import { searchRouter } from "./modules/search.js";
@@ -149,6 +150,8 @@ export function createApp() {
     }
     res.json({ status: "ok", name: "TilawaSpace API", version: "0.1.0", uptimeSec: Math.round(process.uptime()), ...(dbMs !== undefined ? { dbMs } : {}), recaptcha: Boolean(process.env.RECAPTCHA_SITE_KEY && process.env.RECAPTCHA_SECRET_KEY) });
   });
+  // Per-ayah audio cut from surah recordings (Islam Sobhi): public, cached, read-only.
+  api.use("/", quranAudioRouter);
   api.use(requireVerifiedForWrites);
   api.use("/auth", authRouter);
   api.use("/geo", geoRouter);

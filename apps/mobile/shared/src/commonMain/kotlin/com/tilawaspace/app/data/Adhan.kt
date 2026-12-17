@@ -11,26 +11,37 @@ import kotlinx.coroutines.flow.StateFlow
  * files the site plays) and the chosen one is downloaded once so the adhan works without internet.
  */
 object Adhan {
-    /** [fajr]: the recording played at Fajr — it must say "As-salatu khayrun min an-nawm". */
-    data class Voice(val id: String, val ar: String, val en: String, val fajr: String = FAJR)
+    /**
+     * Every voice comes with its Fajr adhan by the same muezzin ("{id}-fajr", with
+     * "As-salatu khayrun min an-nawm"), so the voice heard at Fajr is the one the member chose.
+     */
+    data class Voice(val id: String, val ar: String, val en: String) {
+        val fajr: String get() = "$id-fajr"
+    }
 
     val voices = listOf(
-        Voice("makkah", "أذان الحرم المكي", "Masjid al-Haram (Makkah)"),
-        Voice("madinah", "أذان المسجد النبوي", "Al-Masjid an-Nabawi (Madinah)"),
-        Voice("egypt", "أذان مصري — عبد الباسط عبد الصمد", "Egyptian — Abdul Basit Abdus Samad", fajr = "egypt-fajr"),
-        Voice("mishary", "مشاري راشد العفاسي", "Mishary Rashid Alafasy", fajr = "mishary-fajr"),
-        Voice("turkish", "أذان تركي", "Turkish adhan"),
+        Voice("alafasy", "مشاري راشد العفاسي", "Mishary Rashid Alafasy"),
+        Voice("abdulbasit", "عبد الباسط عبد الصمد", "Abdul Basit Abdus Samad"),
+        Voice("nabawi", "أذان المسجد النبوي", "Al-Masjid an-Nabawi (Madinah)"),
+        Voice("toubar", "نصر الدين طوبار", "Nasreddine Toubar"),
+        Voice("raheq", "إبراهيم جبر أبو رحيق", "Ibrahim Jabr Abu Raheeq"),
+        Voice("trablsi", "أحمد الطرابلسي", "Ahmad Al-Trabulsi"),
+        Voice("mejlad", "أحمد نواف المجلد", "Ahmad Nawaf Al-Mejlad"),
+        Voice("kuwait", "أذان الكويت", "Kuwait adhan"),
     )
 
-    /** The general Fajr adhan, for voices without their own Fajr recording. */
-    const val FAJR = "fajr"
+    /** Voices of earlier versions → the voice that replaces them (same muezzin where there is one). */
+    private val renamed = mapOf("mishary" to "alafasy", "egypt" to "abdulbasit", "madinah" to "nabawi")
+
+    /** Fajr for my own voice when I haven't recorded my own Fajr adhan: the first voice's. */
+    val FAJR: String get() = voices.first().fajr
 
     /** The person's own recording ("my voice"), and optionally their own Fajr recording. */
     const val MINE = "mine"
     const val MINE_FAJR = "mine-fajr"
 
     fun fajrOf(id: String) = if (id == MINE) (if (AppState.pref("adhan.mineFajr.id") != null) MINE_FAJR else FAJR)
-        else voices.firstOrNull { it.id == id }?.fajr ?: FAJR
+        else (voices.firstOrNull { it.id == id } ?: voices.first()).fajr
 
     fun url(id: String) = when (id) {
         MINE -> mediaUrl(AppState.pref("adhan.mine.url")) ?: "$SITE/adhan/${voices.first().id}.mp3"
@@ -45,7 +56,8 @@ object Adhan {
     fun mineFile(adhanId: String) = "adhan/mine-$adhanId.m4a"
 
     var voice: String
-        get() = AppState.pref("adhan.voice")?.takeIf { v -> voices.any { it.id == v } || (v == MINE && AppState.pref("adhan.mine.id") != null) } ?: voices.first().id
+        get() = AppState.pref("adhan.voice")?.let { renamed[it] ?: it }
+            ?.takeIf { v -> voices.any { it.id == v } || (v == MINE && AppState.pref("adhan.mine.id") != null) } ?: voices.first().id
         set(v) { AppState.setPref("adhan.voice", v); apply() }
 
     /** The id of the own recording used for the adhan (and for Fajr), if any. */
@@ -114,6 +126,9 @@ object Adhan {
 
     /** Tell the alarm side which sound to use (local file first, the website link as a fallback). */
     fun apply() {
+        // Recordings of earlier versions, no longer offered: free the space on the phone.
+        listOf("makkah", "madinah", "egypt", "egypt-fajr", "mishary", "mishary-fajr", "turkish", "fajr")
+            .forEach { old -> if (LocalFiles.exists("adhan/$old.mp3")) runCatching { LocalFiles.delete("adhan/$old.mp3") } }
         val id = voice
         fun local(v: String) = if (isDownloaded(v)) LocalFiles.url(file(v)) else null
         val fajr = fajrOf(id)

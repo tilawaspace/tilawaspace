@@ -390,7 +390,12 @@ export function QuranReaderPage() {
           {surahs.map((s) => <option key={s.number} value={s.number}>{s.number}. {lang === "ar" ? s.nameAr : s.nameTranslit}</option>)}
         </Select>
         <Select value={reciterId} onChange={(e) => { setReciterId(e.target.value); stop(); }} aria-label={t("reader.reciter")}>
-          {RECITERS.map((r) => <option key={r.id} value={r.id}>{lang === "ar" ? r.ar : r.en}</option>)}
+          {RECITERS.map((r) => (
+            <option key={r.id} value={r.id}>
+              {lang === "ar" ? r.ar : r.en}
+              {r.missing?.length ? (lang === "ar" ? ` (${arabicDigits(114 - r.missing.length)} سورة)` : ` (${114 - r.missing.length} surahs)`) : ""}
+            </option>
+          ))}
         </Select>
         <div className="row gap-xs">
           <button className="btn-icon" onClick={() => setSize((s) => Math.max(1.3, +(s - 0.15).toFixed(2)))} aria-label={t("reader.smaller")} title={t("reader.smaller")}><TextAa size={16} /></button>

@@ -524,7 +524,14 @@ internal fun ReciterPicker(currentId: String, onDismiss: () -> Unit, onPick: (co
                                 .clickable { onPick(r) }.padding(horizontal = 12.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(if (ar) r.ar else r.en, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) c.brand else c.text, modifier = Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text(if (ar) r.ar else r.en, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) c.brand else c.text)
+                                if (r.missing.isNotEmpty()) Text(
+                                    if (ar) "${arabicDigits(114 - r.missing.size)} سورة بصوته، والباقي بصوت ${RECITERS[0].ar}"
+                                    else "${114 - r.missing.size} surahs in his voice, the rest by ${RECITERS[0].en}",
+                                    color = c.muted, style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                             if (on) Text("✓", color = c.brand, fontWeight = FontWeight.Bold)
                         }
                     }

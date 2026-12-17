@@ -511,11 +511,19 @@ private fun AdhanSoundCard() {
                     Icon(PhR.Microphone, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp))
                     Text(if (ar) "سجّل الأذان بصوتك" else "Record the adhan in your voice")
                 }
-                // Fajr always plays its own adhan ("الصلاة خير من النوم"); listen to the one for this voice.
+                // Fajr plays the Fajr adhan ("الصلاة خير من النوم") by the same muezzin as the chosen voice.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
+                        val who = Adhan.voices.firstOrNull { it.id == voice }
                         Text(if (ar) "أذان الفجر" else "Fajr adhan", style = MaterialTheme.typography.bodyLarge)
-                        Text(if (ar) "يُشغَّل تلقائيًا في الفجر بصيغة «الصلاة خير من النوم»" else "Plays at Fajr, with \"As-salatu khayrun min an-nawm\"", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            when {
+                                who != null -> if (ar) "بصوت ${who.ar} نفسه، بصيغة «الصلاة خير من النوم»" else "In the same voice (${who.en}), with \"As-salatu khayrun min an-nawm\""
+                                voice == Adhan.MINE && Adhan.mineFajrId() != null -> if (ar) "بصوتك أنت، من تسجيل الفجر الخاص بك" else "In your own voice, from your Fajr recording"
+                                else -> if (ar) "سجّل أذان الفجر بصوتك ليُرفع في الفجر، وإلا يُرفع بصوت ${Adhan.voices.first().ar}" else "Record your Fajr adhan to hear it at Fajr; until then ${Adhan.voices.first().en}'s plays"
+                            },
+                            color = c.muted, style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                     val fUrl = Adhan.previewUrl(Adhan.fajrOf(voice))
                     PreviewButton(playingUrl == fUrl, preview) { if (playingUrl == fUrl) preview.pause() else preview.play(fUrl) }

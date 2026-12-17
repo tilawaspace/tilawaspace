@@ -10,7 +10,15 @@ import kotlinx.coroutines.sync.withLock
 val sharedAudio: AudioPlayer by lazy { AudioPlayer() }
 
 /** Same reciters and audio sources as the website (apps/web/src/lib/quran.ts). */
-data class Reciter(val id: String, val ar: String, val en: String, val everyayah: String, val islamic: String)
+/**
+ * [everyayah]/[islamic]: the per-ayah sources. A reciter published as whole-surah recordings has [server]
+ * instead: our server cuts each ayah from them (api/v1/quran/audio/{server}/{surah}/{ayah}.mp3);
+ * [missing] surahs he didn't record play in the first reciter's voice.
+ */
+data class Reciter(
+    val id: String, val ar: String, val en: String, val everyayah: String, val islamic: String,
+    val server: String = "", val missing: Set<Int> = emptySet(),
+)
 
 val RECITERS = listOf(
     Reciter("alafasy", "مشاري راشد العفاسي", "Mishary Rashid Alafasy", "Alafasy_128kbps", "128/ar.alafasy"),
@@ -60,6 +68,7 @@ val RECITERS = listOf(
     Reciter("warsh_jazaery", "ياسين الجزائري (ورش)", "Yassin Al-Jazaery (Warsh)", "warsh/warsh_yassin_al_jazaery_64kbps", ""),
     Reciter("warsh_abdulbasit", "عبد الباسط (ورش)", "Abdul Basit (Warsh)", "warsh/warsh_Abdul_Basit_128kbps", ""),
     Reciter("parhizgar", "شهريار پرهيزگار", "Shahriar Parhizgar", "Parhizgar_48kbps", ""),
+    Reciter("islam_sobhi", "إسلام صبحي", "Islam Sobhi", "", "", server = "islam-sobhi", missing = setOf(37, 39, 40, 45, 65)),
 )
 
 private val cumulative: IntArray by lazy {
@@ -69,6 +78,10 @@ private val cumulative: IntArray by lazy {
 /** Candidate audio URLs for one ayah, best source first. */
 fun ayahAudio(r: Reciter, surah: Int, ayah: Int): List<String> {
     fun pad(n: Int) = n.toString().padStart(3, '0')
+    if (r.server.isNotBlank()) {
+        return if (surah in r.missing) ayahAudio(RECITERS[0], surah, ayah)
+        else listOf("$SITE/api/v1/quran/audio/${r.server}/$surah/$ayah.mp3")
+    }
     return listOfNotNull(
         "https://everyayah.com/data/${r.everyayah}/${pad(surah)}${pad(ayah)}.mp3",
         r.islamic.takeIf { it.isNotBlank() }?.let { "https://cdn.islamic.network/quran/audio/$it/${cumulative[surah - 1] + ayah}.mp3" },

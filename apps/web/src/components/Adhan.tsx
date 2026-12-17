@@ -16,18 +16,30 @@ import { nextPrayer, prayerParams, savedCity, savedCoords, savedMadhab, useNow, 
 const ENABLED_KEY = "tilawa.adhan";
 const VOICE_KEY = "tilawa.adhan.voice";
 
-/** The adhan recordings (public/adhan/{id}.mp3) — the same voices as the app. */
-export const ADHAN_VOICES: Array<{ id: string; ar: string; en: string; fajr?: string }> = [
-  { id: "makkah", ar: "أذان الحرم المكي", en: "Masjid al-Haram (Makkah)" },
-  { id: "madinah", ar: "أذان المسجد النبوي", en: "Al-Masjid an-Nabawi (Madinah)" },
-  { id: "egypt", ar: "أذان مصري — عبد الباسط عبد الصمد", en: "Egyptian — Abdul Basit Abdus Samad", fajr: "egypt-fajr" },
-  { id: "mishary", ar: "مشاري راشد العفاسي", en: "Mishary Rashid Alafasy", fajr: "mishary-fajr" },
-  { id: "turkish", ar: "أذان تركي", en: "Turkish adhan" },
+/**
+ * The adhan recordings (public/adhan/{id}.mp3) — the same voices as the app. Each voice has its Fajr
+ * adhan by the same muezzin ({id}-fajr.mp3, with "As-salatu khayrun min an-nawm").
+ */
+export const ADHAN_VOICES: Array<{ id: string; ar: string; en: string }> = [
+  { id: "alafasy", ar: "مشاري راشد العفاسي", en: "Mishary Rashid Alafasy" },
+  { id: "abdulbasit", ar: "عبد الباسط عبد الصمد", en: "Abdul Basit Abdus Samad" },
+  { id: "nabawi", ar: "أذان المسجد النبوي", en: "Al-Masjid an-Nabawi (Madinah)" },
+  { id: "toubar", ar: "نصر الدين طوبار", en: "Nasreddine Toubar" },
+  { id: "raheq", ar: "إبراهيم جبر أبو رحيق", en: "Ibrahim Jabr Abu Raheeq" },
+  { id: "trablsi", ar: "أحمد الطرابلسي", en: "Ahmad Al-Trabulsi" },
+  { id: "mejlad", ar: "أحمد نواف المجلد", en: "Ahmad Nawaf Al-Mejlad" },
+  { id: "kuwait", ar: "أذان الكويت", en: "Kuwait adhan" },
 ];
-/** Fajr always plays its own adhan ("As-salatu khayrun min an-nawm"): the voice's own Fajr recording, else the general one. */
-export const fajrUrl = (voice: string) => `/adhan/${ADHAN_VOICES.find((v) => v.id === voice)?.fajr ?? "fajr"}.mp3`;
+/** Voices of earlier versions → the voice that replaces them. */
+const RENAMED: Record<string, string> = { mishary: "alafasy", egypt: "abdulbasit", madinah: "nabawi" };
+/** Fajr plays the Fajr adhan of the same voice (the site's own adhan uses the first voice's). */
+export const fajrUrl = (voice: string) => `/adhan/${ADHAN_VOICES.find((v) => v.id === voice)?.id ?? ADHAN_VOICES[0].id}-fajr.mp3`;
 export const adhanVoice = () => {
-  try { const v = localStorage.getItem(VOICE_KEY); if (v && (v === "site" || ADHAN_VOICES.some((x) => x.id === v))) return v; } catch { /* ignore */ }
+  try {
+    const saved = localStorage.getItem(VOICE_KEY);
+    const v = saved ? RENAMED[saved] ?? saved : null;
+    if (v && (v === "site" || ADHAN_VOICES.some((x) => x.id === v))) return v;
+  } catch { /* ignore */ }
   return ADHAN_VOICES[0].id;
 };
 /** The recording for a voice ("site" = the one set by the admin, when there is one). */
@@ -221,7 +233,10 @@ export function AdhanToggle() {
             );
           })}
           <div className="adhan-voice adhan-fajr">
-            <span className="grow">{ar ? "أذان الفجر — يُشغَّل تلقائيًا في الفجر بصيغة «الصلاة خير من النوم»" : "Fajr adhan — plays at Fajr, with \u201cAs-salatu khayrun min an-nawm\u201d"}</span>
+            <span className="grow">{(() => {
+              const who = ADHAN_VOICES.find((v) => v.id === voice) ?? ADHAN_VOICES[0];
+              return ar ? `أذان الفجر — بصوت ${who.ar} نفسه، بصيغة «الصلاة خير من النوم»` : `Fajr adhan — in the same voice (${who.en}), with \u201cAs-salatu khayrun min an-nawm\u201d`;
+            })()}</span>
             <button type="button" className="btn-icon" onClick={() => (nowUrl === fajrUrl(voice) ? stopAdhan() : void playAdhan(fajrUrl(voice)))} aria-label={ar ? "استماع" : "Listen"}>
               {nowUrl === fajrUrl(voice) && loading ? <span className="spinner-dot" /> : nowUrl === fajrUrl(voice) ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
             </button>

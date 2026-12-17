@@ -59,6 +59,12 @@ export interface Reciter {
   everyayah: string;
   /** cdn.islamic.network "bitrate/edition" (fallback source), when available. */
   islamic?: string;
+  /**
+   * Published as whole-surah recordings: our server cuts each ayah from them
+   * (/api/v1/quran/audio/{server}/{surah}/{ayah}.mp3). [missing] surahs play in the first reciter's voice.
+   */
+  server?: string;
+  missing?: number[];
 }
 
 export const RECITERS: Reciter[] = [
@@ -109,6 +115,7 @@ export const RECITERS: Reciter[] = [
   { id: "warsh_jazaery", ar: "ياسين الجزائري (ورش)", en: "Yassin Al-Jazaery (Warsh)", everyayah: "warsh/warsh_yassin_al_jazaery_64kbps" },
   { id: "warsh_abdulbasit", ar: "عبد الباسط (ورش)", en: "Abdul Basit (Warsh)", everyayah: "warsh/warsh_Abdul_Basit_128kbps" },
   { id: "parhizgar", ar: "شهريار پرهيزگار", en: "Shahriar Parhizgar", everyayah: "Parhizgar_48kbps" },
+  { id: "islam_sobhi", ar: "إسلام صبحي", en: "Islam Sobhi", everyayah: "", server: "islam-sobhi", missing: [37, 39, 40, 45, 65] },
 ];
 
 let cumulative: number[] | null = null;
@@ -124,6 +131,9 @@ export function globalAyah(surahs: Array<{ ayahs: number }>, surah: number, ayah
 const pad = (n: number) => String(n).padStart(3, "0");
 /** Candidate audio URLs for one ayah, best source first. */
 export function ayahAudio(r: Reciter, surahs: Array<{ ayahs: number }>, surah: number, ayah: number): string[] {
+  if (r.server) {
+    return r.missing?.includes(surah) ? ayahAudio(RECITERS[0], surahs, surah, ayah) : [`/api/v1/quran/audio/${r.server}/${surah}/${ayah}.mp3`];
+  }
   const urls = [`https://everyayah.com/data/${r.everyayah}/${pad(surah)}${pad(ayah)}.mp3`];
   if (r.islamic) urls.push(`https://cdn.islamic.network/quran/audio/${r.islamic}/${globalAyah(surahs, surah, ayah)}.mp3`);
   return urls;
