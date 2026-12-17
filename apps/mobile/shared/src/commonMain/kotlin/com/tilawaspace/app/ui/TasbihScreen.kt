@@ -327,15 +327,14 @@ private fun Stats(s: com.tilawaspace.app.data.TasbihState, ar: Boolean) {
             StatBox(if (ar) "المجموع" else "All time", num(s.total), Modifier.weight(1f))
         }
         if (week.any { it.second > 0 }) {
-            val max = (week.maxOf { it.second }).coerceAtLeast(1)
-            Row(Modifier.fillMaxWidth().height(86.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            // Every day the same thin line: green on days with tasbih (today darker), grey otherwise; the count above it.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 week.forEach { (d, n) ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        // The number on top of the bar, so a bar never looks like an empty button.
-                        if (n > 0) Text(num(n.toLong()), color = c.brand, fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 12.sp)
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(if (n > 0) num(n.toLong()) else "·", color = if (n > 0) c.brand else c.muted, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 13.sp)
                         Box(
-                            Modifier.fillMaxWidth().widthIn(max = 24.dp).height(if (n == 0) 3.dp else (44f * n / max).coerceAtLeast(6f).dp).clip(RoundedCornerShape(6.dp))
-                                .background(if (n == 0) c.border else if (d == TasbihEngine.todayString()) c.brand else c.brandSoft),
+                            Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp))
+                                .background(if (n == 0) c.border else if (d == TasbihEngine.todayString()) c.brand else c.brand.copy(alpha = 0.45f)),
                         )
                         Text(d.takeLast(2).let { if (ar) arabicDigits(it.toInt()) else it.trimStart('0') }, color = c.muted, fontSize = 10.sp)
                     }
