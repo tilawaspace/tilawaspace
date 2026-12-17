@@ -10,6 +10,7 @@ import { LogoMark } from "./Logo";
 import { CookieBanner } from "./CookieBanner";
 import { AdhanWatcher } from "./Adhan";
 import { NotificationsMenu } from "./NotificationsMenu";
+import { Sebha } from "./SebhaIcon";
 import { Footer } from "./Footer";
 import { Navigate } from "react-router-dom";
 import { kidsMode } from "../pages/kids/shared";
@@ -97,7 +98,7 @@ export function Layout() {
     { to: "/utilities", icon: Mosque, label: "nav.utilities", short: "nav.prayerShort" },
     { to: "/tasks", icon: ListChecks, label: "nav.tasks" },
     { to: "/azkar", icon: HandsPraying, label: "nav.azkar" },
-    { to: "/tasbih", icon: DotsNine, label: "nav.tasbih" },
+    { to: "/tasbih", icon: Sebha, label: "nav.tasbih" },
     { to: "/my-adhan", icon: Microphone, label: "nav.myAdhan", show: !!user },
     { to: "/institutions", icon: Buildings, label: "nav.institutions" },
     { to: "/zakat", icon: Coins, label: "nav.zakat" },
