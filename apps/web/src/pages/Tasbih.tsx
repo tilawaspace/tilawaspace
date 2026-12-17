@@ -83,6 +83,16 @@ export function TasbihPage() {
   }, [s.days]);
   const today = s.day === T.todayString() ? s.today : 0;
   const max = Math.max(1, ...week.map((w) => w[1]));
+  // Days in a row with tasbih, up to today (today not counted yet doesn't break it).
+  const streak = useMemo(() => {
+    let n = 0;
+    for (let i = 0; i < 60; i++) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const c = s.days[T.todayString(d)] ?? 0;
+      if (c > 0) n++; else if (i > 0) break;
+    }
+    return n;
+  }, [s.days]);
   const top = Object.entries(s.per).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const quick = ["subhan", "hamd", "takbir", "istighfar", "salawat", "tahlil"];
 
@@ -141,16 +151,22 @@ export function TasbihPage() {
           <div><b>{num(week.reduce((a, w) => a + w[1], 0))}</b><span>{L("آخر ٧ أيام", "Last 7 days")}</span></div>
           <div><b>{num(s.total)}</b><span>{L("المجموع", "All time")}</span></div>
         </div>
+        <div className="tasbih-week-head">
+          <span>{L("آخر ٧ أيام", "Last 7 days")}</span>
+          {streak > 0 && <span className="tasbih-streak">🔥 {L(`${num(streak)} ${streak === 1 ? "يوم" : streak <= 10 ? "أيام" : "يومًا"} متتالية`, `${streak}-day streak`)}</span>}
+        </div>
         <div className="tasbih-week">
-          {week.map(([d, n]) => (
-            <div key={d} title={`${d}: ${n}`}>
-              <b className="tasbih-week-n">{n > 0 ? num(n) : "\u00a0"}</b>
-              <i className={`tasbih-col ${d === T.todayString() ? "today" : ""}`}>
-                <em style={{ height: n > 0 ? `${Math.max(10, (100 * n) / max)}%` : 0 }} />
-              </i>
-              <span className={d === T.todayString() ? "today" : ""}>{ar ? arabicDigits(Number(d.slice(-2))) : Number(d.slice(-2))}</span>
-            </div>
-          ))}
+          {week.map(([d, n]) => {
+            const date = new Date(`${d}T12:00:00`);
+            const level = n === 0 ? 0 : Math.min(4, 1 + Math.floor((3 * n) / max));
+            return (
+              <div key={d} className={`tasbih-day l${level} ${d === T.todayString() ? "today" : ""}`} title={`${d}: ${n}`}>
+                <small>{date.toLocaleDateString(ar ? "ar" : "en", { weekday: "short" })}</small>
+                <b>{ar ? arabicDigits(date.getDate()) : date.getDate()}</b>
+                <span>{n > 0 ? num(n) : "—"}</span>
+              </div>
+            );
+          })}
         </div>
         {top.length > 0 && (
           <ul className="tasbih-top">

@@ -328,29 +328,51 @@ private fun Stats(s: com.tilawaspace.app.data.TasbihState, ar: Boolean) {
             StatBox(if (ar) "المجموع" else "All time", num(s.total), Modifier.weight(1f))
         }
         if (week.any { it.second > 0 }) {
-            // Every day the same rounded column; the green fill rises with that day's count (today darker).
+            // The last 7 days as day tiles: weekday, date and count inside; the more tasbih, the deeper the green.
             val max = week.maxOf { it.second }.coerceAtLeast(1)
             val todayKey = TasbihEngine.todayString()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+            val streak = remember(s.days) {
+                val today = runCatching { kotlinx.datetime.LocalDate.parse(todayKey) }.getOrNull()
+                var n = 0
+                if (today != null) for (i in 0 until 60) {
+                    val c = s.days[today.minus(i, kotlinx.datetime.DateTimeUnit.DAY).toString()] ?: 0
+                    if (c > 0) n++ else if (i > 0) break
+                }
+                n
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (ar) "آخر ٧ أيام" else "Last 7 days", color = c.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                if (streak > 0) Text(
+                    "🔥 " + (if (ar) "${arabicDigits(streak)} ${if (streak == 1) "يوم" else if (streak <= 10) "أيام" else "يومًا"} متتالية" else "$streak-day streak"),
+                    color = c.gold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 week.forEach { (d, n) ->
+                    val date = runCatching { kotlinx.datetime.LocalDate.parse(d) }.getOrNull()
+                    val level = if (n == 0) 0 else minOf(4, 1 + (3 * n) / max)
                     val isToday = d == todayKey
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (n > 0) num(n.toLong()) else " ", color = c.brand, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 13.sp)
-                        Box(
-                            Modifier.fillMaxWidth().widthIn(max = 34.dp).height(64.dp).clip(RoundedCornerShape(10.dp))
-                                .background(c.brandSoft.copy(alpha = 0.5f))
-                                .border(1.dp, if (isToday) c.brand.copy(alpha = 0.5f) else c.border, RoundedCornerShape(10.dp)),
-                            contentAlignment = Alignment.BottomCenter,
-                        ) {
-                            if (n > 0) Box(
-                                Modifier.fillMaxWidth().fillMaxHeight((n.toFloat() / max).coerceIn(0.1f, 1f))
-                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                    .background(if (isToday) Brush.verticalGradient(listOf(c.brand.copy(alpha = 0.8f), c.brand)) else Brush.verticalGradient(listOf(c.brand.copy(alpha = 0.45f), c.brand.copy(alpha = 0.45f)))),
-                            )
-                        }
+                    val bg = when (level) { 0 -> c.surface; 1 -> c.brand.copy(alpha = 0.14f); 2 -> c.brand.copy(alpha = 0.32f); 3 -> c.brand.copy(alpha = 0.65f); else -> c.brand }
+                    val onDark = level >= 3
+                    val shape = RoundedCornerShape(12.dp)
+                    Column(
+                        Modifier.weight(1f)
+                            .then(if (isToday) Modifier.border(2.dp, c.gold, RoundedCornerShape(14.dp)).padding(2.dp) else Modifier)
+                            .clip(shape).background(bg).border(1.dp, if (level >= 2) Color.Transparent else c.border, shape)
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         Text(
-                            d.takeLast(2).let { if (ar) arabicDigits(it.toInt()) else it.trimStart('0') },
-                            color = if (isToday) c.brand else c.muted, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal, fontSize = 10.sp,
+                            date?.let { weekdayShort(it.dayOfWeek.ordinal, ar) } ?: "", maxLines = 1, fontSize = 9.sp, lineHeight = 11.sp,
+                            color = if (onDark) Color.White.copy(alpha = 0.85f) else c.muted,
+                        )
+                        Text(
+                            date?.dayOfMonth?.let { if (ar) arabicDigits(it) else it.toString() } ?: "", fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp,
+                            color = if (onDark) Color.White else c.text,
+                        )
+                        Text(
+                            if (n > 0) num(n.toLong()) else "—", maxLines = 1, fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 12.sp,
+                            color = if (onDark) Color.White.copy(alpha = 0.85f) else if (n > 0) c.brand else c.muted,
                         )
                     }
                 }
@@ -512,3 +534,8 @@ private fun SettingRow(title: String, sub: String, on: Boolean, onChange: (Boole
         Switch(on, onChange)
     }
 }
+
+/** Short weekday name ([isoIndex]: 0 = Monday … 6 = Sunday). */
+private fun weekdayShort(isoIndex: Int, ar: Boolean): String =
+    if (ar) listOf("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")[isoIndex]
+    else listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[isoIndex]
