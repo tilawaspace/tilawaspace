@@ -403,8 +403,9 @@ struct TasbihWidgetView: View {
                             .font(.system(size: 10)).foregroundColor(.white.opacity(0.8))
                         if #available(iOSApplicationExtension 17.0, *) {
                             HStack(spacing: 6) {
-                                Button(intent: TasbihUndoIntent()) { Text(s.ar ? "↶ تراجع" : "↶ Undo").font(.system(size: 11, weight: .bold)) }
-                                Button(intent: TasbihNextIntent()) { Text(s.ar ? "التالي ›" : "Next ›").font(.system(size: 11, weight: .bold)) }
+                                Button(intent: TasbihUndoIntent()) { Text("↶").font(.system(size: 13, weight: .bold)).lineLimit(1) }
+                                    .accessibilityLabel(s.ar ? "تراجع" : "Undo")
+                                Button(intent: TasbihNextIntent()) { Text(s.ar ? "التالي ›" : "Next ›").font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8) }
                             }
                             .buttonStyle(.bordered).tint(.white)
                         }

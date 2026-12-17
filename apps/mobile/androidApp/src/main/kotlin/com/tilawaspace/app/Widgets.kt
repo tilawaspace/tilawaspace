@@ -259,13 +259,16 @@ class TasbihWidget : AppWidgetProvider() {
     private fun views(ctx: Context, manager: AppWidgetManager, id: Int): RemoteViews =
         if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(
             SizeF(100f, 100f) to build(ctx, small = true),
-            SizeF(230f, 100f) to build(ctx, small = false),
+            SizeF(230f, 100f) to build(ctx, small = false, compact = true),
+            SizeF(320f, 100f) to build(ctx, small = false),
         ))
         else manager.getAppWidgetOptions(id).let { o ->
-            build(ctx, small = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300) in 1..219)
+            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300)
+            build(ctx, small = w in 1..219, compact = w in 220..319)
         }
 
-    private fun build(ctx: Context, small: Boolean): RemoteViews {
+    /** [compact]: not much room beside the ring — the buttons show their icons only (never two lines). */
+    private fun build(ctx: Context, small: Boolean, compact: Boolean = false): RemoteViews {
         val engine = com.tilawaspace.app.data.TasbihEngine
         val s = engine.prepared(engine.decode(prefs(ctx).getString(KEY, null)), lang = engine.decode(prefs(ctx).getString(KEY, null)).lang)
         val ar = s.lang != "en"
@@ -290,8 +293,10 @@ class TasbihWidget : AppWidgetProvider() {
             append(if (ar) "اليوم ${num(s.today)}" else "Today ${s.today}")
             if (s.rounds > 0) append(if (ar) " · الدورات ${num(s.rounds)}" else " · Rounds ${s.rounds}")
         })
-        v.setTextViewText(R.id.undo, if (ar) "↶ تراجع" else "↶ Undo")
-        v.setTextViewText(R.id.next, if (ar) "التالي ›" else "Next ›")
+        v.setTextViewText(R.id.undo, if (compact) "↶" else if (ar) "↶ تراجع" else "↶ Undo")
+        v.setTextViewText(R.id.next, if (compact) (if (ar) "‹" else "›") else if (ar) "التالي ›" else "Next ›")
+        v.setContentDescription(R.id.undo, if (ar) "تراجع" else "Undo")
+        v.setContentDescription(R.id.next, if (ar) "التالي" else "Next")
         v.setImageViewBitmap(R.id.ring, ring(s.count, d.target))
         v.setOnClickPendingIntent(R.id.tap, action(ctx, ACTION_TAP, 7330))
         v.setOnClickPendingIntent(R.id.undo, action(ctx, ACTION_UNDO, 7331))
