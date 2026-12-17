@@ -20,6 +20,7 @@ import { SettingsPage } from "./pages/Settings";
 import { UtilitiesPage } from "./pages/Utilities";
 const AppDownloadPage = lazy(() => import("./pages/AppDownload").then((m) => ({ default: m.AppDownloadPage })));
 const ZakatPage = lazy(() => import("./pages/Zakat").then((m) => ({ default: m.ZakatPage })));
+const TasbihPage = lazy(() => import("./pages/Tasbih").then((m) => ({ default: m.TasbihPage })));
 const ApkPage = lazy(() => import("./pages/AppDownload").then((m) => ({ default: m.ApkPage })));
 const QiblaPage = lazy(() => import("./pages/Qibla").then((m) => ({ default: m.QiblaPage })));
 const CompetitionPage = lazy(() => import("./pages/Competition").then((m) => ({ default: m.CompetitionPage })));
@@ -84,6 +85,7 @@ export function App() {
         <Route path="zakat" element={<ZakatPage />} />
         <Route path="tasks" element={<DailyTasksPage />} />
         <Route path="azkar" element={<AzkarPage />} />
+        <Route path="tasbih" element={<TasbihPage />} />
         <Route path="my-adhan" element={<RequireAuth><MyAdhanPage /></RequireAuth>} />
         <Route path="quran" element={<Navigate to="/quran/1" replace />} />
         <Route path="quran/:surah" element={<QuranReaderPage />} />

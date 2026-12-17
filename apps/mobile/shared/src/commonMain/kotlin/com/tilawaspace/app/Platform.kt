@@ -131,6 +131,19 @@ expect object Widgets {
     fun saveAzkar(json: String)
 }
 
+/**
+ * Where the tasbih is kept: the same place the home-screen tasbih widget reads and counts in
+ * (Android "widgets" preferences · iOS App Group), so both are one count. Writing also redraws the widget.
+ */
+expect object TasbihStore {
+    fun read(): String?
+    fun write(json: String)
+}
+
+/** Keeps the screen awake while shown (the tasbih). */
+@androidx.compose.runtime.Composable
+expect fun KeepScreenOn()
+
 /** App-private files (offline Quran text and audio). Names are relative paths like "quran/audio/x/001001.mp3". */
 expect object LocalFiles {
     fun write(name: String, bytes: ByteArray)

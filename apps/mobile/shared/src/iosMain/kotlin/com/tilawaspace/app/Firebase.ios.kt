@@ -55,6 +55,23 @@ actual object GoogleAuth {
     actual fun signOut() { IosBridge.services?.googleSignOut() }
 }
 
+actual object TasbihStore {
+    private const val GROUP = "group.com.tilawaspace.app"
+    actual fun read(): String? = platform.Foundation.NSUserDefaults(suiteName = GROUP).stringForKey("tasbih")
+    actual fun write(json: String) {
+        platform.Foundation.NSUserDefaults(suiteName = GROUP).setObject(json, forKey = "tasbih")
+        IosBridge.services?.reloadWidgets()
+    }
+}
+
+@androidx.compose.runtime.Composable
+actual fun KeepScreenOn() {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        platform.UIKit.UIApplication.sharedApplication.idleTimerDisabled = true
+        onDispose { platform.UIKit.UIApplication.sharedApplication.idleTimerDisabled = false }
+    }
+}
+
 /** Widget data goes to the App Group shared with the widget extension (iosApp/iosWidget). */
 actual object Widgets {
     private const val GROUP = "group.com.tilawaspace.app"

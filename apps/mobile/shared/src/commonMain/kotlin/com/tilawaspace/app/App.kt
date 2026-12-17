@@ -219,6 +219,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.WsCertificates -> WsCertificatesScreen()
                         is Screen.Report -> MonthlyReportScreen(screen.scope, screen.enrollmentId)
                         Screen.Azkar -> AzkarScreen()
+                        Screen.Tasbih -> com.tilawaspace.app.ui.TasbihScreen()
                         Screen.DailyTasks -> com.tilawaspace.app.ui.DailyTasksScreen()
                         Screen.MyAdhan -> com.tilawaspace.app.ui.MyAdhanScreen()
                         Screen.Zakat -> ZakatScreen()

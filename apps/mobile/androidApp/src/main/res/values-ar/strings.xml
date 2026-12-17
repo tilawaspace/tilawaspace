@@ -5,6 +5,8 @@
     <string name="widget_prayer_desc">مواقيت اليوم والوقت المتبقي على الصلاة القادمة</string>
     <string name="widget_azkar_name">ذكر ودعاء</string>
     <string name="widget_azkar_desc">ذكر أو دعاء — اضغط للتالي</string>
+    <string name="widget_tasbih_name">السبحة</string>
+    <string name="widget_tasbih_desc">سبّح من الشاشة الرئيسية مباشرة: اضغط على الدائرة للعدّ</string>
     <string name="widget_next">الصلاة القادمة</string>
     <string name="widget_open_app">افتح التطبيق لتحديد مدينتك</string>
 </resources>

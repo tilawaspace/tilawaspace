@@ -59,6 +59,7 @@ sealed interface Screen {
     data object WsCertificates : Screen
     data class Report(val scope: String, val enrollmentId: String) : Screen
     data object Azkar : Screen
+    data object Tasbih : Screen
     data object DailyTasks : Screen
     data object MyAdhan : Screen
     data object Zakat : Screen
@@ -101,6 +102,7 @@ class Navigator {
             "privacy" -> Screen.Legal("privacy")
             "zakat" -> Screen.Zakat
             "azkar" -> Screen.Azkar
+            "tasbih" -> Screen.Tasbih
             "tasks" -> Screen.DailyTasks
             "myadhan" -> Screen.MyAdhan
             "prayer", "utilities" -> Screen.Prayer
@@ -174,6 +176,7 @@ class Navigator {
             r == "explore" -> push(Screen.ExplorePosts)
             r == "institutions" -> push(Screen.Institutions)
             r == "azkar" -> push(Screen.Azkar)
+            r == "tasbih" -> push(Screen.Tasbih)
             r == "tasks" -> push(Screen.DailyTasks)
             r == "myadhan" -> push(Screen.MyAdhan)
             r == "zakat" -> push(Screen.Zakat)

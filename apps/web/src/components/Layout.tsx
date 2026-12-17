@@ -97,6 +97,7 @@ export function Layout() {
     { to: "/utilities", icon: Mosque, label: "nav.utilities", short: "nav.prayerShort" },
     { to: "/tasks", icon: ListChecks, label: "nav.tasks" },
     { to: "/azkar", icon: HandsPraying, label: "nav.azkar" },
+    { to: "/tasbih", icon: DotsNine, label: "nav.tasbih" },
     { to: "/my-adhan", icon: Microphone, label: "nav.myAdhan", show: !!user },
     { to: "/institutions", icon: Buildings, label: "nav.institutions" },
     { to: "/zakat", icon: Coins, label: "nav.zakat" },

@@ -26,3 +26,24 @@ actual object Widgets {
         ctx.sendBroadcast(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setComponent(cn).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
     }
 }
+
+actual object TasbihStore {
+    const val KEY = "tasbih"
+    const val PROVIDER = "com.tilawaspace.app.TasbihWidget"
+    actual fun read(): String? = AndroidPlatform.context.getSharedPreferences(Widgets.PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+    actual fun write(json: String) {
+        val ctx = AndroidPlatform.context
+        // commit (not apply): the widget may read it a moment later in another process step.
+        ctx.getSharedPreferences(Widgets.PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).commit()
+        Widgets.refresh(ctx, PROVIDER)
+    }
+}
+
+@androidx.compose.runtime.Composable
+actual fun KeepScreenOn() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+}

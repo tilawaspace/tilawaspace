@@ -329,7 +329,13 @@ fun AzkarScreen() {
     var failed by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(Unit) { com.tilawaspace.app.data.DailyStore.refresh(); failed = com.tilawaspace.app.data.DailyStore.daily.value == null }
-    ScreenFrame(title = t(T6.azkar)) { padding ->
+    val navTasbih = nav()
+    ScreenFrame(
+        title = t(T6.azkar),
+        actions = {
+            androidx.compose.material3.TextButton(onClick = { navTasbih.push(Screen.Tasbih) }) { Text(if (ar) "📿 السبحة" else "📿 Tasbih") }
+        },
+    ) { padding ->
         val d = daily
         if (d == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {

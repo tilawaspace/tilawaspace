@@ -94,3 +94,12 @@ actual object Widgets {
 }
 
 actual suspend fun placeName(lat: Double, lng: Double, lang: String): String? = null
+
+actual object TasbihStore {
+    private var saved: String? = null
+    actual fun read(): String? = saved
+    actual fun write(json: String) { saved = json }
+}
+
+@androidx.compose.runtime.Composable
+actual fun KeepScreenOn() {}

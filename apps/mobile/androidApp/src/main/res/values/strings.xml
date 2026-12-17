@@ -5,6 +5,8 @@
     <string name="widget_prayer_desc">Today\'s prayer times and a countdown to the next prayer</string>
     <string name="widget_azkar_name">Remembrance</string>
     <string name="widget_azkar_desc">A remembrance or supplication — tap for the next one</string>
+    <string name="widget_tasbih_name">Tasbih</string>
+    <string name="widget_tasbih_desc">Count your dhikr straight from the home screen</string>
     <string name="widget_next">Next prayer</string>
     <string name="widget_open_app">Open the app to set your city</string>
 </resources>

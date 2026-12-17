@@ -208,3 +208,140 @@ class AzkarWidget : AppWidgetProvider() {
         )
     }
 }
+
+/**
+ * Tasbih widget: tap the bead ring to count, straight from the home screen (the app need not open).
+ * It counts in the same stored tasbih as the app (shared TasbihEngine rules: targets, rounds, the
+ * after-prayer program), vibrates lightly on each count and longer when a round is complete.
+ * Wide: the remembrance, progress, today's total, undo and next. Small: the ring alone.
+ */
+class TasbihWidget : AppWidgetProvider() {
+    override fun onUpdate(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
+        ids.forEach { manager.updateAppWidget(it, views(ctx, manager, it)) }
+    }
+
+    override fun onAppWidgetOptionsChanged(ctx: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+        manager.updateAppWidget(id, views(ctx, manager, id))
+    }
+
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val p = prefs(ctx)
+        val raw = p.getString(KEY, null)
+        when (intent.action) {
+            ACTION_TAP -> {
+                val (json, event) = com.tilawaspace.app.data.TasbihEngine.tapJson(raw)
+                p.edit().putString(KEY, json).commit()
+                if (com.tilawaspace.app.data.TasbihEngine.decode(json).vibrate) buzz(ctx, event != com.tilawaspace.app.data.TasbihEvent.COUNT)
+                redraw(ctx)
+            }
+            ACTION_UNDO -> { p.edit().putString(KEY, com.tilawaspace.app.data.TasbihEngine.undoJson(raw)).commit(); redraw(ctx) }
+            ACTION_NEXT -> { p.edit().putString(KEY, com.tilawaspace.app.data.TasbihEngine.nextJson(raw)).commit(); redraw(ctx) }
+            else -> super.onReceive(ctx, intent)
+        }
+    }
+
+    private fun redraw(ctx: Context) {
+        val manager = AppWidgetManager.getInstance(ctx)
+        onUpdate(ctx, manager, manager.getAppWidgetIds(ComponentName(ctx, TasbihWidget::class.java)))
+    }
+
+    private fun buzz(ctx: Context, long: Boolean) = runCatching {
+        val v = if (Build.VERSION.SDK_INT >= 31) (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
+        else @Suppress("DEPRECATION") (ctx.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator)
+        val effect = when {
+            long -> android.os.VibrationEffect.createWaveform(longArrayOf(0, 60, 90, 160), -1)
+            Build.VERSION.SDK_INT >= 29 -> android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_TICK)
+            else -> android.os.VibrationEffect.createOneShot(18, 120)
+        }
+        v.vibrate(effect)
+    }
+
+    private fun views(ctx: Context, manager: AppWidgetManager, id: Int): RemoteViews =
+        if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(
+            SizeF(100f, 100f) to build(ctx, small = true),
+            SizeF(230f, 100f) to build(ctx, small = false),
+        ))
+        else manager.getAppWidgetOptions(id).let { o ->
+            build(ctx, small = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300) in 1..219)
+        }
+
+    private fun build(ctx: Context, small: Boolean): RemoteViews {
+        val engine = com.tilawaspace.app.data.TasbihEngine
+        val s = engine.prepared(engine.decode(prefs(ctx).getString(KEY, null)), lang = engine.decode(prefs(ctx).getString(KEY, null)).lang)
+        val ar = s.lang != "en"
+        val d = engine.current(s)
+        fun num(n: Int) = if (ar) n.toString().map { if (it.isDigit()) '٠' + (it - '0') else it }.joinToString("") else n.toString()
+        val v = RemoteViews(ctx.packageName, if (ar) R.layout.widget_tasbih else R.layout.widget_tasbih_ltr)
+        v.setViewVisibility(R.id.side, if (small) View.GONE else View.VISIBLE)
+        v.setViewVisibility(R.id.smallZikr, if (small) View.VISIBLE else View.GONE)
+        val shortText = if (ar) d.ar else d.en.substringBefore(" —")
+        v.setTextViewText(R.id.smallZikr, shortText)
+        v.setTextViewText(R.id.title, if (ar) "📿 السبحة" else "📿 Tasbih")
+        v.setTextViewText(R.id.step, if (s.seq >= 0) (if (ar) "بعد الصلاة ${num(s.seq + 1)}/${num(s.program.size)}" else "After prayer ${s.seq + 1}/${s.program.size}") else "")
+        v.setTextViewText(R.id.zikr, if (ar) d.ar else d.en)
+        v.setTextViewText(R.id.count, num(s.count))
+        v.setTextViewText(R.id.of, when {
+            d.target > 0 && s.count >= d.target -> if (ar) "✓ اكتمل" else "✓ done"
+            d.target > 0 -> if (ar) "من ${num(d.target)}" else "of ${d.target}"
+            else -> if (ar) "عدّ حر" else "open"
+        })
+        v.setProgressBar(R.id.bar, 1000, if (d.target > 0) (1000L * s.count / d.target).toInt().coerceIn(0, 1000) else 0, false)
+        v.setTextViewText(R.id.stats, buildString {
+            append(if (ar) "اليوم ${num(s.today)}" else "Today ${s.today}")
+            if (s.rounds > 0) append(if (ar) " · الدورات ${num(s.rounds)}" else " · Rounds ${s.rounds}")
+        })
+        v.setTextViewText(R.id.undo, if (ar) "↶ تراجع" else "↶ Undo")
+        v.setTextViewText(R.id.next, if (ar) "التالي ›" else "Next ›")
+        v.setImageViewBitmap(R.id.ring, ring(s.count, d.target))
+        v.setOnClickPendingIntent(R.id.tap, action(ctx, ACTION_TAP, 7330))
+        v.setOnClickPendingIntent(R.id.undo, action(ctx, ACTION_UNDO, 7331))
+        v.setOnClickPendingIntent(R.id.next, action(ctx, ACTION_NEXT, 7332))
+        v.setOnClickPendingIntent(R.id.zikr, openApp(ctx, "/tasbih", 7333))
+        v.setOnClickPendingIntent(R.id.title, openApp(ctx, "/tasbih", 7334))
+        return v
+    }
+
+    private fun action(ctx: Context, a: String, code: Int) =
+        PendingIntent.getBroadcast(ctx, code, Intent(ctx, TasbihWidget::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** The bead ring, drawn like the app's: a green disc, a gold arc to the target and 33 beads lighting up. */
+    private fun ring(count: Int, target: Int): android.graphics.Bitmap {
+        val px = 300
+        val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(bmp)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val c = px / 2f
+        val r = px / 2f
+        val gold = 0xFFE3C273.toInt()
+        val track = 0x40FFFFFF
+        paint.shader = android.graphics.RadialGradient(c, c - r * 0.3f, r * 1.1f, 0xFF1A8A6B.toInt(), 0xFF073226.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        cv.drawCircle(c, c, r * 0.72f, paint)
+        paint.shader = null
+        val arcR = r * 0.72f + 10f
+        val oval = android.graphics.RectF(c - arcR, c - arcR, c + arcR, c + arcR)
+        paint.style = android.graphics.Paint.Style.STROKE; paint.strokeWidth = 7f; paint.strokeCap = android.graphics.Paint.Cap.ROUND
+        paint.color = track; cv.drawArc(oval, -90f, 360f, false, paint)
+        if (target > 0 && count > 0) { paint.color = gold; cv.drawArc(oval, -90f, 360f * (count.toFloat() / target).coerceAtMost(1f), false, paint) }
+        paint.style = android.graphics.Paint.Style.FILL
+        val beads = if (target in 1..33) target else 33
+        val lit = if (target in 1..33) count.coerceAtMost(target) else if (count == 0) 0 else ((count - 1) % beads) + 1
+        val beadR = (r - arcR - 10f).coerceIn(4f, 11f)
+        val ringR = r - beadR - 1f
+        for (i in 0 until beads) {
+            val a = -Math.PI / 2 + 2 * Math.PI * i / beads
+            val x = c + (ringR * Math.cos(a)).toFloat(); val y = c + (ringR * Math.sin(a)).toFloat()
+            paint.color = if (i < lit) gold else track
+            cv.drawCircle(x, y, beadR, paint)
+            paint.color = if (i < lit) 0x73FFFFFF else 0x30FFFFFF
+            cv.drawCircle(x - beadR * 0.3f, y - beadR * 0.3f, beadR * 0.35f, paint)
+        }
+        return bmp
+    }
+
+    companion object {
+        const val KEY = "tasbih"
+        const val ACTION_TAP = "com.tilawaspace.app.TASBIH_TAP"
+        const val ACTION_UNDO = "com.tilawaspace.app.TASBIH_UNDO"
+        const val ACTION_NEXT = "com.tilawaspace.app.TASBIH_NEXT"
+    }
+}

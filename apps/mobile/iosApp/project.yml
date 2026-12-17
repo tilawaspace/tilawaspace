@@ -6,8 +6,8 @@ options:
     iOS: "15.0"
 settings:
   base:
-    MARKETING_VERSION: "1.1.1"
-    CURRENT_PROJECT_VERSION: "11"
+    MARKETING_VERSION: "1.1.2"
+    CURRENT_PROJECT_VERSION: "12"
 packages:
   # Push notifications and Google sign-in. They switch on when GoogleService-Info.plist is added.
   Firebase:
@@ -70,7 +70,8 @@ targets:
     # Home-screen widgets: prayer times with a countdown, and a remembrance.
     type: app-extension
     platform: iOS
-    deploymentTarget: "15.0"
+    # 16: AppIntents (the tasbih widget counts with a tap on iOS 17+).
+    deploymentTarget: "16.0"
     sources:
       - path: iosWidget
         excludes: ["iosWidget.entitlements", "Info.plist"]
