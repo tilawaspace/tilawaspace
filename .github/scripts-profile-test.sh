@@ -30,9 +30,11 @@ PY
 }
 shot() { adb exec-out screencap -p > shots/$1.png; echo "SHOT $1"; }
 
-adb install -r apk/tilawaspace.apk
+ls -R apk | head -20
+APK=$(find apk -name 'tilawaspace.apk' | head -1)
+adb install -r "$APK"
 adb logcat -c
-adb shell am start -n $PKG/.MainActivity --es open 'en|home'
+adb shell "am start -n $PKG/.MainActivity --es open 'en|home'"
 sleep 25; shot 01-home
 tap_text "Profile"; sleep 6; shot 02-after-profile-tap
 tap_text "Email or username"; adb shell input text "$ID"; sleep 1
