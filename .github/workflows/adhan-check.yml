@@ -1,0 +1,40 @@
+name: Adhan check
+on: { push: { branches: [tools/adhan-check] } }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Islam Sobhi sources
+        run: |
+          curl -s "https://mp3quran.net/api/v3/reciters?language=ar" > r.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open('r.json'))
+          for r in d['reciters']:
+            if 'صبحي' in r['name'] or 'صبحى' in r['name']:
+              print('MP3QURAN', r['id'], r['name'])
+              for m in r['moshaf']: print('  MOSHAF', m['id'], m['name'], m['moshaf_type'], m['surah_total'], m['server'])
+          PY
+          curl -s "https://mp3quran.net/api/v3/reads?language=ar" | python3 -c "
+          import json,sys; d=json.load(sys.stdin)
+          print('READS', [ (x.get('id'),x.get('name'),x.get('read_id'),x.get('folder_url')) for x in (d.get('reads') or []) if 'صبح' in json.dumps(x,ensure_ascii=False)][:5])" || true
+          curl -s "https://api.quran.com/api/v4/resources/recitations?language=en" | python3 -c "import json,sys; d=json.load(sys.stdin); print('QURANCOM', [(r['id'],r['reciter_name'],r.get('style')) for r in d['recitations']])" || true
+          curl -s "https://everyayah.com/recitations_ayat.html" | grep -io 'data/[A-Za-z0-9_]*' | sort -u | grep -i -E 'sob|sub|islam' || echo "EVERYAYAH none"
+          curl -s "https://api.qurancdn.com/api/qdc/audio/reciters?locale=en" | python3 -c "import json,sys; d=json.load(sys.stdin); print('QDC', [(r['id'],r['name']) for r in d.get('reciters',[]) if 'ob' in r['name'].lower() or 'islam' in r['name'].lower()])" || true
+      - name: Transcribe Fajr candidates
+        run: |
+          GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://github.com/Kiwifu/adhan-mp3 k
+          pip install -q faster-whisper
+          cat > t.py <<'PY'
+          import glob, sys
+          from faster_whisper import WhisperModel
+          m = WhisperModel("small", device="cpu", compute_type="int8")
+          pats = ["Adhan_Fajr_Al_Haram_Al_Madani*","Adhan_Al_Haram_Al_Madani_-_Al_Madinah_2*","Adhan_Fajr_Cairo_Egypt*","Abdulbasit_Abdusamad_3*","Adhan_Fajr_Kuwait_1*","Adhan_Kuwait_(*","Fajr_Adhan_by_Nas*","Nasreddine_Toubar_(*","Ahmad_Nawaf_Al_Mejlad_1*","Ahmad_Nawaf_Al_Mejlad_2*","Ahmd_At-Trablsy_-_Fajr*","Ahmd_At-Trablsy_1*","Ibraheem_Jabr_Abu_Raheq_(*","Ibraheem_Jabr_Abu_Raheq_-_Fajr*","Mishary_Rashid_Alafasy_1*","Mishary_Rashid_Alafasy_3*","Adhan_Fajr_Al_Haram_Al_Maki*"]
+          for p in pats:
+            f = glob.glob("k/"+p)[0]
+            segs, _ = m.transcribe(f, language="ar", vad_filter=True)
+            txt = " | ".join(s.text.strip() for s in segs)
+            print("FILE", f.split("/")[-1].split("_(")[0]); print("TEXT", txt, flush=True)
+          PY
+          python3 t.py
