@@ -6,6 +6,7 @@
 import { prisma } from "../lib/prisma.js";
 import { config } from "../config.js";
 import { SURAHS } from "../data/surahs.js";
+import { cityDay, cityDates, cityPath, countryName, findPrayerCity } from "./prayer-cities.js";
 
 const site = () => config.appUrl.replace(/\/$/, "");
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -38,6 +39,7 @@ const STATIC: Record<string, { t: string; d: string; crumb?: string; app?: strin
   "/teachers": { t: "معلمو قرآن موثّقون للتجويد والتحفيظ | مجتمع تلاوة", d: "ابحث عن معلم قرآن موثّق للتجويد والتحفيظ والإجازة، أونلاين أو حضوريًا، للرجال والنساء والأطفال. قارن التقييمات واطلب التسميع.", crumb: "المعلمون" },
   "/institutions": { t: "مراكز تحفيظ القرآن ودور القرآن | مجتمع تلاوة", d: "تعرّف على مراكز تحفيظ القرآن ودور القرآن الموثّقة، وحلقاتها ودوراتها، وتواصل معها مباشرة.", crumb: "المراكز" },
   "/opportunities": { t: "حلقات ودورات قرآنية مجانية ومدفوعة | مجتمع تلاوة", d: "حلقات تحفيظ ودورات تجويد وفرص تعليم القرآن قريبة منك أو أونلاين، مجانية ومدفوعة، لكل الأعمار.", crumb: "الفرص" },
+  "/prayer-times": { t: "مواقيت الصلاة في جميع المدن والدول اليوم | مجتمع تلاوة", d: "مواقيت الصلاة اليوم لأكثر من ٥٠٠٠ مدينة حول العالم: الفجر والشروق والظهر والعصر والمغرب والعشاء، بطريقة الحساب المعتمدة في كل دولة، مع التاريخ الهجري واتجاه القبلة.", crumb: "مواقيت الصلاة في المدن" },
   "/tasbih": { t: "السبحة الإلكترونية — عداد التسبيح أونلاين مجانًا | مجتمع تلاوة", d: "سبحة إلكترونية وعداد تسبيح مجاني: سبحان الله والحمد لله والله أكبر ٣٣، أذكار بعد الصلاة تلقائيًا، الاستغفار والصلاة على النبي ﷺ، أهدافك وإحصاءاتك اليومية — على الموقع والتطبيق وودجت.", crumb: "السبحة", app: "السبحة الإلكترونية" },
   "/azkar": { t: "أذكار الصباح والمساء وأذكار بعد الصلاة مكتوبة | مجتمع تلاوة", d: "أذكار الصباح والمساء، وأذكار بعد الصلاة، وأذكار النوم والاستيقاظ، والأدعية من القرآن والسنة الصحيحة مكتوبة بالتشكيل مع عدد المرات والترجمة.", crumb: "الأذكار" },
   "/tasks": { t: "مهامي اليومية للمسلم: الصلوات والسنن والأذكار والورد | مجتمع تلاوة", d: "رتّب يومك كمسلم: الصلوات الخمس في وقتها، السنن الرواتب والضحى والوتر، أذكار الصباح والمساء، ورد القرآن، سورة الكهف يوم الجمعة وصيام الأيام البيض.", crumb: "مهامي اليومية", app: "مهام المسلم اليومية" },
@@ -69,6 +71,31 @@ export async function pageMeta(pathname: string): Promise<PageMeta | null> {
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, publisher: { "@id": `${site()}/#org` },
     });
     return { title: fixed.t, description: fixed.d, path: p, jsonLd: ld.length ? ld : undefined };
+  }
+
+  const pc = /^\/prayer-times\/([a-z]{2})\/([a-z0-9-]{1,80})$/.exec(p);
+  if (pc) {
+    const c = findPrayerCity(pc[1], pc[2]);
+    if (!c) return null;
+    const day = cityDay(c, cityDates(c, 1)[0]);
+    const t = day.times;
+    const ctry = countryName(c.country, "ar");
+    const sameName = c.nameAr === c.nameEn;
+    const name = sameName ? c.nameEn : c.nameAr;
+    const path = cityPath(c);
+    return {
+      // Today's times in the description: they show right on the results page.
+      title: `مواقيت الصلاة في ${name}${sameName ? "" : ` (${c.nameEn})`} اليوم — ${ctry} | ${BRAND}`,
+      description: `مواقيت الصلاة في ${name} اليوم ${day.hijri}: الفجر ${t.fajr.local} · الشروق ${t.sunrise.local} · الظهر ${t.dhuhr.local} · العصر ${t.asr.local} · المغرب ${t.maghrib.local} · العشاء ${t.isha.local}. Prayer times in ${c.nameEn} today.`,
+      path,
+      jsonLd: [
+        crumbs([["مواقيت الصلاة في المدن", "/prayer-times"], [ctry, `/prayer-times#${c.country.toLowerCase()}`], [name, path]]),
+        {
+          "@type": "WebPage", name: `مواقيت الصلاة في ${name}`, url: `${site()}${path}`, inLanguage: "ar",
+          about: { "@type": "City", name: c.nameEn, alternateName: c.nameAr, geo: { "@type": "GeoCoordinates", latitude: c.lat, longitude: c.lng }, containedInPlace: { "@type": "Country", name: countryName(c.country, "en") } },
+        },
+      ],
+    };
   }
 
   const q = /^\/quran\/(\d{1,3})$/.exec(p);

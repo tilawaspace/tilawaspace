@@ -22,6 +22,7 @@ import { adminRouter, moderationRouter } from "./modules/moderation.js";
 import { certificatesPublicRouter, learningRouter, workspaceRouter } from "./modules/workspace.js";
 import { utilitiesRouter } from "./modules/utilities.js";
 import { quranAudioRouter } from "./modules/quran-audio.js";
+import { prayerCitiesRouter } from "./modules/prayer-cities.js";
 import { uploadsRouter } from "./modules/uploads.js";
 import { adhansRouter } from "./modules/adhans.js";
 import { searchRouter } from "./modules/search.js";
@@ -152,6 +153,7 @@ export function createApp() {
   });
   // Per-ayah audio cut from surah recordings (Islam Sobhi): public, cached, read-only.
   api.use("/", quranAudioRouter);
+  api.use("/", prayerCitiesRouter);
   api.use(requireVerifiedForWrites);
   api.use("/auth", authRouter);
   api.use("/geo", geoRouter);
@@ -183,7 +185,7 @@ export function createApp() {
   app.use("/api/v1", api);
   app.get("/app", appRedirect);
   app.get("/sitemap.xml", sitemapHandler);
-  app.get(/^\/sitemaps\/(pages|quran|profiles|posts)\.xml$/, sitemapPartHandler);
+  app.get(/^\/sitemaps\/(pages|quran|prayer|profiles|posts)\.xml$/, sitemapPartHandler);
   // Android App Links: tilawaspace.com links open in the app. ANDROID_CERT_SHA256 holds the
   // SHA-256 fingerprint(s) of the app's signing certificate (comma-separated).
   app.get("/.well-known/assetlinks.json", (_req, res) => {

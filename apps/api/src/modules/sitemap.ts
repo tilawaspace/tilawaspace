@@ -3,6 +3,7 @@
  *   /sitemap.xml            → sitemap index (submit this one in Google Search Console)
  *   /sitemaps/pages.xml     → main pages + public opportunities
  *   /sitemaps/quran.xml     → the 114 surahs of the reader
+ *   /sitemaps/prayer.xml    → prayer times of ~5,000 cities (/prayer-times/{country}/{city})
  *   /sitemaps/profiles.xml  → teacher, institution and verified profiles (with their photo)
  *   /sitemaps/posts.xml     → recent public posts (with their image or preview card)
  * Built on request and cached for an hour. lastmod is only given where it is real.
@@ -11,9 +12,10 @@ import type { Request, Response } from "express";
 import { prisma } from "../lib/prisma.js";
 import { config } from "../config.js";
 import { SURAHS } from "../data/surahs.js";
+import { cityPath, prayerCities } from "./prayer-cities.js";
 
-type Part = "pages" | "quran" | "profiles" | "posts";
-const PARTS: Part[] = ["pages", "quran", "profiles", "posts"];
+type Part = "pages" | "quran" | "prayer" | "profiles" | "posts";
+const PARTS: Part[] = ["pages", "quran", "prayer", "profiles", "posts"];
 
 const STATIC: Array<[string, string, number]> = [
   ["/", "daily", 1.0], ["/explore", "hourly", 0.9], ["/teachers", "daily", 0.9], ["/institutions", "weekly", 0.8],
@@ -55,6 +57,11 @@ async function build(part: Part, base: string): Promise<{ xml: string; lastmod?:
   if (part === "quran") {
     const rows = SURAHS.map((s): Entry => ({ loc: `/quran/${s.number}`, changefreq: "yearly", priority: s.number === 1 || s.number === 2 || s.number === 18 || s.number === 36 || s.number === 67 ? 0.8 : 0.7 }));
     return { xml: urlset(base, rows) };
+  }
+  if (part === "prayer") {
+    // Times change every day; the biggest cities first, with a higher priority.
+    const rows = prayerCities().map((c): Entry => ({ loc: cityPath(c), changefreq: "daily", priority: c.population >= 1_000_000 ? 0.8 : c.population >= 300_000 ? 0.7 : 0.6 }));
+    return { xml: urlset(base, [{ loc: "/prayer-times", changefreq: "weekly", priority: 0.9 }, ...rows]) };
   }
   if (part === "profiles") {
     const users = await prisma.user.findMany({

@@ -56,6 +56,7 @@ export function Footer() {
           <h4>{L("أدوات إسلامية", "Islamic tools")}</h4>
           <Link to="/quran/1">{L("المصحف الكريم", "The Holy Quran")}</Link>
           <Link to="/utilities">{L("مواقيت الصلاة", "Prayer times")}</Link>
+          <Link to="/prayer-times">{L("مواقيت الصلاة في المدن", "Prayer times by city")}</Link>
           <Link to="/qibla">{L("اتجاه القبلة", "Qibla direction")}</Link>
           <Link to="/azkar">{L("الأذكار", "Adhkar")}</Link>
           <Link to="/tasbih">{L("السبحة الإلكترونية", "Tasbih counter")}</Link>

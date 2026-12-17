@@ -2255,3 +2255,36 @@ html[dir] input.code-input::placeholder { text-align: center; }
 .tasbih-target { flex: none; border: 0; border-radius: 999px; padding: 3px 11px; background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold); font-weight: 700; cursor: pointer; font: inherit; }
 .tasbih-add { display: flex; gap: 8px; align-items: center; }
 .tasbih-add input:first-child { flex: 1; min-width: 0; }
+
+/* ── Prayer times by city ───────────────────────────────────────── */
+.pc-page { max-width: 900px; margin-inline: auto; display: flex; flex-direction: column; gap: 14px; }
+.pc-crumbs a { color: var(--brand); }
+.pc-next { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; background: linear-gradient(135deg, #14735a, #0a3f31); color: #fff; border: 0; }
+.pc-next .muted { color: rgba(255, 255, 255, 0.8); }
+.pc-next b { font-size: 1.3rem; }
+.pc-count { font-size: 1.6rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+.pc-today { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.pc-time { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+.pc-time span { color: var(--muted); font-size: 0.9rem; }
+.pc-time b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.pc-time.sun { opacity: 0.75; }
+.pc-time.next { background: var(--brand); border-color: var(--brand); color: #fff; }
+.pc-time.next span { color: rgba(255, 255, 255, 0.85); }
+@media (max-width: 640px) { .pc-today { grid-template-columns: repeat(3, 1fr); } }
+.pc-week h2, .pc-page .card h2 { font-size: 1.1rem; margin: 0 0 10px; }
+.pc-table-wrap { overflow-x: auto; }
+.pc-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pc-table th, .pc-table td { padding: 9px 6px; text-align: center; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.pc-table th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+.pc-table td:first-child { text-align: start; display: flex; flex-direction: column; }
+.pc-table td small { color: var(--muted); font-size: 0.75rem; }
+.pc-table tr.today td { background: color-mix(in srgb, var(--brand) 8%, transparent); font-weight: 700; }
+.pc-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.pc-info > div { display: flex; flex-direction: column; gap: 4px; }
+.pc-info a { color: var(--brand); font-weight: 600; font-size: 0.9rem; }
+@media (max-width: 720px) { .pc-info { grid-template-columns: 1fr; } }
+.pc-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-links a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 0.9rem; }
+.pc-links a:hover { border-color: var(--brand); color: var(--brand); }
+.pc-search { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
+.pc-search input { border: 0; outline: 0; background: transparent; flex: 1; font: inherit; color: var(--text); }

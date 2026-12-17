@@ -33,6 +33,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@photostructure/tz-lookup": "11.8.0",
     "@prisma/client": "^6.19.3",
     "@resvg/resvg-js": "^2.6.2",
     "adhan": "^4.4.6",
