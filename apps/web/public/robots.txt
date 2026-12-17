@@ -11,6 +11,7 @@ Disallow: /forgot-password
 Disallow: /report/
 Disallow: /messages
 Disallow: /review
+Allow: /api/v1/og/
 Disallow: /api/
 
 Sitemap: https://tilawaspace.com/sitemap.xml

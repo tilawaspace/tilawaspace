@@ -33,7 +33,8 @@ export function SocialLinks() {
 }
 
 export function Footer() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const L = (a: string, e: string) => (lang === "ar" ? a : e);
   return (
     <footer className="footer">
       <div className="footer-inner">
@@ -50,6 +51,16 @@ export function Footer() {
           <Link to="/institutions">{t("nav.institutions")}</Link>
           <Link to="/opportunities">{t("nav.opportunities")}</Link>
           <Link to="/utilities">{t("nav.utilities")}</Link>
+        </nav>
+        <nav className="footer-col" aria-label={L("أدوات إسلامية", "Islamic tools")}>
+          <h4>{L("أدوات إسلامية", "Islamic tools")}</h4>
+          <Link to="/quran/1">{L("المصحف الكريم", "The Holy Quran")}</Link>
+          <Link to="/utilities">{L("مواقيت الصلاة", "Prayer times")}</Link>
+          <Link to="/qibla">{L("اتجاه القبلة", "Qibla direction")}</Link>
+          <Link to="/azkar">{L("الأذكار", "Adhkar")}</Link>
+          <Link to="/tasbih">{L("السبحة الإلكترونية", "Tasbih counter")}</Link>
+          <Link to="/zakat">{L("حاسبة الزكاة", "Zakat calculator")}</Link>
+          <Link to="/tasks">{L("مهامي اليومية", "Daily tasks")}</Link>
         </nav>
         <nav className="footer-col" aria-label={t("footer.support")}>
           <h4>{t("footer.support")}</h4>
