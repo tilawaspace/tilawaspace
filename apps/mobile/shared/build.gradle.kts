@@ -61,7 +61,7 @@ kotlin {
             androidMain.dependencies {
                 implementation("io.ktor:ktor-client-okhttp:$ktor")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-                implementation("androidx.activity:activity-compose:1.10.1")
+                implementation("androidx.activity:activity-compose:1.12.4")
                 // Push notifications and Google sign-in (Firebase). Inactive until google-services.json is added.
                 implementation(project.dependencies.platform("com.google.firebase:firebase-bom:33.7.0"))
                 implementation("com.google.firebase:firebase-messaging")

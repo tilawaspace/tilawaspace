@@ -447,6 +447,36 @@ jobs:
         run: |
           for f in shots/*.png; do echo "===SHOT-BEGIN=== $f"; python3 -c "import base64,sys;print(base64.b64encode(open(sys.argv[1],'rb').read()).decode())" "$f"; echo "===SHOT-END==="; done
 
+  smoke:
+    needs: android
+    if: ${{ contains(github.event.head_commit.message, '[smoke]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tilawaspace-android-*
+          path: apk
+          merge-multiple: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Open every screen (Android 15)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash .github/scripts-smoke.sh
+      - name: Print screenshots
+        if: always()
+        run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null || true
+          for f in shots/*.png; do convert "$f" -resize 360x "${f%.png}.jpg" 2>/dev/null || cp "$f" "${f%.png}.jpg"; echo "===SHOT-BEGIN=== $f"; base64 -w0 "${f%.png}.jpg"; echo; echo "===SHOT-END==="; done
+
   play-shots:
     needs: android
     if: ${{ contains(github.event.head_commit.message, '[play]') }}
