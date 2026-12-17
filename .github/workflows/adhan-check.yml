@@ -6,7 +6,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Islam Sobhi sources
-        continue-on-error: true
+        if: false
         run: |
           set +e
           curl -sSL -A "Mozilla/5.0" "https://mp3quran.net/api/v3/reciters?language=ar&reciter=253" > r.json
@@ -20,13 +20,14 @@ jobs:
       - name: Transcribe Fajr candidates
         run: |
           GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://github.com/Kiwifu/adhan-mp3 k
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install -q faster-whisper
           cat > t.py <<'PY'
           import glob, subprocess, numpy as np
           from faster_whisper import WhisperModel
           m = WhisperModel("small", device="cpu", compute_type="int8")
           def load(f):
-              b = subprocess.run(["ffmpeg","-nostdin","-v","error","-i",f,"-vn","-ac","1","-ar","16000","-f","f32le","-"],capture_output=True).stdout
+              b = subprocess.run(["ffmpeg","-nostdin","-v","error","-i",f,"-vn","-af","pan=mono|c0=c0","-ar","16000","-f","f32le","-"],capture_output=True).stdout
               return np.frombuffer(b, dtype=np.float32).copy()
           pats = ["Adhan_Fajr_Al_Haram_Al_Madani*","Adhan_Al_Haram_Al_Madani_-_Al_Madinah_2*","Adhan_Fajr_Cairo_Egypt*","Abdulbasit_Abdusamad_3*","Adhan_Fajr_Kuwait_1*","Adhan_Kuwait_(*","Fajr_Adhan_by_Nas*","Nasreddine_Toubar_(*","Ahmad_Nawaf_Al_Mejlad_1*","Ahmad_Nawaf_Al_Mejlad_2*","Ahmd_At-Trablsy_-_Fajr*","Ahmd_At-Trablsy_1*","Ibraheem_Jabr_Abu_Raheq_(*","Ibraheem_Jabr_Abu_Raheq_-_Fajr*","Mishary_Rashid_Alafasy_2*","Mishary_Rashid_Alafasy_4*"]
           for p in pats:
