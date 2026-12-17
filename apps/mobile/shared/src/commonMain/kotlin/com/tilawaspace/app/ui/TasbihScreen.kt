@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -327,11 +328,13 @@ private fun Stats(s: com.tilawaspace.app.data.TasbihState, ar: Boolean) {
         }
         if (week.any { it.second > 0 }) {
             val max = (week.maxOf { it.second }).coerceAtLeast(1)
-            Row(Modifier.fillMaxWidth().height(70.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth().height(86.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
                 week.forEach { (d, n) ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        // The number on top of the bar, so a bar never looks like an empty button.
+                        if (n > 0) Text(num(n.toLong()), color = c.brand, fontWeight = FontWeight.Bold, fontSize = 10.sp, lineHeight = 12.sp)
                         Box(
-                            Modifier.fillMaxWidth().height(if (n == 0) 4.dp else (50f * n / max).coerceAtLeast(6f).dp).clip(RoundedCornerShape(6.dp))
+                            Modifier.fillMaxWidth().widthIn(max = 24.dp).height(if (n == 0) 3.dp else (44f * n / max).coerceAtLeast(6f).dp).clip(RoundedCornerShape(6.dp))
                                 .background(if (n == 0) c.border else if (d == TasbihEngine.todayString()) c.brand else c.brandSoft),
                         )
                         Text(d.takeLast(2).let { if (ar) arabicDigits(it.toInt()) else it.trimStart('0') }, color = c.muted, fontSize = 10.sp)

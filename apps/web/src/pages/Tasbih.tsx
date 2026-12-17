@@ -144,7 +144,8 @@ export function TasbihPage() {
         <div className="tasbih-week">
           {week.map(([d, n]) => (
             <div key={d} title={`${d}: ${n}`}>
-              <i style={{ height: `${Math.max(4, (56 * n) / max)}px` }} className={d === T.todayString() ? "today" : ""} />
+              {n > 0 && <b className="tasbih-week-n">{num(n)}</b>}
+              <i style={{ height: `${n > 0 ? Math.max(6, (44 * n) / max) : 3}px` }} className={n === 0 ? "zero" : d === T.todayString() ? "today" : ""} />
               <span>{ar ? arabicDigits(Number(d.slice(-2))) : Number(d.slice(-2))}</span>
             </div>
           ))}
