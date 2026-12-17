@@ -18,6 +18,10 @@ on:
         description: "Also build the iPhone app"
         type: boolean
         default: true
+      files:
+        description: "Print the AAB and the Huawei APK in the log (like [aab] [huawei])"
+        type: boolean
+        default: false
 
 concurrency:
   group: mobile-${{ github.ref }}
@@ -75,7 +79,7 @@ jobs:
             apps/mobile/androidApp/build/outputs/bundle/standardRelease/androidApp-standard-release.aab
       # [aab]: print the bundle in the log so it can be fetched where artifact downloads are blocked (signed afterwards with the upload key).
       - name: Print bundle
-        if: ${{ contains(github.event.head_commit.message, '[aab]') }}
+        if: ${{ contains(github.event.head_commit.message, '[aab]') || inputs.files }}
         working-directory: apps/mobile
         run: |
           f=androidApp/build/outputs/bundle/standardRelease/androidApp-standard-release.aab
@@ -83,7 +87,7 @@ jobs:
           echo "===AAB-BEGIN==="; base64 -w 76 "$f"; echo "===AAB-END==="
       # [huawei]: the AppGallery APK (signed with the release key) in the log, fetched the same way.
       - name: Print Huawei APK
-        if: ${{ contains(github.event.head_commit.message, '[huawei]') }}
+        if: ${{ contains(github.event.head_commit.message, '[huawei]') || inputs.files }}
         run: |
           f="$RUNNER_TEMP/tilawaspace-huawei.apk"
           echo "HUAWEI APK $VERSION_NAME ($VERSION_CODE) size $(stat -c%s $f) sha256 $(sha256sum $f | cut -d' ' -f1)"
