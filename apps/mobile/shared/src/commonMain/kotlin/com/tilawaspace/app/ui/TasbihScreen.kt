@@ -80,6 +80,7 @@ import com.tilawaspace.app.data.TasbihEvent
 import com.tilawaspace.app.TasbihStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.datetime.minus
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -303,11 +304,16 @@ private fun RoundAction(text: String, enabled: Boolean, onClick: () -> Unit) {
 private fun Stats(s: com.tilawaspace.app.data.TasbihState, ar: Boolean) {
     val c = Tilawa.colors
     val num = { n: Long -> if (ar) arabicDigits(n.toInt()) else n.toString() }
+    // Always the last 7 days (today last), a day without tasbih as an empty bar.
     val week = remember(s.days, s.day) {
-        val keys = s.days.keys.sorted().filter { it <= s.day }.takeLast(7)
-        keys.map { it to (s.days[it] ?: 0) }
+        val today = runCatching { kotlinx.datetime.LocalDate.parse(TasbihEngine.todayString()) }.getOrNull()
+        if (today == null) emptyList() else (6 downTo 0).map { back ->
+            val d = today.minus(back, kotlinx.datetime.DateTimeUnit.DAY).toString()
+            d to (s.days[d] ?: 0)
+        }
     }
     val weekTotal = week.sumOf { it.second }
+    val todayCount = if (s.day == TasbihEngine.todayString()) s.today else 0
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp)).background(c.surface)
             .border(1.dp, c.border, RoundedCornerShape(20.dp)).padding(16.dp),
@@ -315,16 +321,19 @@ private fun Stats(s: com.tilawaspace.app.data.TasbihState, ar: Boolean) {
     ) {
         Text(if (ar) "إحصاءاتك" else "Your stats", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatBox(if (ar) "اليوم" else "Today", num(s.today.toLong()), Modifier.weight(1f))
+            StatBox(if (ar) "اليوم" else "Today", num(todayCount.toLong()), Modifier.weight(1f))
             StatBox(if (ar) "آخر ٧ أيام" else "Last 7 days", num(weekTotal.toLong()), Modifier.weight(1f))
             StatBox(if (ar) "المجموع" else "All time", num(s.total), Modifier.weight(1f))
         }
-        if (week.isNotEmpty()) {
+        if (week.any { it.second > 0 }) {
             val max = (week.maxOf { it.second }).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth().height(70.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
                 week.forEach { (d, n) ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.fillMaxWidth().height((50f * n / max).coerceAtLeast(3f).dp).clip(RoundedCornerShape(6.dp)).background(if (d == s.day) c.brand else c.brandSoft))
+                        Box(
+                            Modifier.fillMaxWidth().height(if (n == 0) 4.dp else (50f * n / max).coerceAtLeast(6f).dp).clip(RoundedCornerShape(6.dp))
+                                .background(if (n == 0) c.border else if (d == TasbihEngine.todayString()) c.brand else c.brandSoft),
+                        )
                         Text(d.takeLast(2).let { if (ar) arabicDigits(it.toInt()) else it.trimStart('0') }, color = c.muted, fontSize = 10.sp)
                     }
                 }
