@@ -3,11 +3,11 @@ on: { push: { branches: [tools/adhan-check] } }
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - name: Basmala at the start of Islam Sobhi surah files
+      - name: Live site check
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-          pip install -q librosa numpy
-          python3 tools/basmala.py
+          for p in /api/v1/health "/api/v1/posts?limit=3" /api/v1/utilities/daily /api/v1/prayer-cities/eg/cairo /prayer-times/eg/cairo /sitemaps/prayer.xml /api/v1/users/huaweireview "/api/v1/quran/audio/islam-sobhi/1/1.mp3"; do
+            echo "LIVE $p $(curl -s -o /tmp/b -w '%{http_code} %{time_total}s %{size_download}B' "https://tilawaspace.com$p") :: $(head -c 160 /tmp/b | tr -d '\n')"
+          done
+          curl -s https://tilawaspace.com/prayer-times/eg/cairo | grep -o "<title>[^<]*</title>" | sed 's/^/LIVE TITLE /'
