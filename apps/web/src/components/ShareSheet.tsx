@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { siFacebook, siMessenger, siTelegram, siWhatsapp, siX, type SimpleIcon } from "simple-icons";
@@ -13,6 +14,7 @@ import type { Post } from "../lib/types";
  * or the device's own share menu (with the image attached where the browser supports it).
  */
 export function ShareSheet({ post, onClose }: { post: Post; onClose: () => void }) {
+  useBackClose(true, onClose);
   const { lang } = useI18n();
   const ar = lang === "ar";
   const surahName = useSurahName();

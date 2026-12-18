@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -155,6 +156,7 @@ export function MyAdhanPage() {
 
 /** Share a recording as an audio post: a preview, the caption and who can see it. */
 function ShareDialog({ adhan, onClose, onShared }: { adhan: VoiceAdhan; onClose: () => void; onShared: () => void }) {
+  useBackClose(true, onClose);
   const { lang } = useI18n();
   const ar = lang === "ar";
   const L = (a: string, e: string) => (ar ? a : e);

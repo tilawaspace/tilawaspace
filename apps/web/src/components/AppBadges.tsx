@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { createPortal } from "react-dom";
 import { siAndroid, siApple, siGoogleplay, siHuawei } from "simple-icons";
 import { Link } from "react-router-dom";
@@ -44,6 +45,7 @@ const StoreIcon = ({ s, size = 18 }: { s: Store; size?: number }) => (
 /** Shown when a store has no real link yet: the app is coming, the website already does it all. */
 function ComingSoon({ store, onClose }: { store: Store; onClose: () => void }) {
   const { t } = useI18n();
+  useBackClose(true, onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -72,6 +74,7 @@ export function InstallButton() {
   const { t } = useI18n();
   const { mode, install } = useInstall();
   const [steps, setSteps] = useState(false);
+  useBackClose(steps, () => setSteps(false));
   if (!mode || isAndroidApp) return null;
   return (
     <>

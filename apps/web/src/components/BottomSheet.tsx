@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
@@ -21,6 +22,7 @@ export function BottomSheet({ onClose, label, children }: { onClose: () => void;
     if (backdrop.current) { backdrop.current.style.transition = "background-color 0.2s"; backdrop.current.style.backgroundColor = "rgba(10, 20, 15, 0)"; }
     setTimeout(onClose, 190);
   };
+  useBackClose(true, close);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();

@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Question, Warning, Info } from "@phosphor-icons/react";
 import { useI18n } from "../lib/i18n";
@@ -44,6 +45,7 @@ export function ConfirmHost() {
   const { t } = useI18n();
   const p = useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => current);
   const okRef = useRef<HTMLButtonElement>(null);
+  useBackClose(!!p, () => close(false));
   useEffect(() => {
     if (!p) return;
     okRef.current?.focus();

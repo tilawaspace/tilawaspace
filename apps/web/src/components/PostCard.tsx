@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
@@ -149,6 +150,7 @@ function PhotoGallery({ urls }: { urls: string[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
   const [full, setFull] = useState<number | null>(null);
+  useBackClose(full != null, () => setFull(null));
   const rtl = dir === "rtl";
   const go = (n: number) => {
     const el = track.current; if (!el) return;

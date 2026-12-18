@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -159,6 +160,7 @@ export function Field({ label, children, hint }: { label: ReactNode; children: R
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode }) {
   const { t } = useI18n();
+  useBackClose(open, onClose);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();

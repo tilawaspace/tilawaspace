@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -44,6 +45,7 @@ export function DailyTasksPage() {
   const today = useMemo(() => new Date(), []);
   const [day, setDay] = useState(today);
   const [customize, setCustomize] = useState(false);
+  useBackClose(customize, () => setCustomize(false));
   const [newTask, setNewTask] = useState("");
   const times = usePrayerTimes(prayerParams({ city: savedCity(), coords: savedCoords(), madhab: savedMadhab(), lang }));
   const isToday = isoDay(day) === isoDay(today);

@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Gear, Plus, Trash } from "@phosphor-icons/react";
 import { useI18n } from "../lib/i18n";
@@ -20,6 +21,7 @@ export function TasbihPage() {
   const [banner, setBanner] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
   const [settings, setSettings] = useState(false);
+  useBackClose(settings, () => setSettings(false));
   const [pulse, setPulse] = useState(0);
   const audio = useRef<AudioContext | null>(null);
 
@@ -248,6 +250,7 @@ function Beads({ count, target }: { count: number; target: number }) {
 }
 
 function Picker({ s, ar, onChange, onClose }: { s: T.TasbihState; ar: boolean; onChange: (s: T.TasbihState) => void; onClose: () => void }) {
+  useBackClose(true, onClose);
   const L = (a: string, e: string) => (ar ? a : e);
   const [text, setText] = useState("");
   const [n, setN] = useState("100");

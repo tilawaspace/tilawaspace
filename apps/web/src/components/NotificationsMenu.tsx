@@ -1,3 +1,4 @@
+import { useBackClose } from "../lib/useBackClose";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ export function NotificationsMenu({ unread }: { unread: number }) {
   const qc = useQueryClient();
   const loc = useLocation();
   const [open, setOpen] = useState(false);
+  useBackClose(open, () => setOpen(false));
   const wrap = useRef<HTMLDivElement>(null);
   const latest = useQuery({
     queryKey: ["notifications", "latest"],
