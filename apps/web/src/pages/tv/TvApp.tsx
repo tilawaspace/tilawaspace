@@ -60,8 +60,8 @@ function WhoIsUsing() {
 
   return (
     <main className="tv-who">
-      <div className="tv-top"><span className="tv-brand">{ar ? "تلاوة سبيس" : "TilawaSpace"}</span><LangButton /></div>
-      <h1>{ar ? "مين هيستخدم تلاوة سبيس؟" : "Who's using TilawaSpace?"}</h1>
+      <div className="tv-top"><span className="tv-brand">{ar ? "مجتمع تلاوة" : "TilawaSpace"}</span><LangButton /></div>
+      <h1>{ar ? "مَن يستخدم مجتمع تلاوة الآن؟" : "Who's using TilawaSpace?"}</h1>
       {!ready ? <div className="tv-spinner" aria-label="…" /> : (
         <div className="tv-profiles">
           {user && (
@@ -102,7 +102,7 @@ function TvHome() {
   return (
     <main className="tv-home">
       <div className="tv-top">
-        <span className="tv-brand">{ar ? "تلاوة سبيس" : "TilawaSpace"}</span>
+        <span className="tv-brand">{ar ? "مجتمع تلاوة" : "TilawaSpace"}</span>
         <span className="tv-hello">{user ? (ar ? `مرحبًا، ${user.displayName}` : `Hi, ${user.displayName}`) : ""}</span>
         <Link className="tv-pill" to="/tv-app">👥 {user ? (ar ? "تبديل المستخدم" : "Switch user") : (ar ? "المستخدمون" : "Profiles")}</Link>
         <LangButton />

@@ -89,7 +89,7 @@ fun TvHomeScreen() {
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 56.dp, vertical = 36.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (ar) "تلاوة سبيس" else "TilawaSpace", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A))
+                Text(if (ar) "مجتمع تلاوة" else "TilawaSpace", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A))
                 Spacer(Modifier.weight(1f))
                 me?.let { Text((if (ar) "مرحبًا، " else "Hi, ") + it.displayName, fontSize = 18.sp, color = Color(0xFF3D2C00)) }
                 Spacer(Modifier.width(16.dp))
@@ -288,7 +288,7 @@ fun TvProfilesScreen() {
 
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF0F3D31), Color(0xFF0F5F4A)))), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(36.dp)) {
-            Text(if (ar) "مين هيستخدم تلاوة سبيس؟" else "Who's using TilawaSpace?", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(if (ar) "مَن يستخدم مجتمع تلاوة الآن؟" else "Who's using TilawaSpace?", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White)
             val list = kids
             if ((me != null || demo) && list == null) {
                 androidx.compose.material3.CircularProgressIndicator(color = TvFocus)

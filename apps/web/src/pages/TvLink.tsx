@@ -17,7 +17,7 @@ export function TvLinkPage() {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const [code, setCode] = useState(() => (params.get("code") ?? "").toUpperCase());
-  useEffect(() => { document.title = ar ? "تسجيل الدخول على التلفزيون · تلاوة سبيس" : "Sign in on your TV · TilawaSpace"; }, [ar]);
+  useEffect(() => { document.title = ar ? "تسجيل الدخول على التلفاز · مجتمع تلاوة" : "Sign in on your TV · TilawaSpace"; }, [ar]);
   const link = useMutation({ mutationFn: () => api("/auth/tv/approve", { body: { code } }) });
   const clean = code.replace(/[^A-Za-z0-9]/g, "");
 
