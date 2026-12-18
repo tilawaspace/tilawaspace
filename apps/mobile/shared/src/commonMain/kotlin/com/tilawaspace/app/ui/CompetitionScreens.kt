@@ -159,7 +159,7 @@ internal fun ageText(c: Competition, ar: Boolean): String = when {
 internal fun infoLabel(f: String, ar: Boolean) = when (f) {
     "FULL_NAME" -> if (ar) "الاسم الكامل" else "Full name"
     "AGE" -> if (ar) "السن" else "Age"
-    "COUNTRY" -> if (ar) "الدولة" else "Country"
+    "COUNTRY" -> if (ar) "الدولة/المنطقة" else "Country/Region"
     "CITY" -> if (ar) "المدينة / العنوان" else "City / address"
     else -> if (ar) "رقم الهاتف" else "Phone"
 }
@@ -612,7 +612,7 @@ fun CompetitionFormScreen(id: String?) {
                 }
                 if (mode != "ONLINE") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(country, { country = it.take(80) }, label = { Text(if (ar) "الدولة" else "Country") }, placeholder = { Text(if (ar) "مثال: مصر" else "e.g. Egypt") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(country, { country = it.take(80) }, label = { Text(if (ar) "الدولة/المنطقة" else "Country/Region") }, placeholder = { Text(if (ar) "مثال: مصر" else "e.g. Egypt") }, singleLine = true, modifier = Modifier.weight(1f))
                         OutlinedTextField(city, { city = it.take(80) }, label = { Text(if (ar) "المدينة" else "City") }, placeholder = { Text(if (ar) "مثال: القاهرة" else "e.g. Cairo") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
                     OutlinedTextField(location, { location = it.take(200) }, label = { Text(if (ar) "المكان بالتفصيل" else "Venue and address") }, placeholder = { Text(if (ar) "اسم المسجد / المركز والعنوان" else "Mosque / center name and address") }, singleLine = true, modifier = Modifier.fillMaxWidth())

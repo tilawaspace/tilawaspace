@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useI18n } from "../lib/i18n";
 import { LAST_UPDATED, PRIVACY, TERMS, type LegalDoc } from "./legal-content";
 
@@ -7,7 +7,7 @@ function LegalDocView({ doc, other }: { doc: LegalDoc; other: { to: string; labe
   return (
     <article className="legal card">
       <h1>{doc.title}</h1>
-      <p className="muted small">{t("legal.updated")}: {fmtDate(LAST_UPDATED, { dateStyle: "long" })}</p>
+      <p className="muted small">{doc.title === "隐私政策" ? "最后更新" : t("legal.updated")}: {doc.title === "隐私政策" ? LAST_UPDATED : fmtDate(LAST_UPDATED, { dateStyle: "long" })}</p>
       <p className="legal-intro">{doc.intro}</p>
       {doc.sections.map((s) => (
         <section key={s.h} className={s.h.includes("٢.") || s.h.startsWith("2.") ? "legal-highlight" : undefined}>
@@ -27,9 +27,30 @@ export function TermsPage() {
   return <div className="narrow"><LegalDocView doc={TERMS[lang]} other={{ to: "/privacy", label: t("legal.privacy") }} /></div>;
 }
 
+/**
+ * The privacy policy in Arabic, English or Simplified Chinese: the site language by default, Chinese for a
+ * Chinese browser, or as asked (/privacy?lang=zh — the link given to AppGallery for the Chinese mainland).
+ */
 export function PrivacyPage() {
   const { lang, t } = useI18n();
-  return <div className="narrow"><LegalDocView doc={PRIVACY[lang]} other={{ to: "/terms", label: t("legal.terms") }} /></div>;
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("lang");
+  const doc: "ar" | "en" | "zh" =
+    asked === "zh" || asked === "ar" || asked === "en" ? asked
+      : typeof navigator !== "undefined" && /^zh/i.test(navigator.language) ? "zh" : lang;
+  const tabs: Array<["ar" | "en" | "zh", string]> = [["ar", "العربية"], ["en", "English"], ["zh", "简体中文"]];
+  return (
+    <div className="narrow">
+      <div className="legal-langs" role="tablist" aria-label="Language">
+        {tabs.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={doc === k} className={`chip ${doc === k ? "active" : ""}`} onClick={() => setParams({ lang: k }, { replace: true })}>{label}</button>
+        ))}
+      </div>
+      <div className="legal-doc" dir={doc === "ar" ? "rtl" : "ltr"} lang={doc}>
+        <LegalDocView doc={PRIVACY[doc]} other={{ to: "/terms", label: t("legal.terms") }} />
+      </div>
+    </div>
+  );
 }
 
 /** Public page explaining how to delete an account and its data (linked from Google Play's data-deletion field). */

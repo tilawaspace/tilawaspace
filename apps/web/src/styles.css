@@ -1427,7 +1427,7 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
  * Latin numbers, times, emails and links are marked dir="ltr" so they read in the right order,
  * but inside Arabic pages they must still align with the Arabic text (to the right).
  */
-[dir="rtl"] [dir="ltr"]:not(input, textarea, select, .code-input, .rp-controls, .fun-sum, .fun-pattern, .aplayer, .seq-pads) { text-align: right; }
+[dir="rtl"] [dir="ltr"]:not(input, textarea, select, .code-input, .rp-controls, .fun-sum, .fun-pattern, .aplayer, .seq-pads, .legal-doc) { text-align: right; }
 [dir="rtl"] .np-main > [dir="ltr"] { align-self: flex-start; }
 .nowrap { white-space: nowrap; }
 .report-pick input { flex: 1 1 140px; min-width: 0; }
@@ -2439,3 +2439,5 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
   html.tv-mode .kids-app:not(.tv-teacher) { zoom: 1.35; }
 }
 .tv-signin-actions { display: flex; gap: 0.8em; flex-wrap: wrap; margin-top: 1em; }
+.legal-langs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.legal-doc[dir="ltr"], .legal-doc[dir="ltr"] .legal { text-align: left; }

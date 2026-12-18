@@ -49,7 +49,7 @@ export function useCompetitionText() {
       : c.ageMin != null && c.ageMax != null ? (ar ? `من ${c.ageMin} إلى ${c.ageMax} سنة` : `${c.ageMin}–${c.ageMax} years`)
       : c.ageMin != null ? (ar ? `${c.ageMin} سنة فأكثر` : `${c.ageMin}+ years`) : (ar ? `حتى ${c.ageMax} سنة` : `Up to ${c.ageMax} years`);
   const infoLabel = (f: Competition["requiredInfo"][number]) => ({
-    FULL_NAME: ar ? "الاسم الكامل" : "Full name", AGE: ar ? "السن" : "Age", COUNTRY: ar ? "الدولة" : "Country", CITY: ar ? "المدينة / العنوان" : "City / address", PHONE: ar ? "رقم الهاتف" : "Phone",
+    FULL_NAME: ar ? "الاسم الكامل" : "Full name", AGE: ar ? "السن" : "Age", COUNTRY: ar ? "الدولة/المنطقة" : "Country/Region", CITY: ar ? "المدينة / العنوان" : "City / address", PHONE: ar ? "رقم الهاتف" : "Phone",
   })[f];
   return { ar, fmt, scope, mode, age, infoLabel, phase: (p: Phase) => PHASE[p][ar ? "ar" : "en"], phaseCls: (p: Phase) => PHASE[p].cls };
 }

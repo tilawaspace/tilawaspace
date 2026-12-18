@@ -86,7 +86,7 @@ object T4 {
     val avatar = Str("الصورة الشخصية", "Profile photo")
     val cover = Str("صورة الغلاف", "Cover photo")
     val bio = Str("نبذة", "Bio")
-    val country = Str("الدولة", "Country")
+    val country = Str("الدولة/المنطقة", "Country/Region")
     val city = Str("المدينة", "City")
     val gender = Str("الجنس", "Gender")
     val male = Str("ذكر", "Male")

@@ -50,10 +50,10 @@ object TP {
     val gender = Str("الجنس", "Gender")
     val male = Str("ذكر", "Male")
     val female = Str("أنثى", "Female")
-    val country = Str("الدولة", "Country")
+    val country = Str("الدولة/المنطقة", "Country/Region")
     val city = Str("المدينة", "City")
     val search = Str("ابحث…", "Search…")
-    val chooseCountryFirst = Str("اختر الدولة أولًا", "Choose the country first")
+    val chooseCountryFirst = Str("اختر الدولة/المنطقة أولًا", "Choose the country/region first")
     val none = Str("لا يوجد نتائج", "No results")
 }
 

@@ -270,7 +270,7 @@ export function CompetitionFormPage() {
           {f.mode !== "ONLINE" && (
             <div className="comp-place stack-sm">
               <div className="comp-two">
-                <label className="field"><span className="field-label">{ar ? "الدولة" : "Country"}</span>
+                <label className="field"><span className="field-label">{ar ? "الدولة/المنطقة" : "Country/Region"}</span>
                   <input maxLength={80} value={f.country} onChange={(e) => set("country", e.target.value)} placeholder={ar ? "مثال: مصر" : "e.g. Egypt"} dir="auto" /></label>
                 <label className="field"><span className="field-label">{ar ? "المدينة" : "City"}</span>
                   <input required maxLength={80} value={f.city} onChange={(e) => set("city", e.target.value)} placeholder={ar ? "مثال: القاهرة" : "e.g. Cairo"} dir="auto" /></label>
@@ -317,7 +317,7 @@ export function CompetitionFormPage() {
               return (
                 <button type="button" key={k} className={`pill ${on ? "active" : ""}`} disabled={forced}
                   onClick={() => set("requiredInfo", on ? f.requiredInfo.filter((x) => x !== k) : [...f.requiredInfo, k])}>
-                  {on ? "✓ " : ""}{({ FULL_NAME: ar ? "الاسم الكامل" : "Full name", AGE: ar ? "السن" : "Age", COUNTRY: ar ? "الدولة" : "Country", CITY: ar ? "المدينة / العنوان" : "City / address", PHONE: ar ? "رقم الهاتف" : "Phone" })[k]}
+                  {on ? "✓ " : ""}{({ FULL_NAME: ar ? "الاسم الكامل" : "Full name", AGE: ar ? "السن" : "Age", COUNTRY: ar ? "الدولة/المنطقة" : "Country/Region", CITY: ar ? "المدينة / العنوان" : "City / address", PHONE: ar ? "رقم الهاتف" : "Phone" })[k]}
                 </button>
               );
             })}
