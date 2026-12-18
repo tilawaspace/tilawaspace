@@ -76,10 +76,10 @@ function WhoIsUsing() {
               <strong>{c.name}</strong>
             </button>
           ))}
-          <button ref={focusId === "guest" ? first : undefined} className="tv-profile" onClick={() => pick("guest", "/tv-app/teacher")}>
+          <button ref={focusId === "guest" ? first : undefined} className="tv-profile" onClick={() => pick("guest", "/tv-app/home")}>
             <span className="tv-profile-pic tv-pic-guest"><span className="tv-emoji">📖</span></span>
             <strong>{ar ? "ضيف" : "Guest"}</strong>
-            <small>{ar ? "المصحف المعلّم" : "Teaching mushaf"}</small>
+            <small>{ar ? "المصحف المعلّم والقرآن" : "Teaching mushaf & Quran"}</small>
           </button>
           {!user && (
             <button className="tv-profile" onClick={() => nav("/tv-app/signin")}>
@@ -104,7 +104,7 @@ function TvHome() {
       <div className="tv-top">
         <span className="tv-brand">{ar ? "تلاوة سبيس" : "TilawaSpace"}</span>
         <span className="tv-hello">{user ? (ar ? `مرحبًا، ${user.displayName}` : `Hi, ${user.displayName}`) : ""}</span>
-        <Link className="tv-pill" to="/tv-app">👥 {ar ? "تبديل المستخدم" : "Switch user"}</Link>
+        <Link className="tv-pill" to="/tv-app">👥 {user ? (ar ? "تبديل المستخدم" : "Switch user") : (ar ? "المستخدمون" : "Profiles")}</Link>
         <LangButton />
       </div>
       <div className="tv-cards">
@@ -114,10 +114,11 @@ function TvHome() {
           <small>{ar ? "الشيخ يقرأ والأطفال يردّدون خلفه — اختر الشيخ والسورة" : "The sheikh reads, children repeat — pick the sheikh and the surah"}</small>
         </Link>
         <div className="tv-cards-side">
-          <Link to="/tv-app" className="tv-card" style={{ background: "#e8a33a" }}>
+          {/* A guest signs in first (kids mode belongs to an account). */}
+          <Link to={user ? "/tv-app" : "/tv-app/signin"} className="tv-card" style={{ background: "#e8a33a" }}>
             <span className="tv-card-ico">🎮</span>
             <strong>{ar ? "وضع الأطفال" : "Kids mode"}</strong>
-            <small>{ar ? "اختر طفلك" : "Pick your child"}</small>
+            <small>{user ? (ar ? "اختر طفلك" : "Pick your child") : (ar ? "سجّل الدخول بالـ QR لألعاب أطفالك ونجومهم" : "Sign in with a QR for your children's games and stars")}</small>
           </Link>
           <div className="tv-cards-row">
             <Link to="/prayer-times" className="tv-card" style={{ background: "#3e8e7e" }}><span className="tv-card-ico">🕌</span><strong>{ar ? "مواقيت الصلاة" : "Prayer times"}</strong></Link>

@@ -310,7 +310,7 @@ fun TvProfilesScreen() {
                     item {
                         TvProfile(if (ar) "ضيف" else "Guest", ar, if (user == null || last == "guest") focusFirst else null, {
                             Box(Modifier.size(132.dp).background(Color(0xFFE8B23A), CircleShape), contentAlignment = Alignment.Center) { Text("📖", fontSize = 56.sp) }
-                        }, sub = if (ar) "المصحف المعلّم" else "Teaching mushaf") { pick("guest") { nav.push(Screen.TvTeacher) } }
+                        }, sub = if (ar) "المصحف المعلّم والقرآن" else "Teaching mushaf & Quran") { pick("guest") { nav.push(Screen.TvHome) } }
                     }
                     if (user == null) item {
                         TvProfile(if (ar) "تسجيل الدخول" else "Sign in", ar, null, {
