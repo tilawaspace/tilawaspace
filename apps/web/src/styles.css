@@ -2360,3 +2360,76 @@ html[dir] input.code-input::placeholder { text-align: center; }
 .tv-link-done { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--brand); }
 .tv-link-done p { margin: 0; color: var(--text); font-weight: 600; }
 .tv-link input.tv-link-code { text-align: center !important; }
+
+/* ===== TV app (LG webOS, Samsung Tizen, TV browsers) — sized from the screen width, driven by the remote ===== */
+html.tv-mode { cursor: none; }
+html.tv-mode :focus-visible, html.tv-mode :focus { outline: 0.25rem solid #e8b23a; outline-offset: 0.2rem; }
+.tvapp { min-height: 100vh; font-size: max(16px, 1.25vw); color: #3d2c00; background: linear-gradient(135deg, #fff6dd, #e6f4ee); }
+.tvapp button, .tvapp a { font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.tvapp :focus { outline: none; }
+.tv-top { display: flex; align-items: center; gap: 0.8em; padding: 1.4em 2.4em 0; }
+.tv-brand { font-size: 1.7em; font-weight: 800; color: #0f5f4a; margin-inline-end: auto; }
+.tv-hello { font-size: 0.9em; }
+.tvapp .tv-pill { border: none; background: #fff; color: #0f5f4a; font-weight: 700; padding: 0.55em 1.1em; border-radius: 999px; box-shadow: 0 0.1em 0.4em rgba(0,0,0,.08); transition: transform .15s; }
+.tvapp .tv-pill:focus { transform: scale(1.06); box-shadow: 0 0 0 0.2em #e8b23a; }
+.tvapp .tv-pill-gold { background: #e8b23a; color: #fff; }
+.tv-spinner { display: inline-block; width: 3em; height: 3em; border-radius: 50%; border: 0.3em solid #e8b23a; border-inline-end-color: transparent; animation: spin 0.9s linear infinite; margin: 2em auto; }
+
+/* Who's using? */
+.tv-who { min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(135deg, #0f3d31, #0f5f4a); color: #fff; }
+.tv-who .tv-brand { color: #fff; }
+.tv-who h1 { text-align: center; font-size: 2em; margin: auto 0 1.2em; }
+.tv-profiles { display: flex; justify-content: center; gap: 2.4em; flex-wrap: wrap; padding: 0 2em; margin-bottom: auto; }
+.tv-profile { border: none; background: none; color: rgba(255,255,255,.75); display: flex; flex-direction: column; align-items: center; gap: 0.5em; width: 9em; transition: transform .18s, color .18s; }
+.tv-profile:focus { transform: scale(1.1); color: #fff; }
+.tv-profile-pic { width: 8.5em; height: 8.5em; border-radius: 50%; display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 0 0.3em transparent; transition: box-shadow .18s; }
+.tv-emoji { font-size: 3.4em; line-height: 1; }
+.tv-profile-pic > :not(.tv-emoji) { width: 100% !important; height: 100% !important; font-size: 2.6em; }
+.tv-profile:focus .tv-profile-pic { box-shadow: 0 0 0 0.3em #e8b23a; }
+.tv-profile strong { font-size: 1.05em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-profile small { font-size: 0.75em; opacity: 0.7; }
+.tv-pic-guest { background: #e8b23a; }
+.tv-pic-signin { background: rgba(255,255,255,.14); }
+
+/* TV home */
+.tv-home { min-height: 100vh; display: flex; flex-direction: column; }
+.tv-cards { flex: 1; display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.3em; padding: 1.4em 2.4em; }
+.tv-cards-side { display: grid; grid-template-rows: 1fr 1fr; gap: 1.3em; }
+.tv-cards-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.3em; }
+.tv-card { border-radius: 1.4em; color: #fff !important; padding: 1.4em; display: flex; flex-direction: column; justify-content: center; gap: 0.3em; box-shadow: 0 0.3em 1em rgba(0,0,0,.12); transition: transform .18s, box-shadow .18s; min-height: 0; }
+.tv-card:focus { transform: scale(1.04); box-shadow: 0 0 0 0.25em #e8b23a, 0 0.6em 1.6em rgba(0,0,0,.2); }
+.tv-card-ico { font-size: 2.2em; }
+.tv-card-big .tv-card-ico { font-size: 3em; }
+.tv-card strong { font-size: 1.15em; }
+.tv-card-big strong { font-size: 1.6em; }
+.tv-card small { opacity: 0.92; font-size: 0.8em; line-height: 1.5; }
+.tv-hint { text-align: center; color: #8a5a00; font-size: 0.8em; margin: 0 0 1.2em; }
+
+/* The teaching mushaf on a TV: the kids' player, bigger, two columns */
+.tv-teacher { font-size: max(16px, 1.1vw); padding: 1.2em 2em; }
+.tv-teacher .kids-listen { max-width: none; }
+.tv-teacher .kl-grid { grid-template-columns: repeat(auto-fill, minmax(9em, 1fr)); }
+.tv-teacher .kt { display: grid; grid-template-columns: 1.25fr 1fr; grid-template-areas: "top top" "voice voice" "reader settings"; gap: 1em 1.4em; align-items: start; }
+.tv-teacher .kt-top { grid-area: top; }
+.tv-teacher .kt-voice { grid-area: voice; }
+.tv-teacher .kt-reader { grid-area: reader; }
+.tv-teacher .kt-settings { grid-area: settings; }
+.tv-teacher .kt-ayah { font-size: 2.6em; }
+html.tv-mode .kl-surah-btn:focus, html.tv-mode .kl-voice-btn:focus, html.tv-mode .kt-choices button:focus, html.tv-mode .kt-play:focus, html.tv-mode .kt-stop:focus { outline: 0.25rem solid #e8b23a; outline-offset: 0.2rem; transform: scale(1.05); }
+
+/* Sign in with the phone */
+.tv-signin { min-height: 100vh; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3em; padding: 2em 4em; }
+.tv-signin h1 { font-size: 2em; color: #0f5f4a; margin: 0 0 0.6em; }
+.tv-signin ol { font-size: 1.15em; line-height: 2; padding-inline-start: 1.2em; margin: 0 0 0.8em; }
+.tv-signin p { color: #8a5a00; }
+.tv-qr-card { background: #fff; border-radius: 1.6em; padding: 1.6em 2em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; box-shadow: 0 0.4em 1.4em rgba(0,0,0,.1); }
+.tv-qr, .tv-qr-empty { width: 13em; height: 13em; display: grid; place-items: center; }
+.tv-code { font-family: ui-monospace, Menlo, monospace; font-size: 2.2em; font-weight: 800; letter-spacing: 0.15em; }
+.tv-qr-card small { color: #8a5a00; font-size: 0.75em; }
+.tv-qr-card .tv-err { color: #c0392b; }
+html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.tv-mode .tvapp .tv-pill:focus { outline: none; }
+/* The kids' pages read from the sofa: bigger on a big TV screen */
+@media (min-width: 1500px) {
+  html.tv-mode .tv-teacher { zoom: 1.45; }
+  html.tv-mode .kids-app:not(.tv-teacher) { zoom: 1.35; }
+}

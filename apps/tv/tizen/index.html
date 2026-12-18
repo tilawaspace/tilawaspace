@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>TilawaSpace</title>
+<style>html,body{margin:0;height:100%;background:#0f5f4a;color:#fff;font-family:sans-serif;display:grid;place-items:center}p{font-size:32px}</style>
+</head>
+<body>
+<p>TilawaSpace…</p>
+<script>
+  // The remote's media keys reach the app only once registered (here, while the Tizen APIs are available).
+  try { tizen.tvinputdevice.registerKeyBatch(["MediaPlayPause", "MediaPlay", "MediaPause", "MediaStop"]); } catch (e) {}
+  // The TV app lives on tilawaspace.com/tv-app (always up to date, the same account and data as the website and phones).
+  location.replace("https://tilawaspace.com/tv-app?platform=tizen");
+</script>
+</body>
+</html>

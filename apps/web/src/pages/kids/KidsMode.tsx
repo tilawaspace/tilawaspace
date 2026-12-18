@@ -1,3 +1,4 @@
+import { isTv } from "../../lib/tv";
 import { PinBoxes } from "../../components/PinBoxes";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -19,7 +20,8 @@ function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => 
   const m = useMutation({
     mutationFn: () => api("/kids/pin/verify", { body: { pin } }),
     // Replace the kids-mode entry so the browser's Back button can't return into it.
-    onSuccess: () => { kidsMode.exit(); nav(`/kids/${childId}`, { replace: true }); },
+    // On a TV, back to "Who's using?"; elsewhere to the child's page.
+    onSuccess: () => { kidsMode.exit(); nav(isTv() ? "/tv-app" : `/kids/${childId}`, { replace: true }); },
     onError: () => setPin(""),
   });
   return (

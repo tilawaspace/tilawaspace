@@ -1,8 +1,9 @@
+import { isTv, startTv } from "./lib/tv";
 import { ConfirmHost } from "./components/ConfirmDialog";
 import { AzkarPage, DailyTasksPage } from "./pages/DailyTasks";
 import { MyAdhanPage } from "./pages/MyAdhan";
 import { AppGooglePage } from "./pages/AppGoogle";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Spinner } from "./components/ui";
 import { Layout, RequireAuth } from "./components/Layout";
@@ -23,6 +24,7 @@ const ZakatPage = lazy(() => import("./pages/Zakat").then((m) => ({ default: m.Z
 const PrayerCityPage = lazy(() => import("./pages/PrayerCities").then((m) => ({ default: m.PrayerCityPage })));
 const PrayerCitiesPage = lazy(() => import("./pages/PrayerCities").then((m) => ({ default: m.PrayerCitiesPage })));
 const TasbihPage = lazy(() => import("./pages/Tasbih").then((m) => ({ default: m.TasbihPage })));
+const TvAppPage = lazy(() => import("./pages/tv/TvApp").then((m) => ({ default: m.TvApp })));
 const TvLinkPage = lazy(() => import("./pages/TvLink").then((m) => ({ default: m.TvLinkPage })));
 const ApkPage = lazy(() => import("./pages/AppDownload").then((m) => ({ default: m.ApkPage })));
 const QiblaPage = lazy(() => import("./pages/Qibla").then((m) => ({ default: m.QiblaPage })));
@@ -57,6 +59,8 @@ const PrivacyPage = lazy(() => import("./pages/Legal").then((m) => ({ default: m
 const DeleteAccountPage = lazy(() => import("./pages/Legal").then((m) => ({ default: m.DeleteAccountPage })));
 
 export function App() {
+  // On a TV (LG, Samsung, a TV browser, or after opening the TV app): the remote drives every page.
+  useEffect(() => { if (isTv()) startTv(); }, []);
   return (
     <Suspense fallback={<Spinner kind="page" />}>
     <ConfirmHost />
@@ -65,6 +69,8 @@ export function App() {
       <Route path="/app-google" element={<AppGooglePage />} />
       <Route path="/report/:scope/:id/:month" element={<RequireAuth><ReportPage /></RequireAuth>} />
       <Route path="/kids/play/:childId" element={<RequireAuth><KidsModePage /></RequireAuth>} />
+      {/* The TV app (LG webOS, Samsung Tizen, TV browsers) */}
+      <Route path="/tv-app/*" element={<TvAppPage />} />
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />

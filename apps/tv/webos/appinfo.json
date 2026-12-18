@@ -1,0 +1,15 @@
+{
+  "id": "com.tilawaspace.tv",
+  "version": "1.0.0",
+  "vendor": "TilawaSpace",
+  "type": "web",
+  "main": "index.html",
+  "title": "TilawaSpace",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "splashBackground": "splash.png",
+  "bgColor": "#0f5f4a",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

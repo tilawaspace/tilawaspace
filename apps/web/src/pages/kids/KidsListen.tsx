@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "@fontsource/amiri-quran/400.css";
 import { useI18n } from "../../lib/i18n";
+import { TV_MEDIA_EVENT } from "../../lib/tv";
 import { arabicDigits, ayahAudio, RECITERS, useSurahText } from "../../lib/quran";
 import type { Surah } from "../../lib/types";
 import { inRange, RangePicker, SURAH_RANGES, type RangeId } from "./shared";
@@ -172,6 +173,18 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   }, [meta, pos, t, voice.ar]);
 
   useEffect(() => () => { audio.current?.pause(); if (turnTimer.current) clearTimeout(turnTimer.current); }, []);
+  // A TV remote's media keys (LG, Samsung): play/pause/stop the sheikh.
+  const keys = useRef({ toggle, stop });
+  keys.current = { toggle, stop };
+  useEffect(() => {
+    const on = (e: Event) => {
+      const what = (e as CustomEvent<string>).detail;
+      if (what === "stop") keys.current.stop();
+      else if (what === "toggle" || (what === "play" && !active) || (what === "pause" && active)) keys.current.toggle();
+    };
+    window.addEventListener(TV_MEDIA_EVENT, on);
+    return () => window.removeEventListener(TV_MEDIA_EVENT, on);
+  }, [active]);
   // Opened from a surah on the board: start it right away.
   useEffect(() => { if (initialSurah) setTimeout(() => begin()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
