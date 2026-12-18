@@ -1257,8 +1257,9 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .fun-things { font-size: 1.7rem; letter-spacing: 2px; line-height: 1.4; word-break: break-all; max-width: 320px; text-align: center; }
 .fun-sum { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .fun-sum b { font-size: 1.8rem; color: var(--game); }
-.fun-pattern { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 2rem; }
-.fun-missing { width: 1.4em; height: 1.4em; border-radius: 12px; border: 3px dashed var(--game); display: grid; place-items: center; color: var(--game); font-weight: 800; font-size: 1.4rem; }
+.fun-pattern { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; font-size: 2rem; line-height: 1; }
+.fun-pattern > span:not(.fun-missing) { display: grid; place-items: center; height: 2.8rem; }
+.fun-missing { box-sizing: border-box; width: 2.8rem; height: 2.8rem; border-radius: 12px; border: 3px dashed var(--game); display: grid; place-items: center; color: var(--game); font-weight: 800; font-size: 1.4rem; }
 .seq-pads { display: grid; grid-template-columns: repeat(2, minmax(0, 130px)); gap: 14px; justify-content: center; margin: 6px auto; }
 .seq-pad {
   --pad: #f5b82e; aspect-ratio: 1; border: none; border-radius: 28px; font: inherit; font-size: 2.4rem;
