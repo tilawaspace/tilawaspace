@@ -2433,3 +2433,4 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
   html.tv-mode .tv-teacher { zoom: 1.45; }
   html.tv-mode .kids-app:not(.tv-teacher) { zoom: 1.35; }
 }
+.tv-signin-actions { display: flex; gap: 0.8em; flex-wrap: wrap; margin-top: 1em; }

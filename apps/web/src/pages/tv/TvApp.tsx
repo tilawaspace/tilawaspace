@@ -185,7 +185,11 @@ function TvSignIn() {
           <li>{ar ? "اضغط «تسجيل الدخول على التلفزيون»" : "Tap “Sign in the TV”"}</li>
         </ol>
         <p>{ar ? <>أو افتح <b dir="ltr">tilawaspace.com/tv</b> واكتب الرمز</> : <>Or open <b>tilawaspace.com/tv</b> and type the code</>}</p>
-        {failed && <button ref={retry} className="tv-pill tv-pill-gold" onClick={() => setRound((n) => n + 1)}>{ar ? "إعادة المحاولة" : "Try again"}</button>}
+        <div className="tv-signin-actions">
+          {/* Typing on the TV's on-screen keyboard also works (and suits store reviewers without a phone at hand). */}
+          <Link className="tv-pill" to="/login?next=%2Ftv-app">{ar ? "أو بالبريد الإلكتروني وكلمة المرور" : "Or with email and password"}</Link>
+          {failed && <button ref={retry} className="tv-pill tv-pill-gold" onClick={() => setRound((n) => n + 1)}>{ar ? "إعادة المحاولة" : "Try again"}</button>}
+        </div>
       </div>
       <div className="tv-qr-card">
         {p?.qr ? <QrSvg rows={p.qr} /> : <div className="tv-qr-empty">{failed ? "—" : <span className="tv-spinner" />}</div>}
