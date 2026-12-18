@@ -75,13 +75,17 @@ export function createApp() {
           "worker-src": ["'self'"],
           "manifest-src": ["'self'"],
           "object-src": ["'none'"],
-          "frame-ancestors": ["'none'"],
+          // No other site may frame this one (clickjacking). The one exception is the Samsung TV app: its package
+          // (local files on the TV, file:) shows the site full screen so it can close the app on Return.
+          "frame-ancestors": ["'self'", "file:"],
           "base-uri": ["'self'"],
           "form-action": ["'self'"],
         },
       },
       // The Google sign-in popup must be able to report back to this window.
       crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+      // frame-ancestors above decides who may frame the site (X-Frame-Options can't express the TV exception).
+      xFrameOptions: false,
       referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     }),
   );

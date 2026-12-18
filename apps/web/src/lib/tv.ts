@@ -76,6 +76,8 @@ export function installTvNavigation(onBack: () => void) {
   installed = true;
   rememberTv();
   document.documentElement.classList.add("tv-mode");
+  // Inside the Samsung package's frame: tell the package the app is up (else it opens the site directly).
+  if (window.parent !== window) { try { window.parent.postMessage({ type: "tilawa-ready" }, "*"); } catch { /* ignore */ } }
   // Samsung: the media keys reach the page only once asked for.
   try {
     const t = (window as unknown as { tizen?: { tvinputdevice?: { registerKeyBatch?: (k: string[]) => void } } }).tizen;
