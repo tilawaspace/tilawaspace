@@ -1,7 +1,7 @@
 set -e
 cd tools/cut
-npx tsx -e 'import express from "express"; import {quranAudioRouter} from "./src/modules/quran-audio.js"; const a=express(); a.use("/",quranAudioRouter); a.listen(4111);' &
-sleep 4
+npx tsx server.ts &
+for i in $(seq 30); do curl -s localhost:4111 >/dev/null && break; sleep 1; done
 python3 - <<'PY' > /tmp/cases.json
 import json,re
 src=open("src/data/teach-timing.ts").read()
