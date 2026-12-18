@@ -5,9 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Live site check
-        run: |
-          for p in /api/v1/health "/api/v1/posts?limit=3" /api/v1/utilities/daily /api/v1/prayer-cities/eg/cairo /prayer-times/eg/cairo /sitemaps/prayer.xml /api/v1/users/huaweireview "/api/v1/quran/audio/islam-sobhi/1/1.mp3"; do
-            echo "LIVE $p $(curl -s -o /tmp/b -w '%{http_code} %{time_total}s %{size_download}B' "https://tilawaspace.com$p") :: $(head -c 160 /tmp/b | tr -d '\n')"
-          done
-          curl -s https://tilawaspace.com/prayer-times/eg/cairo | grep -o "<title>[^<]*</title>" | sed 's/^/LIVE TITLE /'
+      - uses: actions/checkout@v4
+      - run: python3 tools/teach.py
