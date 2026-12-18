@@ -949,8 +949,8 @@ a.list-row:hover { background: var(--surface-2); }
 .switch.on span { inset-inline-start: 25px; }
 
 /* ── Kids: parent area ── */
-.kid-avatar { display: inline-grid; place-items: center; border-radius: 50%; background: #fff; border: 2px solid var(--gold); flex-shrink: 0; line-height: 1; overflow: hidden; }
-.kid-avatar-art { display: block; }
+.kid-avatar { box-sizing: border-box; display: inline-grid; place-items: center; border-radius: 50%; background: #fff; border: 2px solid var(--gold); flex-shrink: 0; line-height: 1; overflow: hidden; }
+.kid-avatar-art { display: block; width: 92%; height: 92%; }
 .gold { color: #e3a81b; }
 .flame { color: #f06a2b; }
 .brand { color: var(--brand); }
