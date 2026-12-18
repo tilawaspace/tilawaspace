@@ -182,6 +182,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.Main -> MainScreen()
                         Screen.TvHome -> com.tilawaspace.app.ui.TvHomeScreen()
                         Screen.TvTeacher -> com.tilawaspace.app.ui.TvTeacherScreen()
+                        Screen.TvSignIn -> com.tilawaspace.app.ui.TvSignInScreen()
                         is Screen.PostDetail -> PostDetailScreen(screen.id)
                         is Screen.Profile -> ProfileScreen(screen.username)
                         Screen.Compose -> ComposeScreen(onPublished = { navigator.resetToMain() })

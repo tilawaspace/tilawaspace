@@ -14,6 +14,7 @@ import { errorHandler, notFoundHandler } from "./lib/errors.js";
 import { localizeErrors } from "./lib/error-i18n.js";
 import { prisma } from "./lib/prisma.js";
 import { authRouter } from "./modules/auth.js";
+import { tvAuthRouter } from "./modules/tv-auth.js";
 import { usersRouter } from "./modules/users.js";
 import { postsRouter } from "./modules/posts.js";
 import { directoryRouter } from "./modules/directory.js";
@@ -155,6 +156,7 @@ export function createApp() {
   api.use("/", quranAudioRouter);
   api.use("/", prayerCitiesRouter);
   api.use(requireVerifiedForWrites);
+  api.use("/", tvAuthRouter);
   api.use("/auth", authRouter);
   api.use("/geo", geoRouter);
   api.use("/analytics", analyticsRouter);

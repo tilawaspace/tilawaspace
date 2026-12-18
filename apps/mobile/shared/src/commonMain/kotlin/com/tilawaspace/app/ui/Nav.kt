@@ -69,6 +69,7 @@ sealed interface Screen {
     // Android TV
     data object TvHome : Screen
     data object TvTeacher : Screen
+    data object TvSignIn : Screen
     data class GoogleComplete(val signupToken: String, val name: String, val username: String) : Screen
 }
 

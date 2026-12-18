@@ -69,6 +69,10 @@ class Api(private val token: () -> String?) {
     internal suspend fun HttpResponse.ok() { if (!status.isSuccess()) read<Unit>() }
 
     // ── Auth ──
+    suspend fun tvStart(): TvPairing = client.post("auth/tv/start").read()
+    suspend fun tvPoll(deviceToken: String): TvPoll =
+        client.post("auth/tv/poll") { contentType(ContentType.Application.Json); setBody(buildJsonObject { put("deviceToken", deviceToken) }) }.read()
+
     suspend fun login(login: String, password: String): AuthResponse =
         client.post("auth/login") { contentType(ContentType.Application.Json); setBody(buildJsonObject { put("login", login); put("password", password) }) }.read()
 

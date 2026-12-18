@@ -23,6 +23,7 @@ const ZakatPage = lazy(() => import("./pages/Zakat").then((m) => ({ default: m.Z
 const PrayerCityPage = lazy(() => import("./pages/PrayerCities").then((m) => ({ default: m.PrayerCityPage })));
 const PrayerCitiesPage = lazy(() => import("./pages/PrayerCities").then((m) => ({ default: m.PrayerCitiesPage })));
 const TasbihPage = lazy(() => import("./pages/Tasbih").then((m) => ({ default: m.TasbihPage })));
+const TvLinkPage = lazy(() => import("./pages/TvLink").then((m) => ({ default: m.TvLinkPage })));
 const ApkPage = lazy(() => import("./pages/AppDownload").then((m) => ({ default: m.ApkPage })));
 const QiblaPage = lazy(() => import("./pages/Qibla").then((m) => ({ default: m.QiblaPage })));
 const CompetitionPage = lazy(() => import("./pages/Competition").then((m) => ({ default: m.CompetitionPage })));
@@ -88,6 +89,7 @@ export function App() {
         <Route path="tasks" element={<DailyTasksPage />} />
         <Route path="azkar" element={<AzkarPage />} />
         <Route path="tasbih" element={<TasbihPage />} />
+        <Route path="tv" element={<RequireAuth><TvLinkPage /></RequireAuth>} />
         <Route path="prayer-times" element={<PrayerCitiesPage />} />
         <Route path="prayer-times/:country/:slug" element={<PrayerCityPage />} />
         <Route path="my-adhan" element={<RequireAuth><MyAdhanPage /></RequireAuth>} />

@@ -114,6 +114,13 @@ data class Verification(val devCode: String? = null)
 @Serializable
 data class AuthResponse(val token: String, val user: Me, val verification: Verification? = null)
 
+/** Signing in on a TV with a code entered on a phone (tilawaspace.com/tv). */
+@kotlinx.serialization.Serializable
+data class TvPairing(val code: String, val deviceToken: String, val expiresIn: Int = 600, val interval: Int = 3, val url: String = "https://tilawaspace.com/tv")
+
+@kotlinx.serialization.Serializable
+data class TvPoll(val status: String, val token: String? = null, val user: Me? = null)
+
 @Serializable
 data class UserEnvelope(val user: Me)
 

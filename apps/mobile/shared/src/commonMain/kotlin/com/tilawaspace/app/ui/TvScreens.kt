@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,7 +104,7 @@ fun TvHomeScreen() {
                         "🎮", if (ar) "وضع الأطفال" else "Kids mode",
                         if (me == null) (if (ar) "سجّل الدخول لألعاب أطفالك ونجومهم" else "Sign in for your children's games and stars") else (if (ar) "ألعاب القرآن ونجوم طفلك" else "Quran games and your child's stars"),
                         Color(0xFFE8A33A), Modifier.weight(1f),
-                    ) { nav.push(if (me == null) Screen.Login else Screen.Kids) }
+                    ) { nav.push(if (me == null) Screen.TvSignIn else Screen.Kids) }
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                         TvCard("🕌", if (ar) "مواقيت الصلاة" else "Prayer times", null, Color(0xFF3E8E7E), Modifier.weight(1f)) { nav.push(Screen.Prayer) }
                         TvCard("🎧", if (ar) "استمع للقرآن" else "Listen to the Quran", null, Color(0xFF5B7FD6), Modifier.weight(1f)) { nav.push(Screen.Surah(1)) }
@@ -138,3 +139,82 @@ fun TvTeacherScreen() {
 
 /** True when the app runs on a TV (cached: it never changes while the app runs). */
 val onTv: Boolean by lazy { runCatching { isTv() }.getOrDefault(false) }
+
+/**
+ * Signing in on a TV without typing a password: the TV shows a code, the parent opens tilawaspace.com/tv on
+ * their phone (already signed in there) and types it; the TV checks every few seconds and signs in.
+ */
+@Composable
+fun TvSignInScreen() {
+    val ar = isAr()
+    val nav = LocalNav.current
+    var pairing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.tilawaspace.app.data.TvPairing?>(null) }
+    var failed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var round by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+    LaunchedEffect(round) {
+        failed = false
+        val p = runCatching { AppState.api.tvStart() }.getOrNull()
+        if (p == null) { failed = true; return@LaunchedEffect }
+        pairing = p
+        val until = kotlinx.datetime.Clock.System.now().toEpochMilliseconds() + p.expiresIn * 1000L
+        while (kotlinx.datetime.Clock.System.now().toEpochMilliseconds() < until) {
+            kotlinx.coroutines.delay(p.interval.coerceAtLeast(2) * 1000L)
+            val r = runCatching { AppState.api.tvPoll(p.deviceToken) }.getOrNull() ?: continue
+            when (r.status) {
+                "approved" -> if (r.token != null && r.user != null) {
+                    AppState.signIn(com.tilawaspace.app.data.AuthResponse(r.token, r.user))
+                    nav.pop(); nav.push(Screen.Kids)
+                    return@LaunchedEffect
+                }
+                "expired" -> break
+            }
+        }
+        round++ // a fresh code
+    }
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFFFF6DD), Color(0xFFE6F4EE)))), contentAlignment = Alignment.Center) {
+        Row(Modifier.padding(56.dp), horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text(if (ar) "سجّل الدخول من هاتفك" else "Sign in with your phone", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A))
+                TvStep("1", if (ar) "افتح على هاتفك:" else "On your phone, open:", "tilawaspace.com/tv")
+                TvStep("2", if (ar) "اكتب هذا الرمز:" else "Type this code:", null)
+                Text(if (ar) "سيُسجَّل الدخول هنا تلقائيًا بنفس حسابك." else "The TV signs in to the same account by itself.", fontSize = 18.sp, color = Color(0xFF8A5A00))
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Surface(color = Color.White, shape = CircleShape, modifier = Modifier.tvClickable(CircleShape) { nav.push(Screen.Login) }) {
+                        Text(if (ar) "أو بالبريد وكلمة المرور" else "Or with email and password", fontSize = 17.sp, color = Color(0xFF0F5F4A), modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
+                    }
+                    if (failed) Surface(color = TvFocus, shape = CircleShape, modifier = Modifier.tvClickable(CircleShape) { round++ }) {
+                        Text(if (ar) "إعادة المحاولة" else "Try again", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
+                    }
+                }
+            }
+            Surface(color = Color.White, shape = RoundedCornerShape(32.dp), shadowElevation = 6.dp) {
+                Column(Modifier.padding(horizontal = 48.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (ar) "الرمز" else "Code", fontSize = 18.sp, color = Color(0xFF8A5A00))
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                        Text(
+                            pairing?.code ?: if (failed) "—" else "…",
+                            fontSize = 64.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), letterSpacing = 6.sp,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        )
+                    }
+                    Text(
+                        if (failed) (if (ar) "تعذّر الاتصال — تأكد من الإنترنت" else "Couldn't connect — check the internet")
+                        else (if (ar) "ينتهي خلال ١٠ دقائق ويتجدّد وحده" else "Expires in 10 minutes and renews itself"),
+                        fontSize = 15.sp, color = if (failed) Color(0xFFC0392B) else Color(0xFF8A5A00),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvStep(n: String, text: String, strong: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.size(40.dp).background(Color(0xFF0F5F4A), CircleShape), contentAlignment = Alignment.Center) { Text(n, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
+        Column {
+            Text(text, fontSize = 20.sp, color = Color(0xFF3D2C00))
+            if (strong != null) Text(strong, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A))
+        }
+    }
+}
