@@ -17,6 +17,10 @@ const ADMIN_HASH = "$2b$12$2mdHfw271e39CTVUrflR9OiNcHWR.a.2Tqp0Fs/G.2QWOYG0QFa3e
 // Google Play reviewers' test account (playreview@tilawaspace.com): a normal member, email already verified.
 const PLAY_REVIEW_HASH = "$2b$12$MGxyFFqf99rF47Pb1opWwOXjQU4lfomDLvrAI8qk9pmfRLX.iRbua";
 // Huawei AppGallery reviewers' test account (huaweireview@tilawaspace.com): a normal member, email already verified.
+// TV store reviewers' test account (lgreview@tilawaspace.com, LG and Samsung): a parent with two children and a
+// kids-mode PIN, so "Who's using?" and kids mode can be reviewed on the TV.
+const LG_REVIEW_HASH = "$2b$12$7AY7OFcsVa9leN1cGOWyauCDiWwavmPk9ogCmoCjxDQ4/jiQDPI.K";
+const LG_REVIEW_PIN_HASH = "$2b$10$afLbcxRZ7ZIUmkXxwacQI.5zIt9hyj/ZGUkR4exNL0Yy6vgXtAPoC";
 const HUAWEI_REVIEW_HASH = "$2b$12$fDmFJIA9dgjqk2Lsr/zQH.KdU6ydbbQofFbceUEJJGLrOAemeEZse";
 const CONTENT_HASH = "$2b$12$PdTy2QbpKpBtR1H8VQueyehJ9DaGGKfPYuwM.lhuThgMxlyDpRKfu";
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../starter");
@@ -148,6 +152,18 @@ async function ensureHuaweiReviewer() {
   await ensureReviewer("huaweireview", "huaweireview@tilawaspace.com", "Huawei Review", HUAWEI_REVIEW_HASH);
 }
 
+async function ensureTvReviewer() {
+  await ensureReviewer("lgreview", "lgreview@tilawaspace.com", "TV Review", LG_REVIEW_HASH);
+  const u = await prisma.user.findUniqueOrThrow({ where: { username: "lgreview" } });
+  await prisma.user.update({ where: { id: u.id }, data: { kidsPinHash: LG_REVIEW_PIN_HASH } });
+  if ((await prisma.childProfile.count({ where: { parentId: u.id } })) === 0) {
+    await prisma.childProfile.createMany({ data: [
+      { parentId: u.id, name: "Adam", avatar: "rocket", gender: "MALE", birthYear: new Date().getFullYear() - 8 },
+      { parentId: u.id, name: "Nour", avatar: "flower", gender: "FEMALE", birthYear: new Date().getFullYear() - 6 },
+    ] });
+  }
+}
+
 async function ensureReviewer(username: string, email: string, displayName: string, hash: string) {
   const existing = await prisma.user.findFirst({ where: { OR: [{ username }, { email }] } });
   const data = { passwordHash: hash, passwordSet: true, isBanned: false, bannedAt: null, emailVerifiedAt: new Date() };
@@ -170,5 +186,6 @@ export async function runStarterSetup() {
   await once("starter.official.v1", makeAdminOfficial);
   await once("starter.playreview.v1", ensurePlayReviewer);
   await once("starter.huaweireview.v1", ensureHuaweiReviewer);
+  await once("starter.tvreview.v1", ensureTvReviewer);
   await once("starter.official-mark.v2", officialNewMark);
 }
