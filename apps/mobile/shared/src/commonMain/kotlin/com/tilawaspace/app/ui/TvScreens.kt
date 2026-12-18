@@ -185,9 +185,12 @@ fun TvSignInScreen() {
         Row(Modifier.padding(56.dp), horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text(if (ar) "سجّل الدخول من هاتفك" else "Sign in with your phone", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A))
-                TvStep("1", if (ar) "افتح على هاتفك:" else "On your phone, open:", "tilawaspace.com/tv")
-                TvStep("2", if (ar) "اكتب هذا الرمز:" else "Type this code:", null)
-                Text(if (ar) "سيُسجَّل الدخول هنا تلقائيًا بنفس حسابك." else "The TV signs in to the same account by itself.", fontSize = 18.sp, color = Color(0xFF8A5A00))
+                TvStep("1", if (ar) "وجّه كاميرا هاتفك إلى الرمز" else "Point your phone's camera at the code", null)
+                TvStep("2", if (ar) "اضغط «تسجيل الدخول على التلفزيون»" else "Tap “Sign in the TV”", null)
+                Text(
+                    if (ar) "أو افتح tilawaspace.com/tv على هاتفك واكتب الرمز ${pairing?.code ?: ""}" else "Or open tilawaspace.com/tv on your phone and type ${pairing?.code ?: "the code"}",
+                    fontSize = 18.sp, color = Color(0xFF8A5A00), lineHeight = 26.sp,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Surface(color = Color.White, shape = CircleShape, modifier = Modifier.tvClickable(CircleShape) { nav.push(Screen.Login) }) {
                         Text(if (ar) "أو بالبريد وكلمة المرور" else "Or with email and password", fontSize = 17.sp, color = Color(0xFF0F5F4A), modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
@@ -198,21 +201,48 @@ fun TvSignInScreen() {
                 }
             }
             Surface(color = Color.White, shape = RoundedCornerShape(32.dp), shadowElevation = 6.dp) {
-                Column(Modifier.padding(horizontal = 48.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (ar) "الرمز" else "Code", fontSize = 18.sp, color = Color(0xFF8A5A00))
+                Column(Modifier.padding(horizontal = 40.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val qr = pairing?.qr
+                    Box(Modifier.size(230.dp), contentAlignment = Alignment.Center) {
+                        when {
+                            qr != null -> QrCode(qr, Modifier.fillMaxSize())
+                            failed -> Text("—", fontSize = 40.sp, color = Color(0xFF8A5A00))
+                            else -> androidx.compose.material3.CircularProgressIndicator(color = Color(0xFF0F5F4A))
+                        }
+                    }
                     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                         Text(
-                            pairing?.code ?: if (failed) "—" else "…",
-                            fontSize = 64.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), letterSpacing = 6.sp,
+                            pairing?.code ?: " ",
+                            fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), letterSpacing = 4.sp,
                             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                         )
                     }
                     Text(
                         if (failed) (if (ar) "تعذّر الاتصال — تأكد من الإنترنت" else "Couldn't connect — check the internet")
-                        else (if (ar) "ينتهي خلال ١٠ دقائق ويتجدّد وحده" else "Expires in 10 minutes and renews itself"),
-                        fontSize = 15.sp, color = if (failed) Color(0xFFC0392B) else Color(0xFF8A5A00),
+                        else (if (ar) "يتجدّد الرمز وحده كل ١٠ دقائق" else "The code renews itself every 10 minutes"),
+                        fontSize = 14.sp, color = if (failed) Color(0xFFC0392B) else Color(0xFF8A5A00),
                     )
                 }
+            }
+        }
+    }
+}
+
+/** A QR code drawn from its modules (crisp at any size), on white with its quiet zone. */
+@Composable
+private fun QrCode(rows: List<String>, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier.background(Color.White)) {
+        val n = rows.size
+        val quiet = 2
+        val cell = size.minDimension / (n + quiet * 2)
+        val ink = Color(0xFF10231C)
+        rows.forEachIndexed { y, r ->
+            r.forEachIndexed { x, ch ->
+                if (ch == '1') drawRect(
+                    ink,
+                    topLeft = androidx.compose.ui.geometry.Offset((x + quiet) * cell, (y + quiet) * cell),
+                    size = androidx.compose.ui.geometry.Size(cell + 0.6f, cell + 0.6f),
+                )
             }
         }
     }

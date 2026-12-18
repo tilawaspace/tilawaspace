@@ -116,7 +116,11 @@ data class AuthResponse(val token: String, val user: Me, val verification: Verif
 
 /** Signing in on a TV with a code entered on a phone (tilawaspace.com/tv). */
 @kotlinx.serialization.Serializable
-data class TvPairing(val code: String, val deviceToken: String, val expiresIn: Int = 600, val interval: Int = 3, val url: String = "https://tilawaspace.com/tv")
+data class TvPairing(
+    val code: String, val deviceToken: String, val expiresIn: Int = 600, val interval: Int = 3, val url: String = "https://tilawaspace.com/tv",
+    /** The QR (rows of "0"/"1" modules) opening tilawaspace.com/tv with this code: scanned with the phone's camera. */
+    val link: String? = null, val qr: List<String>? = null,
+)
 
 @kotlinx.serialization.Serializable
 data class TvPoll(val status: String, val token: String? = null, val user: Me? = null)

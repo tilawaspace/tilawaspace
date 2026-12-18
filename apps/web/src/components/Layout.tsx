@@ -293,7 +293,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const nav = useNavigate();
   useEffect(() => {
-    if (!loading && !user) nav("/login", { replace: true });
+    // Back to this page after signing in (e.g. tilawaspace.com/tv?code=… scanned from a TV).
+    if (!loading && !user) nav(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`, { replace: true });
   }, [loading, user, nav]);
   if (loading || !user) return null;
   return <>{children}</>;

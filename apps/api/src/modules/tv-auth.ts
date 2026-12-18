@@ -48,14 +48,37 @@ function newCode(): string {
 const startLimit = rateLimit({ windowMs: 10 * 60_000, limit: 30, standardHeaders: true, legacyHeaders: false });
 const approveLimit = rateLimit({ windowMs: 10 * 60_000, limit: 20, standardHeaders: true, legacyHeaders: false });
 
-tvAuthRouter.post("/auth/tv/start", startLimit, (_req, res) => {
+/**
+ * The QR code the TV shows (scan it with the phone's camera: the page opens with the code filled in), as
+ * rows of modules ("1" dark) so the TV draws it crisp at any size. Null if the QR library isn't there —
+ * the TV then shows the code alone.
+ */
+async function qrRows(text: string): Promise<string[] | null> {
+  try {
+    const QR = (await import("qrcode")).default;
+    const m = QR.create(text, { errorCorrectionLevel: "M" }).modules;
+    const rows: string[] = [];
+    for (let y = 0; y < m.size; y++) {
+      let r = "";
+      for (let x = 0; x < m.size; x++) r += m.get(x, y) ? "1" : "0";
+      rows.push(r);
+    }
+    return rows;
+  } catch {
+    return null;
+  }
+}
+
+tvAuthRouter.post("/auth/tv/start", startLimit, async (_req, res) => {
   sweep();
   const code = newCode();
   const deviceToken = crypto.randomBytes(32).toString("base64url");
   const p: Pairing = { code, deviceHash: hash(deviceToken), expires: Date.now() + TTL };
   byCode.set(code, p);
   byDevice.set(p.deviceHash, p);
-  res.status(201).json({ code: `${code.slice(0, 3)}-${code.slice(3)}`, deviceToken, expiresIn: TTL / 1000, interval: 3, url: "https://tilawaspace.com/tv" });
+  const shown = `${code.slice(0, 3)}-${code.slice(3)}`;
+  const link = `https://tilawaspace.com/tv?code=${code}`;
+  res.status(201).json({ code: shown, deviceToken, expiresIn: TTL / 1000, interval: 3, url: "https://tilawaspace.com/tv", link, qr: await qrRows(link) });
 });
 
 tvAuthRouter.post("/auth/tv/approve", approveLimit, requireAuth, (req, res) => {

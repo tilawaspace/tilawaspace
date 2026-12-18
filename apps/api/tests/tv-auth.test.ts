@@ -7,6 +7,11 @@ describe("Signing in on a TV with a code from the phone", () => {
     expect(start.status).toBe(201);
     const { code, deviceToken } = start.body as { code: string; deviceToken: string };
     expect(code).toMatch(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
+    // The QR for the phone's camera: a square of modules opening the page with this code.
+    const qr = start.body.qr as string[];
+    expect(qr.length).toBeGreaterThanOrEqual(21);
+    expect(qr.every((r) => r.length === qr.length && /^[01]+$/.test(r))).toBe(true);
+    expect(start.body.link).toBe(`https://tilawaspace.com/tv?code=${code.replace("-", "")}`);
 
     expect((await api().post("/api/v1/auth/tv/poll").send({ deviceToken })).body.status).toBe("pending");
     // Approving needs a signed-in member.

@@ -45,6 +45,12 @@ interface GoogleResult {
   profile?: { email: string; displayName: string; username: string };
 }
 
+/** Where to go after signing in: the page that asked for it (?next=/tv?code=…), only paths on this site. */
+function afterLogin(): string {
+  const n = new URLSearchParams(window.location.search).get("next");
+  return n && n.startsWith("/") && !n.startsWith("//") ? n : "/";
+}
+
 /** "Continue with Google": signs in, links by verified email, or leads to a short profile form. */
 export function GoogleButton({ mode }: { mode: "login" | "register" }) {
   const { t } = useI18n();
@@ -58,7 +64,7 @@ export function GoogleButton({ mode }: { mode: "login" | "register" }) {
       if (r.token) {
         const u = await login(r.token);
         track("login", { method: "google" });
-        nav(u.emailVerified ? "/" : "/verify-email");
+        nav(u.emailVerified ? afterLogin() : "/verify-email");
       } else if (r.needsProfile) {
         nav("/register/google", { state: { signupToken: r.signupToken, profile: r.profile } });
       }
@@ -94,7 +100,7 @@ export function LoginPage() {
     onSuccess: async ({ token }) => {
       const u = await login(token);
       track("login", { method: "password" });
-      nav(u.emailVerified ? "/" : "/verify-email");
+      nav(u.emailVerified ? afterLogin() : "/verify-email");
     },
   });
   return (
