@@ -679,6 +679,12 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
     val playing = st?.playing == true
     // The screen stays on while the sheikh reads (a TV or a phone left on the table).
     if (playing) com.tilawaspace.app.KeepScreenOn()
+    // The remote's play key starts this surah when nothing plays yet.
+    val startNow by androidx.compose.runtime.rememberUpdatedState { com.tilawaspace.app.data.KidsQuran.start(plan()) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        com.tilawaspace.app.data.RemoteKeys.startHere = { startNow() }
+        onDispose { com.tilawaspace.app.data.RemoteKeys.startHere = null }
+    }
     // A change while it plays restarts from the current ayah with the new settings.
     fun changed() { st?.takeIf { it.playing }?.let { s -> com.tilawaspace.app.data.KidsQuran.start(plan(), s.ayah.coerceIn(from, to)) } }
     val brown = Color(0xFF3D2C00); val gold = Color(0xFF8A5A00)

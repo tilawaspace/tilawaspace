@@ -157,8 +157,12 @@ object KidsQuran {
  * first, else the Quran player. True when something handled it.
  */
 object RemoteKeys {
+    /** What "play" does on the screen shown when nothing plays yet (the teaching mushaf: start its plan). */
+    var startHere: (() -> Unit)? = null
+
     fun playPause(): Boolean {
         KidsQuran.state.value?.let { s -> if (s.playing) KidsQuran.pause() else KidsQuran.resume(); return true }
+        startHere?.let { it(); return true }
         if (QuranPlayer.current.value != null) { QuranPlayer.toggle(); return true }
         return false
     }
@@ -169,6 +173,7 @@ object RemoteKeys {
     }
     fun play(): Boolean {
         KidsQuran.state.value?.let { s -> if (!s.playing) KidsQuran.resume(); return true }
+        startHere?.let { it(); return true }
         if (QuranPlayer.current.value != null && !QuranPlayer.playing.value) { QuranPlayer.toggle(); return true }
         return false
     }

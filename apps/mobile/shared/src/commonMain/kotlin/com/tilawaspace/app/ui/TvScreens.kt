@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -58,6 +59,8 @@ fun Modifier.tvClickable(shape: Shape = RoundedCornerShape(20.dp), enabled: Bool
     this
         .scale(s)
         .border(if (focused) 4.dp else 0.dp, if (focused) TvFocus else Color.Transparent, shape)
+        // Clipped to the shape: the press / focus highlight follows the rounded corners (no grey box).
+        .clip(shape)
         .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, enabled = enabled, onClick = onClick)
 }
 
@@ -122,11 +125,18 @@ fun TvHomeScreen() {
 @Composable
 private fun TvCard(icon: String, title: String, sub: String?, color: Color, modifier: Modifier, onClick: () -> Unit) {
     Surface(color = color, shape = RoundedCornerShape(28.dp), shadowElevation = 4.dp, modifier = modifier.fillMaxSize().tvClickable(RoundedCornerShape(28.dp), onClick = onClick)) {
-        Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.Center) {
-            Text(icon, fontSize = if (sub != null) 56.sp else 40.sp)
-            Spacer(Modifier.height(10.dp))
-            Text(title, fontSize = if (sub != null) 30.sp else 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            if (sub != null) { Spacer(Modifier.height(6.dp)); Text(sub, fontSize = 17.sp, color = Color.White.copy(alpha = 0.92f), lineHeight = 24.sp) }
+        // Sized for the card it is in (a TV screen is about 960×540 dp): the small cards keep one line each.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val big = maxHeight > 260.dp
+            Column(Modifier.fillMaxSize().padding(if (big) 28.dp else 18.dp), verticalArrangement = Arrangement.Center) {
+                Text(icon, fontSize = if (big) 56.sp else 32.sp)
+                Spacer(Modifier.height(if (big) 10.dp else 6.dp))
+                Text(title, fontSize = if (big) 30.sp else 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if (sub != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(sub, fontSize = if (big) 17.sp else 14.sp, color = Color.White.copy(alpha = 0.92f), lineHeight = if (big) 24.sp else 19.sp, maxLines = if (big) 3 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }
