@@ -117,7 +117,7 @@ fun TvHomeScreen() {
                     ) { nav.push(if (me == null) Screen.TvSignIn else Screen.Kids) }
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                         TvCard("🕌", if (ar) "مواقيت الصلاة" else "Prayer times", null, Color(0xFF3E8E7E), Modifier.weight(1f)) { nav.push(Screen.Prayer) }
-                        TvCard("🎧", if (ar) "استمع للقرآن" else "Listen to the Quran", null, Color(0xFF5B7FD6), Modifier.weight(1f)) { nav.push(Screen.Surah(1)) }
+                        TvCard("🎧", if (ar) "القرآن الكريم" else "The Quran", null, Color(0xFF5B7FD6), Modifier.weight(1f)) { nav.push(Screen.Surah(1)) }
                     }
                 }
             }
