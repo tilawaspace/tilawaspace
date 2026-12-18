@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -91,6 +92,11 @@ fun TvHomeScreen() {
                 Spacer(Modifier.weight(1f))
                 me?.let { Text((if (ar) "مرحبًا، " else "Hi, ") + it.displayName, fontSize = 18.sp, color = Color(0xFF3D2C00)) }
                 Spacer(Modifier.width(16.dp))
+                // Back to "Who's using?" (another child, or a guest).
+                Surface(color = Color.White, shape = CircleShape, modifier = Modifier.tvClickable(CircleShape) { nav.resetToMain() }) {
+                    Text(if (ar) "👥 تبديل المستخدم" else "👥 Switch user", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A), modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
+                }
+                Spacer(Modifier.width(16.dp))
                 Surface(
                     color = Color.White, shape = CircleShape,
                     modifier = Modifier.tvClickable(CircleShape) { AppState.setLang(if (ar) "en" else "ar") },
@@ -173,7 +179,7 @@ fun TvSignInScreen() {
             when (r.status) {
                 "approved" -> if (r.token != null && r.user != null) {
                     AppState.signIn(com.tilawaspace.app.data.AuthResponse(r.token, r.user))
-                    nav.pop(); nav.push(Screen.Kids)
+                    nav.resetToMain() // back to "Who's using?", now with the family
                     return@LaunchedEffect
                 }
                 "expired" -> break
@@ -256,5 +262,88 @@ private fun TvStep(n: String, text: String, strong: String?) {
             Text(text, fontSize = 20.sp, color = Color(0xFF3D2C00))
             if (strong != null) Text(strong, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A))
         }
+    }
+}
+
+/**
+ * "Who's using TilawaSpace?" — the TV's first screen, like the big streaming apps: the parent, each child
+ * (with the avatar they picked) and a guest for the teaching mushaf. A child goes straight to their kids mode
+ * (locked with the parent's PIN, as on the phone); the parent to the TV home. The last choice keeps the focus,
+ * so a child just presses OK. Not signed in: guest, or sign in with the QR.
+ */
+@Composable
+fun TvProfilesScreen() {
+    val ar = isAr()
+    val nav = LocalNav.current
+    val me by AppState.me.collectAsState()
+    var kids by remember { androidx.compose.runtime.mutableStateOf<List<com.tilawaspace.app.data.Child>?>(null) }
+    LaunchedEffect(me?.id) { kids = if (me == null) emptyList() else runCatching { AppState.api.children() }.getOrNull() ?: emptyList() }
+    val last = remember { AppState.pref("tv.lastProfile") }
+    val focusFirst = remember { FocusRequester() }
+    var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
+    fun pick(id: String, go: () -> Unit) { AppState.setPref("tv.lastProfile", id); go() }
+
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF0F3D31), Color(0xFF0F5F4A)))), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(36.dp)) {
+            Text(if (ar) "مين هيستخدم تلاوة سبيس؟" else "Who's using TilawaSpace?", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            val list = kids
+            if (me != null && list == null) {
+                androidx.compose.material3.CircularProgressIndicator(color = TvFocus)
+            } else {
+                // Profiles in one row (scrolls sideways if a family has many children).
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(34.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 48.dp, vertical = 16.dp),
+                ) {
+                    val user = me
+                    if (user != null) item {
+                        val req = if (last == "me" || last == null) focusFirst else null
+                        TvProfile(user.displayName, ar, req, { Avatar(user.displayName, user.avatarUrl, size = 132.dp) }) {
+                            pick("me") { nav.push(Screen.TvHome) }
+                        }
+                    }
+                    items(list ?: emptyList()) { c ->
+                        TvProfile(c.name, ar, if (last == c.id) focusFirst else null, { KidAvatar(c.avatar, 132.dp) }) {
+                            pick(c.id) { nav.push(Screen.KidsMode(c.id)) }
+                        }
+                    }
+                    item {
+                        TvProfile(if (ar) "ضيف" else "Guest", ar, if (user == null || last == "guest") focusFirst else null, {
+                            Box(Modifier.size(132.dp).background(Color(0xFFE8B23A), CircleShape), contentAlignment = Alignment.Center) { Text("📖", fontSize = 56.sp) }
+                        }, sub = if (ar) "المصحف المعلّم" else "Teaching mushaf") { pick("guest") { nav.push(Screen.TvTeacher) } }
+                    }
+                    if (user == null) item {
+                        TvProfile(if (ar) "تسجيل الدخول" else "Sign in", ar, null, {
+                            Box(Modifier.size(132.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) { Text("📱", fontSize = 56.sp) }
+                        }, sub = if (ar) "بالـ QR من هاتفك" else "With a QR from your phone") { nav.push(Screen.TvSignIn) }
+                    }
+                }
+                LaunchedEffect(list, me?.id) {
+                    if (!focused) { kotlinx.coroutines.delay(150); runCatching { focusFirst.requestFocus(); focused = true } }
+                }
+            }
+            if (me != null) Surface(color = Color.White.copy(alpha = 0.12f), shape = CircleShape, modifier = Modifier.tvClickable(CircleShape) { nav.push(Screen.Kids) }) {
+                Text(if (ar) "➕ إدارة الأطفال" else "➕ Manage children", fontSize = 17.sp, color = Color.White, modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvProfile(name: String, ar: Boolean, focus: FocusRequester?, picture: @Composable () -> Unit, sub: String? = null, onClick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val isFocused by source.collectIsFocusedAsState()
+    val s by animateFloatAsState(if (isFocused) 1.12f else 1f)
+    Column(
+        Modifier.width(170.dp).then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
+            .clickable(interactionSource = source, indication = null, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.scale(s).border(if (isFocused) 5.dp else 0.dp, if (isFocused) TvFocus else Color.Transparent, CircleShape).padding(6.dp),
+            contentAlignment = Alignment.Center,
+        ) { picture() }
+        Text(name, fontSize = 20.sp, fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Normal, color = if (isFocused) Color.White else Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        if (sub != null) Text(sub, fontSize = 14.sp, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center)
     }
 }
