@@ -3,10 +3,15 @@ on: { push: { branches: [tools/adhan-check] } }
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-      - run: cd tools/cut && npm install --silent && npx tsx probe.ts && cd ../.. && bash tools/cut/run-align.sh
+      - run: |
+          for i in $(seq 1 16); do
+            css=$(curl -s https://tilawaspace.com/kids/ | grep -o '/assets/index-[^"]*\.css' | head -1)
+            ok=$(curl -s "https://tilawaspace.com$css" | grep -c 'fun-missing{box-sizing' || true)
+            echo "$(date -u +%T) css=$css fixed=$ok"
+            [ "$ok" != "0" ] && break
+            sleep 45
+          done
+          curl -s https://tilawaspace.com/sw.js | head -c 300; echo
+          curl -sI https://tilawaspace.com/kids/ | grep -i -E "cache-control|last-modified"
