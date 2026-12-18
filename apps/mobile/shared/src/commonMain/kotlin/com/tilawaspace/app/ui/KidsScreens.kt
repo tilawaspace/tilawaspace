@@ -686,6 +686,15 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Text(if (ar) "سورة ${info.nameAr}" else info.nameTranslit, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = brown, fontFamily = if (ar) quranFont() else null)
         }
+        // A small hint: who reads it (the chosen sheikh, or Al-Husary where he didn't record this surah).
+        run {
+            val chosen = com.tilawaspace.app.data.KidsQuran.voice
+            val v = com.tilawaspace.app.data.KidsQuran.voiceFor(chosen, n)
+            Text(
+                "🎙️ " + (if (ar) v.ar else v.en) + if (v.id != chosen.id) (if (ar) " · هذه السورة غير مسجّلة بصوت ${chosen.ar}" else " · not recorded by ${chosen.en}") else "",
+                color = gold, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 0.dp), textAlign = TextAlign.Center,
+            )
+        }
         // The ayah being read, big and clear.
         Surface(color = Color.White, shape = RoundedCornerShape(28.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {

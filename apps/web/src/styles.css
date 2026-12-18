@@ -1548,7 +1548,6 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .kl-surah strong { font-size: 1.8rem; color: #0f5f4a; line-height: 1.6; }
 .kl-surah span { color: #777; font-weight: 600; }
 .kl-surah .kl-turn { color: #1f8a74; }
-.kl-surah .kl-turn { color: #1f8a74; }
 .kl-surah .kl-voice { color: #8a5a00; font-size: 0.85rem; }
 .kl-voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-bottom: 14px; }
 .kl-voice-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; padding: 10px 12px; border-radius: 16px; border: 2px solid #0000001a; background: #fffbf0; color: #3d2c00; cursor: pointer; font: inherit; }
@@ -1569,6 +1568,47 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .kl-rounds { margin: 0; color: #8a6a1c; font-weight: 700; }
 .kl-error { margin: 0; color: #c0392b; font-weight: 600; }
 @media (max-width: 480px) { .kl-ayah { font-size: 1.5rem; } .kl-surah strong { font-size: 1.5rem; } }
+/* Kids teaching mushaf player — the same layout as the app */
+.kt { display: flex; flex-direction: column; gap: 14px; color: #3d2c00; }
+.kt-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kt-top h2 { margin: 0; font-size: 1.7rem; color: #3d2c00; }
+.kt-back { border: none; background: none; color: #8a5a00; font: inherit; font-weight: 600; font-size: 1.05rem; cursor: pointer; padding: 6px 4px; }
+.kt-voice { margin: -6px 0 0; text-align: center; color: #8a5a00; font-size: 0.85rem; }
+.kt-voice small { font-size: inherit; opacity: 0.85; }
+.kt-card { background: #fff; border-radius: 28px; padding: 20px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
+.kt-reader { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.kt-ayah { margin: 0; font-size: 1.9rem; line-height: 2.1; color: #3d2c00; overflow-wrap: anywhere; }
+.kt-status { margin: 0; color: #8a5a00; font-weight: 700; font-size: 0.95rem; }
+.kt-status.turn { color: #1f8a74; font-size: 1.2rem; }
+.kt-status.fail { color: #c0392b; }
+.kt-buttons { display: flex; align-items: center; gap: 16px; }
+.kt-play { width: 84px; height: 84px; border-radius: 50%; border: none; background: #e8b23a; font-size: 2.3rem; display: grid; place-items: center; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18); cursor: pointer; }
+.kt-stop { width: 56px; height: 56px; border-radius: 50%; border: none; background: #fff; font-size: 1.5rem; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14); cursor: pointer; }
+.kt-play:focus-visible, .kt-stop:focus-visible, .kt-back:focus-visible { outline: 3px solid #e8b23a; outline-offset: 3px; }
+.kt-settings { display: flex; flex-direction: column; gap: 16px; }
+.kt-settings h3 { margin: 0; font-size: 1.35rem; }
+.kt-range { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kt-stepper { min-width: 0; box-sizing: border-box; background: #fff6dd; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.kt-stepper > span { color: #8a5a00; font-size: 0.95rem; }
+.kt-stepper > div { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; max-width: 170px; }
+.kt-stepper b { font-size: 1.4rem; min-width: 1.6em; text-align: center; }
+.kt-stepper button { flex-shrink: 0; border: none; background: none; font-size: 1.6rem; font-weight: 700; color: #0f5f4a; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; }
+.kt-stepper button:disabled { color: #bbb; cursor: default; }
+.kt-choices { display: flex; flex-direction: column; gap: 10px; }
+.kt-choices strong { font-size: 1.1rem; }
+.kt-choices > div { display: flex; gap: 10px; flex-wrap: wrap; }
+.kt-choices button { display: grid; place-items: center; text-align: center; min-width: 64px; height: 50px; padding: 0 14px; border-radius: 999px; border: none; background: #fff6dd; color: #3d2c00; font: inherit; font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+.kt-choices button.on { background: #e8b23a; color: #fff; }
+.kt-switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.kt-switch > span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.kt-switch small { color: #8a5a00; font-size: 0.85rem; }
+.kt-switch input { appearance: none; width: 52px; height: 32px; border-radius: 999px; background: #fff6dd; border: 2px solid #c9a24a; position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.2s, border-color 0.2s; }
+.kt-switch input::after { content: ""; position: absolute; top: 4px; inset-inline-start: 4px; width: 20px; height: 20px; border-radius: 50%; background: #8a5a00; transition: inset-inline-start 0.2s, background 0.2s; }
+.kt-switch input:checked { background: #1f8a74; border-color: #1f8a74; }
+.kt-switch input:checked::after { inset-inline-start: 24px; background: #fff; }
+.kt-switch input:focus-visible { outline: 3px solid #e8b23a; outline-offset: 2px; }
+@media (max-width: 480px) { .kt-ayah { font-size: 1.55rem; } .kt-top h2 { font-size: 1.4rem; } }
+
 
 /* ── Shimmer skeletons (loading placeholders) ── */
 .sk {
