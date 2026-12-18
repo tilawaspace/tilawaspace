@@ -1680,7 +1680,9 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .sk-profile-head { margin-inline: 14px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; position: relative; }
 .sk-profile-head .sk-avatar-big { border: 4px solid var(--surface); margin-top: -58px; box-sizing: content-box; }
 .sk-stats { display: flex; gap: 18px; padding-top: 6px; }
-.sk-kids { max-width: 960px; margin: 0 auto; }
+.sk-kids { max-width: 960px; margin: 0 auto; width: 100%; }
+.sk-kids > * { width: 100%; box-sizing: border-box; }
+.sk-kids-top > * { flex-shrink: 0; }
 .sk-kids-top { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.85); border-radius: 22px; padding: 8px 10px; }
 .sk-kids-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .sk-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
