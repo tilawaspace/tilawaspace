@@ -26,6 +26,10 @@ on:
         description: "Run the app on an Android TV emulator with the remote and print screenshots (like [tvshot])"
         type: boolean
         default: false
+      tvstore:
+        description: "With tvshot: take the Google Play Android TV screenshots (Arabic + English) instead"
+        type: boolean
+        default: false
 
 concurrency:
   group: mobile-${{ github.ref }}
@@ -474,7 +478,7 @@ jobs:
           target: android-tv
           profile: tv_1080p
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
-          script: bash .github/scripts-tv-shot.sh
+          script: bash .github/scripts-tv-${{ inputs.tvstore && 'store' || 'shot' }}.sh
       - name: Print screenshots
         if: always()
         run: |

@@ -278,7 +278,9 @@ fun TvProfilesScreen() {
     val nav = LocalNav.current
     val me by AppState.me.collectAsState()
     var kids by remember { androidx.compose.runtime.mutableStateOf<List<com.tilawaspace.app.data.Child>?>(null) }
-    LaunchedEffect(me?.id) { kids = if (me == null) emptyList() else runCatching { AppState.api.children() }.getOrNull() ?: emptyList() }
+    // Store screenshots ("demo|…" launch): a sample family, as the phone screenshots have.
+    val demo = com.tilawaspace.app.data.Demo.on
+    LaunchedEffect(me?.id) { kids = if (me == null && !demo) emptyList() else runCatching { AppState.api.children() }.getOrNull() ?: emptyList() }
     val last = remember { AppState.pref("tv.lastProfile") }
     val focusFirst = remember { FocusRequester() }
     var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -288,7 +290,7 @@ fun TvProfilesScreen() {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(36.dp)) {
             Text(if (ar) "مين هيستخدم تلاوة سبيس؟" else "Who's using TilawaSpace?", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White)
             val list = kids
-            if (me != null && list == null) {
+            if ((me != null || demo) && list == null) {
                 androidx.compose.material3.CircularProgressIndicator(color = TvFocus)
             } else {
                 // Profiles in one row (scrolls sideways if a family has many children).
@@ -297,9 +299,10 @@ fun TvProfilesScreen() {
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 48.dp, vertical = 16.dp),
                 ) {
                     val user = me
-                    if (user != null) item {
+                    val parentName = user?.displayName ?: if (demo) (if (ar) "عبدالرحمن" else "Abdulrahman") else null
+                    if (parentName != null) item {
                         val req = if (last == "me" || last == null) focusFirst else null
-                        TvProfile(user.displayName, ar, req, { Avatar(user.displayName, user.avatarUrl, size = 132.dp) }) {
+                        TvProfile(parentName, ar, req, { Avatar(parentName, user?.avatarUrl, size = 132.dp) }) {
                             pick("me") { nav.push(Screen.TvHome) }
                         }
                     }
@@ -309,11 +312,11 @@ fun TvProfilesScreen() {
                         }
                     }
                     item {
-                        TvProfile(if (ar) "ضيف" else "Guest", ar, if (user == null || last == "guest") focusFirst else null, {
+                        TvProfile(if (ar) "ضيف" else "Guest", ar, if (parentName == null || last == "guest") focusFirst else null, {
                             Box(Modifier.size(132.dp).background(Color(0xFFE8B23A), CircleShape), contentAlignment = Alignment.Center) { Text("📖", fontSize = 56.sp) }
                         }, sub = if (ar) "المصحف المعلّم والقرآن" else "Teaching mushaf & Quran") { pick("guest") { nav.push(Screen.TvHome) } }
                     }
-                    if (user == null) item {
+                    if (parentName == null) item {
                         TvProfile(if (ar) "تسجيل الدخول" else "Sign in", ar, null, {
                             Box(Modifier.size(132.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) { Text("📱", fontSize = 56.sp) }
                         }, sub = if (ar) "بالـ QR من هاتفك" else "With a QR from your phone") { nav.push(Screen.TvSignIn) }
