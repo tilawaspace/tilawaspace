@@ -155,6 +155,16 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                     dismissButton = { androidx.compose.material3.TextButton(onClick = { askExact = false }) { androidx.compose.material3.Text(if (ar) "لاحقًا" else "Later") } },
                 )
             }
+            // Kids mode is locked on: whatever opened the app (restart, notification, link), the child's screen
+            // is shown until a parent leaves it with the PIN.
+            val kidsLock by com.tilawaspace.app.data.KidsLock.active.collectAsState()
+            val signedIn by AppState.me.collectAsState()
+            LaunchedEffect(signedIn?.id) { com.tilawaspace.app.data.KidsLock.reload() }
+            kidsLock?.let { child ->
+                if (signedIn != null && navigator.current !is com.tilawaspace.app.ui.Screen.KidsMode) {
+                    LaunchedEffect(child) { navigator.push(com.tilawaspace.app.ui.Screen.KidsMode(child)) }
+                }
+            }
             Box(Modifier.fillMaxSize().background(Tilawa.colors.bg)) {
               // The connection strip sits at the top and pushes the screen down (it never covers the content).
               androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {

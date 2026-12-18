@@ -78,7 +78,7 @@ object DailyTasks {
         DayTask("evening", "أذكار المساء", "Evening adhkar", TaskGroup.SUNNAH, "🌆", "بعد العصر — وأفضلها قبل المغرب", "After Asr — best before Maghrib", link = TaskLink.AZKAR, window = Window("asr", 0, "isha")),
         DayTask("istighfar", "الاستغفار ١٠٠ مرة", "Istighfar ×100", TaskGroup.SUNNAH, "🤲", "«أستغفر الله وأتوب إليه»", "\"Astaghfirullah wa atubu ilayh\"", target = 100),
         DayTask("wird", "الورد القرآني", "Daily Quran wird", TaskGroup.SUNNAH, "📖", "ولو صفحة واحدة كل يوم", "Even one page a day", link = TaskLink.QURAN),
-        DayTask("parents", "برّ الوالدين", "Honour your parents", TaskGroup.SUNNAH, "🤍", "إن كانا حيّين فبرّهما وصِلهما، وإن توفّاهما الله فادعُ لهما بالرحمة", "If alive, be good to them; if Allah has taken them, pray for His mercy on them"),
+        DayTask("parents", "برّ الوالدين", "Honour your parents", TaskGroup.SUNNAH, "🤲", "إن كانا حيّين فبرّهما وصِلهما، وإن توفّاهما الله فادعُ لهما بالرحمة", "If alive, be good to them; if Allah has taken them, pray for His mercy on them"),
         DayTask("rawatib", "السنن الرواتب", "Sunnah prayers (rawatib)", TaskGroup.SUNNAH, "🕌", "١٢ ركعة: ٢ قبل الفجر، ٤ قبل الظهر و٢ بعده، ٢ بعد المغرب، ٢ بعد العشاء", "12 rak'ahs: 2 before Fajr, 4 before & 2 after Dhuhr, 2 after Maghrib, 2 after Isha"),
         DayTask("tasbih", "التسبيح بعد الصلوات", "Tasbih after prayers", TaskGroup.SUNNAH, "📿", "سبحان الله ٣٣ · الحمد لله ٣٣ · الله أكبر ٣٤", "SubhanAllah 33 · Alhamdulillah 33 · Allahu akbar 34"),
         DayTask("salawat", "الصلاة على النبي ﷺ ١٠٠ مرة", "Salawat on the Prophet ﷺ ×100", TaskGroup.SUNNAH, "💚", "«اللهم صلِّ وسلم على نبينا محمد»", "\"Allahumma salli wa sallim 'ala nabiyyina Muhammad\"", target = 100),

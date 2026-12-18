@@ -115,7 +115,6 @@ export const RECITERS: Reciter[] = [
   { id: "warsh_jazaery", ar: "ياسين الجزائري (ورش)", en: "Yassin Al-Jazaery (Warsh)", everyayah: "warsh/warsh_yassin_al_jazaery_64kbps" },
   { id: "warsh_abdulbasit", ar: "عبد الباسط (ورش)", en: "Abdul Basit (Warsh)", everyayah: "warsh/warsh_Abdul_Basit_128kbps" },
   { id: "parhizgar", ar: "شهريار پرهيزگار", en: "Shahriar Parhizgar", everyayah: "Parhizgar_48kbps" },
-  { id: "islam_sobhi", ar: "إسلام صبحي", en: "Islam Sobhi", everyayah: "", server: "islam-sobhi", missing: [37, 39, 40, 45, 65] },
 ];
 
 let cumulative: number[] | null = null;

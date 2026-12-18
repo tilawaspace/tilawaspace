@@ -76,6 +76,7 @@ object AppState {
         token()?.let { Push.unregister(it) }
         runCatching { com.tilawaspace.app.GoogleAuth.signOut() }
         FeedCache.clear(_me.value?.id)
+        ProfileCache.clear()
         settings.remove(KEY_TOKEN)
         settings.remove(KEY_ME)
         _me.value = null

@@ -144,37 +144,62 @@ export function TasbihPage() {
         <button type="button" className="btn btn-sm" onClick={() => { update(T.next(s)); setBanner(null); }}>{L("التالي", "Next")} ›</button>
       </div>
 
-      <section className="card tasbih-stats">
-        <h3>{L("إحصاءاتك", "Your stats")}</h3>
-        <div className="tasbih-boxes">
+      <aside className="tasbih-heart">
+        <p>{L("ليكن تسبيحك من القلب: تدبّر ما تقول، واجعل العدّاد عونًا لك لا غاية.", "Let your tasbih come from the heart: reflect on what you say, and let the counter help you — not be the goal.")}</p>
+        <p className="tasbih-ayah"><bdi dir="rtl" lang="ar">﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾</bdi> <small>{L("[الرعد: ٢٨]", "[Ar-Ra'd 13:28]")}</small></p>
+      </aside>
+
+      <section className="card tasbih-card">
+        <div className="tasbih-card-head">
+          <h3>{L("إحصاءاتك", "Your stats")}</h3>
+          {streak > 0 && <span className="tasbih-streak">🔥 {L(`${num(streak)} ${streak === 1 ? "يوم" : streak <= 10 ? "أيام" : "يومًا"} متتالية`, `${streak}-day streak`)}</span>}
+        </div>
+        <div className="tasbih-totals">
           <div><b>{num(today)}</b><span>{L("اليوم", "Today")}</span></div>
           <div><b>{num(week.reduce((a, w) => a + w[1], 0))}</b><span>{L("آخر ٧ أيام", "Last 7 days")}</span></div>
           <div><b>{num(s.total)}</b><span>{L("المجموع", "All time")}</span></div>
         </div>
-        <div className="tasbih-week-head">
-          <span>{L("آخر ٧ أيام", "Last 7 days")}</span>
-          {streak > 0 && <span className="tasbih-streak">🔥 {L(`${num(streak)} ${streak === 1 ? "يوم" : streak <= 10 ? "أيام" : "يومًا"} متتالية`, `${streak}-day streak`)}</span>}
-        </div>
-        <div className="tasbih-week">
-          {week.map(([d, n]) => {
-            const date = new Date(`${d}T12:00:00`);
-            const level = n === 0 ? 0 : Math.min(4, 1 + Math.floor((3 * n) / max));
-            return (
-              <div key={d} className={`tasbih-day l${level} ${d === T.todayString() ? "today" : ""}`} title={`${d}: ${n}`}>
-                <small>{date.toLocaleDateString(ar ? "ar" : "en", { weekday: "short" })}</small>
-                <b>{ar ? arabicDigits(date.getDate()) : date.getDate()}</b>
-                <span>{n > 0 ? num(n) : "—"}</span>
-              </div>
-            );
-          })}
-        </div>
-        {top.length > 0 && (
-          <ul className="tasbih-top">
-            {top.map(([id, n]) => { const d = T.all(s).find((x) => x.id === id); return d ? <li key={id}><span>{ar ? d.ar : d.en.split(" —")[0]}</span><b>{num(n)}</b></li> : null; })}
-          </ul>
-        )}
-        <p className="muted small">{L("📱 في تطبيق مجتمع تلاوة: ودجت «السبحة» للتسبيح من الشاشة الرئيسية مباشرة.", "📱 In the TilawaSpace app: a \"Tasbih\" home-screen widget to count straight from the home screen.")}</p>
       </section>
+
+      {week.some((w) => w[1] > 0) && (
+        <section className="card tasbih-card">
+          <h3>{L("هذا الأسبوع", "This week")}</h3>
+          <div className="tasbih-week">
+            {week.map(([d, n]) => {
+              const date = new Date(`${d}T12:00:00`);
+              const isToday = d === T.todayString();
+              const alpha = n === 0 ? 0 : 0.25 + (0.75 * n) / max;
+              const letter = (ar ? ["ح", "ن", "ث", "ر", "خ", "ج", "س"] : ["S", "M", "T", "W", "T", "F", "S"])[date.getDay()];
+              return (
+                <div key={d} className={`tasbih-day ${isToday ? "today" : ""}`} title={`${date.toLocaleDateString(ar ? "ar" : "en", { weekday: "long", day: "numeric", month: "long" })}: ${n}`}>
+                  <small>{letter}</small>
+                  <i style={n > 0 ? { background: `color-mix(in srgb, var(--brand) ${Math.round(alpha * 100)}%, transparent)`, color: alpha > 0.55 ? "#fff" : "var(--brand)" } : undefined}>
+                    {n > 0 ? (n >= 1000 ? `${num(Math.floor(n / 1000))}k` : num(n)) : ""}
+                  </i>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {top.length > 0 && (
+        <section className="card tasbih-card">
+          <h3>{L("الأكثر تسبيحًا", "Most said")}</h3>
+          <ul className="tasbih-top">
+            {top.map(([id, n]) => {
+              const d = T.all(s).find((x) => x.id === id);
+              return d ? (
+                <li key={id}>
+                  <div><span className="tasbih-top-ar" lang={ar ? "ar" : undefined}>{ar ? d.ar : d.en.split(" —")[0]}</span><b>{num(n)}</b></div>
+                  <i><em style={{ width: `${(100 * n) / top[0][1]}%` }} /></i>
+                </li>
+              ) : null;
+            })}
+          </ul>
+        </section>
+      )}
+      <p className="muted small tasbih-note">{L("📱 في تطبيق مجتمع تلاوة: ودجت «السبحة» للتسبيح من الشاشة الرئيسية مباشرة.", "📱 In the TilawaSpace app: a \"Tasbih\" home-screen widget to count straight from the home screen.")}</p>
 
       {picker && <Picker s={s} ar={ar} onChange={update} onClose={() => setPicker(false)} />}
       {settings && (

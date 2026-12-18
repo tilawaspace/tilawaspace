@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { profileCache } from "../lib/profileCache";
 import { api, mediaUrl } from "../lib/api";
 import { useI18n, useTimeAgo } from "../lib/i18n";
 import { isTeacherish, useAuth } from "../lib/auth";
@@ -142,7 +143,16 @@ export function ProfilePage() {
   const [tab, setTab] = useState<"posts" | "reviews" | "about">("posts");
   const [reporting, setReporting] = useState(false);
   const [blocking, setBlocking] = useState(false);
-  const q = useQuery({ queryKey: ["profile", username], queryFn: () => api<{ user: Profile }>(`/users/${username}`) });
+  // Shown at once from the last visit, then refreshed quietly (never a spinner when it's known).
+  const viewer = user?.id ?? "guest";
+  const cached = username ? profileCache.get<{ user: Profile }>(viewer, username) : undefined;
+  const q = useQuery({
+    queryKey: ["profile", username],
+    queryFn: () => api<{ user: Profile }>(`/users/${username}`),
+    initialData: cached?.data,
+    initialDataUpdatedAt: 0,
+  });
+  useEffect(() => { if (username && q.data && q.isFetched && !q.isError) profileCache.set(viewer, username, q.data); }, [q.data, q.isFetched, q.isError, viewer, username]);
   const pu = q.data?.user;
   useEffect(() => { if (pu) document.title = `${pu.displayName} (@${pu.username}) · ${t("appName")}`; }, [pu, t]);
   const follow = useMutation({
@@ -158,7 +168,7 @@ export function ProfilePage() {
     mutationFn: () => api("/workspace/students", { body: { username } }),
   });
   if (q.isLoading) return <Spinner kind="profile" />;
-  if (q.isError) return <ErrorBox error={q.error} />;
+  if (q.isError && !q.data) return <ErrorBox error={q.error} />;
   const p = q.data!.user;
   const isMe = user?.id === p.id;
   const reviewable = p.isTeacher || p.accountType === "INSTITUTION";

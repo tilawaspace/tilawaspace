@@ -1,5 +1,5 @@
 import { PinBoxes } from "../../components/PinBoxes";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LockKey, House } from "@phosphor-icons/react";
@@ -51,6 +51,8 @@ export function KidsModePage() {
   const scopeKey = `tilawa.kidsScope.${childId}`;
   const [scopeChoice, setScopeChoice] = useState<RangeId | null>(() => { try { return localStorage.getItem(scopeKey) as RangeId | null; } catch { return null; } });
   const [boardRange, setBoardRange] = useState<RangeId | null>(null);
+  // Reached by a link too: kids mode stays on until the parent's PIN.
+  useEffect(() => { if (childId) kidsMode.enter(childId); }, [childId]);
   const q = useQuery({ queryKey: ["kids", "child", childId], queryFn: () => api<{ child: Child; rewards: Rewards }>(`/kids/children/${childId}`) });
   const board = useQuery({ queryKey: ["kids", "surahs", childId], queryFn: () => api<{ surahs: Array<{ surahNumber: number; status: string }> }>(`/kids/children/${childId}/surahs`) });
   const save = useMutation({
@@ -58,7 +60,12 @@ export function KidsModePage() {
     onSuccess: (r, v) => { track("kids_game_complete", { game: game ?? undefined, stars: r.stars }); setResult({ stars: r.stars, newBadges: r.newBadges, ...v }); qc.invalidateQueries({ queryKey: ["kids"] }); },
   });
   if (q.isLoading || !surahs) return <div className="kids-app"><Spinner kind="kids" /></div>;
-  if (q.isError) { kidsMode.exit(); return <div className="kids-app"><ErrorBox error={q.error} /></div>; }
+  // Only a child that no longer exists (or isn't yours) releases the lock; a network error keeps kids mode on.
+  if (q.isError) {
+    const st = (q.error as { status?: number })?.status;
+    if (st === 404 || st === 403) kidsMode.exit();
+    return <div className="kids-app"><ErrorBox error={q.error} /><button className="btn" onClick={() => q.refetch()}>{t("upload.retry")}</button></div>;
+  }
   const { child, rewards } = q.data!;
   const memorized = new Set(board.data?.surahs.filter((s) => s.status === "MEMORIZED").map((s) => s.surahNumber));
   const learning = new Set(board.data?.surahs.filter((s) => s.status === "LEARNING").map((s) => s.surahNumber));

@@ -68,7 +68,6 @@ val RECITERS = listOf(
     Reciter("warsh_jazaery", "ياسين الجزائري (ورش)", "Yassin Al-Jazaery (Warsh)", "warsh/warsh_yassin_al_jazaery_64kbps", ""),
     Reciter("warsh_abdulbasit", "عبد الباسط (ورش)", "Abdul Basit (Warsh)", "warsh/warsh_Abdul_Basit_128kbps", ""),
     Reciter("parhizgar", "شهريار پرهيزگار", "Shahriar Parhizgar", "Parhizgar_48kbps", ""),
-    Reciter("islam_sobhi", "إسلام صبحي", "Islam Sobhi", "", "", server = "islam-sobhi", missing = setOf(37, 39, 40, 45, 65)),
 )
 
 private val cumulative: IntArray by lazy {

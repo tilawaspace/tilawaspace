@@ -1547,6 +1547,15 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .kl-surah { display: flex; flex-direction: column; gap: 2px; }
 .kl-surah strong { font-size: 1.8rem; color: #0f5f4a; line-height: 1.6; }
 .kl-surah span { color: #777; font-weight: 600; }
+.kl-surah .kl-turn { color: #1f8a74; }
+.kl-surah .kl-turn { color: #1f8a74; }
+.kl-surah .kl-voice { color: #8a5a00; font-size: 0.85rem; }
+.kl-voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.kl-voice-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; padding: 10px 12px; border-radius: 16px; border: 2px solid #0000001a; background: #fffbf0; color: #3d2c00; cursor: pointer; font: inherit; }
+.kl-voice-btn strong { font-size: 0.98rem; }
+.kl-voice-btn small { color: #8a5a00; font-size: 0.8rem; line-height: 1.4; }
+.kl-voice-btn.on { background: #fff1c9; border-color: #e8b23a; }
+.kl-voice-btn:focus-visible { outline: 3px solid #e8b23a; outline-offset: 2px; }
 .kl-ayah { font-size: 1.9rem; line-height: 2.2; margin: 0; min-height: 4.4em; display: flex; align-items: center; justify-content: center; color: #1d2723; overflow-wrap: anywhere; }
 .kl-progress { width: 100%; height: 10px; border-radius: 999px; background: #eef3f0; overflow: hidden; }
 .kl-progress span { display: block; height: 100%; background: linear-gradient(90deg, #1b8c6b, #f5c344); border-radius: inherit; transition: width 0.3s; }
@@ -2221,30 +2230,37 @@ html[dir] input.code-input::placeholder { text-align: center; }
 .tasbih-banner { text-align: center; color: var(--muted); margin: 0; min-height: 1.5em; }
 .tasbih-banner.on { color: var(--brand); font-weight: 700; }
 .tasbih-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.tasbih-stats { display: flex; flex-direction: column; gap: 12px; }
-.tasbih-stats h3 { margin: 0; }
-.tasbih-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.tasbih-boxes div { background: color-mix(in srgb, var(--brand) 10%, transparent); border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; }
-.tasbih-boxes b { color: var(--brand); font-size: 1.3rem; }
-.tasbih-boxes span { color: var(--muted); font-size: 0.8rem; }
-.tasbih-week-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 0.85rem; }
-.tasbih-streak { color: var(--gold); font-weight: 700; }
-/* The last 7 days as day tiles: weekday, date and count inside; the more tasbih, the deeper the green. */
-.tasbih-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
-.tasbih-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 2px 8px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); min-width: 0; transition: background 0.3s; }
-.tasbih-day small { font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.tasbih-day b { font-size: 1.15rem; line-height: 1.2; }
-.tasbih-day span { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
-.tasbih-day.l1 { background: color-mix(in srgb, var(--brand) 14%, var(--surface)); border-color: color-mix(in srgb, var(--brand) 22%, var(--border)); }
-.tasbih-day.l2 { background: color-mix(in srgb, var(--brand) 32%, var(--surface)); border-color: transparent; }
-.tasbih-day.l3 { background: color-mix(in srgb, var(--brand) 60%, var(--surface)); border-color: transparent; color: #fff; }
-.tasbih-day.l4 { background: var(--brand); border-color: transparent; color: #fff; }
-.tasbih-day.l1 span, .tasbih-day.l2 span { color: var(--brand); }
-.tasbih-day.l3 small, .tasbih-day.l4 small, .tasbih-day.l3 span, .tasbih-day.l4 span { color: rgba(255, 255, 255, 0.85); }
-.tasbih-day.today { outline: 2px solid var(--gold); outline-offset: 2px; }
-.tasbih-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.tasbih-top li { display: flex; justify-content: space-between; gap: 10px; }
+.tasbih-card { display: flex; flex-direction: column; gap: 14px; }
+.tasbih-card h3 { margin: 0; font-size: 1.05rem; }
+.tasbih-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tasbih-streak { color: var(--gold); font-weight: 700; font-size: 0.82rem; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--gold) 16%, transparent); }
+/* Totals: three numbers in one airy row, thin dividers between. */
+.tasbih-totals { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tasbih-totals div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tasbih-totals div + div { border-inline-start: 1px solid var(--border); }
+.tasbih-totals b { color: var(--brand); font-size: 1.45rem; line-height: 1.2; }
+.tasbih-totals span { color: var(--muted); font-size: 0.8rem; }
+/* This week: one circle per day, the count inside, the weekday's letter above. */
+.tasbih-week { display: flex; justify-content: space-between; gap: 4px; }
+.tasbih-day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tasbih-day small { color: var(--muted); font-size: 0.8rem; }
+.tasbih-day i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 0.75rem; background: var(--bg); box-sizing: border-box; }
+.tasbih-day.today small { color: var(--gold); font-weight: 700; }
+.tasbih-day.today i { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Most said: the top three, a thin bar against the first. */
+.tasbih-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.tasbih-top li { display: flex; flex-direction: column; gap: 6px; }
+.tasbih-top li div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.tasbih-top-ar { font-size: 1.05rem; }
 .tasbih-top b { color: var(--brand); }
+.tasbih-top i { display: block; height: 5px; border-radius: 5px; background: var(--bg); overflow: hidden; }
+.tasbih-top em { display: block; height: 100%; border-radius: 5px; background: color-mix(in srgb, var(--brand) 70%, transparent); }
+.tasbih-note { text-align: center; }
+/* A gentle reminder: presence of heart over the number. */
+.tasbih-heart { text-align: center; padding: 14px 18px; border-radius: 18px; background: color-mix(in srgb, var(--gold) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--border)); }
+.tasbih-heart p { margin: 0; color: var(--text); line-height: 1.8; }
+.tasbih-ayah { margin-top: 6px !important; font-family: "Amiri", "Amiri Quran", serif; font-size: 1.2rem; color: var(--brand) !important; }
+.tasbih-ayah small { font-family: inherit; font-size: 0.75rem; color: var(--muted); }
 .tasbih-picker { padding: 18px; gap: 10px; }
 .tasbih-picker h3 { margin: 0; }
 .tasbih-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; max-height: 50vh; }

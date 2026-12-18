@@ -204,8 +204,8 @@ fun SurahScreen(number: Int, startAyah: Int) {
     var extrasMenu by remember { mutableStateOf(false) }
 
     ScreenFrame(
-        // Just the surah's name: one line, room for the actions.
-        title = if (ar) SURAHS[pageSurah - 1].nameAr else SURAHS[pageSurah - 1].nameTranslit,
+        // No title: the surah's name is right below (page strip and surah header); the bar keeps room for the actions.
+        title = "",
         actions = {
             IconButton(onClick = { nav.push(Screen.Offline) }) { Icon(PhR.CloudArrowDown, t(Str("القرآن بدون إنترنت", "Quran offline"))) }
             IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(16); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassMinus, t(T.fontSize)) }

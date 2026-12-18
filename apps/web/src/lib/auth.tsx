@@ -5,6 +5,7 @@ import type { Me } from "./types";
 import { useI18n } from "./i18n";
 import { setAnalyticsUser, track } from "./firebase";
 import { detachPushOnLogout, syncPush } from "./push";
+import { profileCache } from "./profileCache";
 
 export interface Suspension { reason: string | null; bannedAt: string | null }
 
@@ -108,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Runs synchronously up to the request, so it still carries the session token.
     detachPushOnLogout();
     track("logout");
+    profileCache.clear();
     setToken(null);
     setSuspended(null);
     qc.setQueryData(["me"], null);

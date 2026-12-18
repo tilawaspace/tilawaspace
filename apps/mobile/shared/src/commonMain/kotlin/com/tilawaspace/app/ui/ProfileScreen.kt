@@ -63,13 +63,36 @@ fun ProfileScreen(username: String, asTab: Boolean = false, contentPadding: Padd
     val nav = nav()
     val scope = rememberCoroutineScope()
     val me by AppState.me.collectAsState()
-    var profile by remember(username) { mutableStateOf<Profile?>(null) }
+    // Shown at once from the phone (header and latest posts), then refreshed quietly from the server.
+    var profile by remember(username) { mutableStateOf(com.tilawaspace.app.data.ProfileCache.profile(username)) }
     var error by remember(username) { mutableStateOf<String?>(null) }
-    val pager = remember(username) { Pager<Post>(scope, { it.id }) { AppState.api.userPosts(username, it) } }
+    val pager = remember(username) {
+        Pager<Post>(
+            scope, { it.id },
+            initial = com.tilawaspace.app.data.ProfileCache.posts(username),
+            onFirstPage = { com.tilawaspace.app.data.ProfileCache.savePosts(username, it) },
+        ) { AppState.api.userPosts(username, it) }
+    }
     val list = rememberLazyListState()
     AutoLoad(pager, list)
-    suspend fun load() { error = null; runCatching { AppState.api.profile(username) }.onSuccess { profile = it }.onFailure { error = it.userMessage() } }
+    suspend fun load() {
+        error = null
+        try {
+            val p = AppState.api.profile(username)
+            profile = p
+            com.tilawaspace.app.data.ProfileCache.saveProfile(username, p)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // With a saved copy on screen, a failed refresh stays quiet; with nothing to show, say why.
+            if (profile == null) error = e.userMessage()
+        }
+    }
     LaunchedEffect(username) { load() }
+    // Back on the screen later (or the network returns): refresh again, without a loading state.
+    LaunchedEffect(username) {
+        com.tilawaspace.app.Network.online.collect { online -> if (online && error != null) load() }
+    }
 
     val body: @Composable (PaddingValues) -> Unit = { padding ->
         LazyColumn(

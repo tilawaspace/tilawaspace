@@ -12,7 +12,9 @@ import { __testing } from "../src/modules/quran-audio.js";
  * served by a local server that honours Range; three "ayahs" of 10 s with different tones.
  */
 let server: http.Server;
-let file: Buffer;
+let fileCbr: Buffer;
+/** The same surah as variable-bitrate MP3 at 48 kHz (like Ayman Swaid's teaching recordings). */
+let vbr: Buffer;
 const haveFfmpeg = (() => { try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore" }); return true; } catch { return false; } })();
 /** Decoded mono samples at 8 kHz. */
 const pcm = (b: Buffer) => {
@@ -41,8 +43,17 @@ beforeAll(async () => {
     "-f", "lavfi", "-i", "sine=f=300:d=10", "-f", "lavfi", "-i", "sine=f=600:d=10", "-f", "lavfi", "-i", "sine=f=900:d=10",
     "-filter_complex", "[0][1][2]concat=n=3:v=0:a=1,aformat=channel_layouts=stereo",
     "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", "-metadata", "title=test surah", "-id3v2_version", "3", p]);
-  file = fs.readFileSync(p);
+  fileCbr = fs.readFileSync(p);
+  const pv = path.join(dir, "vbr.mp3");
+  execFileSync("ffmpeg", ["-v", "error", "-y",
+    "-f", "lavfi", "-i", "sine=f=300:d=10", "-f", "lavfi", "-i", "anoisesrc=d=10:a=0.3", "-f", "lavfi", "-i", "sine=f=900:d=10",
+    "-filter_complex", "[1]lowpass=f=600,highpass=f=600[n];[0][n][2]concat=n=3:v=0:a=1,aformat=channel_layouts=stereo",
+    "-c:a", "libmp3lame", "-q:a", "2", "-ar", "48000", "-id3v2_version", "3", pv]);
+  vbr = fs.readFileSync(pv);
+  fs.rmSync(path.join(__testing.indexDir, "test-vbr-7.v2.bin"), { force: true });
+  __testing.indexes.delete("test-vbr-7");
   server = http.createServer((req, res) => {
+    const file = req.url?.startsWith("/vbr/") ? vbr : fileCbr;
     const m = /bytes=(\d+)-(\d+)/.exec(req.headers.range ?? "");
     if (!m) { res.writeHead(200, { "Content-Length": file.length }); res.end(file); return; }
     const a = Number(m[1]); const b = Math.min(Number(m[2]), file.length - 1);
@@ -52,8 +63,9 @@ beforeAll(async () => {
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   const port = (server.address() as { port: number }).port;
   __testing.SOURCES["test-reciter"] = { base: `http://127.0.0.1:${port}/`, kbps: 128, rate: 44100, timing: { 7: [-1, 29900, [0, 10000, 20000]] } };
+  __testing.SOURCES["test-vbr"] = { base: `http://127.0.0.1:${port}/vbr/`, kbps: 0, rate: 44100 /* wrong on purpose: the file says 48 kHz */, timing: { 7: [-1, 29900, [0, 10000, 20000]] } };
 });
-afterAll(() => { server?.close(); delete __testing.SOURCES["test-reciter"]; });
+afterAll(() => { server?.close(); delete __testing.SOURCES["test-reciter"]; delete __testing.SOURCES["test-vbr"]; });
 
 describe.skipIf(!haveFfmpeg)("Per-ayah audio cut from a surah recording", () => {
   it("serves each ayah as a playable MP3 of the right length", async () => {
@@ -72,6 +84,31 @@ describe.skipIf(!haveFfmpeg)("Per-ayah audio cut from a surah recording", () => 
       expect(Math.abs(tone(x, 0.1, 0.4) - hz)).toBeLessThan(25);
       expect(Math.abs(tone(x, d - 0.4, d - 0.15) - hz)).toBeLessThan(25);
     }
+  });
+
+  it("cuts a variable-bitrate recording on the right frames", async () => {
+    // Middle ayah is noise (big frames), the others tones (small frames): byte maths alone would miss.
+    const bitrates = new Set<number>();
+    for (let i = 0; i + 4 < vbr.length; i++) if (vbr[i] === 0xff && (vbr[i + 1] & 0xfe) === 0xfa) bitrates.add(vbr[i + 2] >> 4);
+    expect(bitrates.size).toBeGreaterThan(2);
+    for (const [ayah, expected, hz] of [[1, 10, 300], [3, 10.05, 900]] as const) {
+      const r = await api().get(`/api/v1/quran/audio/test-vbr/7/${ayah}.mp3`).buffer(true).parse((res, cb) => {
+        const chunks: Buffer[] = []; res.on("data", (c: Buffer) => chunks.push(c)); res.on("end", () => cb(null, Buffer.concat(chunks)));
+      });
+      expect(r.status).toBe(200);
+      const body = r.body as Buffer;
+      expect(body[0]).toBe(0xff);
+      expect(Math.abs(dur(body) - expected)).toBeLessThan(0.15);
+      const x = pcm(body); const d = x.length / 8000;
+      expect(Math.abs(tone(x, 0.1, 0.4) - hz)).toBeLessThan(25);
+      expect(Math.abs(tone(x, d - 0.4, d - 0.15) - hz)).toBeLessThan(25);
+    }
+    const mid = await api().get("/api/v1/quran/audio/test-vbr/7/2.mp3").buffer(true).parse((res, cb) => {
+      const chunks: Buffer[] = []; res.on("data", (c: Buffer) => chunks.push(c)); res.on("end", () => cb(null, Buffer.concat(chunks)));
+    });
+    expect(Math.abs(dur(mid.body as Buffer) - 10)).toBeLessThan(0.15);
+    // The index was kept on disk for the next time (and after a restart).
+    expect(fs.existsSync(path.join(__testing.indexDir, "test-vbr-7.v2.bin"))).toBe(true);
   });
 
   it("answers Range requests (Safari / iPhone players)", async () => {
