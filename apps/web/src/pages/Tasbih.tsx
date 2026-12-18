@@ -286,14 +286,20 @@ function Picker({ s, ar, onChange, onClose }: { s: T.TasbihState; ar: boolean; o
             </div>
           ))}
         </div>
+        {/* Your own remembrance: the text on its own full line (never cut), then how many times and Add. */}
         <div className="tasbih-add">
-          <input value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} placeholder={L("أضف ذكرًا خاصًا بك", "Add your own remembrance")} />
-          <input type="number" min={0} value={n} onChange={(e) => setN(e.target.value)} style={{ width: 90 }} aria-label={L("عدد المرات", "Target")} />
+          <label className="tasbih-add-title" htmlFor="tasbih-own">{L("أضف ذكرًا خاصًا بك", "Add your own remembrance")}</label>
+          <input id="tasbih-own" value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} placeholder={L("اكتب الذكر هنا، مثل: أستغفر الله", "Type it here, e.g. Astaghfirullah")} />
+          <div className="tasbih-add-row">
+          <label className="tasbih-add-n">{L("عدد المرات", "Times")}
+          <input type="number" min={0} value={n} onChange={(e) => setN(e.target.value)} />
+          </label>
           <button type="button" className="btn btn-sm btn-primary" disabled={!text.trim()} onClick={() => {
             const id = "c" + Date.now().toString(36);
             onChange(T.select({ ...s, custom: [...s.custom, { id, ar: text.trim(), en: text.trim(), target: Math.max(0, Math.min(100000, Number(n) || 0)) }] }, id));
             onClose();
           }}><Plus size={16} /> {L("إضافة", "Add")}</button>
+          </div>
         </div>
         <div className="row" style={{ justifyContent: "flex-end" }}><button type="button" className="btn btn-sm" onClick={onClose}>{L("إغلاق", "Close")}</button></div>
       </div>

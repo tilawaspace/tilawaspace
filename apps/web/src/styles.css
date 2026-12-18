@@ -2313,8 +2313,12 @@ html[dir] input.code-input::placeholder { text-align: center; }
 .tasbih-item > button.grow, .tasbih-item > span { display: flex; flex-direction: column; align-items: flex-start; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; padding: 0; }
 .tasbih-item .tasbih-ar { font-size: 1.15rem; line-height: 1.7; }
 .tasbih-target { flex: none; border: 0; border-radius: 999px; padding: 3px 11px; background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold); font-weight: 700; cursor: pointer; font: inherit; }
-.tasbih-add { display: flex; gap: 8px; align-items: center; }
-.tasbih-add input:first-child { flex: 1; min-width: 0; }
+.tasbih-add { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--brand) 6%, transparent); }
+.tasbih-add-title { font-weight: 700; font-size: 0.95rem; }
+.tasbih-add > input { width: 100%; box-sizing: border-box; }
+.tasbih-add-row { display: flex; align-items: center; gap: 10px; }
+.tasbih-add-n { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; margin-inline-end: auto; }
+.tasbih-add-n input { width: 90px; }
 
 /* ── Prayer times by city ───────────────────────────────────────── */
 .pc-page { max-width: 900px; margin-inline: auto; display: flex; flex-direction: column; gap: 14px; }
