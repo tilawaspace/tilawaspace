@@ -106,3 +106,5 @@ actual object TasbihStore {
 
 @androidx.compose.runtime.Composable
 actual fun KeepScreenOn() {}
+
+actual fun isTv(): Boolean = false
