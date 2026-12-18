@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tilawaspace.app.data.AppState
+import com.tilawaspace.app.data.children
 import com.tilawaspace.app.isTv
 
 /** Gold: the focus colour on TV (seen from the sofa, on light and dark cards). */
