@@ -58,6 +58,8 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   const [rangeRepeat, setRangeRepeat] = useState(1);
   const [pauseOn, setPauseOn] = useState(() => store.get(`${prefKey}.pause`) === "1");
   useEffect(() => { setFrom(1); setTo(total); }, [surah, total]);
+  // Opening a surah (or going back to the list) starts at the top of the page.
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "auto" }); }, [surah]);
 
   const [pos, setPos] = useState<Pos | null>(null);
   const [playing, setPlaying] = useState(false);
