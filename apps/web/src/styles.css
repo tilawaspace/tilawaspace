@@ -2284,12 +2284,13 @@ html[dir] input.code-input::placeholder { text-align: center; }
 .tasbih-totals b { color: var(--brand); font-size: 1.45rem; line-height: 1.2; }
 .tasbih-totals span { color: var(--muted); font-size: 0.8rem; }
 /* This week: one circle per day, the count inside, the weekday's letter above. */
-.tasbih-week { display: flex; justify-content: space-between; gap: 4px; }
-.tasbih-day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tasbih-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.tasbih-day { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
 .tasbih-day small { color: var(--muted); font-size: 0.8rem; }
-.tasbih-day i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 0.75rem; background: var(--bg); box-sizing: border-box; }
+.tasbih-day i { width: 100%; max-width: 40px; height: auto; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 0.75rem; background: var(--bg); box-sizing: border-box; }
 .tasbih-day.today small { color: var(--gold); font-weight: 700; }
-.tasbih-day.today i { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Today: the ring is drawn inside the circle, so the row never grows past the card. */
+.tasbih-day.today i { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 4px var(--surface, #fff); }
 /* Most said: the top three, a thin bar against the first. */
 .tasbih-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .tasbih-top li { display: flex; flex-direction: column; gap: 6px; }
