@@ -243,6 +243,126 @@ async function ayahAudio(id: string, src: Source, surah: number, ayah: number): 
   return out;
 }
 
+/* ---------- A run of ayahs as one continuous file (no gap between them) ---------- */
+
+/** The start (ms) of [ayah] in the surah file (0 = the basmala), or null when it isn't recorded. */
+function ayahStart(t: [number, number, number[]], ayah: number): number | null {
+  if (ayah === 0) return t[0] >= 0 ? t[0] : null;
+  return ayah >= 1 && ayah <= t[2].length ? t[2][ayah - 1] : null;
+}
+
+interface Span { url: string; from: number; to: number; size: number; t0: number }
+
+/** Total size of [url] (from a 1-byte range request), cached. */
+const sizes = new Map<string, number>();
+async function sizeOf(url: string): Promise<number> {
+  const known = sizes.get(url);
+  if (known) return known;
+  const res = await fetch(url, { headers: { ...UA, Range: "bytes=0-0" }, signal: AbortSignal.timeout(FETCH_TIMEOUT) });
+  const total = Number(/\/(\d+)$/.exec(res.headers.get("content-range") ?? "")?.[1] ?? res.headers.get("content-length") ?? 0);
+  await res.body?.cancel().catch(() => {});
+  if (!total) throw new Error("source size unknown");
+  sizes.set(url, total);
+  return total;
+}
+
+/**
+ * Where ayahs [a..b] of [surah] lie in the surah file: whole MP3 frames from the first one's start to the
+ * next ayah's start (the last ayah of the surah: a little after its end), and the time of the first frame.
+ */
+async function spanOf(id: string, src: Source, surah: number, a: number, b: number): Promise<Span | null> {
+  const t = src.timing[surah];
+  if (!t || b < Math.max(a, 1) || b > t[2].length) return null;
+  const fromMs = ayahStart(t, a);
+  if (fromMs === null) return null;
+  const toMs = b < t[2].length ? t[2][b] : t[1] + 400;
+  const url = `${src.base}${String(surah).padStart(3, "0")}.mp3`;
+  if (!src.kbps) {
+    const idx = await frameIndex(id, surah, url);
+    const ms = (1152 * 1000) / idx[0];
+    const offs = idx.subarray(1);
+    const frames = offs.length - 1;
+    const f0 = Math.min(Math.floor(fromMs / ms), frames - 1);
+    const f1 = Math.min(Math.max(Math.ceil(toMs / ms), f0 + 1), frames);
+    return { url, from: offs[f0], to: offs[f1], size: offs[f1] - offs[f0], t0: f0 * ms };
+  }
+  const start = await startOf(url);
+  const total = await sizeOf(url);
+  const frameMs = (1152 * 1000) / src.rate;
+  const frameBytes = (src.kbps * 1000 * 1152) / 8 / src.rate;
+  const f0 = Math.floor(fromMs / frameMs);
+  const f1 = Math.ceil(toMs / frameMs);
+  const guess = start + Math.round(f0 * frameBytes);
+  const b0 = Math.max(start, guess - 2048);
+  const raw = await fetchRange(url, b0, guess + 2048 + 4000);
+  let i = firstFrame(raw, Math.max(0, guess - b0 - 8));
+  if (i < 0) i = firstFrame(raw, 0);
+  if (i < 0) throw new Error("no MP3 frames in the source range");
+  const from = b0 + i;
+  const to = Math.min(total, from + Math.round((f1 - f0) * frameBytes));
+  return { url, from, to, size: to - from, t0: f0 * frameMs };
+}
+
+/**
+ * GET /quran/audio/{reciter}/{surah}/{a}-{b}.mp3 — ayahs a..b (a = 0 starts with the basmala) as one file,
+ * streamed from the source (Range requests map onto the source's bytes), so they play without a break.
+ * GET /quran/audio/{reciter}/{surah}/{a}-{b}.json — when each ayah starts in that file: {starts: [ms…]}.
+ */
+quranAudioRouter.get(/^\/quran\/audio\/([\w-]+)\/(\d+)\/(\d+)-(\d+)\.(mp3|json)$/, async (req, res) => {
+  const [id, s, a, b, kind] = [req.params[0], Number(req.params[1]), Number(req.params[2]), Number(req.params[3]), req.params[4]];
+  const src = SOURCES[id];
+  try {
+    const span = src ? await spanOf(id, src, s, a, b) : null;
+    if (!span) {
+      res.status(404).json({ error: { code: "NOT_FOUND", message: "Not found" } });
+      return;
+    }
+    res.set({ "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" });
+    if (kind === "json") {
+      const t = src.timing[s];
+      const starts: number[] = [];
+      for (let k = a; k <= b; k++) starts.push(Math.max(0, Math.round((ayahStart(t, k) ?? 0) - span.t0)));
+      res.json({ starts });
+      return;
+    }
+    let x = 0;
+    let y = span.size - 1;
+    const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
+    if (m && (m[1] || m[2])) {
+      x = m[1] ? Number(m[1]) : span.size - Number(m[2]);
+      y = m[1] && m[2] ? Math.min(Number(m[2]), span.size - 1) : span.size - 1;
+      x = Math.max(0, x);
+      if (x > y) { res.status(416).set("Content-Range", `bytes */${span.size}`).end(); return; }
+      res.status(206).set("Content-Range", `bytes ${x}-${y}/${span.size}`);
+    }
+    res.set({ "Content-Type": "audio/mpeg", "Accept-Ranges": "bytes", "Content-Length": String(y - x + 1) });
+    if (req.method === "HEAD") { res.end(); return; }
+    const up = await fetch(span.url, { headers: { ...UA, Range: `bytes=${span.from + x}-${span.from + y}` }, signal: AbortSignal.timeout(600_000) });
+    if ((up.status !== 206 && up.status !== 200) || !up.body) throw new Error(`source ${up.status}`);
+    const reader = up.body.getReader();
+    let sent = 0;
+    // A source that ignores Range sends the whole file: skip to the part asked for.
+    let skip = up.status === 200 ? span.from + x : 0;
+    const want = y - x + 1;
+    req.on("close", () => { reader.cancel().catch(() => {}); });
+    while (sent < want) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      let chunk = Buffer.from(value);
+      if (skip) { const k = Math.min(skip, chunk.length); skip -= k; chunk = chunk.subarray(k); }
+      if (!chunk.length) continue;
+      if (sent + chunk.length > want) chunk = chunk.subarray(0, want - sent);
+      sent += chunk.length;
+      if (!res.write(chunk)) await new Promise((r) => res.once("drain", r));
+    }
+    reader.cancel().catch(() => {});
+    res.end();
+  } catch (e) {
+    if (res.headersSent) { res.destroy(); return; }
+    res.set("Cache-Control", "no-store").status(502).json({ error: { code: "AUDIO_SOURCE", message: (e as Error).message } });
+  }
+});
+
 function remember(key: string, out: Buffer) {
   recent.set(key, out);
   if (recent.size > RECENT_MAX) recent.delete(recent.keys().next().value as string);

@@ -120,6 +120,43 @@ describe.skipIf(!haveFfmpeg)("Per-ayah audio cut from a surah recording", () => 
     expect(r.headers["content-length"]).toBe("2");
   });
 
+  it("serves a run of ayahs as one continuous file, with when each ayah starts", async () => {
+    const bin = (url: string, range?: string) => {
+      const q = api().get(url);
+      if (range) q.set("Range", range);
+      return q.buffer(true).parse((res, cb) => {
+        const chunks: Buffer[] = []; res.on("data", (c: Buffer) => chunks.push(c)); res.on("end", () => cb(null, Buffer.concat(chunks)));
+      });
+    };
+    for (const id of ["test-reciter", "test-vbr"]) {
+      const r = await bin(`/api/v1/quran/audio/${id}/7/1-3.mp3`);
+      expect(r.status).toBe(200);
+      const body = r.body as Buffer;
+      expect(body[0]).toBe(0xff);
+      expect(Number(r.headers["content-length"])).toBe(body.length);
+      const x = pcm(body);
+      expect(Math.abs(x.length / 8000 - 30)).toBeLessThan(0.2);
+      expect(Math.abs(tone(x, 25, 29) - 900)).toBeLessThan(25);
+      const two = pcm((await bin(`/api/v1/quran/audio/${id}/7/2-3.mp3`)).body as Buffer);
+      expect(Math.abs(two.length / 8000 - 20)).toBeLessThan(0.2);
+      expect(Math.abs(tone(two, 15, 19) - 900)).toBeLessThan(25);
+      if (id === "test-reciter") expect(Math.abs(tone(two, 1, 9) - 600)).toBeLessThan(25);
+      const j = await api().get(`/api/v1/quran/audio/${id}/7/2-3.json`);
+      expect(j.status).toBe(200);
+      expect(j.body.starts.length).toBe(2);
+      expect(j.body.starts[0]).toBeLessThan(30);
+      expect(Math.abs(j.body.starts[1] - 10000)).toBeLessThan(30);
+      // Range requests map onto the file.
+      const part = await bin(`/api/v1/quran/audio/${id}/7/1-3.mp3`, "bytes=100-199");
+      expect(part.status).toBe(206);
+      expect(part.headers["content-range"]).toBe(`bytes 100-199/${body.length}`);
+      expect(Buffer.compare(part.body as Buffer, body.subarray(100, 200))).toBe(0);
+    }
+    expect((await api().get("/api/v1/quran/audio/test-reciter/7/0-2.mp3")).status).toBe(404); // no basmala apart
+    expect((await api().get("/api/v1/quran/audio/test-reciter/7/2-4.mp3")).status).toBe(404);
+    expect((await api().get("/api/v1/quran/audio/nobody/7/1-2.mp3")).status).toBe(404);
+  });
+
   it("404 for a surah or ayah that isn't recorded, and for an unknown reciter", async () => {
     expect((await api().get("/api/v1/quran/audio/test-reciter/8/1.mp3")).status).toBe(404);
     expect((await api().get("/api/v1/quran/audio/test-reciter/7/4.mp3")).status).toBe(404);

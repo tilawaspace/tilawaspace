@@ -199,6 +199,8 @@ export function QuranReaderPage() {
   const load = useCallback((r: Ref, basmala = false) => {
     const a = cur();
     if (!a) return;
+    clearHand();
+    handed.current = null;
     other()?.pause();
     track.current = { ref: r, basmala };
     urlIndex.current = 0;
@@ -224,6 +226,8 @@ export function QuranReaderPage() {
   };
 
   function stop() {
+    clearHand();
+    handed.current = null;
     for (const a of [audioA.current, audioB.current]) if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
     track.current = null;
     setPlaying(false);
@@ -248,8 +252,37 @@ export function QuranReaderPage() {
     load({ s: current.s, a });
   };
 
+  // Start the next ayah a moment before this one ends, so the player's start-up time leaves no gap.
+  const handTimer = useRef<number | null>(null);
+  const handed = useRef<HTMLAudioElement | null>(null);
+  const clearHand = () => { if (handTimer.current) { clearTimeout(handTimer.current); handTimer.current = null; } };
+  const onTime = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    const a = e.currentTarget;
+    if (a !== cur()) return;
+    if (a.duration > 0) setWithin(Math.min(1, a.currentTime / a.duration));
+    if (handTimer.current || handed.current === a || a.paused) return;
+    const left = (a.duration - a.currentTime) / (a.playbackRate || 1);
+    if (!isFinite(left) || left > 0.6) return;
+    const trk = track.current;
+    const up = trk && upcoming(trk);
+    const ready = nextTrack.current;
+    const o = other();
+    if (!up || !ready || !o || ready.ref.s !== up.ref.s || ready.ref.a !== up.ref.a || ready.basmala !== up.basmala || o.readyState < 3) return;
+    handTimer.current = window.setTimeout(() => {
+      handTimer.current = null;
+      if (cur() !== a || a.paused || track.current !== trk) return;
+      handed.current = a;
+      advance(a);
+    }, Math.max(0, (left - 0.08) * 1000));
+  };
+
   const onEnded = (e: React.SyntheticEvent<HTMLAudioElement>) => {
-    if (e.currentTarget !== cur()) return;
+    if (handed.current === e.currentTarget) { handed.current = null; return; } // already handed over early
+    advance(e.currentTarget);
+  };
+
+  const advance = (el: HTMLAudioElement) => {
+    if (el !== cur()) return;
     const trk = track.current;
     if (!trk) return;
     plays.current += 1;
@@ -487,11 +520,11 @@ export function QuranReaderPage() {
             ref={r}
             preload="auto"
             onPlay={(e) => { if (e.currentTarget === cur()) setPlaying(true); }}
-            onPause={(e) => { if (e.currentTarget === cur() && !e.currentTarget.ended) setPlaying(false); }}
+            onPause={(e) => { if (e.currentTarget === cur() && !e.currentTarget.ended) { clearHand(); setPlaying(false); } }}
             onPlaying={(e) => { if (e.currentTarget === cur()) setLoading(false); }}
             onWaiting={(e) => { if (e.currentTarget === cur()) setLoading(true); }}
             onCanPlay={(e) => { if (e.currentTarget === cur()) setLoading(false); }}
-            onTimeUpdate={(e) => { const a = e.currentTarget; if (a === cur() && a.duration > 0) setWithin(Math.min(1, a.currentTime / a.duration)); }}
+            onTimeUpdate={onTime}
             onEnded={onEnded}
             onError={onError}
           />
