@@ -4,15 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=1920">
 <title>TilawaSpace</title>
-<style>html,body{margin:0;height:100%;background:#0f5f4a;color:#fff;font-family:sans-serif;display:grid;place-items:center}p{font-size:32px}</style>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0f624c; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+</style>
 </head>
 <body>
-<p>TilawaSpace…</p>
+<!--
+  The TV app is tilawaspace.com/tv-app (always up to date, the same account and data as the website and phones),
+  shown full screen. This page stays underneath so the app keeps Samsung's own controls:
+  - the remote's media keys are registered here (Tizen gives them to the app only when asked);
+  - Return on the first screen: the site asks this page to close the app (only the package can do that).
+-->
+<iframe id="app" src="https://tilawaspace.com/tv-app?platform=tizen" allow="autoplay; fullscreen" title="TilawaSpace"></iframe>
 <script>
-  // The remote's media keys reach the app only once registered (here, while the Tizen APIs are available).
   try { tizen.tvinputdevice.registerKeyBatch(["MediaPlayPause", "MediaPlay", "MediaPause", "MediaStop"]); } catch (e) {}
-  // The TV app lives on tilawaspace.com/tv-app (always up to date, the same account and data as the website and phones).
-  location.replace("https://tilawaspace.com/tv-app?platform=tizen");
+  window.addEventListener("message", function (e) {
+    if (e.origin !== "https://tilawaspace.com" || !e.data || e.data.type !== "tilawa-exit") return;
+    try { tizen.application.getCurrentApplication().exit(); } catch (err) { window.close(); }
+  });
+  // Keep the remote's focus on the app.
+  var f = document.getElementById("app");
+  f.addEventListener("load", function () { try { f.focus(); } catch (e) {} });
+  window.addEventListener("focus", function () { try { f.focus(); } catch (e) {} });
 </script>
 </body>
 </html>

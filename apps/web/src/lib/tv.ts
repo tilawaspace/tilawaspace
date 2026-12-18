@@ -115,6 +115,10 @@ export function installTvNavigation(onBack: () => void) {
 
 /** Leaves the TV app (the remote's Back on its first screen). */
 export function exitTvApp() {
+  // Inside the Samsung package (the site in a frame): the package itself closes the app.
+  if (window.parent !== window) {
+    try { window.parent.postMessage({ type: "tilawa-exit" }, "*"); return; } catch { /* fall through */ }
+  }
   try {
     const w = window as unknown as { tizen?: { application?: { getCurrentApplication?: () => { exit: () => void } } }; webOS?: { platformBack?: () => void } };
     if (w.tizen?.application?.getCurrentApplication) { w.tizen.application.getCurrentApplication().exit(); return; }
