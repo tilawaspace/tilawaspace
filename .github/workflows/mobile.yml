@@ -11,7 +11,7 @@ name: Mobile apps
 on:
   push:
     branches: [main]
-    paths: ["apps/mobile/**", ".github/workflows/mobile.yml", ".github/scripts-fgs-video.sh"]
+    paths: ["apps/mobile/**", ".github/workflows/mobile.yml", ".github/scripts-fgs-video.sh", ".github/scripts-tv-shot.sh"]
   workflow_dispatch:
     inputs:
       ios:
@@ -20,6 +20,10 @@ on:
         default: true
       files:
         description: "Print the AAB and the Huawei APK in the log (like [aab] [huawei])"
+        type: boolean
+        default: false
+      tvshot:
+        description: "Run the app on an Android TV emulator with the remote and print screenshots (like [tvshot])"
         type: boolean
         default: false
 
@@ -442,6 +446,35 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: bash .github/scripts-tasbih-shot.sh
+      - name: Print screenshots
+        if: always()
+        run: |
+          for f in shots/*.png; do echo "===SHOT-BEGIN=== $f"; python3 -c "import base64,sys;print(base64.b64encode(open(sys.argv[1],'rb').read()).decode())" "$f"; echo "===SHOT-END==="; done
+
+  tv-shot:
+    needs: android
+    if: ${{ inputs.tvshot || contains(github.event.head_commit.message, '[tvshot]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tilawaspace-android-*
+          path: apk
+          merge-multiple: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Android TV with the remote
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86
+          target: android-tv
+          profile: tv_1080p
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash .github/scripts-tv-shot.sh
       - name: Print screenshots
         if: always()
         run: |

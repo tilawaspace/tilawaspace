@@ -28,6 +28,18 @@ class MainActivity : ComponentActivity() {
         com.tilawaspace.app.data.DeepLinks.open(intent.getStringExtra("link") ?: pushLink(intent))
     }
 
+    /** A TV remote's (or headset's) media keys control the recitation on screen. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val handled = when (keyCode) {
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, android.view.KeyEvent.KEYCODE_HEADSETHOOK -> com.tilawaspace.app.data.RemoteKeys.playPause()
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> com.tilawaspace.app.data.RemoteKeys.play()
+            android.view.KeyEvent.KEYCODE_MEDIA_PAUSE -> com.tilawaspace.app.data.RemoteKeys.pause()
+            android.view.KeyEvent.KEYCODE_MEDIA_STOP -> com.tilawaspace.app.data.RemoteKeys.stop()
+            else -> false
+        }
+        return handled || super.onKeyDown(keyCode, event)
+    }
+
     /** Huawei Push notifications open tilawaspace://open?link=/p/123 (the screen to show). */
     private fun pushLink(i: android.content.Intent?): String? =
         i?.data?.takeIf { it.scheme == "tilawaspace" && it.host == "open" }?.getQueryParameter("link")

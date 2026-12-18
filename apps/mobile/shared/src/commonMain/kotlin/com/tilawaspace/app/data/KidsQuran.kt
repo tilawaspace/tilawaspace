@@ -151,3 +151,30 @@ object KidsQuran {
         _state.value = null
     }
 }
+
+/**
+ * A remote's (or keyboard's) media keys: play/pause the recitation on screen — the kids' teaching mushaf
+ * first, else the Quran player. True when something handled it.
+ */
+object RemoteKeys {
+    fun playPause(): Boolean {
+        KidsQuran.state.value?.let { s -> if (s.playing) KidsQuran.pause() else KidsQuran.resume(); return true }
+        if (QuranPlayer.current.value != null) { QuranPlayer.toggle(); return true }
+        return false
+    }
+    fun pause(): Boolean {
+        KidsQuran.state.value?.let { s -> if (s.playing) KidsQuran.pause(); return true }
+        if (QuranPlayer.playing.value) { QuranPlayer.pause(); return true }
+        return false
+    }
+    fun play(): Boolean {
+        KidsQuran.state.value?.let { s -> if (!s.playing) KidsQuran.resume(); return true }
+        if (QuranPlayer.current.value != null && !QuranPlayer.playing.value) { QuranPlayer.toggle(); return true }
+        return false
+    }
+    fun stop(): Boolean {
+        if (KidsQuran.state.value != null) { KidsQuran.stop(); return true }
+        if (QuranPlayer.current.value != null) { QuranPlayer.stop(); return true }
+        return false
+    }
+}

@@ -168,7 +168,7 @@ fun KidsScreen() {
                     list == null -> item { Loading(kind = SkeletonKind.Block, count = 2) }
                     list.isEmpty() -> item { EmptyState(t(T3.kidsHint)) { Button(onClick = { adding = true }) { Text(t(T3.addChild)) } } }
                     else -> items(list, key = { it.id }) { c ->
-                        Card(Modifier.clickable { nav.push(Screen.Child(c.id)) }) {
+                        Card(Modifier.tvClickable(RoundedCornerShape(16.dp), zoom = 1.02f) { nav.push(Screen.Child(c.id)) }) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     KidAvatar(c.avatar, 52.dp)
@@ -327,7 +327,7 @@ fun ChildScreen(id: String) {
 
 /** Sets the parent PIN (first time) or checks it (to enter / leave kids mode). The number pad opens at once. */
 @Composable
-private fun PinDialog(setting: Boolean, onDismiss: () -> Unit, onOk: () -> Unit) {
+private fun PinDialog(setting: Boolean, exit: Boolean = false, onDismiss: () -> Unit, onOk: () -> Unit) {
     val scope = rememberCoroutineScope()
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -351,7 +351,7 @@ private fun PinDialog(setting: Boolean, onDismiss: () -> Unit, onOk: () -> Unit)
                 error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
             }
         },
-        confirmButton = { Button(enabled = (if (setting) pin.length == 4 else pin.length >= 4) && !busy, onClick = { submit() }) { Text(t(T.verify)) } },
+        confirmButton = { Button(enabled = (if (setting) pin.length == 4 else pin.length >= 4) && !busy, onClick = { submit() }) { Text(if (exit) (if (isAr()) "خروج" else "Exit") else t(T.verify)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t(T.cancel)) } },
     )
 }
@@ -437,7 +437,7 @@ fun KidsModeScreen(childId: String) {
                     Triple("ODD_ONE_OUT", "🧐", Str("المختلف", "Odd one out")), Triple("SEQUENCE", "🔢", Str("تسلسل الأرقام", "Number sequence")),
                     Triple("MANNERS", "🤲", Str("الآداب", "Good manners")),
                 ).forEach { (id, e, title) ->
-                    Surface(color = Color.White, shape = RoundedCornerShape(24.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().clickable { game = id; lastResult = null }) {
+                    Surface(color = Color.White, shape = RoundedCornerShape(24.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(24.dp), zoom = 1.03f) { game = id; lastResult = null }) {
                         Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Text(e, fontSize = 40.sp)
                             Text(t(title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
@@ -466,7 +466,7 @@ fun KidsModeScreen(childId: String) {
             }
         }
     }
-    if (askExit) PinDialog(setting = false, onDismiss = { askExit = false }) {
+    if (askExit) PinDialog(setting = false, exit = true, onDismiss = { askExit = false }) {
         askExit = false
         com.tilawaspace.app.data.KidsLock.exit()
         if (nav.current is Screen.KidsMode) nav.pop()
@@ -503,7 +503,7 @@ private fun GamePlay(game: String, ar: Boolean, onFinish: (Int, Int) -> Unit) {
             }
             Surface(
                 color = color, shape = RoundedCornerShape(20.dp), shadowElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth().clickable(enabled = picked == null) { picked = i; if (i == q.answer) score++ },
+                modifier = Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(20.dp), enabled = picked == null, zoom = 1.03f) { picked = i; if (i == q.answer) score++ },
             ) {
                 Text(opt, Modifier.padding(20.dp), fontSize = 24.sp, textAlign = TextAlign.Center, fontFamily = if (ar) quranFont() else null, color = Color(0xFF3D2C00))
             }
@@ -635,7 +635,7 @@ internal fun KidsListen() {
                             Surface(
                                 color = if (on) Color(0xFFFFF1C9) else Color(0xFFFFFBF0), shape = RoundedCornerShape(16.dp),
                                 border = androidx.compose.foundation.BorderStroke(2.dp, if (on) Color(0xFFE8B23A) else Color(0x22000000)),
-                                modifier = Modifier.fillMaxWidth().clickable { voice = v; com.tilawaspace.app.data.KidsQuran.voice = v },
+                                modifier = Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(16.dp), zoom = 1.02f) { voice = v; com.tilawaspace.app.data.KidsQuran.voice = v },
                             ) {
                                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text(if (on) "✅" else "⚪", fontSize = 20.sp)
@@ -650,7 +650,7 @@ internal fun KidsListen() {
                 }
             }
             items((listOf(1) + (114 downTo 67)).map { SURAHS[it - 1] }) { s ->
-                Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().clickable { surah = s.number }) {
+                Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(20.dp), zoom = 1.02f) { surah = s.number }) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("▶️", fontSize = 26.sp)
                         Text(if (ar) "سورة ${s.nameAr}" else s.nameTranslit, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), fontFamily = if (ar) quranFont() else null, modifier = Modifier.weight(1f))
@@ -677,10 +677,14 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
     LaunchedEffect(n) { text = runCatching { com.tilawaspace.app.data.QuranText.get(n).ayahs }.getOrDefault(emptyList()) }
     fun plan() = com.tilawaspace.app.data.KidsQuran.Plan(n, from, to, ayahRepeat, rangeRepeat, pause)
     val playing = st?.playing == true
+    // The screen stays on while the sheikh reads (a TV or a phone left on the table).
+    if (playing) com.tilawaspace.app.KeepScreenOn()
     // A change while it plays restarts from the current ayah with the new settings.
     fun changed() { st?.takeIf { it.playing }?.let { s -> com.tilawaspace.app.data.KidsQuran.start(plan(), s.ayah.coerceIn(from, to)) } }
     val brown = Color(0xFF3D2C00); val gold = Color(0xFF8A5A00)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val wide = maxWidth >= 800.dp
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (wide) 28.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text(if (ar) "→ السور" else "← Surahs", color = gold) }
             Spacer(Modifier.weight(1f))
@@ -695,68 +699,86 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                 color = gold, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 0.dp), textAlign = TextAlign.Center,
             )
         }
-        // The ayah being read, big and clear.
-        Surface(color = Color.White, shape = RoundedCornerShape(28.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val a = st?.ayah ?: from
-                val line = if (st?.ayah == 0) "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ" else text.getOrNull(a - 1) ?: ""
-                Text(line, fontFamily = quranFont(), fontSize = 28.sp, lineHeight = 52.sp, textAlign = TextAlign.Center, color = brown, modifier = Modifier.fillMaxWidth())
-                st?.let { s ->
-                    Text(
-                        when {
-                            s.failed -> if (ar) "تعذّر تشغيل الصوت — تأكد من الإنترنت" else "Couldn't play — check the internet"
-                            s.yourTurn -> if (ar) "🎤 دورك! ردّد الآية" else "🎤 Your turn! Repeat the ayah"
-                            s.ayah == 0 -> if (ar) "البسملة" else "Bismillah"
-                            else -> (if (ar) "الآية ${arabicDigits(s.ayah)} من ${arabicDigits(s.plan.to)}" else "Ayah ${s.ayah} of ${s.plan.to}") +
-                                (if (s.plan.ayahRepeat > 1) (if (ar) " · المرة ${arabicDigits(s.ayahRound)} من ${arabicDigits(s.plan.ayahRepeat)}" else " · time ${s.ayahRound} of ${s.plan.ayahRepeat}") else "") +
-                                (if (s.plan.rangeRepeat != 1) (if (ar) " · الجولة ${arabicDigits(s.rangeRound)}" else " · round ${s.rangeRound}") else "")
-                        },
-                        color = if (s.yourTurn) Color(0xFF1F8A74) else gold, fontWeight = FontWeight.Bold, fontSize = if (s.yourTurn) 20.sp else 15.sp, textAlign = TextAlign.Center,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFE8B23A), shadowElevation = 3.dp,
-                        modifier = Modifier.size(84.dp).clickable {
-                            when {
-                                playing -> com.tilawaspace.app.data.KidsQuran.pause()
-                                st != null && st?.failed != true && (st?.ayah ?: 0) in from..to -> com.tilawaspace.app.data.KidsQuran.resume()
-                                else -> com.tilawaspace.app.data.KidsQuran.start(plan())
+        // A TV or a tablet: the ayah on one side, the settings on the other (no scrolling on a big screen).
+        val wideReader: @Composable (Modifier) -> Unit = { m ->
+            Box(m) {
+                // The ayah being read, big and clear.
+                Surface(color = Color.White, shape = RoundedCornerShape(28.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val a = st?.ayah ?: from
+                        val line = if (st?.ayah == 0) "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ" else text.getOrNull(a - 1) ?: ""
+                        Text(line, fontFamily = quranFont(), fontSize = if (wide) 40.sp else 28.sp, lineHeight = if (wide) 72.sp else 52.sp, textAlign = TextAlign.Center, color = brown, modifier = Modifier.fillMaxWidth())
+                        st?.let { s ->
+                            Text(
+                                when {
+                                    s.failed -> if (ar) "تعذّر تشغيل الصوت — تأكد من الإنترنت" else "Couldn't play — check the internet"
+                                    s.yourTurn -> if (ar) "🎤 دورك! ردّد الآية" else "🎤 Your turn! Repeat the ayah"
+                                    s.ayah == 0 -> if (ar) "البسملة" else "Bismillah"
+                                    else -> (if (ar) "الآية ${arabicDigits(s.ayah)} من ${arabicDigits(s.plan.to)}" else "Ayah ${s.ayah} of ${s.plan.to}") +
+                                        (if (s.plan.ayahRepeat > 1) (if (ar) " · المرة ${arabicDigits(s.ayahRound)} من ${arabicDigits(s.plan.ayahRepeat)}" else " · time ${s.ayahRound} of ${s.plan.ayahRepeat}") else "") +
+                                        (if (s.plan.rangeRepeat != 1) (if (ar) " · الجولة ${arabicDigits(s.rangeRound)}" else " · round ${s.rangeRound}") else "")
+                                },
+                                color = if (s.yourTurn) Color(0xFF1F8A74) else gold, fontWeight = FontWeight.Bold, fontSize = if (s.yourTurn) 20.sp else 15.sp, textAlign = TextAlign.Center,
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = androidx.compose.foundation.shape.CircleShape, color = Color(0xFFE8B23A), shadowElevation = 3.dp,
+                                modifier = Modifier.size(84.dp).tvClickable(androidx.compose.foundation.shape.CircleShape, zoom = 1.1f) {
+                                    when {
+                                        playing -> com.tilawaspace.app.data.KidsQuran.pause()
+                                        st != null && st?.failed != true && (st?.ayah ?: 0) in from..to -> com.tilawaspace.app.data.KidsQuran.resume()
+                                        else -> com.tilawaspace.app.data.KidsQuran.start(plan())
+                                    }
+                                },
+                            ) { Box(contentAlignment = Alignment.Center) { Text(if (playing) "⏸️" else "▶️", fontSize = 38.sp) } }
+                            if (st != null) Surface(shape = androidx.compose.foundation.shape.CircleShape, color = Color.White, shadowElevation = 2.dp, modifier = Modifier.size(56.dp).tvClickable(androidx.compose.foundation.shape.CircleShape, zoom = 1.1f) { com.tilawaspace.app.data.KidsQuran.stop() }) {
+                                Box(contentAlignment = Alignment.Center) { Text("⏹️", fontSize = 24.sp) }
                             }
-                        },
-                    ) { Box(contentAlignment = Alignment.Center) { Text(if (playing) "⏸️" else "▶️", fontSize = 38.sp) } }
-                    if (st != null) Surface(shape = androidx.compose.foundation.shape.CircleShape, color = Color.White, shadowElevation = 2.dp, modifier = Modifier.size(56.dp).clickable { com.tilawaspace.app.data.KidsQuran.stop() }) {
-                        Box(contentAlignment = Alignment.Center) { Text("⏹️", fontSize = 24.sp) }
+                        }
                     }
                 }
             }
         }
-        // Repetition settings.
-        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (ar) "🔁 التكرار" else "🔁 Repeat", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = brown)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    KidStepper(if (ar) "من آية" else "From ayah", from, 1, to, ar, Modifier.weight(1f)) { from = it; changed() }
-                    KidStepper(if (ar) "إلى آية" else "To ayah", to, from, info.ayahs, ar, Modifier.weight(1f)) { to = it; changed() }
-                }
-                KidChoices(if (ar) "تكرار كل آية" else "Repeat each ayah", listOf(1, 2, 3, 5), ayahRepeat, ar) { ayahRepeat = it; changed() }
-                KidChoices(if (ar) "تكرار المقطع كله" else "Repeat the whole part", listOf(1, 2, 3, 0), rangeRepeat, ar) { rangeRepeat = it; changed() }
-                Row(Modifier.fillMaxWidth().clickable { pause = !pause; com.tilawaspace.app.data.KidsQuran.setPause(pause) }, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(if (ar) "🎤 مهلة للترديد" else "🎤 Time to repeat", fontWeight = FontWeight.Bold, color = brown)
-                        Text(if (ar) "سكوت بعد كل آية بطولها ليردّدها الطفل" else "A pause after each ayah, as long as it, for the child to repeat", fontSize = 13.sp, color = gold)
+        val wideSettings: @Composable (Modifier) -> Unit = { m ->
+            Box(m) {
+                // Repetition settings.
+                Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(if (ar) "🔁 التكرار" else "🔁 Repeat", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = brown)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            KidStepper(if (ar) "من آية" else "From ayah", from, 1, to, ar, Modifier.weight(1f)) { from = it; changed() }
+                            KidStepper(if (ar) "إلى آية" else "To ayah", to, from, info.ayahs, ar, Modifier.weight(1f)) { to = it; changed() }
+                        }
+                        KidChoices(if (ar) "تكرار كل آية" else "Repeat each ayah", listOf(1, 2, 3, 5), ayahRepeat, ar) { ayahRepeat = it; changed() }
+                        KidChoices(if (ar) "تكرار المقطع كله" else "Repeat the whole part", listOf(1, 2, 3, 0), rangeRepeat, ar) { rangeRepeat = it; changed() }
+                        Row(Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(16.dp), zoom = 1.02f) { pause = !pause; com.tilawaspace.app.data.KidsQuran.setPause(pause) }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(if (ar) "🎤 مهلة للترديد" else "🎤 Time to repeat", fontWeight = FontWeight.Bold, color = brown)
+                                Text(if (ar) "سكوت بعد كل آية بطولها ليردّدها الطفل" else "A pause after each ayah, as long as it, for the child to repeat", fontSize = 13.sp, color = gold)
+                            }
+                            // The whole row switches it (one stop for a TV remote, a big target for a child's finger).
+                            androidx.compose.material3.Switch(
+                                checked = pause, onCheckedChange = null,
+                                // Kids mode keeps its own light palette in dark mode too, so the switch has fixed, clear colours.
+                                colors = androidx.compose.material3.SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1F8A74), checkedBorderColor = Color(0xFF1F8A74),
+                                    uncheckedThumbColor = Color(0xFF8A5A00), uncheckedTrackColor = Color(0xFFFFF1C9), uncheckedBorderColor = Color(0xFFC99A2E),
+                                ),
+                            )
+                        }
                     }
-                    androidx.compose.material3.Switch(
-                        checked = pause, onCheckedChange = { pause = it; com.tilawaspace.app.data.KidsQuran.setPause(it) },
-                        // Kids mode keeps its own light palette in dark mode too, so the switch has fixed, clear colours.
-                        colors = androidx.compose.material3.SwitchDefaults.colors(
-                            checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1F8A74), checkedBorderColor = Color(0xFF1F8A74),
-                            uncheckedThumbColor = Color(0xFF8A5A00), uncheckedTrackColor = Color(0xFFFFF1C9), uncheckedBorderColor = Color(0xFFC99A2E),
-                        ),
-                    )
                 }
             }
         }
+        if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Top) {
+            wideReader(Modifier.weight(1.25f))
+            wideSettings(Modifier.weight(1f))
+        } else {
+            wideReader(Modifier.fillMaxWidth())
+            wideSettings(Modifier.fillMaxWidth())
+        }
+    }
     }
 }
 
@@ -765,9 +787,14 @@ private fun KidStepper(label: String, value: Int, min: Int, max: Int, ar: Boolea
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFF7E0)).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, fontSize = 13.sp, color = Color(0xFF8A5A00))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { if (value > min) onChange(value - 1) }, enabled = value > min) { Text("−", fontSize = 22.sp) }
-            Text(if (ar) arabicDigits(value) else "$value", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
-            TextButton(onClick = { if (value < max) onChange(value + 1) }, enabled = value < max) { Text("+", fontSize = 22.sp) }
+            // Big round targets, reachable with a TV remote too.
+            Box(Modifier.size(44.dp).tvClickable(androidx.compose.foundation.shape.CircleShape, enabled = value > min, zoom = 1.15f) { if (value > min) onChange(value - 1) }, contentAlignment = Alignment.Center) {
+                Text("−", fontSize = 22.sp, color = if (value > min) Color(0xFF0F5F4A) else Color(0x33000000))
+            }
+            Text(if (ar) arabicDigits(value) else "$value", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), modifier = Modifier.padding(horizontal = 14.dp))
+            Box(Modifier.size(44.dp).tvClickable(androidx.compose.foundation.shape.CircleShape, enabled = value < max, zoom = 1.15f) { if (value < max) onChange(value + 1) }, contentAlignment = Alignment.Center) {
+                Text("+", fontSize = 22.sp, color = if (value < max) Color(0xFF0F5F4A) else Color(0x33000000))
+            }
         }
     }
 }
@@ -781,7 +808,7 @@ private fun KidChoices(label: String, options: List<Int>, value: Int, ar: Boolea
                 val on = o == value
                 Surface(
                     color = if (on) Color(0xFFE8B23A) else Color(0xFFFFF7E0), shape = RoundedCornerShape(50),
-                    modifier = Modifier.clickable { onPick(o) },
+                    modifier = Modifier.tvClickable(RoundedCornerShape(50)) { onPick(o) },
                 ) {
                     Text(
                         if (o == 0) "∞" else if (ar) "${arabicDigits(o)}×" else "×$o",
@@ -922,7 +949,7 @@ private fun MemoryMatch(ar: Boolean, onFinish: (Int, Int) -> Unit) {
                     Surface(
                         color = when { i in matched -> Color(0xFFB7E4C7); shown -> Color.White; else -> KidAccent },
                         shape = RoundedCornerShape(18.dp), shadowElevation = 2.dp,
-                        modifier = Modifier.weight(1f).height(72.dp).clickable(enabled = !shown && open.size < 2) { open.add(i) },
+                        modifier = Modifier.weight(1f).height(72.dp).tvClickable(RoundedCornerShape(14.dp), enabled = !shown && open.size < 2, zoom = 1.08f) { open.add(i) },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(if (shown) cards[i].label else "❓", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), fontFamily = if (ar && shown) quranFont() else null, textAlign = TextAlign.Center)
@@ -986,7 +1013,9 @@ internal fun PinBoxes(value: String, onChange: (String) -> Unit, autoFocus: Bool
                 }
             }
             TextButton(onClick = { show = !show }) {
-                Text(if (show) (if (isAr()) "🙈 إخفاء الأرقام" else "🙈 Hide digits") else (if (isAr()) "👁 إظهار الأرقام" else "👁 Show digits"), color = c.muted, fontSize = 13.sp)
+                androidx.compose.material3.Icon(if (show) PhR.EyeSlash else PhR.Eye, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (show) (if (isAr()) "إخفاء الأرقام" else "Hide digits") else (if (isAr()) "إظهار الأرقام" else "Show digits"), color = c.muted, fontSize = 13.sp)
             }
         }
     }

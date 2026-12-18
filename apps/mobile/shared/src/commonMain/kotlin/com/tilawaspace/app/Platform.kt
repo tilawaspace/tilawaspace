@@ -199,3 +199,6 @@ fun shortPlace(sub: String?, city: String?, region: String?, country: String?): 
         else -> country?.trim()?.takeIf(String::isNotEmpty)
     }
 }
+
+/** A TV (Android TV / Google TV): no touch, a remote with a D-pad, seen from the sofa. */
+expect fun isTv(): Boolean

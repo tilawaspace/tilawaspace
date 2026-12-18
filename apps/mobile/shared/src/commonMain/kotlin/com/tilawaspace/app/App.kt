@@ -104,7 +104,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     // Keep the adhan alerts topped up for the coming days each time the app opens.
     LaunchedEffect(Unit) {
         if (Prayer.alertsOn && Prayer.place() != null) PrayerAlarms.requestPermission()
-        if (Prayer.alertsOn && Prayer.place() != null && com.tilawaspace.app.data.Adhan.full && !PrayerAlarms.exactAllowed()) askExact = true
+        if (!com.tilawaspace.app.ui.onTv && Prayer.alertsOn && Prayer.place() != null && com.tilawaspace.app.data.Adhan.full && !PrayerAlarms.exactAllowed()) askExact = true
         // "My location" saved without a name: look up the short place name (for the prayer screen and widget).
         Prayer.place()?.let { p ->
             if (AppState.pref("prayer.city") == null && (p.label.isBlank() || p.label == "موقعي الحالي" || p.label == "My location"))
@@ -125,7 +125,8 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
     // Each screen in the back stack keeps its state (tab, scroll position…) while another is on top.
     val saveable = rememberSaveableStateHolder()
     // First launch: the introduction (with accepting the terms). Skipped when opened for a specific screen (widget, link).
-    var introDone by remember { mutableStateOf(AppState.pref("introDone") == "1" || (!route.isNullOrBlank() && !route.endsWith("intro"))) }
+    // (A TV skips it: its swipe pages are made for touch; the TV home links the terms instead.)
+    var introDone by remember { mutableStateOf(com.tilawaspace.app.ui.onTv || AppState.pref("introDone") == "1" || (!route.isNullOrBlank() && !route.endsWith("intro"))) }
     val keys = navigator.stack.map { it.toString() }
     var known by remember { mutableStateOf(setOf<String>()) }
     LaunchedEffect(keys) {
@@ -179,6 +180,8 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                   saveable.SaveableStateProvider(screen.toString()) {
                     when (screen) {
                         Screen.Main -> MainScreen()
+                        Screen.TvHome -> com.tilawaspace.app.ui.TvHomeScreen()
+                        Screen.TvTeacher -> com.tilawaspace.app.ui.TvTeacherScreen()
                         is Screen.PostDetail -> PostDetailScreen(screen.id)
                         is Screen.Profile -> ProfileScreen(screen.username)
                         Screen.Compose -> ComposeScreen(onPublished = { navigator.resetToMain() })

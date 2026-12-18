@@ -56,3 +56,10 @@ actual fun KeepScreenOn() {
         onDispose { view.keepScreenOn = false }
     }
 }
+
+actual fun isTv(): Boolean = runCatching {
+    val ctx = AndroidPlatform.context
+    val ui = ctx.getSystemService(android.content.Context.UI_MODE_SERVICE) as android.app.UiModeManager
+    ui.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+        ctx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+}.getOrDefault(false)

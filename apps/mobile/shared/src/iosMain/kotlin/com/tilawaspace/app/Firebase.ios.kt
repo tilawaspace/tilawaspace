@@ -85,3 +85,5 @@ actual object Widgets {
     actual fun putRaw(key: String, json: String) { platform.Foundation.NSUserDefaults(suiteName = GROUP).setObject(json, forKey = key) }
     actual fun refreshAll() { IosBridge.services?.reloadWidgets() }
 }
+
+actual fun isTv(): Boolean = false

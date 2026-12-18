@@ -66,12 +66,16 @@ sealed interface Screen {
     data object Prayer : Screen
     data class Legal(val kind: String) : Screen
     data object Offline : Screen
+    // Android TV
+    data object TvHome : Screen
+    data object TvTeacher : Screen
     data class GoogleComplete(val signupToken: String, val name: String, val username: String) : Screen
 }
 
 /** Simple, predictable back stack (no reflection, works the same on Android and iOS). */
 class Navigator {
-    val stack = mutableStateListOf<Screen>(Screen.Main)
+    // A TV opens on its own home (big cards for the remote).
+    val stack = mutableStateListOf<Screen>(if (onTv) Screen.TvHome else Screen.Main)
     val current: Screen get() = stack.last()
     val canGoBack: Boolean get() = stack.size > 1
 
@@ -79,7 +83,7 @@ class Navigator {
     fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     /** Replace the current screen (e.g. Login → Register). */
     fun replace(screen: Screen) { stack[stack.lastIndex] = screen }
-    fun resetToMain() { stack.clear(); stack.add(Screen.Main) }
+    fun resetToMain() { stack.clear(); stack.add(if (onTv) Screen.TvHome else Screen.Main) }
 
     /** Opens the screen for a website path from a notification ("/p/1", "/messages/2", "/u/ali"…). */
     fun openLink(link: String) {
