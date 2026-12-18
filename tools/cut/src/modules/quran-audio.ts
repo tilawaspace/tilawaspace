@@ -21,7 +21,7 @@ export const quranAudioRouter = Router();
 interface Source {
   base: string;
   timing: Record<number, [number, number, number[]]>;
-  /** Constant bitrate (kbps) and sample rate of the files; kbps 0 = variable bitrate (frame index). */
+  /** Constant bitrate (kbps) and sample rate of the files; kbps 0 = variable bitrate (frame index, rate read from each file). */
   kbps: number;
   rate: number;
 }
@@ -96,7 +96,10 @@ function wholeFrames(b: Buffer): Buffer {
 
 /* ---------- Variable bitrate: where each frame starts ---------- */
 
-/** Byte offset of every audio frame in a surah file, then the file's end (the Xing/Info header frame left out). */
+/**
+ * A surah file's index: [its sample rate, the byte offset of every audio frame (the Xing/Info header frame
+ * left out), the end of the last frame]. The rate is read from the file: one reciter's files can differ.
+ */
 const indexes = new Map<string, Promise<Uint32Array>>();
 const INDEX_MAX = 24;
 const indexDir = path.join(os.tmpdir(), "tilawa-mp3-index");
@@ -117,6 +120,7 @@ async function buildIndex(url: string): Promise<Uint32Array> {
   let first = true;
   let synced = false;
   let lastEnd = 0;
+  let rate = 0;
   const reader = res.body.getReader();
   for (;;) {
     const { done, value } = await reader.read();
@@ -146,6 +150,7 @@ async function buildIndex(url: string): Promise<Uint32Array> {
         synced = false; i++; continue;
       }
       synced = true;
+      if (!offs.length) rate = RATES[(buf[i + 2] >> 2) & 3];
       if (offs.length || !isInfoFrame(buf, i, n)) { offs.push(base + i); lastEnd = base + i + n; }
       i += n;
     }
@@ -157,14 +162,15 @@ async function buildIndex(url: string): Promise<Uint32Array> {
   let end = lastEnd;
   if (skip > 0) end = offs.pop() as number;
   offs.push(end);
-  return Uint32Array.from(offs);
+  return Uint32Array.from([rate, ...offs]);
 }
 
 function frameIndex(id: string, surah: number, url: string): Promise<Uint32Array> {
   const key = `${id}-${surah}`;
+  // (v2: the index starts with the sample rate)
   const known = indexes.get(key);
   if (known) { indexes.delete(key); indexes.set(key, known); return known; }
-  const file = path.join(indexDir, `${key}.bin`);
+  const file = path.join(indexDir, `${key}.v2.bin`);
   const p = (async () => {
     try {
       const b = await fs.promises.readFile(file);
@@ -206,10 +212,12 @@ async function ayahAudio(id: string, src: Source, surah: number, ayah: number): 
   const frameMs = (1152 * 1000) / src.rate;
   if (!src.kbps) {
     const idx = await frameIndex(id, surah, url);
-    const frames = idx.length - 1;
-    const f0 = Math.min(Math.floor(from / frameMs), frames - 1);
-    const f1 = Math.min(Math.max(Math.ceil(to / frameMs), f0 + 1), frames);
-    const out = await fetchRange(url, idx[f0], idx[f1] - 1);
+    const ms = (1152 * 1000) / idx[0];
+    const offs = idx.subarray(1);
+    const frames = offs.length - 1;
+    const f0 = Math.min(Math.floor(from / ms), frames - 1);
+    const f1 = Math.min(Math.max(Math.ceil(to / ms), f0 + 1), frames);
+    const out = await fetchRange(url, offs[f0], offs[f1] - 1);
     if (out.length < 1000) throw new Error("ayah too short");
     remember(key, out);
     return out;

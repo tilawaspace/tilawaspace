@@ -13,7 +13,7 @@ def tim(var):
   return d
 T={"azazi-kids":tim("AZAZI"),"muaiqly-teach":tim("MUAIQLY_TEACH"),"swaid-teach":tim("SWAID_TEACH")}
 out=[]
-for id,s,a in [("azazi-kids",114,1),("azazi-kids",114,3),("azazi-kids",58,3),("muaiqly-teach",1,2),("muaiqly-teach",1,7),("muaiqly-teach",78,20),("muaiqly-teach",112,2),("swaid-teach",1,4),("swaid-teach",36,40),("swaid-teach",36,82),("swaid-teach",2,255),("swaid-teach",2,280)]:
+for id,s,a in [("azazi-kids",114,1),("azazi-kids",80,10),("muaiqly-teach",114,4),("muaiqly-teach",80,30),("muaiqly-teach",1,2),("muaiqly-teach",1,7),("muaiqly-teach",78,20),("muaiqly-teach",112,2),("swaid-teach",1,4),("swaid-teach",36,40),("swaid-teach",36,82),("swaid-teach",2,255),("swaid-teach",2,280)]:
   b,last,st=T[id][s]; f=st[a-1]; t=st[a] if a<len(st) else last+400
   out.append([id,s,a,f,t])
 print(json.dumps(out))
