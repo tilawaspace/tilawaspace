@@ -2345,3 +2345,5 @@ html[dir] input.code-input::placeholder { text-align: center; }
 .pc-links a:hover { border-color: var(--brand); color: var(--brand); }
 .pc-search { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
 .pc-search input { border: 0; outline: 0; background: transparent; flex: 1; font: inherit; color: var(--text); }
+
+.pin-eye { display: inline-flex; align-items: center; gap: 6px; }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { useI18n } from "../lib/i18n";
 
 /**
@@ -46,8 +47,9 @@ export function PinBoxes({ value, onChange, length = 4, maxLength = length, auto
           onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, maxLength))}
         />
       </div>
-      <button type="button" className="btn-link small" onClick={() => { setShow((s) => !s); ref.current?.focus(); }}>
-        {show ? (lang === "ar" ? "🙈 إخفاء الأرقام" : "🙈 Hide digits") : (lang === "ar" ? "👁 إظهار الأرقام" : "👁 Show digits")}
+      <button type="button" className="btn-link small pin-eye" aria-pressed={show} onClick={() => { setShow((s) => !s); ref.current?.focus(); }}>
+        {show ? <EyeSlash size={18} weight="bold" aria-hidden /> : <Eye size={18} weight="bold" aria-hidden />}
+        {show ? (lang === "ar" ? "إخفاء الأرقام" : "Hide digits") : (lang === "ar" ? "إظهار الأرقام" : "Show digits")}
       </button>
     </div>
   );
