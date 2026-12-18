@@ -156,7 +156,7 @@ export const PRIVACY: Record<"ar" | "en" | "zh", LegalDoc> = {
         h: "مَن نحن",
         p: [
           "هذه سياسة الخصوصية الخاصة بتطبيق وموقع «مجتمع تلاوة» (TilawaSpace) — tilawaspace.com.",
-          "المطوّر والمسؤول عن معالجة بياناتك: Mahmoud Waked Elsayed Ahmed (محمود واكد السيد أحمد)، مطوّر فردي في جمهورية مصر العربية.",
+          "نحن «مجتمع تلاوة» (TilawaSpace)، والمسؤول عن معالجة بياناتك هو TilawaSpace. اسم المطوّر المسجَّل في متاجر التطبيقات: Mahmoud Waked Elsayed Ahmed (جمهورية مصر العربية).",
           "للتواصل بشأن خصوصيتك أو لطلب نسخة من بياناتك أو حذفها: صفحة «تواصل معنا» على tilawaspace.com/contact، أو من داخل التطبيق.",
         ],
       },
@@ -230,7 +230,7 @@ export const PRIVACY: Record<"ar" | "en" | "zh", LegalDoc> = {
         h: "Who we are",
         p: [
           "This is the privacy policy of the TilawaSpace app and website (مجتمع تلاوة) — tilawaspace.com.",
-          "Developer and data controller: Mahmoud Waked Elsayed Ahmed, an individual developer based in Egypt.",
+          "We are TilawaSpace, and TilawaSpace is responsible for your data. Developer name as registered in the app stores: Mahmoud Waked Elsayed Ahmed (Egypt).",
           "To ask about your privacy, or to get a copy of your data or have it deleted: the Contact us page at tilawaspace.com/contact, or inside the app.",
         ],
       },
@@ -304,7 +304,7 @@ export const PRIVACY: Record<"ar" | "en" | "zh", LegalDoc> = {
         h: "我们是谁",
         p: [
           "应用名称：TilawaSpace（مجتمع تلاوة）。网站：tilawaspace.com。",
-          "开发者及个人信息处理者：Mahmoud Waked Elsayed Ahmed（个人开发者，埃及）。",
+          "我们是 TilawaSpace（مجتمع تلاوة），由 TilawaSpace 负责处理您的个人信息。应用商店注册的开发者名称：Mahmoud Waked Elsayed Ahmed（埃及）。",
           "如对隐私有任何疑问，或需获取、更正、删除您的个人信息，请通过 tilawaspace.com/contact 的「联系我们」页面或在应用内与我们联系。",
         ],
       },
