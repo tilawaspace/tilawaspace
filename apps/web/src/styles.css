@@ -2459,3 +2459,61 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tv-signin-actions { display: flex; gap: 0.8em; flex-wrap: wrap; margin-top: 1em; }
 .legal-langs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .legal-doc[dir="ltr"], .legal-doc[dir="ltr"] .legal { text-align: left; }
+
+/* ── TV app (LG, Samsung, any TV browser): one look on every page ── */
+.tvapp .tv-screen { min-height: 100vh; display: flex; flex-direction: column; color: #fff; background:
+  radial-gradient(ellipse at 80% -10%, rgba(232, 178, 58, .22), transparent 55%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.05' stroke-width='1.4'%3E%3Crect x='24' y='24' width='48' height='48'/%3E%3Crect x='24' y='24' width='48' height='48' transform='rotate(45 48 48)'/%3E%3Ccircle cx='48' cy='48' r='11'/%3E%3C/g%3E%3C/svg%3E"),
+  linear-gradient(160deg, #0d4a3a 0%, #0f5f4a 45%, #0a3b2f 100%); }
+.tvapp .tv-screen .tv-top { padding: 1.4em 3em 0; }
+.tvapp .tv-screen .tv-brand { color: #fff; display: inline-flex; align-items: center; gap: 0.5em; font-size: 1.5em; }
+.tvapp .tv-screen .tv-brand img { width: 1.7em; height: 1.7em; border-radius: 0.45em; box-shadow: 0 0.15em 0.5em rgba(0,0,0,.25); }
+.tvapp .tv-screen .tv-pill { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.18); box-shadow: none; }
+.tvapp .tv-screen .tv-pill:focus { background: #e8b23a; color: #10231c; border-color: #e8b23a; transform: scale(1.08); box-shadow: 0 0 0 0.2em rgba(232,178,58,.35); }
+.tvapp .tv-screen .tv-hint { color: rgba(255,255,255,.7); font-size: 0.85em; display: flex; justify-content: center; align-items: center; gap: 0.5em; margin: 0 0 1.6em; }
+.tv-key { display: inline-block; padding: 0.15em 0.6em; border-radius: 0.4em; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); font-weight: 700; margin-inline-start: 1.2em; direction: ltr; }
+.tv-key:first-child { margin-inline-start: 0; }
+
+/* Home: a greeting, then four equal posters. */
+.tv-hero { padding: 2.2em 3em 1.2em; }
+.tv-hero p { margin: 0; color: #f3d991; font-size: 1.1em; font-weight: 600; }
+.tv-hero h1 { margin: 0.2em 0 0; font-size: 2.3em; line-height: 1.25; }
+.tv-tiles { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4em; padding: 0.6em 3em 2em; align-items: stretch; max-height: 26em; }
+.tv-tile { position: relative; overflow: hidden; border-radius: 1.6em; padding: 1.6em 1.5em; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.35em; color: #fff !important; box-shadow: 0 0.6em 1.6em rgba(0,0,0,.25); transition: transform .18s ease, box-shadow .18s ease; min-height: 15em; }
+.tv-tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0,0,0,.28)); pointer-events: none; }
+.tv-tile > * { position: relative; z-index: 1; }
+.tv-tile-ico { position: absolute !important; top: 0.55em; inset-inline-start: 0.6em; font-size: 4.2em; filter: drop-shadow(0 0.08em 0.15em rgba(0,0,0,.25)); }
+.tv-tile strong { font-size: 1.55em; line-height: 1.2; }
+.tv-tile small { font-size: 0.9em; opacity: 0.92; line-height: 1.45; }
+.tv-tile:focus { transform: scale(1.06); box-shadow: 0 0 0 0.22em #e8b23a, 0 1em 2.4em rgba(0,0,0,.35); z-index: 2; }
+.tv-c-teacher { background: linear-gradient(150deg, #1d8a6a, #0b5240); }
+.tv-c-kids { background: linear-gradient(150deg, #f2b84b, #d9822b); }
+.tv-c-quran { background: linear-gradient(150deg, #5b84de, #3456a8); }
+.tv-c-prayer { background: linear-gradient(180deg, #1f8db5, #4fb0c6); }
+@media (max-width: 1100px) { .tv-tiles { grid-template-columns: repeat(2, 1fr); max-height: none; } }
+
+/* Who's using */
+.tvapp .tv-who h1 { margin: auto 0 1.4em; font-size: 2.2em; }
+.tvapp .tv-who .tv-profile-pic { width: 9.5em; height: 9.5em; }
+.tvapp .tv-who .tv-profile { width: 10.5em; }
+.tvapp .tv-who .tv-profile:focus .tv-profile-pic { box-shadow: 0 0 0 0.3em #e8b23a, 0 0 2.4em rgba(232,178,58,.45); }
+.tvapp .tv-who .tv-profiles { margin-bottom: auto; padding-bottom: 3em; }
+
+/* Sign in: the steps and the QR side by side, in the middle of the screen. */
+.tvapp .tv-signin { display: flex; grid-template-columns: none; padding: 0; gap: 0; }
+.tv-signin-body { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4em; width: min(100%, 72em); margin: 0 auto; padding: 2em 3em; box-sizing: border-box; }
+.tvapp .tv-signin h1 { color: #fff; font-size: 2.3em; }
+.tvapp .tv-signin ol { font-size: 1.25em; }
+.tvapp .tv-signin p { color: #f3d991; font-size: 1.05em; }
+.tvapp .tv-signin .tv-qr-card { color: #10231c; padding: 2em 2.4em; border-radius: 2em; box-shadow: 0 1em 3em rgba(0,0,0,.35); }
+.tvapp .tv-signin .tv-qr, .tvapp .tv-signin .tv-qr-empty { width: 15em; height: 15em; }
+.tvapp .tv-signin { align-items: stretch; }
+/* The teaching mushaf on the TV: the kids' cards on the TV's green, bigger. */
+.tvapp .tv-teacher.tv-screen { padding: 0; font-size: max(16px, 1.15vw); }
+.tvapp .tv-teacher.tv-screen .kids-listen { padding: 1em 3em 2em; }
+.tvapp .tv-teacher.tv-screen .kt-top h2, .tvapp .tv-teacher.tv-screen .kt-voice { color: #fff; }
+.tvapp .tv-teacher.tv-screen .kt-back { color: #f3d991; }
+.tvapp .tv-teacher.tv-screen .kids-listen { color: #3d2c00; font-size: 0.85em; }
+.tvapp .tv-teacher.tv-screen .kids-listen .kt-top h2, .tvapp .tv-teacher.tv-screen .kids-listen .kt-voice { color: #fff; }
+.kl-badge { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: #0f5f4a; color: #fff; font-size: 0.72em; font-weight: 700; vertical-align: middle; }
+.tvapp .tv-teacher .kl-voices { grid-template-columns: repeat(5, 1fr); }

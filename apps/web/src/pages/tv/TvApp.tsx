@@ -59,8 +59,8 @@ function WhoIsUsing() {
   const focusId = last && (last === "me" || last === "guest" || children.some((c) => c.id === last)) ? last : user ? "me" : "guest";
 
   return (
-    <main className="tv-who">
-      <div className="tv-top"><span className="tv-brand">{ar ? "مجتمع تلاوة" : "TilawaSpace"}</span><LangButton /></div>
+    <main className="tv-screen tv-who">
+      <TvTop><LangButton /></TvTop>
       <h1>{ar ? "مَن يستخدم مجتمع تلاوة الآن؟" : "Who's using TilawaSpace?"}</h1>
       {!ready ? <div className="tv-spinner" aria-label="…" /> : (
         <div className="tv-profiles">
@@ -99,42 +99,68 @@ function TvHome() {
   const ar = lang === "ar";
   const { user } = useAuth();
   const first = useAutoFocus<HTMLAnchorElement>();
+  const h = new Date().getHours();
+  const greet = ar ? (h < 12 ? "صباح الخير" : "مساء الخير") : h < 12 ? "Good morning" : "Good evening";
+  const cards = [
+    { to: "/tv-app/teacher", cls: "tv-c-teacher", ico: "📖", t: ar ? "المصحف المعلّم" : "Teaching mushaf", s: ar ? "الشيخ يقرأ والأطفال يردّدون خلفه" : "The sheikh reads, children repeat after him" },
+    // A guest signs in first (kids mode belongs to an account).
+    { to: user ? "/tv-app" : "/tv-app/signin", cls: "tv-c-kids", ico: "🧒", t: ar ? "وضع الأطفال" : "Kids mode", s: user ? (ar ? "ألعاب وقصص ونجوم لطفلك" : "Games, stories and stars") : (ar ? "سجّل الدخول بالـ QR أولًا" : "Sign in with a QR first") },
+    { to: "/quran", cls: "tv-c-quran", ico: "🎧", t: ar ? "القرآن الكريم" : "The Quran", s: ar ? "المصحف بأصوات كبار القرّاء" : "The mushaf with renowned reciters" },
+    { to: "/prayer-times", cls: "tv-c-prayer", ico: "🕌", t: ar ? "مواقيت الصلاة" : "Prayer times", s: ar ? "الصلاة القادمة والأذان" : "The next prayer and the adhan" },
+  ];
   return (
-    <main className="tv-home">
-      <div className="tv-top">
-        <span className="tv-brand">{ar ? "مجتمع تلاوة" : "TilawaSpace"}</span>
-        <span className="tv-hello">{user ? (ar ? `مرحبًا، ${user.displayName}` : `Hi, ${user.displayName}`) : ""}</span>
+    <main className="tv-screen tv-home">
+      <TvTop>
         <Link className="tv-pill" to="/tv-app">👥 {user ? (ar ? "تبديل المستخدم" : "Switch user") : (ar ? "المستخدمون" : "Profiles")}</Link>
         <LangButton />
-      </div>
-      <div className="tv-cards">
-        <Link ref={first} to="/tv-app/teacher" className="tv-card tv-card-big" style={{ background: "#0f5f4a" }}>
-          <span className="tv-card-ico">📖</span>
-          <strong>{ar ? "المصحف المعلّم" : "Teaching mushaf"}</strong>
-          <small>{ar ? "الشيخ يقرأ والأطفال يردّدون خلفه — اختر الشيخ والسورة" : "The sheikh reads, children repeat — pick the sheikh and the surah"}</small>
-        </Link>
-        <div className="tv-cards-side">
-          {/* A guest signs in first (kids mode belongs to an account). */}
-          <Link to={user ? "/tv-app" : "/tv-app/signin"} className="tv-card" style={{ background: "#e8a33a" }}>
-            <span className="tv-card-ico">🎮</span>
-            <strong>{ar ? "وضع الأطفال" : "Kids mode"}</strong>
-            <small>{user ? (ar ? "اختر طفلك" : "Pick your child") : (ar ? "سجّل الدخول بالـ QR لألعاب أطفالك ونجومهم" : "Sign in with a QR for your children's games and stars")}</small>
+      </TvTop>
+      <header className="tv-hero">
+        <p>{greet}{user ? (ar ? `، ${user.displayName}` : `, ${user.displayName}`) : ""}</p>
+        <h1>{ar ? "ماذا تريد أن تفعل اليوم؟" : "What would you like to do today?"}</h1>
+      </header>
+      <nav className="tv-tiles">
+        {cards.map((c, i) => (
+          <Link key={c.to + i} ref={i === 0 ? first : undefined} to={c.to} className={`tv-tile ${c.cls}`}>
+            <span className="tv-tile-ico" aria-hidden>{c.ico}</span>
+            <strong>{c.t}</strong>
+            <small>{c.s}</small>
           </Link>
-          <div className="tv-cards-row">
-            <Link to="/prayer-times" className="tv-card" style={{ background: "#3e8e7e" }}><span className="tv-card-ico">🕌</span><strong>{ar ? "مواقيت الصلاة" : "Prayer times"}</strong></Link>
-            <Link to="/quran" className="tv-card" style={{ background: "#5b7fd6" }}><span className="tv-card-ico">🎧</span><strong>{ar ? "القرآن الكريم" : "The Quran"}</strong></Link>
-          </div>
-        </div>
-      </div>
-      <p className="tv-hint">{ar ? "استخدم أسهم الريموت للتنقل وزر OK للاختيار" : "Use the remote's arrows to move and OK to choose"}</p>
+        ))}
+      </nav>
+      <TvHint />
     </main>
+  );
+}
+
+/** The top bar every TV page shares: the app's mark and name, then the page's buttons. */
+function TvTop({ children }: { children?: React.ReactNode }) {
+  const { lang } = useI18n();
+  return (
+    <div className="tv-top">
+      <span className="tv-brand"><img src="/icons/icon-192.png" alt="" />{lang === "ar" ? "مجتمع تلاوة" : "TilawaSpace"}</span>
+      {children}
+    </div>
+  );
+}
+
+function TvHint() {
+  const { lang } = useI18n();
+  const ar = lang === "ar";
+  return (
+    <p className="tv-hint">
+      <span className="tv-key">◀ ▶ ▲ ▼</span> {ar ? "للتنقل" : "to move"}
+      <span className="tv-key">OK</span> {ar ? "للاختيار" : "to choose"}
+      <span className="tv-key">↩</span> {ar ? "للرجوع" : "to go back"}
+    </p>
   );
 }
 
 function TvTeacher() {
   const { data: surahs } = useSurahs();
+  const { lang } = useI18n();
   return (
-    <main className="tv-teacher kids-app">
+    <main className="tv-screen tv-teacher kids-app">
+      <TvTop><Link className="tv-pill" to="/tv-app/home">{lang === "ar" ? "→ الرئيسية" : "← Home"}</Link></TvTop>
       {surahs ? <KidsListen surahs={surahs} mine={new Set()} childId="tv-guest" /> : <div className="tv-spinner" />}
     </main>
   );
@@ -177,7 +203,9 @@ function TvSignIn() {
   }, [round, login, nav]);
 
   return (
-    <main className="tv-signin">
+    <main className="tv-screen tv-signin">
+      <TvTop><Link className="tv-pill" to="/tv-app">{ar ? "→ رجوع" : "← Back"}</Link></TvTop>
+      <div className="tv-signin-body">
       <div className="tv-signin-text">
         <h1>{ar ? "سجّل الدخول من هاتفك" : "Sign in with your phone"}</h1>
         <ol>
@@ -197,6 +225,7 @@ function TvSignIn() {
         <small className={failed ? "tv-err" : undefined}>
           {failed ? (ar ? "تعذّر الاتصال — تأكد من الإنترنت" : "Couldn't connect — check the internet") : (ar ? "يتجدّد الرمز وحده كل ١٠ دقائق" : "The code renews itself every 10 minutes")}
         </small>
+      </div>
       </div>
     </main>
   );

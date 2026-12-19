@@ -404,7 +404,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
           <div className="kl-voices" role="radiogroup" aria-label={ar ? "اختر الشيخ" : "Pick the sheikh"}>
             {KIDS_VOICES.map((v) => (
               <button key={v.id} role="radio" aria-checked={v.id === voiceId} className={`kl-voice-btn ${v.id === voiceId ? "on" : ""}`} onClick={() => setVoiceId(v.id)}>
-                <strong>{ar ? v.ar : v.en}</strong>
+                <strong>{ar ? v.ar : v.en}{v.id === "minshawi_kids" && <span className="kl-badge">⭐ {ar ? "موصى به" : "Recommended"}</span>}</strong>
                 <small>{ar ? v.hintAr : v.hintEn}</small>
               </button>
             ))}

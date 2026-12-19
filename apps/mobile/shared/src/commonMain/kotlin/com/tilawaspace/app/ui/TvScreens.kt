@@ -111,7 +111,7 @@ fun TvHomeScreen() {
                 ) { nav.push(Screen.TvTeacher) }
                 Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(26.dp)) {
                     TvCard(
-                        "🎮", if (ar) "وضع الأطفال" else "Kids mode",
+                        "🧒", if (ar) "وضع الأطفال" else "Kids mode",
                         if (me == null) (if (ar) "سجّل الدخول لألعاب أطفالك ونجومهم" else "Sign in for your children's games and stars") else (if (ar) "ألعاب القرآن ونجوم طفلك" else "Quran games and your child's stars"),
                         Color(0xFFE8A33A), Modifier.weight(1f),
                     ) { nav.push(if (me == null) Screen.TvSignIn else Screen.Kids) }

@@ -276,7 +276,7 @@ fun ChildScreen(id: String) {
                             Button(
                                 onClick = { scope.launch { pinStep = if (runCatching { AppState.api.hasPin() }.getOrDefault(false)) "verify" else "set" } },
                                 colors = ButtonDefaults.buttonColors(containerColor = KidAccent), modifier = Modifier.fillMaxWidth(),
-                            ) { Text("🎮 ${t(T3.kidsMode)}", fontSize = 18.sp) }
+                            ) { Text("🧒 ${t(T3.kidsMode)}", fontSize = 18.sp) }
                         }
                     }
                 }
@@ -409,7 +409,7 @@ fun KidsModeScreen(childId: String) {
     val board = rememberLoad(childId to lastResult) { AppState.api.child(childId) }
     Column(Modifier.fillMaxSize().background(KidBg).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("🎮 ${t(T3.kidsMode)}", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF3D2C00), modifier = Modifier.weight(1f))
+            Text("🧒 ${t(T3.kidsMode)}", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF3D2C00), modifier = Modifier.weight(1f))
             TextButton(onClick = { if (game != null) game = null else askExit = true }) { Text(if (game != null) t(T.back) else t(T3.exitKids), color = Color(0xFF8A5A00)) }
         }
         val g = game
@@ -640,7 +640,14 @@ internal fun KidsListen() {
                                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text(if (on) "✅" else "⚪", fontSize = 20.sp)
                                     Column {
-                                        Text(if (ar) v.ar else v.en, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(if (ar) v.ar else v.en, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+                                            // The voice we recommend for children (the classic teaching mushaf with children repeating).
+                                            if (v.id == "minshawi_kids") Text(
+                                                if (ar) "⭐ موصى به" else "⭐ Recommended", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                                                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF0F5F4A)).padding(horizontal = 8.dp, vertical = 2.dp),
+                                            )
+                                        }
                                         Text(if (ar) v.hintAr else v.hintEn, fontSize = 13.sp, color = Color(0xFF8A5A00))
                                     }
                                 }
