@@ -1,57 +1,89 @@
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 
 /**
- * The teaching circle (حلقة) above the ayah: a sheikh in a white robe and turban facing the children, who sit
- * with their backs to us, each with a mushaf on its stand. It follows the sound: the sheikh glows and his voice
+ * The teaching circle (حلقة) above the ayah, seen from the side: the sheikh (white thobe, bisht, turban) sits
+ * facing the children, who sit in two rows facing him (boys in front, girls behind), each with a mushaf open on its stand. It follows the sound: the sheikh glows and his voice
  * waves while he recites; the children glow and theirs wave when it's their turn to repeat. No faces anywhere.
  */
 export type HalaqaMode = "idle" | "sheikh" | "kids";
 
 const W = 1200, H = 600;
-const waves = (x: number, y: number, s: number, cls: string) =>
-  `<g class="hq-waves ${cls}" fill="none" stroke="#f0b43a" stroke-width="${6 * s}" stroke-linecap="round">${[1, 2, 3].map((k) =>
-    `<path d="M${x + (60 + k * 26) * s} ${y - k * 22 * s}a${k * 30 * s} ${k * 30 * s} 0 0 1 0 ${k * 44 * s}"/><path d="M${x - (60 + k * 26) * s} ${y - k * 22 * s}a${k * 30 * s} ${k * 30 * s} 0 0 0 0 ${k * 44 * s}"/>`).join("")}</g>`;
 const halo = (x: number, y: number, r: number, cls: string) => `<circle class="hq-glow ${cls}" cx="${x}" cy="${y}" r="${r}" fill="url(#hq-halo)"/>`;
 
 function scene(): string {
   const arches = [150, 450, 750, 1050].map((x) => `<path d="M${x - 110} 400V170a110 110 0 0 1 220 0v230z" fill="#f2dfbd"/><path d="M${x - 80} 400V190a80 80 0 0 1 160 0v210z" fill="#e8f2ee" opacity=".7"/>`).join("");
   const lamp = (x: number) => `<line x1="${x}" y1="0" x2="${x}" y2="60" stroke="#b08a4a" stroke-width="3"/><path d="M${x - 22} 60h44l-8 32h-28z" fill="#c9a24a"/><circle cx="${x}" cy="86" r="34" fill="#ffe9a8" opacity=".35"/>`;
-  const sx = 600, sy = 420;
-  // The sheikh: seated cross-legged on a cushion, white thobe under a brown bisht with gold trim, a wrapped white
-  // turban and a white beard (no face), an open mushaf on its stand before him.
-  const sheikh = `${halo(sx, sy - 160, 230, "hq-s")}<g transform="translate(${sx} ${sy})">
-    <ellipse cx="0" cy="10" rx="170" ry="26" fill="#0f5f4a"/><ellipse cx="0" cy="4" rx="160" ry="18" fill="#137257"/>
-    <path d="M-150 4C-150-36-108-62 0-64C108-62 150-36 150 4z" fill="#f4eee2"/>
-    <path d="M-150 4C-120-14-60-22 0-22S120-14 150 4" fill="none" stroke="#e3dac8" stroke-width="5"/>
-    <path d="M-72-48C-84-120-64-176-32-192H32C64-176 84-120 72-48z" fill="#f8f4ea"/>
-    <path d="M-32-192C-90-182-124-124-132-30L-86-30C-80-104-60-162-22-186z" fill="#5a3d2b"/>
-    <path d="M32-192C90-182 124-124 132-30L86-30C80-104 60-162 22-186z" fill="#5a3d2b"/>
-    <path d="M-22-186C-60-162-80-104-86-30M22-186C60-162 80-104 86-30" fill="none" stroke="#c9a24a" stroke-width="5"/>
-    <ellipse cx="0" cy="-232" rx="34" ry="40" fill="#d9b08c"/>
-    <path d="M-33-228C-34-188-14-170 0-168C14-170 34-188 33-228C22-208-22-208-33-228z" fill="#eeeae2"/>
-    <path d="M-44-238C-50-292 50-292 44-238C32-252-32-252-44-238z" fill="#ffffff"/>
-    <path d="M-42-246C-20-236 20-236 42-246M-38-262C-14-252 14-252 38-262M-30-276C-10-268 10-268 30-276" fill="none" stroke="#e7e1d3" stroke-width="5"/>
-    <path d="M38-250C52-240 54-222 46-210" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
-    <path d="M-58-24L0-58 58-24" fill="none" stroke="#8a5a34" stroke-width="8"/>
-    <path d="M-78-58L0-92 78-58 0-30z" fill="#f7efd8" stroke="#c9a24a" stroke-width="4"/><path d="M0-92V-30" stroke="#c9a24a" stroke-width="4"/>
-    <g stroke="#cdbf9e" stroke-width="3" opacity=".8"><path d="M-62-60L-10-82M-56-50L-10-70M10-82L62-60M10-70L56-50"/></g>
-    <ellipse cx="-74" cy="-58" rx="14" ry="10" fill="#d9b08c"/><ellipse cx="74" cy="-58" rx="14" ry="10" fill="#d9b08c"/>
-  </g>${waves(sx, sy - 232, 1, "hq-s")}`;
-  const stand = (x: number, y: number) => `<g transform="translate(${x} ${y})"><path d="M-40 0L0-34 40 0" stroke="#8a5a34" stroke-width="7" fill="none"/><path d="M-44-26L0-48 44-26 0-4z" fill="#f7efd8" stroke="#c9a24a" stroke-width="3"/><path d="M0-48V-4" stroke="#c9a24a" stroke-width="3"/></g>`;
-  const kid = (x: number, y: number, girl: boolean, c: string) => `${stand(x + (sx - x) * 0.12, y - 120)}${halo(x, y - 90, 105, "hq-k")}<g transform="translate(${x} ${y})"><ellipse cx="0" cy="6" rx="70" ry="13" fill="#000" opacity=".14"/><path d="M-64 0C-66-44-46-88-22-100h44C46-88 66-44 64 0z" fill="${girl ? c : "#f4efe4"}"/>${girl
-    ? `<path d="M-34-118C-36-166 36-166 34-118C34-96 22-88 0-86C-22-88-34-96-34-118z" fill="${c}"/><path d="M-30-104C-14-94 14-94 30-104" stroke="#000" stroke-opacity=".12" stroke-width="5" fill="none"/>`
-    : `<circle cx="0" cy="-122" r="30" fill="#4a3426"/><path d="M-30-128C-28-158 28-158 30-128C16-136-16-136-30-128z" fill="#fbfbf6"/>`}</g>${waves(x, y - 130, 0.55, "hq-k")}`;
-  return `<defs><radialGradient id="hq-halo"><stop offset="0" stop-color="#ffe08a" stop-opacity=".6"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient><linearGradient id="hq-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf1df"/><stop offset="1" stop-color="#f4e2c2"/></linearGradient></defs>
+  // A mushaf open on its stand (رحل), seen from the side, leaning toward the reader on the left.
+  const stand = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-26 0L18-58M26 0L-18-58" stroke="#8a5a34" stroke-width="7" stroke-linecap="round"/><path d="M-30-50L10-74L34-54L-6-30z" fill="#f7efd8" stroke="#c9a24a" stroke-width="3"/><path d="M2-70L22-42" stroke="#e0d3b0" stroke-width="2"/></g>`;
+  // Waves in front of a face (dir 1 = to the right).
+  const voice = (x: number, y: number, s: number, dir: number, cls: string) => `<g class="hq-waves ${cls}" fill="none" stroke="#f0b43a" stroke-width="${6 * s}" stroke-linecap="round">${[1, 2, 3].map((k) => `<path class="r${k}" d="M${x + dir * (30 + k * 22) * s} ${y - k * 20 * s}a${k * 26 * s} ${k * 26 * s} 0 0 ${dir > 0 ? 1 : 0} 0 ${k * 40 * s}"/>`).join("")}</g>`;
+  // A seated figure in profile facing right: folded legs, torso, hands resting in the lap, a head with no face.
+  const seated = (robe: string, head: string, arm: string) => `<path d="M-58 0C-64-30-44-46-12-47L64-45C80-43 84-20 80 0z" fill="${robe}"/><path d="M-52-40C-58-112-42-164-10-174C16-176 32-152 34-110L38-40z" fill="${robe}"/>${arm}${head}`;
+  // A child, facing right (toward the sheikh). Boy: kufi; girl: hijab. No face.
+  const kid = (x: number, y: number, s: number, girl: boolean, c: string) => {
+    const head = girl
+      ? `<path d="M-30-196C-34-236 30-244 40-206C46-184 40-160 30-150L-24-148C-34-160-32-180-30-196z" fill="${c}"/><ellipse cx="22" cy="-198" rx="14" ry="20" fill="#e8c4a0"/>`
+      : `<circle cx="4" cy="-198" r="28" fill="#e8c4a0"/><path d="M-26-202C-24-232 30-232 32-204C14-212-10-212-26-202z" fill="#fbfbf6"/>`;
+    const arm = `<path d="M10-128C20-100 26-74 38-58" stroke="${girl ? c : "#ece6d8"}" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="44" cy="-54" r="9" fill="#e8c4a0"/>`;
+    return `${halo(x + 10 * s, y - 120 * s, 120 * s, "hq-k")}<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="10" cy="6" rx="80" ry="12" fill="#000" opacity=".14"/>${seated(girl ? c : "#f4efe4", head, arm)}${stand(120, 0, 1)}</g>${voice(x + 36 * s, y - 198 * s, 0.6 * s, 1, "hq-k")}`;
+  };
+  // The sheikh, facing left (toward the children): white thobe, brown bisht with gold trim, white turban and
+  // white beard, no face; his mushaf on its stand before him.
+  const sx = 930, sy = 520, ss = 1.25;
+  const sheikhHead = `<circle cx="4" cy="-200" r="32" fill="#d9b08c"/><path d="M8-186C10-160 30-150 44-160C46-176 40-190 34-196z" fill="#eeeae2"/><path d="M-30-206C-34-244 38-250 40-212C24-222-14-222-30-206z" fill="#fff"/><path d="M-28-216C-8-226 18-226 38-220M-24-228C-4-238 20-236 34-230" stroke="#e7e1d3" stroke-width="5" fill="none"/><path d="M-28-208C-40-196-42-178-36-164" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+  const sheikhArm = `<path d="M8-130C18-100 26-74 40-58" stroke="#f8f4ea" stroke-width="18" fill="none" stroke-linecap="round"/><circle cx="46" cy="-54" r="10" fill="#d9b08c"/>`;
+  const bisht = `<path d="M-52-40C-58-112-42-164-10-174C2-175 10-170 14-160C-14-150-26-110-24-40z" fill="#5a3d2b"/><path d="M14-160C-14-150-26-110-24-40" stroke="#c9a24a" stroke-width="5" fill="none"/>`;
+  const sheikh = `${halo(sx - 10, sy - 230, 250, "hq-s")}<g transform="translate(${sx} ${sy}) scale(${-ss} ${ss})"><ellipse cx="10" cy="10" rx="110" ry="18" fill="#0f5f4a"/>${seated("#f8f4ea", sheikhHead, sheikhArm)}${bisht}${stand(126, 0, 1.05)}</g>${voice(sx - 46 * ss, sy - 200 * ss, 1, -1, "hq-s")}`;
+  return `<defs><radialGradient id="hq-halo"><stop offset="0" stop-color="#ffe08a" stop-opacity=".45"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient><linearGradient id="hq-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf1df"/><stop offset="1" stop-color="#f4e2c2"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#hq-wall)"/>${arches}${lamp(300)}${lamp(900)}
   <rect y="400" width="${W}" height="200" fill="#9c2f35"/><g stroke="#c9a24a" stroke-width="4" opacity=".6"><path d="M0 418H1200M0 586H1200"/></g>
   <g fill="#b8434a" opacity=".6">${Array.from({ length: 12 }, (_, i) => `<path d="M${i * 100 + 50} 450l22 28-22 28-22-28z"/>`).join("")}</g>
-  ${sheikh}${kid(190, 540, false, "#3f8fd0")}${kid(1010, 540, true, "#7a6ad0")}${kid(410, 590, true, "#e07a9a")}${kid(790, 590, false, "#3f8fd0")}`;
+  ${kid(350, 470, 0.82, true, "#7a6ad0")}${kid(600, 470, 0.82, true, "#e07a9a")}${sheikh}${kid(180, 565, 1, false, "#3f8fd0")}${kid(430, 565, 1, false, "#3f8fd0")}`;
+}
+
+/**
+ * The waves move like a voice: syllable after syllable (4–6 a second), each a little louder or softer, with
+ * short breaths between words — the inner ring first, the outer rings a moment later. (The loudness itself
+ * isn't measured: routing the recitation through the browser's audio analyser would silence recordings served
+ * by other sites and can mute playback on iPhones.)
+ */
+function useVoiceRhythm(ref: React.RefObject<HTMLDivElement | null>, active: boolean) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !active || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      el?.style.setProperty("--a1", "1"); el?.style.setProperty("--a2", "1"); el?.style.setProperty("--a3", "1");
+      return;
+    }
+    let raf = 0, last = performance.now(), phase = 0, rate = 5, gain = 0.8, rest = 0;
+    const hist: number[] = [];
+    const tick = (t: number) => {
+      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      if (rest > 0) rest -= dt;
+      else {
+        phase += dt * rate * Math.PI;
+        if (phase >= Math.PI) { // a new syllable: its own speed and strength, sometimes a breath first
+          phase -= Math.PI; rate = 4 + Math.random() * 2.2; gain = 0.55 + Math.random() * 0.45;
+          if (Math.random() < 0.12) rest = 0.12 + Math.random() * 0.25;
+        }
+      }
+      const a = rest > 0 ? 0.08 : Math.pow(Math.sin(phase), 0.6) * gain;
+      hist.unshift(a); if (hist.length > 12) hist.pop();
+      el.style.setProperty("--a1", a.toFixed(3));
+      el.style.setProperty("--a2", (hist[4] ?? a).toFixed(3));
+      el.style.setProperty("--a3", (hist[9] ?? a).toFixed(3));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ref, active]);
 }
 
 export const Halaqa = memo(function Halaqa({ mode }: { mode: HalaqaMode }) {
   const svg = useMemo(scene, []);
+  const box = useRef<HTMLDivElement>(null);
+  useVoiceRhythm(box, mode !== "idle");
   return (
-    <div className={`halaqa hq-${mode}`} aria-hidden>
+    <div ref={box} className={`halaqa hq-${mode}`} aria-hidden>
       <svg viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{ __html: svg }} />
     </div>
   );
