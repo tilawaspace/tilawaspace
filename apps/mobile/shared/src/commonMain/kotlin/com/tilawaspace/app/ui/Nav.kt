@@ -189,7 +189,7 @@ class Navigator {
             r == "offline" -> push(Screen.Offline)
             r.startsWith("opportunity:") -> push(Screen.OpportunityDetail(r.removePrefix("opportunity:")))
             r.startsWith("profile:") -> push(Screen.Profile(r.removePrefix("profile:")))
-            r.startsWith("kidsmode:") -> push(Screen.KidsMode(r.removePrefix("kidsmode:")))
+            r.startsWith("kidsmode:") -> r.removePrefix("kidsmode:").split(":", limit = 2).let { p -> com.tilawaspace.app.data.Demo.kidsOpen = p.getOrNull(1); push(Screen.KidsMode(p[0])) }
             r.startsWith("post:") -> push(Screen.PostDetail(r.removePrefix("post:")))
         }
     }

@@ -418,7 +418,7 @@ fun KidsModeScreen(childId: String) {
     val nav = nav()
     val ar = isAr()
     val scope = rememberCoroutineScope()
-    var game by remember { mutableStateOf<String?>(null) }
+    var game by remember { mutableStateOf(com.tilawaspace.app.data.Demo.kidsOpen?.substringBefore(":")?.uppercase()) }
     var askExit by remember { mutableStateOf(false) }
     var lastResult by remember { mutableStateOf<String?>(null) }
     PlatformBackHandler(enabled = true) { if (game != null) game = null else askExit = true }
@@ -652,7 +652,7 @@ internal fun funQuestions(game: String, ar: Boolean): List<Triple<String, List<S
 @Composable
 internal fun KidsListen() {
     val ar = isAr()
-    var surah by remember { mutableStateOf<Int?>(null) }
+    var surah by remember { mutableStateOf(com.tilawaspace.app.data.Demo.kidsOpen?.takeIf { it.startsWith("listen:") }?.substringAfter(":")?.toIntOrNull()?.also { com.tilawaspace.app.data.Demo.kidsOpen = null }) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.tilawaspace.app.data.KidsQuran.stop() } }
     PlatformBackHandler(enabled = surah != null) { com.tilawaspace.app.data.KidsQuran.stop(); surah = null }
     val sel = surah

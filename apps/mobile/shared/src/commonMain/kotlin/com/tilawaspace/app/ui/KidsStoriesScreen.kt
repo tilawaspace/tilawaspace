@@ -84,12 +84,23 @@ internal fun KidsStoriesCorner(childId: String) {
     var open by remember { mutableStateOf<KidsStory?>(null) }
     var cat by remember { mutableStateOf("all") }
     var read by remember { mutableStateOf(KidsStories.read(childId)) }
-    LaunchedEffect(retry) { failed = false; runCatching { KidsStories.load() }.onSuccess { file = it }.onFailure { failed = true } }
+    var startPage by remember { mutableIntStateOf(0) }
+    LaunchedEffect(retry) {
+        failed = false
+        runCatching { KidsStories.load() }.onSuccess { f ->
+            file = f
+            // Store screenshots: open a book at a page ("stories:<book>:<page>").
+            com.tilawaspace.app.data.Demo.kidsOpen?.takeIf { it.startsWith("stories:") }?.split(":")?.let { p ->
+                f.stories.firstOrNull { it.id == p.getOrNull(1) }?.let { open = it; startPage = p.getOrNull(2)?.toIntOrNull() ?: 0 }
+                com.tilawaspace.app.data.Demo.kidsOpen = null
+            }
+        }.onFailure { failed = true }
+    }
     PlatformBackHandler(enabled = open != null) { open = null }
 
     val story = open
     if (story != null) {
-        StoryBook(story, ar, file?.categories?.firstOrNull { it.id == story.cat }?.let { if (ar) it.ar else it.en } ?: "", onClose = { open = null }) {
+        StoryBook(story, ar, file?.categories?.firstOrNull { it.id == story.cat }?.let { if (ar) it.ar else it.en } ?: "", startPage, onClose = { open = null; startPage = 0 }) {
             KidsStories.markRead(childId, story.id); read = KidsStories.read(childId); com.tilawaspace.app.data.AppStore.goodMoment()
         }
         return
@@ -165,10 +176,10 @@ private fun CatChip(text: String, on: Boolean, icon: String? = null, onClick: ()
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun StoryBook(story: KidsStory, ar: Boolean, category: String, onClose: () -> Unit, onDone: () -> Unit) {
+private fun StoryBook(story: KidsStory, ar: Boolean, category: String, startPage: Int, onClose: () -> Unit, onDone: () -> Unit) {
     val n = story.pages.size
     val last = n + 1
-    val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { last + 1 })
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = startPage.coerceIn(0, story.pages.size + 1), pageCount = { last + 1 })
     val scope = rememberCoroutineScope()
     val i = pager.currentPage
     LaunchedEffect(i == last) { if (i == last) onDone() }

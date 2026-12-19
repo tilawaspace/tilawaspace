@@ -9,6 +9,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 object Demo {
     var on = false
+    /** Store screenshots: what kids mode opens first — "stories:<book>:<page>" or "listen:<surah>". Used once. */
+    var kidsOpen: String? = null
 
     private val ar get() = AppState.lang.value == "ar"
     private fun s(a: String, e: String) = if (ar) a else e
