@@ -165,25 +165,50 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                     .plus(listOfNotNull(day.tomorrowFajr?.let { "fajr" to it }))
                     .firstOrNull { (_, pt) -> runCatching { Instant.parse(pt.iso) }.getOrNull()?.let { it > now } == true }
             }
-            Surface(color = Deep, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(p.label, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
-                    tm?.hijri?.formatted?.takeIf { it.isNotBlank() }?.let { Text(it, color = Gold, style = MaterialTheme.typography.bodySmall) }
-                    Spacer(Modifier.height(8.dp))
+            // The card wears the sky of the coming prayer (dawn, midday, afternoon, sunset, night).
+            PrayerSkyCard(upcoming?.first ?: "dhuhr", Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            p.label, Modifier.weight(1f), color = Color.White.copy(alpha = 0.95f),
+                            style = MaterialTheme.typography.bodyMedium.onSky(), maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        tm?.hijri?.formatted?.takeIf { it.isNotBlank() }?.let {
+                            Spacer(Modifier.size(8.dp))
+                            SkyChip { Text(it, color = Color.White, style = MaterialTheme.typography.labelMedium) }
+                        }
+                    }
                     if (upcoming != null) {
                         val (name, pt) = upcoming
                         val left = (Instant.parse(pt.iso) - now).inWholeSeconds.coerceAtLeast(0)
-                        Text(t(T.nextPrayer), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
-                        Text(if (ar) Prayer.nameAr(name) else Prayer.nameEn(name), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                        Text(pt.local, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(14.dp))
                         Text(
-                            "${t(T.remaining)} ${two(left / 3600)}:${two(left % 3600 / 60)}:${two(left % 60)}",
-                            color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium,
+                            if (ar) Prayer.nameAr(name) else Prayer.nameEn(name), color = Color.White,
+                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 44.sp, fontWeight = FontWeight.Bold).onSky(),
                         )
+                        Text(
+                            "${t(T.nextPrayer)} · \u2066${pt.local}\u2069", color = Color(0xFFFFF3C4),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold).onSky(),
+                        )
+                        Spacer(Modifier.height(36.dp))
+                        SkyChip(dark = true) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(t(T.remaining), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "\u2066${two(left / 3600)}:${two(left % 3600 / 60)}:${two(left % 60)}\u2069",
+                                    color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
                     } else if (error) {
-                        Text(t(T.loadError), color = Color.White)
-                        TextButton(onClick = { reload++ }) { Text(t(T.retry), color = Gold) }
-                    } else Loading(kind = SkeletonKind.Text, count = 1)
+                        Spacer(Modifier.height(14.dp))
+                        Text(t(T.loadError), color = Color.White, style = MaterialTheme.typography.bodyMedium.onSky())
+                        TextButton(onClick = { reload++ }) { Text(t(T.retry), color = Color(0xFFFFF3C4)) }
+                    } else {
+                        Spacer(Modifier.height(14.dp))
+                        Loading(kind = SkeletonKind.Text, count = 1)
+                    }
                 }
             }
             if (tm != null) Card {

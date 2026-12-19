@@ -92,7 +92,13 @@ function NextPrayerCard({ next, now }: { next: Next; now: number }) {
   const pct = Math.min(100, Math.max(0, ((now - next.prevAt) / (next.at - next.prevAt)) * 100));
   const justStarted = next.current && next.currentSince < 20 * 60_000;
   return (
-    <div className="next-prayer" role="timer" aria-live="off">
+    <div className="next-prayer" data-sky={next.key} role="timer" aria-live="off">
+      {/* The sky of the coming prayer: dawn, midday sun, golden afternoon, sunset, night with a crescent. */}
+      <span className="np-sun" aria-hidden />
+      <svg className="np-city" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden>
+        <path fill="rgba(10,70,60,.5)" d="M0 120V86h18v-8h10v8h20V70h6v-6h4v6h6v16h26V58c0-10 12-18 22-22 10 4 22 12 22 22v28h22V74h8v-8h4v8h8v12h30V40l3-8 3 8v46h20V64c0-14 16-24 30-30 14 6 30 16 30 30v22h18V78h10v8h28v34z" />
+        <path fill="#0f5f4a" d="M0 120v-18h30v-6h12v6h40V88c0-8 10-14 18-17 8 3 18 9 18 17v14h34V60l4-10 4 10v42h40V82c0-12 14-21 26-26 12 5 26 14 26 26v20h28V92h10v10h32V76l3-7 3 7v26h62v18z" />
+      </svg>
       <div className="np-main">
         <span className="np-label">{t("util.nextPrayer")}</span>
         <strong className="np-name">{tx("prayer", next.key)}{next.tomorrow && <small> · {t("util.tomorrow")}</small>}</strong>
