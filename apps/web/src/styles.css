@@ -2574,3 +2574,9 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tvapp .story .kids-btn { background: #e8b23a; color: #10231c; border: none; }
 .tvapp .story .kids-btn.secondary { background: rgba(255,255,255,.14); color: #fff; }
 .tvapp .story-dots span { background: rgba(255,255,255,.3); }
+.tvapp .ks-card { color: #fff; }
+.tvapp .tv-teacher.tv-screen .kids-listen { max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
+.tvapp .tv-teacher .kl-voices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tvapp .tv-teacher .kl-voices > * { min-width: 0; }
+.tvapp .tv-teacher .kl-grid { grid-template-columns: repeat(auto-fill, minmax(8em, 1fr)); }
+.tvapp .tv-teacher.tv-screen > .kids-listen { max-width: none; width: 100%; }
