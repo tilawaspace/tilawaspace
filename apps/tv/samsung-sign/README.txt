@@ -37,3 +37,14 @@ It takes about 20 minutes, once. Later updates only need step 4.
    Package id TlwSpace01, app id TlwSpace01.TilawaSpace, version 1.0.0.
 
 The app files are in apps/tv/tizen (config.xml, index.html, icon.png); the scripts expect them in a folder named TilawaSpace next to them.
+
+----------------------------------------------------------------------
+TilawaSpace-1.0.0-signed.wgt (saved 2026-12-19)
+  The Samsung TV package signed in Tizen Studio. It holds only public certificates and signatures
+  (no private key), so it is safe in this public repository. NEVER add the .p12 files or their passwords here.
+  - Author certificate: "TilawaSpace", issued by Samsung VD Author CA — valid until 19 Dec 2027.
+  - Distributor signature: "Tizen Public Distributor" (the generic Tizen TEST certificate, expired 2022).
+    Samsung Seller Office expects a Samsung distributor certificate ("Samsung VD Distributor").
+    If the upload is refused: Tizen Studio > Certificate Manager > new profile > "Samsung" > TV,
+    reuse the author certificate, create a NEW distributor certificate (privilege: Public), then sign again.
+  - Version inside: 1.0.0 (apps/tv/tizen/config.xml is 1.0.1).
