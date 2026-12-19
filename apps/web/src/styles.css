@@ -2676,7 +2676,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 @media (max-width: 400px) { .book-text { font-size: 1.35rem; line-height: 1.95; } [dir="ltr"] .book-text { font-size: 1.15rem; } .tvapp .book-text { font-size: 1.35rem; } .tvapp [dir="ltr"] .book-text { font-size: 1.15rem; } }
 
 /* ── The teaching circle above the ayah ── */
-.halaqa { border-radius: 18px; overflow: hidden; margin: -4px -4px 8px; box-shadow: inset 0 0 0 1px #f0e2bf; }
+.halaqa { align-self: stretch; border-radius: 18px; overflow: hidden; margin: -4px -4px 8px; box-shadow: inset 0 0 0 1px #f0e2bf; }
 .halaqa svg { display: block; width: 100%; height: auto; }
 .halaqa .hq-glow, .halaqa .hq-waves { opacity: 0; transition: opacity .35s ease; }
 .halaqa.hq-sheikh .hq-s, .halaqa.hq-kids .hq-k { opacity: 1; }
@@ -2696,7 +2696,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .kids-tile .tile-icon { margin-bottom: 4px; }
 .board-cell .cell-icon svg { filter: none; }
 .tvapp .tv-pill { display: inline-flex; align-items: center; gap: .45em; }
-.tvapp .tv-tile-ico.kid-icon { font-size: 0; }
+.tvapp .tv-tile-ico.kid-icon { top: 22px; inset-inline-start: 22px; }
 .tvapp .tv-profile-pic .kid-icon, .tvapp .tv-profile-pic svg { margin: auto; }
 
 /* Download page: TilawaSpace on the TV */
