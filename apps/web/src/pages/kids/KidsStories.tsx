@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBackClose } from "../../lib/useBackClose";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "../../lib/i18n";
@@ -77,14 +77,26 @@ export function KidsStories({ childId }: { childId: string }) {
   );
 }
 
-/** One book: the cover, the pages, then the lesson and questions. */
+/** One book: the cover, the pages, then the lesson and questions — turned like a real book. */
 function StoryBook({ story, ar, cats, onClose, onDone }: { story: Story; ar: boolean; cats: Category[]; onClose: () => void; onDone: () => void }) {
   // 0 = the cover, 1..n = the pages, n + 1 = the lesson.
   const [i, setI] = useState(0);
+  // The page being turned: on a wide screen the old page lifts around the spine and the new one lands
+  // (in the reading direction); on a phone the new page slides in with a slight tilt.
+  const [turn, setTurn] = useState<{ from: number; dir: 1 | -1; wide: boolean; id: number } | null>(null);
   const n = story.pages.length;
   const last = n + 1;
   useEffect(() => { if (i === last) onDone(); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
-  const go = (d: number) => setI((k) => Math.max(0, Math.min(last, k + d)));
+  const iRef = useRef(i);
+  iRef.current = i;
+  const go = (d: 1 | -1) => {
+    const from = iRef.current, to = Math.max(0, Math.min(last, from + d));
+    if (to === from) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    setTurn(still ? null : { from, dir: d, wide: window.matchMedia?.("(min-width: 900px)").matches ?? false, id: Date.now() });
+    setI(to);
+  };
+  useEffect(() => { if (!turn) return; const t = window.setTimeout(() => setTurn(null), turn.wide ? 760 : 420); return () => window.clearTimeout(t); }, [turn]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft") go(ar ? 1 : -1);
@@ -93,26 +105,32 @@ function StoryBook({ story, ar, cats, onClose, onDone }: { story: Story; ar: boo
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [ar]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Preload the next picture so turning the page is instant.
-  useEffect(() => { const next = story.pages[i]?.img; if (next) { const im = new Image(); im.src = next; } }, [i, story]);
+  // A swipe turns the page: toward the reading direction is "next".
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => { const t = e.touches[0]; touch.current = { x: t.clientX, y: t.clientY }; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s0 = touch.current; touch.current = null;
+    if (!s0) return;
+    const t = e.changedTouches[0], dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    go((dx < 0) !== ar ? 1 : -1);
+  };
+  // Preload the next two pictures so turning the page is instant.
+  useEffect(() => { for (const k of [i, i + 1]) { const src = story.pages[k]?.img; if (src) { const im = new Image(); im.src = src; } } }, [i, story]);
   const cat = cats.find((c) => c.id === story.cat);
-  const p = i >= 1 && i <= n ? story.pages[i - 1] : null;
 
-  return (
-    <section className="book" dir={ar ? "rtl" : "ltr"}>
-      <div className="book-top">
-        <button className="kt-back" onClick={onClose}>{ar ? "→ المكتبة" : "← Library"}</button>
-        <span className="book-brand">TilawaSpace · مجتمع تلاوة</span>
-      </div>
-      <div className="book-spread" key={i}>
-        {i === 0 ? (
+  const spread = (k: number, extra = "", style?: React.CSSProperties) => {
+    const p = k >= 1 && k <= n ? story.pages[k - 1] : null;
+    return (
+      <div className={`book-spread ${extra}`} style={style} aria-hidden={extra ? true : undefined}>
+        {k === 0 ? (
           <div className="book-cover">
             <img src={ar ? story.cover : story.coverEn ?? story.cover} alt={ar ? story.titleAr : story.titleEn} />
             <div className="book-cover-info">
               <span className="book-cat">{cat ? (ar ? cat.ar : cat.en) : ""}</span>
               <h2>{ar ? story.titleAr : story.titleEn}</h2>
               <p>{ar ? `${n} صفحات · من إعداد مجتمع تلاوة` : `${n} pages · by TilawaSpace`}</p>
-              <button className="kids-btn" onClick={() => go(1)} autoFocus>{ar ? "ابدأ القراءة 📖" : "Start reading 📖"}</button>
+              {!extra && <button className="kids-btn" onClick={() => go(1)} autoFocus>{ar ? "ابدأ القراءة" : "Start reading"}</button>}
             </div>
           </div>
         ) : p ? (
@@ -120,17 +138,48 @@ function StoryBook({ story, ar, cats, onClose, onDone }: { story: Story; ar: boo
             <figure className="book-picture"><img src={p.img} alt="" /></figure>
             <div className="book-paper">
               <p className="book-text">{ar ? p.ar : p.en}</p>
-              <span className="book-pageno">{ar ? `${i} / ${n}` : `${i} / ${n}`}</span>
+              <span className="book-pageno">{ar ? `${k} من ${n}` : `${k} / ${n}`}</span>
             </div>
           </>
         ) : (
           <div className="book-paper book-end">
-            <h3>{ar ? "💡 العبرة" : "💡 The lesson"}</h3>
+            <h3>{ar ? "العبرة" : "The lesson"}</h3>
             <p className="book-text">{ar ? story.lessonAr : story.lessonEn}</p>
-            <h3>{ar ? "🗨️ لنتحاور" : "🗨️ Let's talk"}</h3>
-            <ol className="book-questions">{story.questions.map((q, k) => <li key={k}>{ar ? q.ar : q.en}</li>)}</ol>
-            <p className="book-source">📖 {ar ? story.sourceAr : story.sourceEn}</p>
+            <h3>{ar ? "لنتحاور" : "Let's talk"}</h3>
+            <ol className="book-questions">{story.questions.map((q, j) => <li key={j}>{ar ? q.ar : q.en}</li>)}</ol>
+            <p className="book-source">{ar ? "المصدر: " : "Source: "}{ar ? story.sourceAr : story.sourceEn}</p>
             <p className="book-cheer">{ar ? "أحسنت! أتممتَ الكتاب ⭐" : "Well done! You finished the book ⭐"}</p>
+          </div>
+        )}
+      </div>
+    );
+  };
+  // Which half turns: going forward, the half at the end of the reading direction lifts toward its start.
+  // Halves are clipped copies of the whole spread, so every layout (cover, page, lesson) turns the same way.
+  // The spine sits between the text (1 part) and the picture (1.35 parts): 42.55% from the start side.
+  const T = 42.55, P = 100 - T;
+  const spine = ar ? `${P}%` : `${T}%`;
+  const startHalf = ar ? `inset(0 0 0 ${P}%)` : `inset(0 ${P}% 0 0)`;
+  const endHalf = ar ? `inset(0 ${T}% 0 0)` : `inset(0 0 0 ${T}%)`;
+  const fwd = turn?.dir === 1;
+  const sign = (ar ? -1 : 1) * (fwd ? 1 : -1);
+
+  return (
+    <section className="book" dir={ar ? "rtl" : "ltr"} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="book-top">
+        <button className="kt-back" onClick={onClose}>{ar ? "→ المكتبة" : "← Library"}</button>
+        <span className="book-brand">TilawaSpace · مجتمع تلاوة</span>
+      </div>
+      <div className={`book-stage ${turn && !turn.wide ? (fwd ? "slide-fwd" : "slide-back") : ""}`} key={turn && !turn.wide ? turn.id : "stage"}>
+        {spread(i)}
+        {turn?.wide && (
+          <div className="book-turn" key={turn.id} style={{ ["--sgn" as string]: sign, ["--spine" as string]: spine }}>
+            {/* the old page that stays (until the new one lands on it) */}
+            {spread(turn.from, "turn-stay", { clipPath: fwd ? startHalf : endHalf })}
+            {/* the old page lifting away around the spine */}
+            {spread(turn.from, "turn-lift", { clipPath: fwd ? endHalf : startHalf })}
+            {/* the new page landing on the other side */}
+            {spread(i, "turn-land", { clipPath: fwd ? startHalf : endHalf })}
           </div>
         )}
       </div>
@@ -141,7 +190,7 @@ function StoryBook({ story, ar, cats, onClose, onDone }: { story: Story; ar: boo
             {Array.from({ length: last }, (_, k) => <span key={k} className={k + 1 === i ? "on" : k + 1 < i ? "past" : ""} />)}
           </div>
           {i === last
-            ? <button className="kids-btn" onClick={onClose}>{ar ? "كتاب آخر 📚" : "Another book 📚"}</button>
+            ? <button className="kids-btn" onClick={onClose}>{ar ? "كتاب آخر" : "Another book"}</button>
             : <button className="kids-btn" onClick={() => go(1)} autoFocus>{ar ? "التالي ←" : "Next →"}</button>}
         </div>
       )}

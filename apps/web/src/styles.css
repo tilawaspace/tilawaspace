@@ -2595,8 +2595,29 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .book { display: flex; flex-direction: column; gap: 12px; max-width: 980px; margin: 0 auto; width: 100%; }
 .book-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .book-brand { color: #8a5a00; font-weight: 700; font-size: .85rem; opacity: .8; }
-.book-spread { display: grid; grid-template-columns: 1fr; gap: 0; background: #fbf5e8; border-radius: 22px; overflow: hidden; box-shadow: 0 10px 30px rgba(60,40,0,.18), 0 0 0 1px #eadfc6; animation: book-turn .35s ease; }
-@keyframes book-turn { from { opacity: 0; transform: perspective(1200px) rotateY(-8deg) translateX(12px); } to { opacity: 1; transform: none; } }
+.book-spread { display: grid; grid-template-columns: 1fr; gap: 0; background: #fbf5e8; border-radius: 22px; overflow: hidden; box-shadow: 0 10px 30px rgba(60,40,0,.18), 0 0 0 1px #eadfc6; }
+/* Turning the page. Wide screens: the old page lifts around the spine (with shade) and the new one lands. */
+.book-stage { position: relative; perspective: 2400px; }
+.book-turn { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.book-turn .book-spread { position: absolute; inset: 0; height: 100%; box-shadow: none; }
+.book-turn .turn-lift, .book-turn .turn-land { transform-origin: var(--spine) 50%; backface-visibility: hidden; will-change: transform; }
+.book-turn .turn-lift { animation: leaf-lift .38s cubic-bezier(.45,.05,.8,.45) forwards; }
+.book-turn .turn-land { transform: rotateY(calc(var(--sgn) * 90deg)); animation: leaf-land .38s cubic-bezier(.2,.55,.55,.95) .38s forwards; }
+.book-turn .turn-lift::after, .book-turn .turn-land::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(40,25,5,.0), rgba(40,25,5,.35)); pointer-events: none; }
+.book-turn .turn-lift::after { animation: leaf-dark .38s ease-in forwards; opacity: 0; }
+.book-turn .turn-land::after { animation: leaf-light .38s ease-out .38s forwards; opacity: .6; }
+@keyframes leaf-lift { to { transform: rotateY(calc(var(--sgn) * -90deg)); } }
+@keyframes leaf-land { to { transform: rotateY(0deg); } }
+@keyframes leaf-dark { to { opacity: .7; } }
+@keyframes leaf-light { to { opacity: 0; } }
+/* Phones: the new page slides in from the reading side with a slight tilt. */
+.book-stage.slide-fwd > .book-spread { animation: page-in-fwd .4s cubic-bezier(.2,.7,.3,1); }
+.book-stage.slide-back > .book-spread { animation: page-in-back .4s cubic-bezier(.2,.7,.3,1); }
+@keyframes page-in-fwd { from { opacity: 0; transform: translateX(46px) rotateY(-14deg); } to { opacity: 1; transform: none; } }
+@keyframes page-in-back { from { opacity: 0; transform: translateX(-46px) rotateY(14deg); } to { opacity: 1; transform: none; } }
+[dir="rtl"] .book-stage.slide-fwd > .book-spread { animation-name: page-in-back; }
+[dir="rtl"] .book-stage.slide-back > .book-spread { animation-name: page-in-fwd; }
+@media (prefers-reduced-motion: reduce) { .book-stage > .book-spread { animation: none !important; } }
 .book-picture { margin: 0; }
 .book-picture img { width: 100%; display: block; aspect-ratio: 3 / 2; object-fit: cover; }
 .book-paper { position: relative; padding: 22px 26px 34px; background: linear-gradient(#fbf5e8, #f6ecd6); }

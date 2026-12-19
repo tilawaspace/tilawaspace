@@ -187,7 +187,100 @@ function child(x, y, s = 1, girl = false, c = girl ? "#e07a9a" : "#3f8fd0") {
 function crowd(x, y, s = 1, c = "#6a5a7a") { return [[-160, 0.85], [-80, 0.95], [0, 1], [80, 0.92], [160, 0.86]].map(([d, k], i) => person(x + d * s, y, k * s, [c, "#8a6a4a", "#5a7a8a", "#7a4a4a", "#5a6a4a"][i % 5])).join(""); }
 function army(x, y, s = 1) { let b = ""; for (let i = 0; i < 9; i++) b += person(x + (i - 4) * 70 * s, y + (i % 2) * 10 * s, 0.7 * s, "#4a4a58"); return b; }
 
-const PROPS = { sun, moon, cloud, tree, bigTree, palm, plant, gourd, wheat, ark, boat, whale, fish, camel, ant, ants, bird, birds, dove, hoopoe, sheep, cow, cat, dog, kaaba, bricks, well, water, spring, fire, coolFire, idols, brokenIdols, palace, pyramid, house, mosque, rock, cave, cradle, basket, splitSea, staff, crown, shield, sling, giant, book, scroll, lamp, dates, apple, table, bowl, tap, door, bed, prayerMat, school, trench, tools, wall, treasure, lightning, hands, heart, stone, cloth, light, person, child, crowd, army, sparkle };
+/* ---------------- a child at prayer / wudu (side view, facing right — toward the qibla). No face. ---------------- */
+function headSide(hx, hy, r, girl, c, rot = 0) {
+  const skin = "#e8c4a0";
+  const inner = girl
+    ? `<path d="M${hx - r - 8} ${hy + r + 26}C${hx - r - 14} ${hy - r * 0.2} ${hx - r * 0.7} ${hy - r - 10} ${hx + 2} ${hy - r - 8}C${hx + r + 8} ${hy - r - 6} ${hx + r + 10} ${hy + r * 0.2} ${hx + r * 0.9} ${hy + r * 0.9}L${hx + r * 0.6} ${hy + r + 26}z" fill="${c}"/><ellipse cx="${hx + r * 0.42}" cy="${hy + 3}" rx="${r * 0.48}" ry="${r * 0.68}" fill="${skin}"/>`
+    : `<circle cx="${hx}" cy="${hy}" r="${r}" fill="${skin}"/><path d="M${hx - r - 1} ${hy - r * 0.28}C${hx - r} ${hy - r * 1.18} ${hx + r} ${hy - r * 1.18} ${hx + r + 1} ${hy - r * 0.28}C${hx + r * 0.3} ${hy - r * 0.48} ${hx - r * 0.4} ${hy - r * 0.48} ${hx - r - 1} ${hy - r * 0.28}z" fill="#fbfbf6"/>`;
+  return rot ? `<g transform="rotate(${rot} ${hx} ${hy})">${inner}</g>` : inner;
+}
+function childPose(x, y, s = 1, girl = false, pose = "stand", c) {
+  c = c ?? (girl ? "#7a6ad0" : "#3f8fd0");
+  const robe = girl ? c : "#f4efe4", dark = girl ? shadeOf(c) : "#ddd6c6", skin = "#e8c4a0";
+  const arm = (d, w = 15) => `<path d="${d}" stroke="${dark}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const hand = (hx, hy, r = 8) => `<circle cx="${hx}" cy="${hy}" r="${r}" fill="${skin}"/>`;
+  const shadow = (rx = 60) => `<ellipse cx="0" cy="2" rx="${rx}" ry="9" fill="#000" opacity=".16"/>`;
+  const standing = `<path d="M-32 0C-36-56-32-104-18-130C-10-142 14-142 22-130C34-104 36-56 32 0z" fill="${robe}"/><path d="M-12-128C-18-90-16-40-18 0" stroke="${dark}" stroke-width="4" fill="none" opacity=".6"/>`;
+  let b = "";
+  switch (pose) {
+    case "stand": // qiyam: right hand over the left on the chest
+      b = shadow(46) + standing + arm("M2-126C-2-110 6-100 26-100") + arm("M-2-122C0-104 10-96 30-96") + hand(32, -98) + headSide(4, -164, 28, girl, c); break;
+    case "raise": // takbir: hands raised to the ears
+      b = shadow(46) + standing + headSide(2, -164, 28, girl, c) + arm("M2-126C22-128 30-150 30-168") + hand(32, -174); break;
+    case "ruku": // bowing: back level, hands on the knees
+      b = shadow(70) + `<path d="M-30 0C-32-40-30-76-24-98L24-98C28-74 28-38 26 0z" fill="${robe}"/><path d="M-30-92C-34-116-18-126 0-126L86-124C100-122 102-96 90-92L-2-84z" fill="${robe}"/>` + arm("M78-104C62-86 40-66 26-54") + hand(22, -52) + headSide(118, -112, 26, girl, c, 90); break;
+    case "sujud": // prostration: forehead, nose, hands, knees and toes on the ground; the back raised
+      b = shadow(110) + `<path d="M-120 0C-122-18-106-28-86-28H-42C-54-50-62-80-56-100C-50-120-22-122-4-110L54-62C68-52 70-36 58-28C40-30 12-40-12-50C-22-38-18-14-8 0z" fill="${robe}"/><path d="M-50-96C-40-70-30-50-14-44" stroke="${dark}" stroke-width="4" fill="none" opacity=".5"/>` + headSide(82, -26, 24, girl, c, 122) + arm("M46-54C56-36 66-18 78-8") + `<ellipse cx="90" cy="-5" rx="14" ry="6" fill="${skin}"/>`; break;
+    case "sit": // sitting for the tashahhud: the right forefinger raised
+      b = shadow(70) + `<path d="M-64 0C-66-26-50-40-20-42L56-40C70-38 72-16 70 0z" fill="${robe}"/><path d="M-40-36C-46-92-34-122-12-130C8-136 26-122 28-96L32-36z" fill="${robe}"/>` + arm("M6-112C20-86 34-64 48-48") + hand(52, -46) + `<path d="M56-50L64-72" stroke="${skin}" stroke-width="6" stroke-linecap="round"/>` + headSide(4, -160, 28, girl, c); break;
+    case "salam": // the closing salam: sitting, head turned to the right
+      b = shadow(70) + `<path d="M-64 0C-66-26-50-40-20-42L56-40C70-38 72-16 70 0z" fill="${robe}"/><path d="M-40-36C-46-92-34-122-12-130C8-136 26-122 28-96L32-36z" fill="${robe}"/>` + arm("M6-112C20-86 34-64 48-48") + hand(52, -46) + headSide(-2, -160, 28, girl, c, -14); break;
+    case "dua": // hands raised, palms up
+      b = shadow(46) + standing + arm("M4-124C24-118 40-128 46-146") + `<path d="M36-150C40-166 58-166 60-152C58-146 46-142 36-150z" fill="${skin}"/>` + headSide(2, -164, 28, girl, c, -6); break;
+    case "wash": // washing the hands: arms forward
+      b = shadow(46) + standing + arm("M4-124C26-114 48-108 66-104") + hand(72, -104, 9) + headSide(2, -164, 28, girl, c, 6); break;
+    case "face": // washing the face
+      b = shadow(46) + standing + arm("M4-124C30-128 40-148 34-164") + `<ellipse cx="30" cy="-166" rx="10" ry="13" fill="${skin}"/>` + headSide(0, -164, 28, girl, c, 4); break;
+    case "head": // wiping the head
+      b = shadow(46) + standing + arm("M2-126C28-140 30-176 14-196") + hand(10, -196, 9) + headSide(0, -164, 28, girl, c); break;
+    case "feet": // washing the feet, sitting on a low stool
+      b = `<rect x="-60" y="-40" width="70" height="40" rx="8" fill="#a8784a"/>` + shadow(80) + `<path d="M-50-36C-56-92-44-120-22-128C-2-132 16-120 18-96L20-36z" fill="${robe}"/><path d="M-40-46L40-46C56-46 60-30 56 0H34C32-16 22-22 0-24L-40-26z" fill="${robe}"/>` + `<ellipse cx="56" cy="-6" rx="18" ry="9" fill="${skin}"/>` + arm("M0-110C24-80 40-40 50-16") + hand(52, -14) + headSide(-6, -156, 28, girl, c, 10); break;
+    case "read": // holding a book
+      b = shadow(46) + standing + `<path d="M24-112L60-122L64-84L28-74z" fill="#0f5f4a"/><path d="M28-108L58-116" stroke="#c9a24a" stroke-width="3"/>` + arm("M4-124C20-110 30-100 30-92") + hand(30, -90) + headSide(2, -164, 28, girl, c, 14); break;
+    case "give": // giving with the right hand
+      b = shadow(46) + standing + arm("M4-124C26-116 52-112 70-114") + hand(76, -114) + `<circle cx="84" cy="-122" r="10" fill="#e2b54e" stroke="#c99a3a" stroke-width="3"/>` + headSide(2, -164, 28, girl, c); break;
+    case "eat": // sitting on the floor at a meal
+      b = shadow(70) + `<path d="M-64 0C-66-26-50-40-20-42L56-40C70-38 72-16 70 0z" fill="${robe}"/><path d="M-40-36C-46-92-34-122-12-130C8-136 26-122 28-96L32-36z" fill="${robe}"/>` + arm("M6-112C24-96 46-84 66-80") + hand(72, -80) + headSide(4, -160, 28, girl, c, 10); break;
+    case "sleep": // lying on the right side
+      b = `<path d="M-120 0C-124-30-100-46-60-46H90C110-46 118-20 110 0z" fill="${robe}"/>` + `<rect x="-160" y="-30" width="60" height="30" rx="12" fill="#fbf4e4"/>` + headSide(-118, -44, 26, girl, c, -80); break;
+    default:
+      b = shadow(46) + standing + headSide(2, -164, 28, girl, c);
+  }
+  return T(x, y, s, b);
+}
+function shadeOf(hex) { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.round(v * 0.78)); return `#${((f(n >> 16) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255)).toString(16).padStart(6, "0")}`; }
+// A grown-up at prayer (the father leading, side view): same poses, bigger, white thobe and kufi.
+function adultPose(x, y, s = 1, pose = "stand", c = "#f4efe4") { return childPose(x, y, s * 1.35, false, pose, c); }
+
+/* ---------------- more things ---------------- */
+function mihrab(x, y, s = 1) { return T(x, y, s, `<path d="M-170 0V-300a170 170 0 0 1 340 0V0z" fill="#e9d3a8"/><path d="M-120 0V-280a120 120 0 0 1 240 0V0z" fill="#0f5f4a"/><path d="M-120-280a120 120 0 0 1 240 0" stroke="#c9a24a" stroke-width="10" fill="none"/><g fill="#c9a24a" opacity=".55">${[-80, -40, 0, 40, 80].map((a) => `<path d="M${a}-200l12 20-12 20-12-20z"/>`).join("")}</g>`); }
+function lantern(x, y, s = 1, c = "#e2b54e") { const g = id("ln"); return `<defs><radialGradient id="${g}"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y - 90 * s}" r="${150 * s}" fill="url(#${g})"/>` + T(x, y, s, `<path d="M0-230V-200" stroke="#8a6a3a" stroke-width="5"/><path d="M-24-200h48l-10-14h-28z" fill="${c}"/><path d="M-44-180C-50-120-40-60 0-40C40-60 50-120 44-180z" fill="#ffd56a" opacity=".9"/><path d="M-44-180C-50-120-40-60 0-40C40-60 50-120 44-180z" fill="none" stroke="${c}" stroke-width="7"/><path d="M0-186V-40M-30-170C-34-120-26-80 0-46M30-170C34-120 26-80 0-46" stroke="${c}" stroke-width="4" fill="none"/><path d="M-40-186h80l-10-14h-60z" fill="${c}"/><path d="M-12-40h24l-6 14h-12z" fill="${c}"/>`); }
+function lanterns() { return [[180, 140, 0.8, "#e2b54e"], [420, 110, 0.65, "#d8743a"], [780, 120, 0.7, "#3fae8a"], [1020, 150, 0.85, "#e2b54e"]].map(([a, b, k, c]) => `<line x1="${a}" y1="0" x2="${a}" y2="${b - 230 * k}" stroke="#8a6a3a" stroke-width="3"/>` + lantern(a, b, k, c)).join(""); }
+function tent(x, y, s = 1, c = "#f4efe4") { return T(x, y, s, `<path d="M-160 0L0-170 160 0z" fill="${c}"/><path d="M0-170L160 0H40z" fill="#e2dccc"/><path d="M-30 0L0-80 30 0z" fill="#c9b898"/>`); }
+function tents(y) { let b = ""; for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) b += tent(60 + i * 140 + (r % 2) * 70, y + r * 60, 0.45 + r * 0.12); return b; }
+function coins(x, y, s = 1) { return T(x, y, s, [[-40, 0], [0, -4], [40, 0], [-20, -22], [20, -24], [0, -44]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="26" ry="11" fill="#e2b54e" stroke="#b8862e" stroke-width="3"/>`).join("")); }
+function rehal(x, y, s = 1) { return T(x, y, s, `<path d="M-50 0L40-110M50 0L-40-110" stroke="#8a5a34" stroke-width="12" stroke-linecap="round"/><path d="M-70-96L0-136 70-96 0-60z" fill="#0f5f4a"/><path d="M-62-96L0-128 62-96 0-66z" fill="#f7efd8"/><path d="M0-128V-66" stroke="#c9a24a" stroke-width="4"/>`); }
+function plate(x, y, s = 1) { return T(x, y, s, `<ellipse cx="0" cy="0" rx="150" ry="36" fill="#e8d2aa"/><ellipse cx="0" cy="-6" rx="120" ry="26" fill="#f6ead2"/><g fill="#c97a3a">${[[-50, -14], [-10, -18], [30, -12], [60, -16], [10, -28]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="22" ry="11"/>`).join("")}</g><g fill="#5aa860">${[[-70, -20], [80, -24]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="12"/>`).join("")}</g>`); }
+function cup(x, y, s = 1) { return T(x, y, s, `<path d="M-30-80h60l-8 80h-44z" fill="#e6f2f6"/><path d="M-26-60h52l-6 60h-40z" fill="#7fc6ee"/><path d="M30-64c24 0 24 34 0 34" stroke="#e6f2f6" stroke-width="8" fill="none"/>`); }
+function pebbles(x, y, s = 1) { return T(x, y, s, Array.from({ length: 7 }, (_, i) => `<ellipse cx="${-60 + i * 20}" cy="${-(i % 3) * 6}" rx="9" ry="7" fill="${["#8a8478", "#9a9488", "#7a7468"][i % 3]}"/>`).join("")); }
+function crescent(x, y, s = 1) { return T(x, y, s, `<path d="M0-60a60 60 0 1 0 52 90a48 48 0 1 1-52-90z" fill="#fdf3c8"/>`) + sparkle(x + 70 * s, y - 40 * s, 0.5 * s); }
+function clock(x, y, s = 1, h = 3) { const a = (h / 12) * Math.PI * 2 - Math.PI / 2; return T(x, y, s, `<circle cx="0" cy="0" r="70" fill="#fbf4e4" stroke="#0f5f4a" stroke-width="10"/><g fill="#0f5f4a">${Array.from({ length: 12 }, (_, i) => `<circle cx="${Math.cos(i * Math.PI / 6) * 54}" cy="${Math.sin(i * Math.PI / 6) * 54}" r="4"/>`).join("")}</g><path d="M0 0L${Math.cos(a) * 34} ${Math.sin(a) * 34}" stroke="#3a2a1e" stroke-width="8" stroke-linecap="round"/><path d="M0 0V-48" stroke="#3a2a1e" stroke-width="5" stroke-linecap="round"/><circle r="6" fill="#c9a24a"/>`); }
+function flowers(x, y, s = 1) { return T(x, y, s, [[-80, 0, "#e05a7a"], [-30, -10, "#f0b43a"], [20, 0, "#7a6ad0"], [70, -6, "#e05a7a"], [110, 4, "#f0b43a"]].map(([a, b, c]) => `<path d="M${a} ${b}V${b - 50}" stroke="#4f9a55" stroke-width="5"/><g fill="${c}">${[0, 72, 144, 216, 288].map((r) => `<ellipse cx="${a}" cy="${b - 66}" rx="9" ry="16" transform="rotate(${r} ${a} ${b - 50})"/>`).join("")}</g><circle cx="${a}" cy="${b - 50}" r="7" fill="#fff3b0"/>`).join("")); }
+function bee(x, y, s = 1) { return T(x, y, s, `<ellipse cx="0" cy="0" rx="22" ry="15" fill="#f0b43a"/><path d="M-8-14V14M6-14V14" stroke="#3a2a1e" stroke-width="5"/><ellipse cx="-4" cy="-20" rx="12" ry="8" fill="#e6f6ff" opacity=".85"/><ellipse cx="10" cy="-20" rx="12" ry="8" fill="#e6f6ff" opacity=".85"/>`); }
+function seed(x, y, s = 1) { return T(x, y, s, `<ellipse cx="0" cy="-10" rx="16" ry="10" fill="#8a5a34"/><path d="M0-18C-4-50 10-70 30-80C26-56 14-40 0-18z" fill="#5aa860"/>`); }
+function familyHouse(x, y, s = 1) { return house(x, y, s * 1.4, "#f0dcb4") + lamp(x + 110 * s, y - 230 * s, 0.4 * s); }
+function stand(x, y, s = 1) { return rehal(x, y, s); }
+
+const GLOWING = new Set(["light", "sun", "moon", "fire", "coolFire", "sparkle", "lamp", "book", "water", "spring", "lightning", "hands", "lantern", "lanterns", "crescent"]);
+const HAZE = { day: "#dff2f8", dawn: "#f6c9b0", sunset: "#f4b07a", night: "#2e4680", storm: "#8e9eac", desertday: "#f8e2b4", cave: "#3a2a1e", indoor: "#f8e8cf", sea: "#1d6d96" };
+function haze(kind) {
+  const c = HAZE[kind] ?? HAZE.day, g = id("hz"), d = id("nd");
+  return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset=".5" stop-color="${c}" stop-opacity=".32"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`
+    + `<linearGradient id="${d}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a0f08" stop-opacity=".22"/></linearGradient></defs>`
+    + `<rect y="${HZ - 90}" width="${W}" height="180" fill="url(#${g})"/><rect y="${HZ + 60}" width="${W}" height="${H - HZ - 60}" fill="url(#${d})"/>`;
+}
+// The scene's light: a warm (day) or cool (night) wash from where the light comes from.
+function lightWash(spec) {
+  const night = ["night", "cave", "sea"].includes(spec.sky);
+  const src = (spec.items ?? []).find((i) => i[0] === "sun" || i[0] === "moon");
+  const [x, y] = src ? [src[1], src[2]] : [night ? 900 : 300, 60];
+  const g = id("lw");
+  const c = night ? "#9fb6ff" : spec.sky === "sunset" || spec.sky === "dawn" ? "#ffb070" : "#fff0c0";
+  return `<defs><radialGradient id="${g}" cx="${x}" cy="${y}" r="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${c}" stop-opacity="${night ? 0.18 : 0.32}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#${g})" style="mix-blend-mode:screen"/>`;
+}
+
+const PROPS = { sun, moon, cloud, tree, bigTree, palm, plant, gourd, wheat, ark, boat, whale, fish, camel, ant, ants, bird, birds, dove, hoopoe, sheep, cow, cat, dog, kaaba, bricks, well, water, spring, fire, coolFire, idols, brokenIdols, palace, pyramid, house, mosque, rock, cave, cradle, basket, splitSea, staff, crown, shield, sling, giant, book, scroll, lamp, dates, apple, table, bowl, tap, door, bed, prayerMat, school, trench, tools, wall, treasure, lightning, hands, heart, stone, cloth, light, person, child, crowd, army, sparkle, childPose, adultPose, mihrab, lantern, lanterns, tent, tents, coins, rehal, plate, cup, pebbles, crescent, clock, flowers, bee, seed, familyHouse, stand };
 const OVERLAYS = { rain: () => rain(), stars: () => stars(60, 0.9), sparkles: () => sparkles(12), wind: () => wind(), rainbow, rays: () => rays(600, 300, 1) };
 
 /* ---------------- the page ---------------- */
@@ -200,14 +293,26 @@ export function scene(spec, { title = "", subtitle = "", cover = false, en = fal
   body += ground(spec.ground ?? "none");
   if (spec.river) body += river(spec.river);
   if (spec.road) body += road(spec.road);
+  // Depth: haze where the land meets the sky, the near ground a little darker.
+  if (spec.ground && !["none", "room", "sea", "deepsea"].includes(spec.ground)) body += haze(spec.sky);
   for (const [name, x, y, s = 1, ...args] of spec.items ?? []) {
     const f = PROPS[name];
     if (!f) throw new Error(`unknown prop ${name}`);
-    body += f(x, y, s, ...args);
+    // Solid things get volume (lit from above, shaded at the edges) and a soft shadow on the ground;
+    // light, glow, fire and water stay as they are.
+    body += GLOWING.has(name) ? f(x, y, s, ...args) : `<g filter="url(#vol)">${f(x, y, s, ...args)}</g>`;
   }
   for (const o of spec.over ?? []) body += OVERLAYS[o]?.() ?? "";
+  body += lightWash(spec);
 
-  const grain = `<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .4  0 0 0 0 .3  0 0 0 .07 0"/></filter><radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>`;
+  const vol = `<filter id="vol" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">
+    <feOffset in="SourceAlpha" dx="-9" dy="-11" result="o1"/><feGaussianBlur in="o1" stdDeviation="9" result="b1"/>
+    <feComposite in="SourceAlpha" in2="b1" operator="out" result="e1"/><feFlood flood-color="#2b1838" flood-opacity=".30"/><feComposite in2="e1" operator="in" result="shade"/>
+    <feOffset in="SourceAlpha" dx="7" dy="9" result="o2"/><feGaussianBlur in="o2" stdDeviation="7" result="b2"/>
+    <feComposite in="SourceAlpha" in2="b2" operator="out" result="e2"/><feFlood flood-color="#fff4d6" flood-opacity=".26"/><feComposite in2="e2" operator="in" result="hi"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="sb"/><feOffset in="sb" dx="10" dy="12" result="so"/><feFlood flood-color="#1a1020" flood-opacity=".22"/><feComposite in2="so" operator="in" result="drop"/>
+    <feMerge><feMergeNode in="drop"/><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="hi"/></feMerge></filter>`;
+  const grain = `${vol}<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .4  0 0 0 0 .3  0 0 0 .07 0"/></filter><radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>`;
   const mark = `<g opacity=".55" transform="translate(${W - 40} ${H - 34})"><text x="0" y="0" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="26" font-weight="700" fill="#fff" stroke="#000" stroke-opacity=".25" stroke-width="3" paint-order="stroke">TilawaSpace · مجتمع تلاوة</text></g>`;
   let coverBand = "";
   if (cover) {

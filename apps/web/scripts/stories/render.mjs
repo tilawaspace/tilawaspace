@@ -1,4 +1,4 @@
-// Draws every story picture (cover + pages) as a 1200×800 WebP with the TilawaSpace watermark, and writes
+// Draws every story picture (cover + pages) as a 1600×1067 WebP with the TilawaSpace watermark, and writes
 // public/kids/stories.json for the website and the app. Needs Playwright's Chromium and Python Pillow.
 import fs from "node:fs";
 import path from "node:path";
@@ -28,7 +28,8 @@ fs.mkdirSync(imgDir, { recursive: true });
 const tmp = fs.mkdtempSync("/tmp/stories-");
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+// Drawn at twice the size, then scaled down to 1600×1067: sharp edges and smooth gradients.
+const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 2 });
 const pngs = [];
 async function draw(spec, opts, name) {
   await page.setContent(css + scene(spec, opts));
@@ -54,7 +55,7 @@ fs.writeFileSync(path.join(tmp, "list.json"), JSON.stringify(pngs));
 execFileSync("python3", ["-c", `
 import json,sys
 from PIL import Image
-for a,b in json.load(open(sys.argv[1])): Image.open(a).convert("RGB").save(b,"WEBP",quality=82,method=6)
+for a,b in json.load(open(sys.argv[1])): Image.open(a).convert("RGB").resize((1600,1067),Image.LANCZOS).save(b,"WEBP",quality=80,method=6)
 `, path.join(tmp, "list.json")]);
 fs.rmSync(tmp, { recursive: true, force: true });
 src.version = 2;
