@@ -98,6 +98,8 @@ export function installTvNavigation(onBack: () => void) {
   } catch { /* not Tizen */ }
 
   window.addEventListener("keydown", (e) => {
+    // On a computer the remote keys only apply inside the TV version; the rest of the website behaves normally.
+    if (!isTvDevice() && !window.location.pathname.startsWith("/tv-app")) return;
     const el = document.activeElement as HTMLElement | null;
     const typing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && (el as HTMLInputElement).type !== "checkbox";
     const k = e.keyCode;
@@ -139,6 +141,8 @@ export function exitTvApp() {
     if (w.tizen?.application?.getCurrentApplication) { w.tizen.application.getCurrentApplication().exit(); return; }
     if (w.webOS?.platformBack) { w.webOS.platformBack(); return; }
   } catch { /* ignore */ }
+  // A computer or phone trying the TV version: back to the website.
+  if (!isTvDevice()) { window.location.assign("/"); return; }
   window.close();
 }
 
