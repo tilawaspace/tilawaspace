@@ -52,6 +52,7 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - name: Check the Apple secrets
+        working-directory: .
         run: |
           missing=""
           for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do [ -n "${!v}" ] || missing="$missing $v"; done
@@ -185,6 +186,7 @@ jobs:
 
       - name: Summary
         if: always()
+        working-directory: .
         run: |
           {
             echo "### TilawaSpace iOS"
