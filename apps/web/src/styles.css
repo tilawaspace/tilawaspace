@@ -2726,3 +2726,14 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tv-promo-chip.on { background: var(--brand, #0f5f4a); color: #fff; border-color: transparent; }
 .tv-promo-btn { display: inline-flex; align-items: center; gap: 8px; }
 @media (max-width: 560px) { .tv-promo-features { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tv-promo h2 { font-size: 1.35rem; } }
+/* Download pages skeleton: same cards as the page */
+.sk-download .app-download-card { align-items: center; }
+.sk-dl-info { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sk-dl-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sk-dl-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 360px; }
+.sk-dl-tv { max-width: 86vw; }
+@media (max-width: 560px) { .sk-dl-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sk-wrap.sk-download { width: 100%; }
+.sk-download .app-download-card { width: 100%; box-sizing: border-box; }
+.sk-download .app-download-card { justify-self: stretch; }
+.narrow.sk-download { width: 100%; box-sizing: border-box; }

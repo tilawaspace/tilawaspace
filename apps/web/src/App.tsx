@@ -4,7 +4,7 @@ import { AzkarPage, DailyTasksPage } from "./pages/DailyTasks";
 import { MyAdhanPage } from "./pages/MyAdhan";
 import { AppGooglePage } from "./pages/AppGoogle";
 import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Spinner } from "./components/ui";
 import { Layout, RequireAuth } from "./components/Layout";
 import { HomePage } from "./pages/Home";
@@ -62,7 +62,7 @@ export function App() {
   // On a TV (LG, Samsung, a TV browser, or after opening the TV app): the remote drives every page.
   useEffect(() => { if (isTv()) startTv(); }, []);
   return (
-    <Suspense fallback={<Spinner kind="page" />}>
+    <Suspense fallback={<RouteFallback />}>
     <ConfirmHost />
     <Routes>
       <Route path="/certificates/:ref" element={<CertificatePage />} />
@@ -134,4 +134,10 @@ export function App() {
     </Routes>
     </Suspense>
   );
+}
+
+/** While a page's code loads: a skeleton shaped like that page (the download pages have their own). */
+function RouteFallback() {
+  const { pathname } = useLocation();
+  return <Spinner kind={/^\/(app|download-apk)\/?$/.test(pathname) ? "download" : "page"} />;
 }

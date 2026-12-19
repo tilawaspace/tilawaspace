@@ -34,7 +34,7 @@ export function AppDownloadPage() {
     const url = storeFor(navigator.userAgent, links.apps);
     if (url) { setRedirecting(true); window.location.replace(url); }
   }, [links]);
-  if (isLoading || redirecting) return <div className="narrow app-download"><Spinner /><p className="muted small">{t("store.redirecting")}</p></div>;
+  if (isLoading || redirecting) return <Spinner kind="download" />;
   return (
     <div className="narrow app-download">
       <div className="card stack app-download-card">
@@ -55,7 +55,7 @@ export function AppDownloadPage() {
 export function ApkPage() {
   const { t, lang } = useI18n();
   const { links, apk, isLoading } = useSiteSettings();
-  if (isLoading) return <div className="narrow app-download"><Spinner /></div>;
+  if (isLoading) return <Spinner kind="download" />;
   const url = links?.apps.apk;
   const sizeMb = apk ? (apk.size / 1024 / 1024).toFixed(1) : null;
   const updated = apk?.builtAt ? new Date(apk.builtAt).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
