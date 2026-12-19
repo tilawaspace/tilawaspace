@@ -347,6 +347,7 @@ fun NotificationPrefsScreen() {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SecurityScreen(openDelete: Boolean = false) {
     val nav = nav()
@@ -371,12 +372,13 @@ fun SecurityScreen(openDelete: Boolean = false) {
             val pwCur = rememberPasswordVisibility(); val pwNew = rememberPasswordVisibility()
             if (me.hasPassword && googleProof == null) {
                 OutlinedTextField(current, { current = it }, label = { Text(t(T4.currentPassword)) }, singleLine = true, visualTransformation = pwCur.transformation, trailingIcon = pwCur.trailing, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Each link on one line; they wrap as a whole onto the next line on narrow phones.
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                     // Linked to Google: no need to remember the old password.
                     if (me.googleLinked && GoogleAuth.available) TextButton(onClick = {
                         GoogleAuth.signIn { token, err -> if (token != null) { googleProof = token; error = null } else if (err != null) error = err }
-                    }) { Text(if (ar) "تأكيد بحساب Google بدلًا منها" else "Confirm with Google instead") }
-                    TextButton(onClick = { nav.push(Screen.ForgotPassword) }) { Text(if (ar) "نسيت كلمة المرور؟" else "Forgot password?") }
+                    }) { Text(if (ar) "تأكيد بحساب Google بدلًا منها" else "Confirm with Google instead", maxLines = 1) }
+                    TextButton(onClick = { nav.push(Screen.ForgotPassword) }) { Text(if (ar) "نسيت كلمة المرور؟" else "Forgot password?", maxLines = 1) }
                 }
             }
             if (googleProof != null) Text("✓ " + (if (ar) "تم التأكيد بحساب Google" else "Confirmed with Google"), color = Tilawa.colors.brand)
@@ -407,7 +409,13 @@ fun SecurityScreen(openDelete: Boolean = false) {
             note?.let { Text(it, color = Tilawa.colors.brand) }
             error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
             HorizontalDivider(color = Tilawa.colors.border)
-            TextButton(onClick = { deleting = true }) { Text(t(T4.deleteAccount), color = Tilawa.colors.danger) }
+            // Danger zone: what it does, then a clear red button.
+            SectionTitle(t(T4.deleteAccount))
+            Text(t(T4.deleteWarning), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(
+                onClick = { deleting = true }, modifier = Modifier.fillMaxWidth(),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Tilawa.colors.danger.copy(alpha = 0.6f)),
+            ) { Text(t(T4.deleteAccount), color = Tilawa.colors.danger, fontWeight = FontWeight.SemiBold) }
         }
     }
     if (deleting) {
