@@ -5,6 +5,7 @@ import { TV_MEDIA_EVENT } from "../../lib/tv";
 import { arabicDigits, ayahAudio, RECITERS, useSurahText } from "../../lib/quran";
 import type { Surah } from "../../lib/types";
 import { inRange, RangePicker, SURAH_RANGES, type RangeId } from "./shared";
+import { Halaqa } from "./Halaqa";
 
 /**
  * "Listen & repeat" with a teaching mushaf (al-Mushaf al-Muʿallim) — the sheikh is the child's choice:
@@ -65,6 +66,8 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   const [pos, setPos] = useState<Pos | null>(null);
   const [playing, setPlaying] = useState(false);
   const [yourTurn, setYourTurn] = useState(false);
+  // Who is reciting right now, for the teaching circle: the sheikh, or the children repeating after him.
+  const [phase, setPhase] = useState<"sheikh" | "kids">("sheikh");
   const [failed, setFailed] = useState(false);
   // Two players take turns: while one recites, the other already holds the next ayah, so it starts the
   // moment the first one has finished. A run of ayahs read straight through (no repeat, no pause) from a voice our server cuts
@@ -185,14 +188,22 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
     if (el !== cur()) return;
     const r = run.current;
     const p = live.current.pos;
+    // Recordings with children (Al-Minshawi, Al-Azazi): the sheikh reads the first part of each ayah and the
+    // children repeat it in the second part.
+    const s = live.current.surah;
+    const withKids = !!s && ["minshawi_kids", "azazi_kids"].includes(voiceFor(chosen, s).id);
+    let frac = 0;
     if (r && p) {
       const ms = el.currentTime * 1000;
       let k = 0;
       while (k + 1 < r.starts.length && r.starts[k + 1] <= ms + 80) k++;
       const ayah = r.first + k;
       if (ayah !== p.ayah) show({ ...p, ayah, ayahRound: 1 });
-      return;
-    }
+      const end = r.starts[k + 1] ?? (el.duration > 0 ? el.duration * 1000 : ms + 1);
+      frac = (ms - r.starts[k]) / Math.max(1, end - r.starts[k]);
+    } else if (el.duration > 0) frac = el.currentTime / el.duration;
+    const next = withKids && p && p.ayah > 0 && frac > 0.5 ? "kids" : "sheikh";
+    if (next !== phase) setPhase(next);
   };
 
   const begin = (at?: number) => {
@@ -368,6 +379,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
           {/* Who reads it (the chosen sheikh, or Al-Husary where he didn't record this surah). */}
           <p className="kt-voice">🎙️ {ar ? voice.ar : voice.en}{voice.id !== chosen.id && <small>{ar ? ` · هذه السورة غير مسجّلة بصوت ${chosen.ar}` : ` · not recorded by ${chosen.en}`}</small>}</p>
           <div className="kt-card kt-reader">
+            <Halaqa mode={yourTurn ? "kids" : playing ? phase : "idle"} />
             <p className="kt-ayah quran-font" dir="rtl" lang="ar">{line ?? "…"}</p>
             {status && <p className={`kt-status ${yourTurn ? "turn" : ""} ${failed ? "fail" : ""}`}>{status}</p>}
             <div className="kt-buttons">
