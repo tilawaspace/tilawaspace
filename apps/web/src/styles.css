@@ -2628,3 +2628,4 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tvapp .book-top .kt-back, .tvapp .book-brand { color: #f3d991; }
 .tvapp .ks-book { color: #fff; }
 .tvapp .ks-book small { color: #f3d991; }
+.book-nav .kids-btn { white-space: nowrap; }
