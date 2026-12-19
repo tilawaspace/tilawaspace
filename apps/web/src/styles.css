@@ -2715,8 +2715,9 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tv-promo-tile.t3 { background: linear-gradient(160deg, #5b8def, #2f5fc4); }
 .tv-promo-stand { width: 90px; height: 10px; margin-top: -2px; border-radius: 0 0 10px 10px; background: #15171c; box-shadow: 0 10px 0 -4px #2a2d34; }
 .tv-promo-badge { display: inline-flex; align-items: center; gap: 6px; background: #e8b23a; color: #3d2c00; font-weight: 800; font-size: .85rem; padding: 4px 12px; border-radius: 999px; }
-.tv-promo-features { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; text-align: start; }
-.tv-promo-features li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--text, #222) 4%, transparent); }
+.tv-promo-features { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tv-promo-features li { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px; border-radius: 16px; background: color-mix(in srgb, var(--text, #222) 4%, transparent); }
+.tv-promo-features li strong { font-size: .92rem; line-height: 1.35; }
 .tv-promo-features strong { display: block; font-size: .98rem; }
 .tv-promo-features small { display: block; color: var(--muted, #777); font-size: .82rem; }
 .tv-promo-platforms { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -2724,4 +2725,4 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tv-promo-chip small { font-weight: 600; opacity: .65; font-size: .75rem; }
 .tv-promo-chip.on { background: var(--brand, #0f5f4a); color: #fff; border-color: transparent; }
 .tv-promo-btn { display: inline-flex; align-items: center; gap: 8px; }
-@media (max-width: 560px) { .tv-promo-features { grid-template-columns: 1fr; } .tv-promo h2 { font-size: 1.35rem; } }
+@media (max-width: 560px) { .tv-promo-features { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tv-promo h2 { font-size: 1.35rem; } }
