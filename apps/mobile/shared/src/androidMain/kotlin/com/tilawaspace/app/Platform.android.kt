@@ -109,15 +109,16 @@ actual class AudioPlayer actual constructor() {
     private var exo: androidx.media3.exoplayer.ExoPlayer? = null
     private fun player(): androidx.media3.exoplayer.ExoPlayer = exo ?: androidx.media3.exoplayer.ExoPlayer.Builder(AndroidPlatform.context)
         .setLooper(android.os.Looper.getMainLooper())
+        .setLoadControl(androidx.media3.exoplayer.DefaultLoadControl.Builder()
+            .setBufferDurationsMs(30_000, 50_000, 500, 1_500)
+            .build())
         .setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(androidx.media3.common.C.USAGE_MEDIA).setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_SPEECH).build(), false)
-        // Keeps the CPU and Wi-Fi awake so a surah keeps playing with the screen off.
         .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)
         .build().also { p ->
             exo = p
             p.addListener(object : androidx.media3.common.Player.Listener {
                 override fun onMediaItemTransition(item: androidx.media3.common.MediaItem?, reason: Int) {
                     if (reason != androidx.media3.common.Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return
-                    // The prepared next track has started (no gap): it becomes the current one.
                     val url = item?.mediaId
                     while (p.currentMediaItemIndex > 0) p.removeMediaItem(0)
                     loaded = url; nextUrl = null
@@ -128,10 +129,17 @@ actual class AudioPlayer actual constructor() {
                     if (state == androidx.media3.common.Player.STATE_ENDED) finished(true)
                 }
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                    // The following track failing while this one ends: this one is done; the next is then
-                    // started on its own (and falls back to its other source if it fails again).
                     val d = p.duration
-                    if (nextUrl != null && d > 0 && p.currentPosition >= d - 800) { nextUrl = null; finished(true) } else finished(false)
+                    val pos = p.currentPosition
+                    if (nextUrl != null && d > 0 && pos < d - 800) {
+                        // The queued next track failed while the current one still plays: drop it
+                        // and let the current track finish, then the callback retries with fallback sources.
+                        while (p.mediaItemCount > p.currentMediaItemIndex + 1) p.removeMediaItem(p.mediaItemCount - 1)
+                        nextUrl = null
+                        p.prepare(); p.seekTo(pos); p.play()
+                        return
+                    }
+                    if (nextUrl != null && d > 0) { nextUrl = null; finished(true) } else finished(false)
                 }
             })
         }
