@@ -2737,3 +2737,15 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .sk-download .app-download-card { width: 100%; box-sizing: border-box; }
 .sk-download .app-download-card { justify-self: stretch; }
 .narrow.sk-download { width: 100%; box-sizing: border-box; }
+/* Story library skeleton (same shape as the shelf) */
+.ks-skel .kl-head { display: flex; align-items: center; gap: 12px; }
+.ks-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.ks-skel .ks-cats { overflow: hidden; flex-wrap: nowrap; }
+.ks-skel .ks-cats .sk { flex: none; }
+.ks-skel .ks-book { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.ks-skel-cover { width: 100%; aspect-ratio: 3 / 2; border-radius: 14px; }
+.ks-book-cover { background: #efe6d2; }
+.ks-book-cover img { background: #efe6d2; }
+.ks-skel .ks-skel-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 14px; }
+.ks-skel .ks-book .sk { display: block; }
+.tvapp .ks-skel .ks-cats .sk, .tvapp .ks-skel .ks-shelf .sk { --sk-base: rgba(255,255,255,.14); --sk-shine: rgba(255,255,255,.26); }

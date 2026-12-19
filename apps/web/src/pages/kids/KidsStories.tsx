@@ -49,7 +49,7 @@ export function KidsStories({ childId }: { childId: string }) {
   useEffect(() => { window.scrollTo({ top: 0 }); }, [open]);
 
   if (open) return <StoryBook story={open} ar={ar} cats={data?.categories ?? []} onClose={() => setOpen(null)} onDone={() => done(open.id)} />;
-  if (isLoading) return <div className="ks-loading"><span className="tv-spinner" /></div>;
+  if (isLoading) return <StoriesSkeleton />;
   if (isError || !data) return <div className="ks-loading"><p>{ar ? "تعذّر تحميل القصص" : "Couldn't load the stories"}</p><button className="kids-btn" onClick={() => refetch()}>{ar ? "إعادة المحاولة" : "Try again"}</button></div>;
 
   const shown = data.stories.filter((s) => cat === "all" || s.cat === cat);
@@ -201,6 +201,25 @@ function StoryBook({ story, ar, cats, onClose, onDone }: { story: Story; ar: boo
             : <button className="kids-btn" onClick={() => go(1)} autoFocus>{ar ? "التالي ←" : "Next →"}</button>}
         </div>
       )}
+    </section>
+  );
+}
+
+/** While the library loads: the shelf's own shape (header, categories, covers with titles), shimmering. */
+function StoriesSkeleton() {
+  return (
+    <section className="kids-stories ks-skel" aria-busy="true">
+      <div className="kl-head"><span className="sk" style={{ width: 54, height: 54, borderRadius: 16 }} /><div className="ks-skel-lines"><span className="sk" style={{ width: "40%", height: 22 }} /><span className="sk" style={{ width: "70%", height: 14 }} /></div></div>
+      <div className="ks-cats">{[70, 120, 130, 140, 170, 150].map((w, i) => <span key={i} className="sk" style={{ width: w, height: 44, borderRadius: 999 }} />)}</div>
+      <div className="ks-shelf">
+        {Array.from({ length: 10 }, (_, i) => (
+          <div key={i} className="ks-book">
+            <span className="sk ks-skel-cover" />
+            <span className="sk" style={{ width: "80%", height: 16 }} />
+            <span className="sk" style={{ width: "35%", height: 12 }} />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
