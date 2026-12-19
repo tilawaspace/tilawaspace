@@ -10,7 +10,7 @@ import { useI18n } from "../../lib/i18n";
  */
 interface StoryPage { ar: string; en: string; img: string }
 export interface Story {
-  id: string; cat: string; colors: [string, string]; cover: string;
+  id: string; cat: string; colors: [string, string]; cover: string; coverEn?: string;
   titleAr: string; titleEn: string; pages: StoryPage[];
   lessonAr: string; lessonEn: string; sourceAr: string; sourceEn: string;
   questions: Array<{ ar: string; en: string }>;
@@ -64,7 +64,7 @@ export function KidsStories({ childId }: { childId: string }) {
       <div className="ks-shelf">
         {shown.map((s) => (
           <button key={s.id} className="ks-book" onClick={() => setOpen(s)}>
-            <span className="ks-book-cover"><img src={s.cover} alt="" loading="lazy" />{read.has(s.id) && <span className="ks-read">⭐</span>}</span>
+            <span className="ks-book-cover"><img src={ar ? s.cover : s.coverEn ?? s.cover} alt="" loading="lazy" />{read.has(s.id) && <span className="ks-read">⭐</span>}</span>
             <strong>{ar ? s.titleAr : s.titleEn}</strong>
             <small>{ar ? `${s.pages.length} صفحات` : `${s.pages.length} pages`}</small>
           </button>
@@ -104,7 +104,7 @@ function StoryBook({ story, ar, cats, onClose, onDone }: { story: Story; ar: boo
       <div className="book-spread" key={i}>
         {i === 0 ? (
           <div className="book-cover">
-            <img src={story.cover} alt={ar ? story.titleAr : story.titleEn} />
+            <img src={ar ? story.cover : story.coverEn ?? story.cover} alt={ar ? story.titleAr : story.titleEn} />
             <div className="book-cover-info">
               <span className="book-cat">{cat ? (ar ? cat.ar : cat.en) : ""}</span>
               <h2>{ar ? story.titleAr : story.titleEn}</h2>

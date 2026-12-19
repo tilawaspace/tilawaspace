@@ -79,7 +79,7 @@ ART = {
       S("night", "hills", [(L, 600, 740, 0.55)], star11=True),
       S("desertday", "desert", [("well", 600, 700, 1.3), ("crowd", 960, 770, 0.55, "#6a4a3a")]),
       S("night", "none", [("wall", 600, 800, 1.9), (L, 600, 720, 0.8), ("lamp", 900, 600, 0.8)]),
-      S("day", "hills", [("wheat", 300, 700, 1.3), ("wheat", 880, 700, 1.2), ("cow", 600, 700, 0.8), ("palace", 600, 520, 0.5)]),
+      S("day", "hills", [("palace", 600, 520, 0.5), ("wheat", 120, 720, 1.1), ("wheat", 1080, 720, 1.1), ("cow", 300, 690, 0.6), ("cow", 470, 700, 0.6), ("cow", 740, 700, 0.6, False), ("cow", 900, 690, 0.6, False)]),
       S("sunset", "city", [(L, 600, 740, 0.85), ("crowd", 330, 770, 0.55, "#5a6a4a"), ("crowd", 900, 770, 0.55, "#6a5a7a")], back=["sparkles"]),
     ],
     "q": [("لماذا ألقى إخوة يوسف أخاهم في البئر؟", "Why did Yusuf's brothers throw him into the well?"), ("ماذا قال يوسف لإخوته حين عفا عنهم؟", "What did Yusuf say when he forgave his brothers?")],
@@ -87,7 +87,7 @@ ART = {
   "ayyub": {
     "cover": S("dawn", "hills", [(L, 600, 720, 0.85), ("spring", 900, 720, 0.7), ("plant", 300, 720, 1.2)], back=["sparkles"]),
     "pages": [
-      S("day", "hills", [("sheep", 250, 700, 1), ("sheep", 420, 720, 0.9), ("sheep", 980, 710, 1), (L, 700, 720, 0.8)]),
+      S("day", "hills", [("sheep", 180, 700, 0.9), ("sheep", 330, 720, 0.8), ("sheep", 1060, 710, 0.9), (L, 640, 720, 0.8), ("child", 800, 740, 0.75), ("child", 900, 740, 0.7, True), ("child", 480, 740, 0.7)]),
       S("storm", "hills", [(L, 600, 730, 0.75)], over=["rain"]),
       S("night", "hills", [(L, 600, 730, 0.8), ("hands", 600, 380, 0.5)], back=["stars"]),
       S("dawn", "hills", [("spring", 820, 720, 0.9), (L, 450, 720, 0.8), ("plant", 1050, 720, 1.1), ("plant", 160, 720, 1)], back=["rays", "sparkles"]),
@@ -202,10 +202,10 @@ ART = {
     "q": [("لماذا بكى الجمل؟", "Why was the camel crying?"), ("ما حقّ الحيوان علينا؟", "What do we owe the animals we keep?")],
   },
   "anas": {
-    "cover": S("day", "city", [(L, 520, 740, 0.8), ("child", 760, 760, 1)]),
+    "cover": S("day", "city", [(L, 520, 740, 0.8), (L, 760, 760, 0.55)]),
     "pages": [
-      S("day", "city", [(L, 520, 740, 0.8), ("child", 760, 760, 1)]),
-      S("sunset", "city", [(L, 600, 740, 0.75), ("child", 800, 760, 0.9), ("heart", 690, 330, 0.5)], back=["sparkles"]),
+      S("day", "city", [(L, 520, 740, 0.8), (L, 760, 760, 0.55)]),
+      S("sunset", "city", [(L, 600, 740, 0.75), (L, 800, 760, 0.52), ("heart", 700, 300, 0.5)], back=["sparkles"]),
       S("day", "garden", [(L, 600, 740, 0.8), ("child", 360, 760, 0.85), ("child", 840, 760, 0.85, True), ("child", 980, 760, 0.75)]),
     ],
     "q": [("كم سنة خدم أنسٌ النبيَّ ﷺ؟", "How many years did Anas serve the Prophet ﷺ?"), ("كيف كان النبي ﷺ يعامل الأطفال؟", "How did the Prophet ﷺ treat children?")],

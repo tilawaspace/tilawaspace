@@ -132,7 +132,7 @@ internal fun KidsStoriesCorner(childId: String) {
                     Modifier.fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(14.dp)).background(Color(0xFFE9DCC0))
                         .border(width = 3.dp, color = Green, shape = RoundedCornerShape(14.dp)),
                 ) {
-                    AsyncImage(storyImage(s.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    AsyncImage(storyImage(if (ar || s.coverEn.isBlank()) s.cover else s.coverEn), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     if (s.id in read) Text("⭐", fontSize = 14.sp, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).clip(CircleShape).background(Color.White).padding(4.dp))
                 }
                 Text(if (ar) s.titleAr else s.titleEn, color = Color(0xFF3D2C00), fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 2)
@@ -221,7 +221,7 @@ private fun BookCover(story: KidsStory, ar: Boolean, category: String, wide: Boo
             Button(onClick = onStart, colors = ButtonDefaults.buttonColors(containerColor = Green)) { Text(if (ar) "ابدأ القراءة 📖" else "Start reading 📖", fontWeight = FontWeight.Bold) }
         }
     }
-    val img: @Composable (Modifier) -> Unit = { m -> AsyncImage(storyImage(story.cover), null, m.aspectRatio(1.5f), contentScale = ContentScale.Crop) }
+    val img: @Composable (Modifier) -> Unit = { m -> AsyncImage(storyImage(if (ar || story.coverEn.isBlank()) story.cover else story.coverEn), null, m.aspectRatio(1.5f), contentScale = ContentScale.Crop) }
     if (wide) Row(verticalAlignment = Alignment.CenterVertically) { img(Modifier.weight(1.35f)); info(Modifier.weight(1f)) }
     else Column { img(Modifier.fillMaxWidth()); info(Modifier.fillMaxWidth()) }
 }

@@ -40,6 +40,8 @@ async function draw(spec, opts, name) {
 }
 for (const s of src.stories) {
   s.cover = await draw(s.coverArt, { cover: true, title: s.titleAr, subtitle: cats[s.cat].ar }, `${s.id}-0`);
+  // The English book's cover: its own title, left to right.
+  s.coverEn = await draw(s.coverArt, { cover: true, title: s.titleEn, subtitle: cats[s.cat].en, en: true }, `${s.id}-0-en`);
   delete s.coverArt;
   for (let i = 0; i < s.pages.length; i++) {
     s.pages[i].img = await draw(s.pages[i].art, {}, `${s.id}-${i + 1}`);

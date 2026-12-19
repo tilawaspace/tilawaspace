@@ -192,7 +192,7 @@ const OVERLAYS = { rain: () => rain(), stars: () => stars(60, 0.9), sparkles: ()
 
 /* ---------------- the page ---------------- */
 // spec: { sky, ground, river?, road?, star11?, items: [[name, x, y, s, ...args]], over: [names], fg? }
-export function scene(spec, { title = "", subtitle = "", cover = false } = {}) {
+export function scene(spec, { title = "", subtitle = "", cover = false, en = false } = {}) {
   uid = 0;
   let body = sky(spec.sky);
   for (const o of spec.back ?? []) body += OVERLAYS[o]?.() ?? "";
@@ -212,9 +212,11 @@ export function scene(spec, { title = "", subtitle = "", cover = false } = {}) {
   let coverBand = "";
   if (cover) {
     coverBand = `<rect y="${H - 210}" width="${W}" height="210" fill="url(#cb)"/><defs><linearGradient id="cb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".45" stop-color="#062a20" stop-opacity=".72"/><stop offset="1" stop-color="#062a20" stop-opacity=".92"/></linearGradient></defs>`
-      + `<text x="${W / 2}" y="${H - 112}" text-anchor="middle" font-family="Amiri, serif" font-size="64" font-weight="700" fill="#fff" direction="rtl">${esc(title).replace(/\s*ﷺ/g, "")}</text>`
+      + (en
+        ? `<text x="${W / 2}" y="${H - 112}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="${title.length > 34 ? 46 : 56}" font-weight="700" fill="#fff">${esc(title).replace(/\s*ﷺ/g, "")}</text>`
+        : `<text x="${W / 2}" y="${H - 112}" text-anchor="middle" font-family="Amiri, serif" font-size="64" font-weight="700" fill="#fff" direction="rtl">${esc(title).replace(/\s*ﷺ/g, "")}</text>`)
       + `<text x="${W / 2}" y="${H - 64}" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="26" fill="#f3d991">${esc(subtitle)}</text>`
-      + `<g transform="translate(40 40)"><rect width="250" height="54" rx="27" fill="#0f5f4a" opacity=".92"/><text x="125" y="36" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="24" font-weight="700" fill="#f3d991">قصص مجتمع تلاوة</text></g>`;
+      + `<g transform="translate(40 40)"><rect width="250" height="54" rx="27" fill="#0f5f4a" opacity=".92"/><text x="125" y="36" text-anchor="middle" font-family="IBM Plex Sans Arabic, sans-serif" font-size="24" font-weight="700" fill="#f3d991">${en ? "TilawaSpace Stories" : "قصص مجتمع تلاوة"}</text></g>`;
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${grain}</defs>${body}<rect width="${W}" height="${H}" fill="url(#vig)"/><rect width="${W}" height="${H}" filter="url(#grain)"/>${coverBand}${cover ? "" : mark}${cover ? `<g opacity=".7"><text x="${W - 40}" y="70" text-anchor="end" font-family="IBM Plex Sans Arabic, sans-serif" font-size="24" font-weight="700" fill="#fff">TilawaSpace</text></g>` : ""}</svg>`;
 }

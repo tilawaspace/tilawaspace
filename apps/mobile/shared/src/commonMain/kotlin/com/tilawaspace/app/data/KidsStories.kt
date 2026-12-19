@@ -15,7 +15,7 @@ data class StoryQuestion(val ar: String, val en: String)
 
 @Serializable
 data class KidsStory(
-    val id: String, val cat: String, val colors: List<String>, val cover: String,
+    val id: String, val cat: String, val colors: List<String>, val cover: String, val coverEn: String = "",
     val titleAr: String, val titleEn: String, val pages: List<StoryPage>,
     val lessonAr: String, val lessonEn: String, val sourceAr: String, val sourceEn: String,
     val questions: List<StoryQuestion> = emptyList(),
