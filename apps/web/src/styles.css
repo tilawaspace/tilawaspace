@@ -2519,10 +2519,10 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tvapp .tv-teacher .kl-voices { grid-template-columns: repeat(5, 1fr); }
 
 /* ── Kids: stories ── */
-.kids-feature-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.kids-feature-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; max-width: 960px; margin: 0 auto 18px; }
 .kids-feature-tiles .kids-listen-tile { margin: 0; }
 .kids-stories-tile { background: linear-gradient(135deg, #8a5a9e, #6b4aa8) !important; box-shadow: 0 5px 0 #4a2f7a !important; }
-.kids-stories { display: flex; flex-direction: column; gap: 14px; }
+.kids-stories { display: flex; flex-direction: column; gap: 14px; max-width: 960px; margin: 0 auto; width: 100%; }
 .ks-loading { display: grid; place-items: center; gap: 10px; padding: 40px; }
 .ks-cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .ks-cats button { flex: none; border: 2px solid #0000001a; background: #fff; color: #3d2c00; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; }
