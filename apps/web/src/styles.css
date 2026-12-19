@@ -2617,9 +2617,13 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .book-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 @media (min-width: 900px) {
   /* An open book: the picture on one side, the text on the other. */
-  .book-spread:has(.book-picture) { grid-template-columns: 1.35fr 1fr; }
-  .book-spread .book-paper { display: flex; flex-direction: column; justify-content: center; border-inline-start: 2px solid #e6d7b6; box-shadow: inset 12px 0 18px -14px rgba(80,50,0,.35); }
-  .book-cover { display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; }
+  /* The text comes first in the reading direction: on the right in Arabic, on the left in English; the picture beside it. */
+  .book-spread:has(.book-picture) { grid-template-columns: 1fr 1.35fr; }
+  .book-spread .book-picture { order: 2; }
+  .book-spread .book-paper { display: flex; flex-direction: column; justify-content: center; border-inline-end: 2px solid #e6d7b6; box-shadow: inset -12px 0 18px -14px rgba(80,50,0,.35); }
+  [dir="rtl"] .book-spread .book-paper { box-shadow: inset 12px 0 18px -14px rgba(80,50,0,.35); }
+  .book-cover { display: grid; grid-template-columns: 1fr 1.35fr; align-items: center; }
+  .book-cover > :first-child { order: 2; }
 }
 .tvapp .book { max-width: 1500px; }
 .tvapp .book-text { font-size: 2rem; }
