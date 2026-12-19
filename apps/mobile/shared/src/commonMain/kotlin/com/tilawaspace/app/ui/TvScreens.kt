@@ -95,13 +95,13 @@ fun TvHomeScreen() {
                 Spacer(Modifier.width(16.dp))
                 // Back to "Who's using?" (another child, or a guest).
                 Surface(color = Color.White, shape = CircleShape, modifier = Modifier.tvClickable(CircleShape) { nav.resetToMain() }) {
-                    Text(if (ar) "👥 تبديل المستخدم" else "👥 Switch user", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A), modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
+                    Text(if (ar) "تبديل المستخدم" else "Switch user", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A), modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
                 }
                 Spacer(Modifier.width(16.dp))
                 Surface(
                     color = Color.White, shape = CircleShape,
                     modifier = Modifier.tvClickable(CircleShape) { AppState.setLang(if (ar) "en" else "ar") },
-                ) { Text(if (ar) "🌐 English" else "🌐 العربية", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A), modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)) }
+                ) { Text(if (ar) "English" else "العربية", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A), modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)) }
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 TvCard(
@@ -313,12 +313,12 @@ fun TvProfilesScreen() {
                     }
                     item {
                         TvProfile(if (ar) "ضيف" else "Guest", ar, if (parentName == null || last == "guest") focusFirst else null, {
-                            Box(Modifier.size(132.dp).background(Color(0xFFE8B23A), CircleShape), contentAlignment = Alignment.Center) { Text("📖", fontSize = 56.sp) }
+                            Box(Modifier.size(132.dp).background(Color(0xFFE8B23A), CircleShape), contentAlignment = Alignment.Center) { KidIcon("mushaf", 96.dp) }
                         }, sub = if (ar) "المصحف المعلّم والقرآن" else "Teaching mushaf & Quran") { pick("guest") { nav.push(Screen.TvHome) } }
                     }
                     if (parentName == null) item {
                         TvProfile(if (ar) "تسجيل الدخول" else "Sign in", ar, null, {
-                            Box(Modifier.size(132.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) { Text("📱", fontSize = 56.sp) }
+                            Box(Modifier.size(132.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) { androidx.compose.material3.Icon(PhF.DeviceMobile, null, tint = Color.White, modifier = Modifier.size(64.dp)) }
                         }, sub = if (ar) "بالـ QR من هاتفك" else "With a QR from your phone") { nav.push(Screen.TvSignIn) }
                     }
                 }
