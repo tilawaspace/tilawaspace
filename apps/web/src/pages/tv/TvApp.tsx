@@ -81,7 +81,7 @@ function WhoIsUsing() {
             </button>
           ))}
           <button ref={focusId === "guest" ? first : undefined} className="tv-profile" onClick={() => pick("guest", "/tv-app/home")}>
-            <span className="tv-profile-pic tv-pic-guest"><KidIcon name="mushaf" size={110} /></span>
+            <span className="tv-profile-pic tv-pic-guest"><GuestAvatar /></span>
             <strong>{ar ? "ضيف" : "Guest"}</strong>
             <small>{ar ? "المصحف المعلّم والقرآن" : "Teaching mushaf & Quran"}</small>
           </button>
@@ -255,6 +255,28 @@ function QrSvg({ rows }: { rows: string[] }) {
     <svg className="tv-qr" viewBox={`0 0 ${n + q * 2} ${n + q * 2}`} shapeRendering="crispEdges" role="img" aria-label="QR">
       <rect width="100%" height="100%" fill="#fff" />
       <path d={d} fill="#10231c" />
+    </svg>
+  );
+}
+
+/** The guest profile: a faceless figure (anyone in the family) with an open mushaf — no account needed. */
+function GuestAvatar() {
+  return (
+    <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden>
+      <defs>
+        <linearGradient id="ga-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f3c65a" /><stop offset="1" stopColor="#d9962e" /></linearGradient>
+        <linearGradient id="ga-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fffaf0" /><stop offset="1" stopColor="#f1e3c4" /></linearGradient>
+      </defs>
+      <rect width="120" height="120" fill="url(#ga-bg)" />
+      <path d="M8 34C20 14 40 6 60 6s40 8 52 28C96 24 78 20 60 20S24 24 8 34z" fill="#fff" opacity=".22" />
+      <circle cx="60" cy="46" r="19" fill="url(#ga-body)" />
+      <path d="M22 120c0-26 17-44 38-44s38 18 38 44z" fill="url(#ga-body)" />
+      <g transform="translate(60 98)">
+        <path d="M0-12C-8-18-18-19-28-17v20C-18 1-8 2 0 8z" fill="#0f6f52" />
+        <path d="M0-12C8-18 18-19 28-17v20C18 1 8 2 0 8z" fill="#11805e" />
+        <path d="M0-12V8" stroke="#e2b54e" strokeWidth="2.5" />
+        <path d="M-22-10c5-1 11 0 16 2M-22-4c5-1 11 0 16 2M6-8c5-2 11-3 16-2M6-2c5-2 11-3 16-2" stroke="#bfe8d4" strokeWidth="1.8" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }

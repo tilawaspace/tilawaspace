@@ -21,7 +21,7 @@ import { ThemeMenu, ThemeSegmented } from "./ThemeMenu";
 import { trackPage } from "../lib/firebase";
 import { usePushMessages } from "./PushPrompt";
 import { useCallback } from "react";
-import { Coins,
+import { Television, Coins,
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
   GraduationCap, House, Lightbulb, Mosque, ListChecks, HandsPraying, Microphone, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, MagnifyingGlass, X, Translate, type Icon,
 } from "@phosphor-icons/react";
@@ -102,6 +102,8 @@ export function Layout() {
     { to: "/my-adhan", icon: Microphone, label: "nav.myAdhan", show: !!user },
     { to: "/institutions", icon: Buildings, label: "nav.institutions" },
     { to: "/zakat", icon: Coins, label: "nav.zakat" },
+    // The TV version (also to try it on a computer): website menu only.
+    { to: "/tv-app", icon: Television, label: "nav.tv" },
     { to: "/opportunities", icon: Lightbulb, label: "nav.opportunities" },
     { to: "/review", icon: Headphones, label: "nav.review", show: !!user },
     { to: "/messages", icon: ChatsCircle, label: "nav.messages", show: !!user },
