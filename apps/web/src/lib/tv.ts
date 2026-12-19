@@ -7,15 +7,26 @@
 const TV_UA = /Web0S|webOS|Tizen|SMART-TV|SmartTV|SmartHub|GoogleTV|Android TV|AFT[A-Z]|BRAVIA|NetCast|HbbTV|VIDAA|CrKey/i;
 const KEY = "tilawa.tvMode";
 
-/** True on a TV (its browser or our packaged TV app), or once a page of the TV app was opened. */
+/** A real TV: a TV browser, or the LG / Samsung package (which shows the site in its frame). */
+export function isTvDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  let framed = false;
+  try { framed = window.parent !== window; } catch { framed = true; }
+  return TV_UA.test(navigator.userAgent) || framed;
+}
+
 export function isTv(): boolean {
   if (typeof window === "undefined") return false;
   if (window.location.pathname.startsWith("/tv-app")) return true;
-  try { if (localStorage.getItem(KEY) === "1") return true; } catch { /* ignore */ }
-  return TV_UA.test(navigator.userAgent);
+  if (isTvDevice()) return true;
+  // Only a real TV is remembered as one. A computer that opened the TV version once keeps no trace of it
+  // (older versions remembered every device — that flag is cleared here).
+  try { if (localStorage.getItem(KEY) === "1") localStorage.removeItem(KEY); } catch { /* ignore */ }
+  return false;
 }
 
 export function rememberTv() {
+  if (!isTvDevice()) return;
   try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ }
 }
 
@@ -76,6 +87,8 @@ export function installTvNavigation(onBack: () => void) {
   installed = true;
   rememberTv();
   document.documentElement.classList.add("tv-mode");
+  // The pointer is hidden only on a real TV (a computer trying the TV version keeps its mouse).
+  if (isTvDevice()) document.documentElement.classList.add("tv-device");
   // Inside the Samsung package's frame: tell the package the app is up (else it opens the site directly).
   if (window.parent !== window) { try { window.parent.postMessage({ type: "tilawa-ready" }, "*"); } catch { /* ignore */ } }
   // Samsung: the media keys reach the page only once asked for.

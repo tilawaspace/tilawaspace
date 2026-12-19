@@ -2385,7 +2385,7 @@ html[dir] input.code-input::placeholder { text-align: center; }
 .tv-link input.tv-link-code { text-align: center !important; }
 
 /* ===== TV app (LG webOS, Samsung Tizen, TV browsers) — sized from the screen width, driven by the remote ===== */
-html.tv-mode { cursor: none; }
+html.tv-device { cursor: none; }
 html.tv-mode :focus-visible, html.tv-mode :focus { outline: 0.25rem solid #e8b23a; outline-offset: 0.2rem; }
 .tvapp { min-height: 100vh; font-size: max(16px, 1.25vw); color: #3d2c00; background: linear-gradient(135deg, #fff6dd, #e6f4ee); }
 .tvapp button, .tvapp a { font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
