@@ -1568,7 +1568,7 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .kl-surah span { color: #777; font-weight: 600; }
 .kl-surah .kl-turn { color: #1f8a74; }
 .kl-surah .kl-voice { color: #8a5a00; font-size: 0.85rem; }
-.kl-voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.kl-voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .kl-voice-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; padding: 10px 12px; border-radius: 16px; border: 2px solid #0000001a; background: #fffbf0; color: #3d2c00; cursor: pointer; font: inherit; }
 .kl-voice-btn strong { font-size: 0.98rem; }
 .kl-voice-btn small { color: #8a5a00; font-size: 0.8rem; line-height: 1.4; }
@@ -2797,3 +2797,8 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 /* Stories on a TV: the open book always fits the screen's height (heights divided by the page zoom, --tvz). */
 .tvapp .tv-stories .book { max-width: min(1500px, calc((100vh / var(--tvz, 1) - 270px) * 2.9)); }
 .tvapp .tv-stories .book-text { font-size: clamp(1.15rem, calc(3.7vh / var(--tvz, 1)), 2.2rem); line-height: 1.9; }
+/* TV focus on the voice / range / surah cards: the gold ring sits inside the card's own edge (no growing past
+   the row or touching its neighbours), with a soft glow. */
+html.tv-mode .kl-voice-btn:focus, html.tv-mode .kl-surah-btn:focus, html.tv-mode .range-picker button:focus, html.tv-mode .ks-cats button:focus {
+  outline: 0.22rem solid #e8b23a; outline-offset: -0.22rem; transform: none; box-shadow: 0 0 0 0.35rem rgba(232,178,58,.28);
+}
