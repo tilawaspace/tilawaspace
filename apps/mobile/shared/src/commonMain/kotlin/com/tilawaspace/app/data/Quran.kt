@@ -257,6 +257,13 @@ object QuranPlayer {
         if (_playing.value && playingUrl != null && playingUrl != url) _playing.value = false
     }
 
+    /** A post's audio is about to play: the recitation stops being "playing" at once (no ayah follows). */
+    fun yieldTo(otherUrl: String) {
+        if (otherUrl == url) return
+        _playing.value = false
+        sharedAudio.setNext(null)
+    }
+
     fun lastRead(): Pair<Int, Int>? = AppState.pref("lastRead")?.split(":")?.let { p ->
         val s = p.getOrNull(0)?.toIntOrNull(); val a = p.getOrNull(1)?.toIntOrNull()
         if (s != null && a != null && s in 1..114) s to a else null
@@ -274,7 +281,7 @@ object NowPlaying {
     private val _visible = MutableStateFlow<Map<String, Int>>(emptyMap())
     val visible: StateFlow<Map<String, Int>> = _visible
 
-    fun started(url: String, title: String) { _title.value = title; MediaInfo.post(title) }
+    fun started(url: String, title: String) { _title.value = title; QuranPlayer.yieldTo(url); MediaInfo.post(title) }
     fun shown(url: String) { _visible.value = _visible.value + (url to ((_visible.value[url] ?: 0) + 1)) }
     fun hidden(url: String) {
         val n = (_visible.value[url] ?: 1) - 1

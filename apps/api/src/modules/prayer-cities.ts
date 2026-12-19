@@ -46,14 +46,17 @@ const HANAFI = new Set(["PK", "IN", "BD", "AF"]);
 /** North Africa: Fajr 18°, Isha 17° (as the ministries publish). */
 const MAGHREB = new Set(["MA", "DZ", "TN", "MR"]);
 
-function paramsFor(country: string): { params: CalculationParameters; method: string } {
+export function paramsFor(country: string): { params: CalculationParameters; method: string } {
   if (MAGHREB.has(country)) {
     const p = CalculationMethod.Other();
     p.fajrAngle = 18; p.ishaAngle = 17;
     return { params: p, method: "Maghreb" };
   }
   const m = METHOD_BY_COUNTRY[country] ?? "MuslimWorldLeague";
-  return { params: (CalculationMethod[m] as () => CalculationParameters)(), method: m };
+  const params = (CalculationMethod[m] as () => CalculationParameters)();
+  // Dhuhr at the sun's zenith, as the mosques' calendars give it (the library adds a minute by default).
+  params.methodAdjustments = { ...params.methodAdjustments, dhuhr: 0 };
+  return { params, method: m };
 }
 
 export interface PrayerCity {
@@ -91,6 +94,29 @@ export function prayerCities(): PrayerCity[] {
   cities = out;
   bySlug = new Map(out.map((c) => [`${c.country.toLowerCase()}/${c.slug}`, c]));
   return out;
+}
+
+/**
+ * The calculation the mosques around a point follow: the country of the nearest listed city (within
+ * ~400 km), so a phone's location in Cairo gets Egypt's method like the Cairo page does.
+ */
+const pointCountry = new Map<string, string | null>();
+export function paramsForPoint(lat: number, lng: number): { params: CalculationParameters; method: string } | null {
+  const key = `${lat.toFixed(1)},${lng.toFixed(1)}`;
+  let country = pointCountry.get(key);
+  if (country === undefined) {
+    let best: PrayerCity | null = null;
+    let bestD = Infinity;
+    const k = Math.cos((lat * Math.PI) / 180);
+    for (const c of prayerCities()) {
+      const d = (c.lat - lat) ** 2 + ((c.lng - lng) * k) ** 2;
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    country = best && Math.sqrt(bestD) * 111 < 400 ? best.country : null;
+    pointCountry.set(key, country);
+    if (pointCountry.size > 5000) pointCountry.delete(pointCountry.keys().next().value as string);
+  }
+  return country ? paramsFor(country) : null;
 }
 
 export function findPrayerCity(country: string, slug: string): PrayerCity | undefined {

@@ -177,9 +177,15 @@ fun MainScreen() {
             val loadedUrl by sharedAudio.loadedUrl.collectAsState()
             val onScreen by NowPlaying.visible.collectAsState()
             val postTitle by NowPlaying.title.collectAsState()
+            val nowUrl by sharedAudio.playingUrl.collectAsState()
+            // Another audio (a post, a message) took over the player: the Quran is no longer playing.
+            LaunchedEffect(nowUrl) { QuranPlayer.syncWith(nowUrl) }
             val postUrl = loadedUrl?.takeIf { it != QuranPlayer.url }
+            val postPlaying = postUrl != null && nowUrl == postUrl
+            // A post playing: its own bar when its card is off screen, never the Quran bar (wrong title and
+            // buttons). Once it is paused or over, the Quran bar comes back, paused, to carry on from there.
             if (postUrl != null && postUrl !in onScreen) PostAudioBar(postUrl, postTitle)
-            else quranNow?.let { c ->
+            else if (!postPlaying) quranNow?.let { c ->
                 PlayerBar(c.surah, if (c.basmala) 0 else c.ayah, quranPlaying, quranFailed, insetBottom = false, offlineMissing = quranMissing) {
                     nav.push(Screen.Surah(c.surah, if (c.basmala) 1 else c.ayah))
                 }

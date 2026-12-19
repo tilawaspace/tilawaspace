@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { paramsForPoint } from "./prayer-cities.js";
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Qibla, type CalculationParameters } from "adhan";
 import { SURAHS, getSurah } from "../data/surahs.js";
 import { AZKAR } from "../data/azkar.js";
@@ -68,8 +69,12 @@ utilitiesRouter.get("/utilities/prayer-times", (req, res) => {
   const lat = city?.lat ?? q.lat ?? CITIES[0].lat;
   const lng = city?.lng ?? q.lng ?? CITIES[0].lng;
   const tz = city?.tz ?? q.tz ?? "UTC";
-  const methodName = q.method && METHODS[q.method] ? q.method : (city?.method ?? "MuslimWorldLeague");
-  const params = METHODS[methodName]();
+  // The method asked for, the city's, or the one the country around the point follows (Egypt's in Cairo).
+  const local = !(q.method && METHODS[q.method]) && !city ? paramsForPoint(lat, lng) : null;
+  const methodName = local ? local.method : q.method && METHODS[q.method] ? q.method : (city?.method ?? "MuslimWorldLeague");
+  const params = local ? local.params : METHODS[methodName]();
+  // Dhuhr at the sun's zenith, as the mosques' calendars give it (the library adds a minute by default).
+  params.methodAdjustments = { ...params.methodAdjustments, dhuhr: 0 };
   params.madhab = q.madhab === "hanafi" ? Madhab.Hanafi : Madhab.Shafi;
 
   // Use the calendar date in the target timezone.

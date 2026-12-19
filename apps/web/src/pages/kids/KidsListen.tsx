@@ -66,8 +66,8 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   const [playing, setPlaying] = useState(false);
   const [yourTurn, setYourTurn] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Two players take turns: while one recites, the other already holds the next ayah, so it starts as the
-  // first one ends. A run of ayahs read straight through (no repeat, no pause) from a voice our server cuts
+  // Two players take turns: while one recites, the other already holds the next ayah, so it starts the
+  // moment the first one has finished. A run of ayahs read straight through (no repeat, no pause) from a voice our server cuts
   // from whole-surah recordings plays as one continuous file instead: no break at all between ayahs.
   const elA = useRef<HTMLAudioElement>(null);
   const elB = useRef<HTMLAudioElement>(null);
@@ -78,10 +78,8 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   /** The continuous run being played: its first and last ayah and when each ayah starts in it (ms). */
   const run = useRef<{ first: number; last: number; starts: number[] } | null>(null);
   const noRun = useRef(false);
-  /** What the idle player holds (a position key), and whether this ayah was already handed over early. */
+  /** What the idle player holds (a position key). */
   const ready = useRef<string | null>(null);
-  const handed = useRef(false);
-  const handTimer = useRef<number | null>(null);
   const playId = useRef(0);
   const urlIndex = useRef(0);
   const turnTimer = useRef<number | null>(null);
@@ -109,7 +107,6 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   const clearTurn = () => { if (turnTimer.current) { clearTimeout(turnTimer.current); turnTimer.current = null; } setYourTurn(false); };
 
   const keyOf = (p: Pos) => `${live.current.surah}:${p.ayah}:${p.ayahRound}:${p.rangeRound}`;
-  const clearHand = () => { if (handTimer.current) { clearTimeout(handTimer.current); handTimer.current = null; } };
   /** Straight through, no repeat and no pause: one continuous file (voices cut by our server). */
   const continuous = () => {
     const s = live.current.surah;
@@ -122,8 +119,6 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   const playAyah = (p: Pos) => {
     const s = live.current.surah;
     if (!s) return;
-    clearHand();
-    handed.current = false;
     run.current = null;
     const o = idle();
     if (o && ready.current === keyOf(p) && o.getAttribute("src")) {
@@ -159,7 +154,6 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
     const s = live.current.surah;
     if (!s || !cur()) return;
     clearTurn();
-    clearHand();
     setFailed(false);
     const id = ++playId.current;
     if (!continuous()) { playAyah(p); return; }
@@ -172,7 +166,6 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
       if (id !== playId.current) return;
       idle()?.pause();
       ready.current = null;
-      handed.current = false;
       const el = cur()!;
       run.current = { first: p.ayah, last, starts };
       show(p);
@@ -186,7 +179,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
     }
   };
 
-  /** In a continuous run: which ayah is being recited now. Ayah by ayah: hand over to the next one early. */
+  /** In a continuous run: which ayah is being recited now. */
   const onTime = (e: React.SyntheticEvent<HTMLAudioElement>) => {
     const el = e.currentTarget;
     if (el !== cur()) return;
@@ -200,21 +193,6 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
       if (ayah !== p.ayah) show({ ...p, ayah, ayahRound: 1 });
       return;
     }
-    // Start the next ayah a moment before this one ends, so the player's start-up time leaves no gap.
-    if (handed.current || handTimer.current || live.current.pauseOn || !p) return;
-    const left = (el.duration - el.currentTime) / (el.playbackRate || 1);
-    if (!isFinite(left) || left > 0.6) return;
-    const up = after(p);
-    if (!up || ready.current !== keyOf(up)) return;
-    if (up.ayah !== 0 && continuous()) return; // what follows plays as one continuous file
-    const o = idle();
-    if (!o || o.readyState < 3) return;
-    handTimer.current = window.setTimeout(() => {
-      handTimer.current = null;
-      if (cur() !== el || live.current.pos !== p) return;
-      handed.current = true;
-      playAyah(up);
-    }, Math.max(0, (left - 0.08) * 1000));
   };
 
   const begin = (at?: number) => {
@@ -246,7 +224,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
     setPlaying(false);
   };
   const onEnded = (e: React.SyntheticEvent<HTMLAudioElement>) => {
-    if (e.currentTarget !== cur() || handed.current) return; // the previous ayah finishing after an early hand-over
+    if (e.currentTarget !== cur()) return;
     const { pauseOn: wait, pos: p } = live.current;
     if (wait && p && p.ayah > 0) {
       const ms = Math.min(20_000, Math.max(1500, (audio.current?.duration || 3) * 1000));
@@ -282,7 +260,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
     } else begin();
   };
   const stop = () => {
-    clearTurn(); clearHand(); playId.current++;
+    clearTurn(); playId.current++;
     for (const el of [elA.current, elB.current]) el?.pause();
     run.current = null; ready.current = null;
     setPos(null); setPlaying(false); setFailed(false);
@@ -310,7 +288,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
     });
   }, [meta, pos, t, voice.ar]);
 
-  useEffect(() => () => { elA.current?.pause(); elB.current?.pause(); if (turnTimer.current) clearTimeout(turnTimer.current); clearHand(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { elA.current?.pause(); elB.current?.pause(); if (turnTimer.current) clearTimeout(turnTimer.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // A TV remote's media keys (LG, Samsung): play/pause/stop the sheikh.
   const keys = useRef({ toggle, stop });
   keys.current = { toggle, stop };
