@@ -45,7 +45,6 @@ object Prayer {
     }
 
     private fun clearLabels() { AppState.setPref("prayer.label.ar", null); AppState.setPref("prayer.label.en", null) }
-    }
 
     fun setCity(c: City, lang: String) {
         AppState.setPref("prayer.city", c.id)
