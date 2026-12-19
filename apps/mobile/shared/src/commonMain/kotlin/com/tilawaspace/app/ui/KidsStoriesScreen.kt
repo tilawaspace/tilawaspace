@@ -37,7 +37,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -107,12 +106,11 @@ internal fun KidsStoriesCorner(childId: String) {
     }
     val f = file
     if (f == null) {
+        if (!failed) { StoriesSkeleton(); return }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            if (failed) {
-                Text(if (ar) "تعذّر تحميل القصص — تأكد من الإنترنت" else "Couldn't load the stories — check the internet", color = Ink)
-                Spacer(Modifier.height(10.dp))
-                Button(onClick = { retry++ }, colors = ButtonDefaults.buttonColors(containerColor = Green)) { Text(if (ar) "إعادة المحاولة" else "Try again") }
-            } else CircularProgressIndicator(color = Green)
+            Text(if (ar) "تعذّر تحميل القصص — تأكد من الإنترنت" else "Couldn't load the stories — check the internet", color = Ink)
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = { retry++ }, colors = ButtonDefaults.buttonColors(containerColor = Green)) { Text(if (ar) "إعادة المحاولة" else "Try again") }
         }
         return
     }
@@ -286,3 +284,34 @@ private fun BookCover(story: KidsStory, ar: Boolean, category: String, wide: Boo
 
 /** "٣ صفحات" for 3–10, "١٣ صفحة" from 11 (Arabic counting). */
 private fun pagesAr(k: Int) = "$k " + (if (k in 3..10) "صفحات" else "صفحة")
+
+/** While the library loads: the shelf's own shape (header, categories, covers with titles), shimmering. */
+@Composable
+private fun StoriesSkeleton() {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val cols = (maxWidth / 170.dp).toInt().coerceIn(2, 6)
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SkeletonBox(Modifier.size(50.dp), RoundedCornerShape(14.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkeletonBox(Modifier.width(160.dp).height(20.dp))
+                    SkeletonBox(Modifier.width(230.dp).height(12.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(56, 110, 120, 100).forEach { SkeletonBox(Modifier.width(it.dp).height(38.dp), RoundedCornerShape(50)) }
+            }
+            repeat(3) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    repeat(cols) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            SkeletonBox(Modifier.fillMaxWidth().aspectRatio(1.5f), RoundedCornerShape(14.dp))
+                            SkeletonBox(Modifier.fillMaxWidth(0.8f).height(14.dp))
+                            SkeletonBox(Modifier.fillMaxWidth(0.35f).height(10.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

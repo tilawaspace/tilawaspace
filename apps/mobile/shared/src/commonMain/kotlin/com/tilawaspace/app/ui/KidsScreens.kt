@@ -790,7 +790,7 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                                 playing -> if (kidsHalf) HalaqaMode.Kids else HalaqaMode.Sheikh
                                 else -> HalaqaMode.Idle
                             },
-                            Modifier.widthIn(max = 720.dp),
+                            Modifier.widthIn(max = 1000.dp),
                         )
                         val a = st?.ayah ?: from
                         val line = if (st?.ayah == 0) "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ" else text.getOrNull(a - 1) ?: ""
