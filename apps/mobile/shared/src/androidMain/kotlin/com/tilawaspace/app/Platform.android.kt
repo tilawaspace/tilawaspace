@@ -382,7 +382,7 @@ class PlaybackService : Service() {
     }
 }
 
-private fun isArabic() = com.tilawaspace.app.data.AppState.lang.value == "ar"
+internal fun isArabic() = com.tilawaspace.app.data.AppState.lang.value == "ar"
 
 // ---------------------------------------------------------------- Recording
 
