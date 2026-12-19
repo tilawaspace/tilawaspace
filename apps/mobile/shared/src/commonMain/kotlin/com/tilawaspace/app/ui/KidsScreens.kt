@@ -353,9 +353,30 @@ private fun PinDialog(setting: Boolean, exit: Boolean = false, onDismiss: () -> 
     fun submit() {
         if (pin.length < 4 || busy) return
         busy = true
+        val ar = AppState.lang.value != "en"
+        // Without internet the PIN is checked on the device (KidsPin keeps a hash of the PIN once this device has
+        // seen it), so a parent can always leave kids mode. Online, the server decides.
+        fun offline(): Boolean {
+            if (setting) return false
+            val wait = com.tilawaspace.app.data.KidsPin.waitSeconds()
+            if (wait > 0) { error = if (ar) "انتظر $wait ثانية ثم حاول مرة أخرى." else "Wait $wait seconds and try again."; pin = ""; return true }
+            when (com.tilawaspace.app.data.KidsPin.check(pin)) {
+                true -> onOk()
+                false -> { error = if (ar) "الرقم السري غير صحيح." else "Wrong PIN."; pin = "" }
+                null -> { error = if (ar) "اتصل بالإنترنت مرة واحدة ليتعرّف هذا الجهاز على الرقم السري، وبعدها يمكنك الخروج دون إنترنت." else "Connect to the internet once so this device learns the PIN; after that you can leave without internet."; pin = "" }
+            }
+            return true
+        }
         scope.launch {
-            runCatching { if (setting) AppState.api.setPin(pin) else AppState.api.verifyPin(pin) }
-                .onSuccess { onOk() }.onFailure { error = it.userMessage(); pin = "" }
+            if (!com.tilawaspace.app.Network.online.value && offline()) { busy = false; return@launch }
+            val entered = pin
+            runCatching { if (setting) AppState.api.setPin(entered) else AppState.api.verifyPin(entered) }
+                .onSuccess { com.tilawaspace.app.data.KidsPin.remember(entered); onOk() }
+                .onFailure { e ->
+                    // No answer from the server (no network, timeout, server down): check on the device instead.
+                    val noServer = e !is com.tilawaspace.app.data.ApiException || e.status >= 500 || e.status == 408
+                    if (!(noServer && offline())) { error = e.userMessage(); pin = "" }
+                }
             busy = false
         }
     }
@@ -958,7 +979,7 @@ private fun PinCard() {
                         scope.launch {
                             runCatching {
                                 AppState.api.setPin(pin, password = password.ifEmpty { null }, currentPin = current.ifEmpty { null }, googleIdToken = googleToken)
-                            }.onSuccess { open = false; st.reload() }.onFailure { e ->
+                            }.onSuccess { com.tilawaspace.app.data.KidsPin.remember(pin); open = false; st.reload() }.onFailure { e ->
                                 // The proof was wrong: start over from it.
                                 error = e.userMessage(); pin = ""; if (change) { step = "proof"; current = "" }
                             }
@@ -969,7 +990,7 @@ private fun PinCard() {
                         busy = true
                         // Check the current PIN before asking for the new one.
                         scope.launch {
-                            runCatching { AppState.api.verifyPin(current) }.onSuccess { step = "new"; error = null }.onFailure { error = it.userMessage(); current = "" }
+                            runCatching { AppState.api.verifyPin(current) }.onSuccess { com.tilawaspace.app.data.KidsPin.remember(current); step = "new"; error = null }.onFailure { error = it.userMessage(); current = "" }
                             busy = false
                         }
                     }) { Text(if (ar) "التالي" else "Next") }
