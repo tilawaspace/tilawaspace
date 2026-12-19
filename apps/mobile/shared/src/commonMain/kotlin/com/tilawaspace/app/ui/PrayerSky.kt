@@ -36,19 +36,21 @@ import androidx.compose.ui.unit.dp
  */
 private class Sky(val top: Color, val bottom: Color, val body: Color, val glow: Color, val x: Float, val y: Float, val moon: Boolean = false)
 
+// The sun / moon sits on the side the text ends, below the date chip and above the skyline (never under words):
+// low at dawn and sunset, higher at midday, the crescent in the middle of the night sky.
 private fun skyOf(prayer: String): Sky = when (prayer) {
-    "fajr" -> Sky(Color(0xFF2B2D6B), Color(0xFFB46A8F), Color(0xFFFFD2A8), Color(0xFFFFB98A), 0.16f, 0.62f)
-    "sunrise" -> Sky(Color(0xFF3D5A98), Color(0xFFF2B58A), Color(0xFFFFE3B0), Color(0xFFFFC48A), 0.16f, 0.55f)
-    "asr" -> Sky(Color(0xFFB0711E), Color(0xFFE6BC6E), Color(0xFFFFF1C4), Color(0xFFFFD27A), 0.2f, 0.34f)
-    "maghrib" -> Sky(Color(0xFF6E3463), Color(0xFFEE8445), Color(0xFFFFCF7A), Color(0xFFFF9A4A), 0.18f, 0.6f)
-    "isha" -> Sky(Color(0xFF0B1838), Color(0xFF263A72), Color(0xFFF5F0D8), Color(0x66F5F0D8), 0.18f, 0.24f, moon = true)
-    else -> Sky(Color(0xFF1F8DB5), Color(0xFF8FD0D2), Color(0xFFFFF7D6), Color(0xFFFFE08A), 0.16f, 0.26f) // dhuhr
+    "fajr" -> Sky(Color(0xFF2B2D6B), Color(0xFFB46A8F), Color(0xFFFFD2A8), Color(0xFFFFB98A), 0.17f, 0.6f)
+    "sunrise" -> Sky(Color(0xFF3D5A98), Color(0xFFF2B58A), Color(0xFFFFE3B0), Color(0xFFFFC48A), 0.17f, 0.56f)
+    "asr" -> Sky(Color(0xFFB0711E), Color(0xFFE6BC6E), Color(0xFFFFF1C4), Color(0xFFFFD27A), 0.17f, 0.46f)
+    "maghrib" -> Sky(Color(0xFF6E3463), Color(0xFFEE8445), Color(0xFFFFCF7A), Color(0xFFFF9A4A), 0.17f, 0.6f)
+    "isha" -> Sky(Color(0xFF0B1838), Color(0xFF263A72), Color(0xFFF5F0D8), Color(0x66F5F0D8), 0.17f, 0.47f, moon = true)
+    else -> Sky(Color(0xFF1F8DB5), Color(0xFF8FD0D2), Color(0xFFFFF7D6), Color(0xFFFFE08A), 0.17f, 0.42f) // dhuhr
 }
 
 // Two rows of domes and minarets (drawn in a 390 × 120 box, stretched to the card's width).
 private const val FAR = "M0 120V86h18v-8h10v8h20V70h6v-6h4v6h6v16h26V58c0-10 12-18 22-22 10 4 22 12 22 22v28h22V74h8v-8h4v8h8v12h30V40l3-8 3 8v46h20V64c0-14 16-24 30-30 14 6 30 16 30 30v22h18V78h10v8h28v34z"
 private const val NEAR = "M0 120v-18h30v-6h12v6h40V88c0-8 10-14 18-17 8 3 18 9 18 17v14h34V60l4-10 4 10v42h40V82c0-12 14-21 26-26 12 5 26 14 26 26v20h28V92h10v10h32V76l3-7 3 7v26h62v18z"
-private val STARS = listOf(0.08f to 0.12f, 0.3f to 0.08f, 0.42f to 0.3f, 0.6f to 0.14f, 0.78f to 0.22f, 0.9f to 0.1f, 0.52f to 0.42f, 0.24f to 0.38f)
+private val STARS = listOf(0.06f to 0.3f, 0.32f to 0.34f, 0.44f to 0.52f, 0.36f to 0.62f, 0.5f to 0.28f, 0.08f to 0.62f, 0.28f to 0.48f, 0.52f to 0.44f)
 
 @Composable
 fun PrayerSkyCard(prayer: String, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
@@ -60,7 +62,7 @@ fun PrayerSkyCard(prayer: String, modifier: Modifier = Modifier, content: @Compo
     Box(modifier.clip(RoundedCornerShape(24.dp)).heightIn(min = 196.dp)) {
         Canvas(Modifier.matchParentSize()) {
             drawRect(Brush.verticalGradient(listOf(sky.top, sky.bottom)))
-            if (sky.moon) STARS.forEach { (x, y) -> drawCircle(Color.White.copy(alpha = 0.75f), radius = 1.6.dp.toPx(), center = Offset(size.width * x, size.height * y)) }
+            if (sky.moon) STARS.forEach { (x, y) -> drawCircle(Color.White.copy(alpha = 0.75f), radius = 1.6.dp.toPx(), center = Offset(size.width * (if (ltr) 1f - x else x), size.height * y)) }
             val c = Offset(size.width * (if (ltr) 1f - sky.x else sky.x), size.height * sky.y)
             val r = 26.dp.toPx()
             drawCircle(Brush.radialGradient(listOf(sky.glow.copy(alpha = 0.55f), Color.Transparent), center = c, radius = r * 3.2f), radius = r * 3.2f, center = c)

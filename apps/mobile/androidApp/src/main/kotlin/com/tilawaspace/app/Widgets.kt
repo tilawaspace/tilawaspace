@@ -436,11 +436,11 @@ class PrayerSkyWidget : AppWidgetProvider() {
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         class Sky(val top: Int, val bottom: Int, val body: Int, val glow: Int, val x: Float, val y: Float, val moon: Boolean = false)
         val s = when (prayer) {
-            "fajr" -> Sky(0xFF2B2D6B.toInt(), 0xFFB46A8F.toInt(), 0xFFFFD2A8.toInt(), 0xFFFFB98A.toInt(), 0.16f, 0.62f)
-            "asr" -> Sky(0xFFB0711E.toInt(), 0xFFE6BC6E.toInt(), 0xFFFFF1C4.toInt(), 0xFFFFD27A.toInt(), 0.2f, 0.34f)
-            "maghrib" -> Sky(0xFF6E3463.toInt(), 0xFFEE8445.toInt(), 0xFFFFCF7A.toInt(), 0xFFFF9A4A.toInt(), 0.18f, 0.6f)
-            "isha" -> Sky(0xFF0B1838.toInt(), 0xFF263A72.toInt(), 0xFFF5F0D8.toInt(), 0x66F5F0D8, 0.18f, 0.24f, moon = true)
-            else -> Sky(0xFF1F8DB5.toInt(), 0xFF8FD0D2.toInt(), 0xFFFFF7D6.toInt(), 0xFFFFE08A.toInt(), 0.16f, 0.26f)
+            "fajr" -> Sky(0xFF2B2D6B.toInt(), 0xFFB46A8F.toInt(), 0xFFFFD2A8.toInt(), 0xFFFFB98A.toInt(), 0.17f, 0.6f)
+            "asr" -> Sky(0xFFB0711E.toInt(), 0xFFE6BC6E.toInt(), 0xFFFFF1C4.toInt(), 0xFFFFD27A.toInt(), 0.17f, 0.46f)
+            "maghrib" -> Sky(0xFF6E3463.toInt(), 0xFFEE8445.toInt(), 0xFFFFCF7A.toInt(), 0xFFFF9A4A.toInt(), 0.17f, 0.6f)
+            "isha" -> Sky(0xFF0B1838.toInt(), 0xFF263A72.toInt(), 0xFFF5F0D8.toInt(), 0x66F5F0D8, 0.17f, 0.47f, moon = true)
+            else -> Sky(0xFF1F8DB5.toInt(), 0xFF8FD0D2.toInt(), 0xFFFFF7D6.toInt(), 0xFFFFE08A.toInt(), 0.17f, 0.42f)
         }
         p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), s.top, s.bottom, android.graphics.Shader.TileMode.CLAMP)
         cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null

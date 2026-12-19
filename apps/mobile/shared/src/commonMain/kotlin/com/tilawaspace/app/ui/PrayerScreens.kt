@@ -178,7 +178,8 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                         )
                         tm?.hijri?.formatted?.takeIf { it.isNotBlank() }?.let {
                             Spacer(Modifier.size(8.dp))
-                            SkyChip { Text(it, color = Color.White, style = MaterialTheme.typography.labelMedium) }
+                            // A dark glass chip: the date stays readable on every sky (bright noon, the moon behind it).
+                            SkyChip(dark = true) { Text(it, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
                         }
                     }
                     if (upcoming != null) {
