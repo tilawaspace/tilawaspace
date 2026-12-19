@@ -2478,7 +2478,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tv-hero { padding: 2.2em 3em 1.2em; }
 .tv-hero p { margin: 0; color: #f3d991; font-size: 1.1em; font-weight: 600; }
 .tv-hero h1 { margin: 0.2em 0 0; font-size: 2.3em; line-height: 1.25; }
-.tv-tiles { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4em; padding: 0.6em 3em 2em; align-items: stretch; max-height: 26em; }
+.tv-tiles { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.4em; padding: 0.6em 3em 2em; align-items: stretch; max-height: 26em; }
 .tv-tile { position: relative; overflow: hidden; border-radius: 1.6em; padding: 1.6em 1.5em; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.35em; color: #fff !important; box-shadow: 0 0.6em 1.6em rgba(0,0,0,.25); transition: transform .18s ease, box-shadow .18s ease; min-height: 15em; }
 .tv-tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0,0,0,.28)); pointer-events: none; }
 .tv-tile > * { position: relative; z-index: 1; }
@@ -2517,3 +2517,60 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tvapp .tv-teacher.tv-screen .kids-listen .kt-top h2, .tvapp .tv-teacher.tv-screen .kids-listen .kt-voice { color: #fff; }
 .kl-badge { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: #0f5f4a; color: #fff; font-size: 0.72em; font-weight: 700; vertical-align: middle; }
 .tvapp .tv-teacher .kl-voices { grid-template-columns: repeat(5, 1fr); }
+
+/* ── Kids: stories ── */
+.kids-feature-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.kids-feature-tiles .kids-listen-tile { margin: 0; }
+.kids-stories-tile { background: linear-gradient(135deg, #8a5a9e, #6b4aa8) !important; box-shadow: 0 5px 0 #4a2f7a !important; }
+.kids-stories { display: flex; flex-direction: column; gap: 14px; }
+.ks-loading { display: grid; place-items: center; gap: 10px; padding: 40px; }
+.ks-cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.ks-cats button { flex: none; border: 2px solid #0000001a; background: #fff; color: #3d2c00; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.ks-cats button.on { background: #0f5f4a; border-color: #0f5f4a; color: #fff; }
+.ks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.ks-card { position: relative; overflow: hidden; border: none; border-radius: 22px; padding: 14px 12px 12px; min-height: 170px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; text-align: start; color: #fff; cursor: pointer; font: inherit;
+  background: linear-gradient(160deg, var(--c2), var(--c1) 70%); box-shadow: 0 5px 0 color-mix(in srgb, var(--c1) 70%, #000); transition: transform .15s; }
+.ks-card:hover, .ks-card:focus-visible { transform: translateY(-3px) scale(1.02); }
+.ks-card:active { transform: translateY(3px); box-shadow: 0 2px 0 color-mix(in srgb, var(--c1) 70%, #000); }
+.ks-cover { position: absolute; top: 10px; inset-inline-start: 12px; font-size: 3.4rem; filter: drop-shadow(0 3px 4px rgba(0,0,0,.2)); }
+.ks-read { position: absolute; top: 10px; inset-inline-end: 10px; background: #fff; border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; font-size: 1rem; }
+.ks-card strong { font-size: 1.02rem; line-height: 1.35; text-shadow: 0 1px 6px rgba(0,0,0,.25); }
+.ks-card small { opacity: .9; font-size: .8rem; }
+
+.story { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 0 auto; width: 100%; }
+.story-top { display: flex; align-items: center; gap: 10px; }
+.story-top h2 { margin: 0; font-size: 1.25rem; color: #3d2c00; flex: 1; }
+.story-scene { position: relative; height: 240px; border-radius: 28px; overflow: hidden; background: linear-gradient(180deg, var(--c1), var(--c2)); box-shadow: inset 0 -30px 60px rgba(255,255,255,.15), 0 6px 0 color-mix(in srgb, var(--c1) 70%, #000); display: grid; place-items: center; }
+.story-emoji { font-size: 7.5rem; line-height: 1; z-index: 1; filter: drop-shadow(0 8px 10px rgba(0,0,0,.25)); animation: story-pop .5s cubic-bezier(.2,1.4,.4,1), story-float 3.2s ease-in-out .5s infinite; }
+.story-hill { position: absolute; left: -10%; right: -10%; bottom: -60px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.22); }
+.story-spark { position: absolute; color: #fff; opacity: .7; font-size: 1rem; animation: story-twinkle 2.4s ease-in-out infinite; }
+@keyframes story-pop { from { transform: scale(.3) rotate(-10deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes story-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes story-twinkle { 0%, 100% { opacity: .2; transform: scale(.8); } 50% { opacity: .9; transform: scale(1.2); } }
+.story-page { background: #fff; border-radius: 24px; padding: 20px 22px; box-shadow: 0 3px 14px rgba(0,0,0,.07); animation: story-in .35s ease; min-height: 120px; }
+@keyframes story-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.story-text { margin: 0; font-size: 1.35rem; line-height: 2; color: #2a2010; }
+.story-page h3 { margin: 0 0 6px; color: #0f5f4a; }
+.story-source { color: #8a5a00; font-size: .9rem; margin: 10px 0 0; }
+.story-cheer { margin: 10px 0 0; font-weight: 800; color: #0f5f4a; font-size: 1.1rem; }
+.story-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.story-nav .kids-btn:disabled { opacity: .4; }
+.story-dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.story-dots span { width: 10px; height: 10px; border-radius: 50%; background: #0000001f; transition: all .2s; }
+.story-dots span.past { background: color-mix(in srgb, var(--c1) 55%, #fff); }
+.story-dots span.on { background: var(--c1); width: 26px; border-radius: 999px; }
+@media (max-width: 520px) { .story-scene { height: 190px; } .story-emoji { font-size: 6rem; } .story-text { font-size: 1.2rem; } .ks-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .story-emoji, .story-spark { animation: none; } }
+.tv-c-stories { background: linear-gradient(150deg, #9a6ab8, #5b3d96); }
+.tvapp .tv-teacher.tv-screen .kids-stories .kl-head h2 { color: #0f5f4a; }
+.tvapp .tv-teacher.tv-screen .story-top h2 { color: #fff; }
+.ks-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.35)); pointer-events: none; }
+.ks-card > * { position: relative; z-index: 1; }
+.ks-card > .ks-cover, .ks-card > .ks-read { position: absolute; }
+.tvapp .story { max-width: 1150px; }
+.tvapp .story-scene { height: 340px; }
+.tvapp .story-emoji { font-size: 9rem; }
+.tvapp .story-text { font-size: 1.7rem; }
+.tvapp .story .kids-btn { background: #e8b23a; color: #10231c; border: none; }
+.tvapp .story .kids-btn.secondary { background: rgba(255,255,255,.14); color: #fff; }
+.tvapp .story-dots span { background: rgba(255,255,255,.3); }

@@ -7,6 +7,7 @@ import { startTv } from "../../lib/tv";
 import { Avatar } from "../../components/ui";
 import { ChildAvatar, useChildren } from "../kids/shared";
 import { KidsListen } from "../kids/KidsListen";
+import { KidsStories } from "../kids/KidsStories";
 import { useSurahs } from "../../lib/quran";
 
 /**
@@ -21,6 +22,7 @@ export function TvApp() {
         <Route index element={<WhoIsUsing />} />
         <Route path="home" element={<TvHome />} />
         <Route path="teacher" element={<TvTeacher />} />
+        <Route path="stories" element={<TvStories />} />
         <Route path="signin" element={<TvSignIn />} />
       </Routes>
     </div>
@@ -103,6 +105,7 @@ function TvHome() {
   const greet = ar ? (h < 12 ? "صباح الخير" : "مساء الخير") : h < 12 ? "Good morning" : "Good evening";
   const cards = [
     { to: "/tv-app/teacher", cls: "tv-c-teacher", ico: "📖", t: ar ? "المصحف المعلّم" : "Teaching mushaf", s: ar ? "الشيخ يقرأ والأطفال يردّدون خلفه" : "The sheikh reads, children repeat after him" },
+    { to: "/tv-app/stories", cls: "tv-c-stories", ico: "📚", t: ar ? "قصص وعِبَر" : "Stories", s: ar ? "قصص الأنبياء والسيرة للأطفال" : "Prophets and the Prophet's life for children" },
     // A guest signs in first (kids mode belongs to an account).
     { to: user ? "/tv-app" : "/tv-app/signin", cls: "tv-c-kids", ico: "🧒", t: ar ? "وضع الأطفال" : "Kids mode", s: user ? (ar ? "ألعاب وقصص ونجوم لطفلك" : "Games, stories and stars") : (ar ? "سجّل الدخول بالـ QR أولًا" : "Sign in with a QR first") },
     { to: "/quran", cls: "tv-c-quran", ico: "🎧", t: ar ? "القرآن الكريم" : "The Quran", s: ar ? "المصحف بأصوات كبار القرّاء" : "The mushaf with renowned reciters" },
@@ -152,6 +155,16 @@ function TvHint() {
       <span className="tv-key">OK</span> {ar ? "للاختيار" : "to choose"}
       <span className="tv-key">↩</span> {ar ? "للرجوع" : "to go back"}
     </p>
+  );
+}
+
+function TvStories() {
+  const { lang } = useI18n();
+  return (
+    <main className="tv-screen tv-teacher kids-app">
+      <TvTop><Link className="tv-pill" to="/tv-app/home">{lang === "ar" ? "→ الرئيسية" : "← Home"}</Link></TvTop>
+      <div className="kids-listen"><KidsStories childId="tv-guest" /></div>
+    </main>
   );
 }
 
