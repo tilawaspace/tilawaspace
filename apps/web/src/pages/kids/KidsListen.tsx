@@ -6,6 +6,7 @@ import { arabicDigits, ayahAudio, RECITERS, useSurahText } from "../../lib/quran
 import type { Surah } from "../../lib/types";
 import { inRange, RangePicker, SURAH_RANGES, type RangeId } from "./shared";
 import { Halaqa } from "./Halaqa";
+import { useBackClose } from "../../lib/useBackClose";
 
 /**
  * "Listen & repeat" with a teaching mushaf (al-Mushaf al-Muʿallim) — the sheikh is the child's choice:
@@ -276,6 +277,8 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
     run.current = null; ready.current = null;
     setPos(null); setPlaying(false); setFailed(false);
   };
+  // Back returns from a surah to the list of surahs (and stops the recitation).
+  useBackClose(surah !== null, () => { stop(); setSurah(null); });
   // Changing the plan while a continuous run plays (repeat, pause, the last ayah): carry on from this ayah
   // the new way. Ayah by ayah, the settings are read live.
   useEffect(() => {

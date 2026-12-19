@@ -13,6 +13,7 @@ import { GAME_LIST, type GameId } from "./Games";
 import { KidsListen } from "./KidsListen";
 import { KidsStories } from "./KidsStories";
 import { track } from "../../lib/firebase";
+import { useBackClose } from "../../lib/useBackClose";
 
 function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => void; childId: string }) {
   const { t } = useI18n();
@@ -63,6 +64,11 @@ export function KidsModePage() {
     mutationFn: ({ score, total }: { score: number; total: number }) => api<{ stars: number; rewards: Rewards; newBadges: string[] }>(`/kids/children/${childId}/games`, { body: { game, score, total } }),
     onSuccess: (r, v) => { track("kids_game_complete", { game: game ?? undefined, stars: r.stars }); setResult({ stars: r.stars, newBadges: r.newBadges, ...v }); qc.invalidateQueries({ queryKey: ["kids"] }); },
   });
+  // Back (browser, phone or TV remote) closes what is open here — the teaching mushaf, the stories, a game — and
+  // returns to the kids home, instead of leaving the site.
+  useBackClose(listen, () => { setListen(false); setListenSurah(null); });
+  useBackClose(stories, () => setStories(false));
+  useBackClose(game != null, () => { setGame(null); setResult(null); });
   if (q.isLoading || !surahs) return <div className="kids-app"><Spinner kind="kids" /></div>;
   // Only a child that no longer exists (or isn't yours) releases the lock; a network error keeps kids mode on.
   if (q.isError) {

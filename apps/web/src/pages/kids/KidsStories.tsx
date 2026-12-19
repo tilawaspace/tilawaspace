@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useBackClose } from "../../lib/useBackClose";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "../../lib/i18n";
 
@@ -34,6 +35,8 @@ export function KidsStories({ childId }: { childId: string }) {
   const [open, setOpen] = useState<Story | null>(null);
   const [cat, setCat] = useState<string>("all");
   const [read, setRead] = useState(() => readSet(childId));
+  // Back closes the open book and returns to the library.
+  useBackClose(open != null, () => setOpen(null));
   const done = (id: string) => {
     const next = new Set(read).add(id);
     setRead(next);
