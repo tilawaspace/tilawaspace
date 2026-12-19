@@ -205,7 +205,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
       const end = r.starts[k + 1] ?? (el.duration > 0 ? el.duration * 1000 : ms + 1);
       frac = (ms - r.starts[k]) / Math.max(1, end - r.starts[k]);
     } else if (el.duration > 0) frac = el.currentTime / el.duration;
-    const next = withKids && p && p.ayah > 0 && frac > 0.5 ? "kids" : "sheikh";
+    const next = withKids && p && frac > 0.5 ? "kids" : "sheikh"; // the basmala too: the children repeat it as well
     if (next !== phase) setPhase(next);
   };
 
