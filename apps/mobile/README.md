@@ -45,3 +45,14 @@ search, messages, recitation reviews, kids mode, teacher workspace.
 - Shared code only (no Android SDK): `./gradlew -PnoAndroid :shared:desktopTest`
 
 CI: `.github/workflows/mobile.yml` builds the APK/AAB on every change and the iPhone app on demand.
+
+## iPhone releases (TestFlight)
+
+`.github/workflows/ios-release.yml` builds, signs and uploads the iPhone app to App Store Connect / TestFlight.
+It never submits for review or releases publicly — that stays a manual click in App Store Connect.
+
+- Push to `main` with changes under `apps/mobile/` → new TestFlight build of the version in `ios-version.properties`.
+- New version: change `iosVersionName` in `ios-version.properties`, or push a tag: `git tag v1.0.1 && git push origin v1.0.1`.
+- Build numbers are picked automatically (always higher than the last upload).
+- Skip one push: put `[skip ios]` in the commit message.
+- Secrets needed: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (App Store Connect API key, Admin role), `APPLE_TEAM_ID`.

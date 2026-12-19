@@ -1,0 +1,37 @@
+# Used by .github/workflows/ios-release.yml. Signs in to App Store Connect with the API key only
+# (no Apple ID password), and never submits for review or releases to the public.
+default_platform(:ios)
+
+platform :ios do
+  private_lane :asc_key do
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH"),
+      in_house: false
+    )
+  end
+
+  desc "Check the API key works and write the next build number to $RUNNER_TEMP/build_number"
+  lane :next_build_number do
+    asc_key
+    latest = latest_testflight_build_number(app_identifier: "com.tilawaspace.app", initial_build_number: 0)
+    nxt = latest.to_i + 1
+    UI.success("App Store Connect sign-in OK. Latest build #{latest}, next #{nxt}")
+    File.write(File.join(ENV.fetch("RUNNER_TEMP", "."), "build_number"), nxt.to_s)
+  end
+
+  desc "Upload an IPA to TestFlight (internal testing only) and wait until Apple has processed it"
+  lane :upload do |options|
+    asc_key
+    upload_to_testflight(
+      ipa: options[:ipa],
+      app_identifier: "com.tilawaspace.app",
+      skip_submission: true,
+      distribute_external: false,
+      skip_waiting_for_build_processing: false,
+      wait_processing_timeout_duration: 2700
+    )
+    UI.success("Build is processed and available in TestFlight.")
+  end
+end

@@ -1,0 +1,195 @@
+name: iOS release (TestFlight)
+
+# Builds the iPhone app (apps/mobile/iosApp), signs it and uploads it to App Store Connect / TestFlight.
+# It never submits the app for App Review and never releases it to the public.
+#
+#  - Push to main that changes apps/mobile/**  -> build + upload with the version in apps/mobile/ios-version.properties
+#  - Push a tag such as v1.0.1                 -> build + upload as marketing version 1.0.1
+#  - Actions tab -> "iOS release" -> Run       -> same, by hand (optionally with a version)
+#  - Add [skip ios] to a commit message to skip the upload for that push.
+#
+# Signing is automatic (Xcode cloud-managed certificates) through the App Store Connect API key,
+# so no certificate or provisioning-profile files are stored anywhere.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   ASC_KEY_ID      App Store Connect API key ID          (e.g. ABC123DEFG)
+#   ASC_ISSUER_ID   App Store Connect issuer ID           (a UUID)
+#   ASC_KEY_P8      The full text of the AuthKey_XXXX.p8 file (key role: Admin)
+#   APPLE_TEAM_ID   Apple Developer team ID               (10 characters)
+# Optional:
+#   GOOGLE_SERVICE_INFO_PLIST  base64 of iosApp/iosApp/GoogleService-Info.plist (Firebase push / Google sign-in)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+    paths: ["apps/mobile/**", ".github/workflows/ios-release.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Marketing version to upload (leave empty to use apps/mobile/ios-version.properties)"
+        required: false
+        default: ""
+
+# One upload at a time; a newer push waits rather than racing for the same build number.
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: ${{ !contains(github.event.head_commit.message, '[skip ios]') }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      APP_ID: com.tilawaspace.app
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Check the Apple secrets
+        run: |
+          missing=""
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [ -n "$missing" ]; then
+            echo "::error title=Apple secrets missing::Add these repository secrets, then re-run:$missing"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Pick the marketing version
+        run: |
+          V="${{ inputs.version }}"
+          if [ -z "$V" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; fi
+          if [ -z "$V" ]; then V=$(grep '^iosVersionName=' ios-version.properties | cut -d= -f2 | tr -d ' '); fi
+          if ! echo "$V" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
+            echo "::error title=Bad version::'$V' is not a version like 1.0.0"; exit 1
+          fi
+          echo "MARKETING_VERSION=$V" >> "$GITHUB_ENV"
+          echo "Marketing version: $V"
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: apps/mobile/iosApp
+
+      - name: API key file (kept outside the repository)
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          KEY="$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
+          # Accept the .p8 text as is, or base64 of it.
+          if echo "$ASC_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          else echo "$ASC_KEY_P8" | base64 -d > "$KEY"; fi
+          chmod 600 "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+
+      - name: Check Apple sign-in and pick the build number
+        working-directory: apps/mobile/iosApp
+        run: |
+          bundle exec fastlane ios next_build_number
+          B=$(cat "$RUNNER_TEMP/build_number")
+          # GitHub's run number never repeats, so the build number always goes up even if Apple's list is empty.
+          [ "$B" -gt "$GITHUB_RUN_NUMBER" ] || B=$((GITHUB_RUN_NUMBER + 1))
+          echo "BUILD_NUMBER=$B" >> "$GITHUB_ENV"
+          echo "Build number: $B"
+
+      - name: Firebase config (optional)
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 -d > iosApp/iosApp/GoogleService-Info.plist; fi
+
+      - name: Generate the Xcode project
+        run: |
+          chmod +x gradlew
+          brew install xcodegen
+          cd iosApp && xcodegen generate
+
+      - name: Archive (Release, signed)
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/TilawaSpace.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            > "$RUNNER_TEMP/archive.log" 2>&1 && code=0 || code=$?
+          tail -30 "$RUNNER_TEMP/archive.log"
+          if [ $code -ne 0 ]; then
+            echo "---- errors ----"; grep -E "error:|e: file|No profiles|Signing|provision" "$RUNNER_TEMP/archive.log" | head -60 || true
+            echo "::error title=Archive failed::See the 'errors' lines above (signing problems usually mean the API key is not Admin, or the team ID is wrong)."
+            exit $code
+          fi
+
+      - name: Export the signed IPA
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          EOF
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/TilawaSpace.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            > "$RUNNER_TEMP/export.log" 2>&1 && code=0 || code=$?
+          tail -30 "$RUNNER_TEMP/export.log"
+          [ $code -eq 0 ] || { echo "::error title=Export failed::The archive built but could not be signed for the App Store."; exit $code; }
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
+
+      - name: Check the IPA (bundle ID, version, signing)
+        run: |
+          D="$RUNNER_TEMP/ipa-check"; rm -rf "$D"; mkdir -p "$D"; unzip -q "$IPA_PATH" -d "$D"
+          APP=$(ls -d "$D"/Payload/*.app | head -1)
+          id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          v=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
+          b=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")
+          echo "Bundle ID $id  version $v  build $b"
+          [ "$id" = "$APP_ID" ] || { echo "::error::Wrong bundle ID $id"; exit 1; }
+          [ "$v" = "$MARKETING_VERSION" ] && [ "$b" = "$BUILD_NUMBER" ] || { echo "::error::Version/build mismatch"; exit 1; }
+          codesign --verify --deep --strict "$APP" && echo "Signature OK"
+          codesign -d --entitlements :- "$APP" 2>/dev/null | grep -A1 -E "aps-environment|application-identifier" || true
+
+      - name: Validate with Apple, upload to TestFlight and wait for processing
+        working-directory: apps/mobile/iosApp
+        run: bundle exec fastlane ios upload ipa:"$IPA_PATH"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### TilawaSpace iOS"
+            echo "- Version: ${MARKETING_VERSION:-?} (build ${BUILD_NUMBER:-?})"
+            echo "- Commit: ${GITHUB_SHA::7}"
+            echo "- Result: ${{ job.status }}"
+            echo "- Next step (manual): App Store Connect -> TestFlight to test, then submit for review when ready."
+          } >> "$GITHUB_STEP_SUMMARY"
