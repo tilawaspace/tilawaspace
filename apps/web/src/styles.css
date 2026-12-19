@@ -2752,3 +2752,11 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tv-who-skel .tv-profile { pointer-events: none; }
 .tv-who-skel .sk { --sk-base: rgba(255,255,255,.12); --sk-shine: rgba(255,255,255,.24); }
 .tv-who-skel .tv-profile-pic.sk { height: auto; border-radius: 50%; }
+/* Kids mode keeps its own light, bright look in dark mode too (cards, dialogs, loading shapes). */
+.kids-app {
+  color-scheme: light;
+  --bg: #f6f4ee; --surface: #ffffff; --surface-2: #faf9f5; --text: #1d2723; --muted: #66736d; --border: #e4e0d5;
+  --brand-50: #e8f3ef; --brand-100: #cfe6dd; --gold-50: #faf3e1; --danger-50: #fbeae9; --info-50: #eaf3f8;
+  --sk-base: #efe7d4; --sk-shine: #fbf6ea;
+  color: var(--text);
+}

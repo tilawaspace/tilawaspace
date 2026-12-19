@@ -37,9 +37,17 @@ export function PinBoxes({ value, onChange, length = 4, maxLength = length, auto
           className="pin-input"
           inputMode="numeric"
           pattern="[0-9]*"
-          type={show ? "text" : "password"}
+          // A plain text field (the digits are masked in the boxes; this input is transparent): browsers then
+          // don't offer saved account passwords here, nor to save the PIN as one.
+          type="text"
+          name="tilawa-pin"
           maxLength={maxLength}
-          autoComplete={autoComplete}
+          autoComplete={autoComplete === "new-password" ? "off" : autoComplete}
+          autoCorrect="off"
+          spellCheck={false}
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-form-type="other"
           value={value}
           aria-label={label}
           onFocus={() => setFocused(true)}
