@@ -1701,7 +1701,10 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 .sk-kids { max-width: 960px; margin: 0 auto; width: 100%; }
 .sk-kids > * { width: 100%; box-sizing: border-box; }
 .sk-kids-top > * { flex-shrink: 0; }
-.sk-kids-top { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.85); border-radius: 22px; padding: 8px 10px; }
+.sk-kids-top { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.85); border-radius: 22px; padding: 8px 10px; overflow: hidden; }
+/* The name takes the room that is left (it shrinks on a small phone, like the real greeting). */
+.sk-kids-top .sk-kids-name { flex: 0 1 220px; min-width: 40px; margin-inline-end: auto; }
+@media (max-width: 520px) { .sk-kids-top { gap: 8px; padding: 6px 8px; } .sk-kids-top > .sk:first-child, .sk-kids-top > .sk:last-child { width: 42px !important; height: 42px !important; } }
 .sk-kids-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .sk-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 @media (max-width: 600px) {

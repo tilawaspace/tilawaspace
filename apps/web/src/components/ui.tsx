@@ -100,7 +100,7 @@ export function Skeleton({ kind = "card", count }: { kind?: SkeletonKind; count?
         </>
       ) : kind === "kids" ? (
         <div className="sk-kids stack">
-          <div className="sk-kids-top"><Sk w={44} h={44} r={14} /><Sk w={44} h={44} r={22} /><Sk w="30%" h={18} /><span className="grow" /><Sk w={64} h={30} r={999} /><Sk w={44} h={44} r={14} /></div>
+          <div className="sk-kids-top"><Sk w={44} h={44} r={14} /><Sk w={44} h={44} r={22} /><Sk h={18} className="sk-kids-name" /><Sk w={64} h={30} r={999} /><Sk w={44} h={44} r={14} /></div>
           <Sk w="100%" h={110} r={22} />
           <div className="sk-kids-grid">{Array.from({ length: 6 }, (_, i) => <Sk key={i} w="100%" h={120} r={22} />)}</div>
           <Sk w="100%" h={160} r={22} />
