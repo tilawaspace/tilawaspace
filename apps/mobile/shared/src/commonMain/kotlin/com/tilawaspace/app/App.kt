@@ -223,6 +223,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.InstitutionProfile -> com.tilawaspace.app.ui.InstitutionProfileScreen()
                         Screen.NotificationPrefs -> NotificationPrefsScreen()
                         Screen.Security -> SecurityScreen()
+                        Screen.DeleteAccount -> SecurityScreen(openDelete = true)
                         Screen.Verification -> VerificationScreen()
                         Screen.Contact -> ContactScreen()
                         Screen.ForgotPassword -> ForgotPasswordScreen()

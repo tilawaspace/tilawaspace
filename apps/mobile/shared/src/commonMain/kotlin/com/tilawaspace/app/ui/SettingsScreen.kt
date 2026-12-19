@@ -74,6 +74,8 @@ fun SettingsScreen() {
             if (me != null) {
                 var confirmLogout by remember { mutableStateOf(false) }
                 OutlinedButton(onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth()) { Text(t(T.logout), color = Tilawa.colors.danger) }
+                // Easy to find (store policy): delete the account and its data, from the settings page itself.
+                TextButton(onClick = { nav.push(Screen.DeleteAccount) }, modifier = Modifier.fillMaxWidth()) { Text(t(T4.deleteAccount), color = Tilawa.colors.danger) }
                 if (confirmLogout) androidx.compose.material3.AlertDialog(
                     onDismissRequest = { confirmLogout = false },
                     title = { Text(t(T.logout)) },

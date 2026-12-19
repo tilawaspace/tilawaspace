@@ -446,6 +446,12 @@ export function SettingsPage() {
       {tab === "notifications" && <NotificationsForm me={user} key={user.id} />}
       {tab === "verification" && <VerificationTab me={user} />}
       {tab === "security" && <SecurityForm me={user} key={user.id} />}
+      {/* Always at hand, whichever tab is open: deleting the account lives under Security. */}
+      {tab !== "security" && (
+        <p className="center small mt">
+          <button type="button" className="btn-link danger-text" onClick={() => { setTab("security"); setTimeout(() => document.querySelector(".danger-zone")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80); }}>{t("account.deleteTitle")}</button>
+        </p>
+      )}
     </div>
   );
 }

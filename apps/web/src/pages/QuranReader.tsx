@@ -6,6 +6,7 @@ import {
 } from "@phosphor-icons/react";
 import "@fontsource/amiri-quran/400.css";
 import { useI18n } from "../lib/i18n";
+import { isTvDevice } from "../lib/tv";
 import { arabicDigits, ayahAudio, LAST_READ_KEY, RECITERS, useSurahs, type SurahText } from "../lib/quran";
 import { Spinner } from "../components/ui";
 import { Select } from "../components/Select";
@@ -138,7 +139,9 @@ export function QuranReaderPage() {
   const audioB = useRef<HTMLAudioElement | null>(null);
   const activeB = useRef(false);
   const cur = () => (activeB.current ? audioB.current : audioA.current);
-  const other = () => (activeB.current ? audioA.current : audioB.current);
+  // A TV browser lets only the player the remote started go on playing: on a TV one player reads every ayah.
+  const single = useRef(isTvDevice()).current;
+  const other = () => (single ? null : activeB.current ? audioA.current : audioB.current);
   const audio = { get current() { return cur(); } };
   const nextTrack = useRef<{ ref: Ref; basmala: boolean } | null>(null);
   const [within, setWithin] = useState(0); // 0..1 through the ayah being recited

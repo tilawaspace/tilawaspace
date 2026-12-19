@@ -1,4 +1,4 @@
-import { isTv, startTv } from "./lib/tv";
+import { isTv, startTv, syncTvMode } from "./lib/tv";
 import { ConfirmHost } from "./components/ConfirmDialog";
 import { AzkarPage, DailyTasksPage } from "./pages/DailyTasks";
 import { MyAdhanPage } from "./pages/MyAdhan";
@@ -60,7 +60,9 @@ const DeleteAccountPage = lazy(() => import("./pages/Legal").then((m) => ({ defa
 
 export function App() {
   // On a TV (LG, Samsung, a TV browser, or after opening the TV app): the remote drives every page.
-  useEffect(() => { if (isTv()) startTv(); }, []);
+  // The TV look (gold focus rings) only inside the TV version or on a real TV: leaving /tv-app on a computer drops it.
+  const { pathname } = useLocation();
+  useEffect(() => { if (isTv()) startTv(); syncTvMode(); }, [pathname]);
   return (
     <Suspense fallback={<RouteFallback />}>
     <ConfirmHost />

@@ -3,7 +3,7 @@ import { KidIcon } from "./KidIcon";
 import { Pause, Play, Stop } from "@phosphor-icons/react";
 import "@fontsource/amiri-quran/400.css";
 import { useI18n } from "../../lib/i18n";
-import { TV_MEDIA_EVENT } from "../../lib/tv";
+import { isTvDevice, TV_MEDIA_EVENT } from "../../lib/tv";
 import { arabicDigits, ayahAudio, RECITERS, useSurahText } from "../../lib/quran";
 import type { Surah } from "../../lib/types";
 import { inRange, RangePicker, SURAH_RANGES, type RangeId } from "./shared";
@@ -79,7 +79,10 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   const elB = useRef<HTMLAudioElement>(null);
   const onB = useRef(false);
   const cur = () => (onB.current ? elB.current : elA.current);
-  const idle = () => (onB.current ? elA.current : elB.current);
+  // TV browsers (LG, Samsung) let a player start only after the remote pressed it: the second, preloaded player
+  // would be refused at the end of the first ayah and the recitation would stop. On a TV one player does it all.
+  const single = useRef(isTvDevice()).current;
+  const idle = () => (single ? null : onB.current ? elA.current : elB.current);
   const audio = { get current() { return cur(); } };
   /** The continuous run being played: its first and last ayah and when each ayah starts in it (ms). */
   const run = useRef<{ first: number; last: number; starts: number[] } | null>(null);

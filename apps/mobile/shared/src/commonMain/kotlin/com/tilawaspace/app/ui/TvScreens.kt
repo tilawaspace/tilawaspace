@@ -91,7 +91,7 @@ fun TvHomeScreen() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (ar) "مجتمع تلاوة" else "TilawaSpace", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A))
                 Spacer(Modifier.weight(1f))
-                me?.let { Text((if (ar) "مرحبًا، " else "Hi, ") + it.displayName, fontSize = 18.sp, color = Color(0xFF3D2C00)) }
+                me?.let { Text((if (ar) "السلام عليكم، " else "Assalamu alaikum, ") + it.displayName, fontSize = 18.sp, color = Color(0xFF3D2C00)) }
                 Spacer(Modifier.width(16.dp))
                 // Back to "Who's using?" (another child, or a guest).
                 Surface(color = Color.White, shape = CircleShape, modifier = Modifier.tvClickable(CircleShape) { nav.resetToMain() }) {

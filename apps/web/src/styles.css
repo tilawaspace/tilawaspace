@@ -2456,7 +2456,7 @@ html.tv-mode .kl-surah-btn:focus, html.tv-mode .kl-voice-btn:focus, html.tv-mode
 html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.tv-mode .tvapp .tv-pill:focus { outline: none; }
 /* The kids' pages read from the sofa: bigger on a big TV screen */
 @media (min-width: 1500px) {
-  html.tv-mode .tv-teacher { zoom: 1.45; }
+  html.tv-mode .tv-teacher { zoom: 1.45; min-height: calc(100vh / 1.45); --tvz: 1.45; }
   html.tv-mode .kids-app:not(.tv-teacher) { zoom: 1.35; }
 }
 .tv-signin-actions { display: flex; gap: 0.8em; flex-wrap: wrap; margin-top: 1em; }
@@ -2754,7 +2754,8 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tvapp .ks-skel .ks-cats .sk, .tvapp .ks-skel .ks-shelf .sk { --sk-base: rgba(255,255,255,.14); --sk-shine: rgba(255,255,255,.26); }
 .tv-who-skel .tv-profile { pointer-events: none; }
 .tv-who-skel .sk { --sk-base: rgba(255,255,255,.12); --sk-shine: rgba(255,255,255,.24); }
-.tv-who-skel .tv-profile-pic.sk { height: auto; border-radius: 50%; }
+.tv-who-skel .tv-profile-pic.sk { width: 8.5em; height: 8.5em; max-width: none; aspect-ratio: 1; border-radius: 50%; }
+.tv-who-skel .tv-skel-name { width: 5.5em !important; height: 1.1em !important; }
 /* Kids mode keeps its own light, bright look in dark mode too (cards, dialogs, loading shapes). */
 .kids-app {
   color-scheme: light;
@@ -2763,3 +2764,36 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
   --sk-base: #efe7d4; --sk-shine: #fbf6ea;
   color: var(--text);
 }
+
+/* TV version opened on a phone: compact rows (icon beside the text), one-line header, no remote hints. */
+@media (max-width: 700px) {
+  .tvapp .tv-screen .tv-brand { white-space: nowrap; font-size: 1.05em; }
+  .tvapp .tv-screen .tv-brand img { width: 1.6em; height: 1.6em; }
+  .tvapp .tv-screen .tv-top { flex-wrap: nowrap; }
+  .tvapp .tv-screen .tv-pill { font-size: 0.8em; padding: 0.45em 0.8em; min-width: 0; }
+  .tv-hero { padding: 18px 16px 8px; }
+  .tv-hero p { font-size: 0.95rem; }
+  .tv-hero h1 { font-size: 1.45rem; }
+  .tv-tiles { grid-template-columns: 1fr; gap: 12px; padding: 8px 16px 20px; max-height: none; flex: none; }
+  .tv-tile { min-height: 0; padding: 14px 16px; display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto; column-gap: 14px; row-gap: 2px; align-items: center; justify-content: stretch; border-radius: 18px; }
+  .tv-tile::after { display: none; }
+  .tvapp .tv-tile .tv-tile-ico, .tvapp .tv-tile-ico.kid-icon { position: static !important; grid-row: 1 / 3; width: 64px !important; height: 64px !important; font-size: 1rem; }
+  .tv-tile strong { font-size: 1.1rem; align-self: end; }
+  .tv-tile small { font-size: 0.85rem; align-self: start; }
+  .tv-tile:focus { transform: none; }
+  .tvapp .tv-screen .tv-hint { display: none; }
+  .tvapp .tv-who h1 { font-size: 1.5rem; margin: 28px 16px 22px; }
+  .tv-profiles { gap: 18px 22px; padding: 0 16px 24px; margin-bottom: 0; }
+  .tv-profile { width: 7.5em; }
+  .tvapp .tv-who .tv-profile-pic, .tv-who-skel .tv-profile-pic.sk { width: 6.5em; height: 6.5em; }
+  .tv-profile small { font-size: 0.72rem; text-align: center; }
+  .tv-signin { grid-template-columns: 1fr; padding: 20px 16px; gap: 18px; }
+  .tv-signin h1 { font-size: 1.4rem; }
+  .tv-signin ol { font-size: 1rem; line-height: 1.8; }
+}
+.tvapp .tv-profile-pic.tv-pic-signin > svg { width: 46% !important; height: 46% !important; }
+@media (max-width: 480px) { .next-prayer[data-sky] { padding-top: 14px; padding-bottom: 54px; } .next-prayer[data-sky] .np-name { font-size: 1.6rem; } .next-prayer[data-sky] .np-count { margin-top: 6px; padding: 4px 12px; } .next-prayer[data-sky] .np-clock { font-size: 1.35rem; } .np-city { height: 36%; } }
+
+/* Stories on a TV: the open book always fits the screen's height (heights divided by the page zoom, --tvz). */
+.tvapp .tv-stories .book { max-width: min(1500px, calc((100vh / var(--tvz, 1) - 270px) * 2.9)); }
+.tvapp .tv-stories .book-text { font-size: clamp(1.15rem, calc(3.7vh / var(--tvz, 1)), 2.2rem); line-height: 1.9; }

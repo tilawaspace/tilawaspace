@@ -348,7 +348,7 @@ fun NotificationPrefsScreen() {
 }
 
 @Composable
-fun SecurityScreen() {
+fun SecurityScreen(openDelete: Boolean = false) {
     val nav = nav()
     val scope = rememberCoroutineScope()
     val me = AppState.me.collectAsState().value ?: return
@@ -356,7 +356,7 @@ fun SecurityScreen() {
     var new by remember { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var deleting by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(openDelete) }
     val changed = t(T4.passwordChanged)
     ScreenFrame(title = t(T4.security)) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

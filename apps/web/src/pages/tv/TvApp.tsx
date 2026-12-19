@@ -70,7 +70,7 @@ function WhoIsUsing() {
         // While the profiles load: the same row of profile circles and names, shimmering.
         <div className="tv-profiles tv-who-skel" aria-busy="true">
           {[0, 1, 2].map((k) => (
-            <span key={k} className="tv-profile"><span className="tv-profile-pic sk" /><span className="sk" style={{ width: "70%", height: 22, borderRadius: 999 }} /></span>
+            <span key={k} className="tv-profile"><span className="tv-profile-pic sk" /><span className="sk tv-skel-name" style={{ borderRadius: 999 }} /></span>
           ))}
         </div>
       ) : (
@@ -110,8 +110,7 @@ function TvHome() {
   const ar = lang === "ar";
   const { user } = useAuth();
   const first = useAutoFocus<HTMLAnchorElement>();
-  const h = new Date().getHours();
-  const greet = ar ? (h < 12 ? "صباح الخير" : "مساء الخير") : h < 12 ? "Good morning" : "Good evening";
+  const greet = ar ? "السلام عليكم" : "Assalamu alaikum";
   const cards = [
     { to: "/tv-app/teacher", cls: "tv-c-teacher", ico: "mushaf", t: ar ? "المصحف المعلّم" : "Teaching mushaf", s: ar ? "الشيخ يقرأ والأطفال يردّدون خلفه" : "The sheikh reads, children repeat after him" },
     { to: "/tv-app/stories", cls: "tv-c-stories", ico: "stories", t: ar ? "قصص وعِبَر" : "Stories", s: ar ? "قصص الأنبياء والسيرة للأطفال" : "Prophets and the Prophet's life for children" },
@@ -170,7 +169,7 @@ function TvHint() {
 function TvStories() {
   const { lang } = useI18n();
   return (
-    <main className="tv-screen tv-teacher kids-app">
+    <main className="tv-screen tv-teacher tv-stories kids-app">
       <TvTop><Link className="tv-pill" to="/tv-app/home">{lang === "ar" ? "→ الرئيسية" : "← Home"}</Link></TvTop>
       <div className="kids-listen"><KidsStories childId="tv-guest" /></div>
     </main>

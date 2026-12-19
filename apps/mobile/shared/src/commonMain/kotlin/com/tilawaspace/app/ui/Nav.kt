@@ -45,6 +45,7 @@ sealed interface Screen {
     data object InstitutionProfile : Screen
     data object NotificationPrefs : Screen
     data object Security : Screen
+    data object DeleteAccount : Screen
     data object Verification : Screen
     data object Contact : Screen
     data object ForgotPassword : Screen

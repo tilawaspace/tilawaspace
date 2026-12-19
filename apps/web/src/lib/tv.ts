@@ -81,6 +81,13 @@ function next(from: HTMLElement | null, dir: "up" | "down" | "left" | "right"): 
 
 let installed = false;
 
+/** The TV look (focus rings) on a real TV or inside /tv-app only; a computer that leaves the TV version gets the website back. */
+export function syncTvMode() {
+  if (typeof document === "undefined") return;
+  const on = installed && (isTvDevice() || window.location.pathname.startsWith("/tv-app"));
+  document.documentElement.classList.toggle("tv-mode", on);
+}
+
 /** Starts remote navigation for the whole page (once). */
 export function installTvNavigation(onBack: () => void) {
   if (installed || typeof window === "undefined") return;
@@ -126,6 +133,7 @@ export function installTvNavigation(onBack: () => void) {
   });
   // Something is always focused (a remote has no pointer to start with).
   window.addEventListener("focusout", () => setTimeout(() => {
+    if (!isTvDevice() && !window.location.pathname.startsWith("/tv-app")) return;
     if (!document.activeElement || document.activeElement === document.body) next(null, "down")?.focus({ preventScroll: true });
   }, 50));
 }
