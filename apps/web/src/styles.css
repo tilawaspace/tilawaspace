@@ -2629,3 +2629,21 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tvapp .ks-book { color: #fff; }
 .tvapp .ks-book small { color: #f3d991; }
 .book-nav .kids-btn { white-space: nowrap; }
+/* Buttons stay on one line and keep their shape on small phones. */
+.tvapp .tv-pill, .kids-btn, .book-top .kt-back { white-space: nowrap; }
+.book-nav { flex-wrap: nowrap; }
+.book-nav .kids-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding-inline: 18px; }
+.book-nav .story-dots { flex: 1; min-width: 0; flex-wrap: nowrap; overflow: hidden; gap: 4px; }
+.book-nav .story-dots span { flex: none; width: 8px; height: 8px; }
+.book-nav .story-dots span.on { width: 20px; }
+@media (max-width: 560px) {
+  .tvapp .tv-screen .tv-top { padding: 14px 16px 0; gap: 8px; }
+  .tvapp .tv-screen .tv-brand { font-size: 1.15em; }
+  .tvapp .tv-screen .tv-pill { font-size: 0.85em; padding: 0.45em 0.9em; }
+  .tvapp .tv-teacher.tv-screen > .kids-listen { padding: 10px 14px 20px; }
+  .book-nav .kids-btn { font-size: 0.95rem; padding: 10px 16px; min-height: 44px; }
+  .book-top { flex-wrap: nowrap; }
+  .book-brand { font-size: .72rem; }
+}
+@media (max-width: 340px) { .book-nav .story-dots { display: none; } .book-nav { justify-content: space-between; } }
+@media (max-width: 400px) { .book-text { font-size: 1.35rem; line-height: 1.95; } [dir="ltr"] .book-text { font-size: 1.15rem; } .tvapp .book-text { font-size: 1.35rem; } .tvapp [dir="ltr"] .book-text { font-size: 1.15rem; } }
