@@ -6,7 +6,9 @@ import { AppBadges, AppQr } from "../components/AppBadges";
 import { LogoMark } from "../components/Logo";
 import { Spinner } from "../components/ui";
 import { siAndroid } from "simple-icons";
-import { DownloadSimple } from "@phosphor-icons/react";
+import { DownloadSimple, Television, ArrowUpRight } from "@phosphor-icons/react";
+import { Link } from "react-router-dom";
+import { KidIcon } from "./kids/KidIcon";
 
 /** Same rules as the server's /app redirect (apps/api/src/modules/settings.ts). */
 export function storeFor(ua: string, apps: { android: string; ios: string; huawei: string; apk?: string }): string | null {
@@ -95,6 +97,55 @@ export function ApkPage() {
         <p className="small muted">{t("apk.otherStoresText")}</p>
         <AppBadges variant="row" title={false} exclude={["apk"]} />
       </div>
+      <TvCard />
+    </div>
+  );
+}
+
+/** The third card: TilawaSpace on the TV — what it does there, and on which TVs. */
+function TvCard() {
+  const { lang } = useI18n();
+  const { links } = useSiteSettings();
+  const ar = lang === "ar";
+  const features: Array<[string, string, string]> = [
+    ["mushaf", ar ? "المصحف المعلّم للأطفال" : "Teaching mushaf for kids", ar ? "الشيخ يقرأ والأطفال يردّدون خلفه" : "The sheikh reads, children repeat"],
+    ["listen", ar ? "القرآن الكريم" : "The Holy Quran", ar ? "بأصوات كبار القرّاء" : "With renowned reciters"],
+    ["stories", ar ? "قصص مصوّرة للأطفال" : "Illustrated kids' stories", ar ? "الأنبياء والسيرة وتعلّم الدين" : "Prophets, Seerah and learning"],
+    ["seerah", ar ? "مواقيت الصلاة والأذان" : "Prayer times & adhan", ar ? "الصلاة القادمة على الشاشة" : "The next prayer on screen"],
+    ["kid", ar ? "وضع الأطفال" : "Kids mode", ar ? "ألعاب ونجوم وملف لكل طفل" : "Games, stars, a profile per child"],
+    ["star", ar ? "حساب واحد لكل الأجهزة" : "One account everywhere", ar ? "سجّل الدخول بـ QR من هاتفك" : "Sign in with a QR from your phone"],
+  ];
+  const tvs: Array<[string, string | null]> = [
+    ["Android TV · Google TV", links?.apps.android || null],
+    ["LG webOS", null],
+    ["Samsung Tizen", null],
+  ];
+  return (
+    <div className="card app-download-card tv-promo" dir={ar ? "rtl" : "ltr"}>
+      <div className="tv-promo-art" aria-hidden>
+        <div className="tv-promo-screen">
+          <div className="tv-promo-top"><span className="tv-promo-logo" /><span>{ar ? "مجتمع تلاوة" : "TilawaSpace"}</span></div>
+          <div className="tv-promo-tiles">
+            {["mushaf", "stories", "kid", "listen"].map((n, i) => <span key={n} className={`tv-promo-tile t${i}`}><KidIcon name={n} size={34} /></span>)}
+          </div>
+        </div>
+        <span className="tv-promo-stand" />
+      </div>
+      <span className="tv-promo-badge"><Television size={18} weight="fill" /> {ar ? "جديد على التلفاز" : "New on TV"}</span>
+      <h2>{ar ? "مجتمع تلاوة على شاشة التلفاز" : "TilawaSpace on your TV"}</h2>
+      <p className="muted">{ar ? "نزّل التطبيق على تلفازك، واجمع العائلة حول القرآن على الشاشة الكبيرة، وتحكّم بكل شيء بالريموت." : "Install the app on your TV, gather the family around the Quran on the big screen, and control everything with the remote."}</p>
+      <ul className="tv-promo-features">
+        {features.map(([ic, t, s]) => (
+          <li key={ic}><KidIcon name={ic} size={44} /><span><strong>{t}</strong><small>{s}</small></span></li>
+        ))}
+      </ul>
+      <div className="tv-promo-platforms">
+        {tvs.map(([name, href]) => href
+          ? <a key={name} className="tv-promo-chip on" href={href} target="_blank" rel="noopener">{name} <ArrowUpRight size={14} weight="bold" /></a>
+          : <span key={name} className="tv-promo-chip">{name} <small>{ar ? "قريبًا في المتجر" : "Store soon"}</small></span>)}
+      </div>
+      <Link className="btn btn-primary tv-promo-btn" to="/tv-app"><Television size={20} weight="fill" /> {ar ? "جرّب نسخة التلفاز الآن" : "Try the TV version now"}</Link>
+      <p className="small muted">{ar ? "أو افتح tilawaspace.com/tv-app من متصفّح التلفاز." : "Or open tilawaspace.com/tv-app in your TV's browser."}</p>
     </div>
   );
 }
