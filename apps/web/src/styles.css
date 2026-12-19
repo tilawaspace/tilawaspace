@@ -2658,6 +2658,8 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tvapp .tv-pill, .kids-btn, .book-top .kt-back { white-space: nowrap; }
 .book-nav { flex-wrap: nowrap; }
 .book-nav .kids-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding-inline: 18px; }
+.book-count { flex: 1; text-align: center; font-weight: 800; color: #8a5a00; font-size: .95rem; white-space: nowrap; }
+.tvapp .book-count { color: #f3d991; }
 .book-nav .story-dots { flex: 1; min-width: 0; flex-wrap: nowrap; overflow: hidden; gap: 4px; }
 .book-nav .story-dots span { flex: none; width: 8px; height: 8px; }
 .book-nav .story-dots span.on { width: 20px; }

@@ -1,6 +1,11 @@
 package com.tilawaspace.app.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -136,7 +141,7 @@ internal fun KidsStoriesCorner(childId: String) {
                     if (s.id in read) Text("⭐", fontSize = 14.sp, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).clip(CircleShape).background(Color.White).padding(4.dp))
                 }
                 Text(if (ar) s.titleAr else s.titleEn, color = Color(0xFF3D2C00), fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 2)
-                Text(if (ar) "${s.pages.size} صفحات" else "${s.pages.size} pages", color = Brown, fontSize = 12.sp)
+                Text(if (ar) pagesAr(s.pages.size) else "${s.pages.size} pages", color = Brown, fontSize = 12.sp)
             }
         }
     }
@@ -151,62 +156,101 @@ private fun CatChip(text: String, on: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** One book: 0 = the cover, 1..n = the pages, n + 1 = the lesson and questions. */
+/**
+ * One book: 0 = the cover, 1..n = the pages, n + 1 = the lesson and questions. Pages are swiped (or turned with
+ * the buttons / a TV remote) like a real book: the page turns around its inner edge in 3D, with a little shade.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun StoryBook(story: KidsStory, ar: Boolean, category: String, onClose: () -> Unit, onDone: () -> Unit) {
-    var i by remember(story.id) { mutableIntStateOf(0) }
     val n = story.pages.size
     val last = n + 1
+    val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { last + 1 })
+    val scope = rememberCoroutineScope()
+    val i = pager.currentPage
     LaunchedEffect(i == last) { if (i == last) onDone() }
+    fun go(k: Int) { scope.launch { pager.animateScrollToPage(k.coerceIn(0, last), animationSpec = androidx.compose.animation.core.tween(520)) } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (ar) "المكتبة" else "Library", color = Brown, fontWeight = FontWeight.Bold, modifier = Modifier.tvClickable(RoundedCornerShape(50)) { onClose() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
             Text("TilawaSpace · مجتمع تلاوة", color = Brown.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
-        AnimatedContent(targetState = i, transitionSpec = { (fadeIn() + slideInHorizontally { if (ar) -it / 6 else it / 6 }) togetherWith fadeOut() }) { k ->
-            Surface(color = Paper, shape = RoundedCornerShape(22.dp), shadowElevation = 6.dp, modifier = Modifier.fillMaxWidth()) {
-                BoxWithConstraints {
-                    val wide = maxWidth >= 640.dp
-                    when {
-                        k == 0 -> BookCover(story, ar, category, wide) { i = 1 }
-                        k <= n -> {
-                            val p = story.pages[k - 1]
-                            val picture: @Composable (Modifier) -> Unit = { m -> AsyncImage(storyImage(p.img), null, m.aspectRatio(1.5f), contentScale = ContentScale.Crop) }
-                            val text: @Composable (Modifier) -> Unit = { m ->
-                                Column(m.background(Brush.verticalGradient(listOf(Paper, Color(0xFFF6ECD6)))).padding(horizontal = 22.dp, vertical = 20.dp), verticalArrangement = Arrangement.Center) {
-                                    Text(if (ar) p.ar else p.en, fontSize = 22.sp, lineHeight = 40.sp, color = Ink, fontFamily = if (ar) quranFont() else null)
-                                    Spacer(Modifier.height(10.dp))
-                                    Text("$k / $n", color = Color(0xFFA98A5A), fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-                                }
-                            }
-                            if (wide) Row { picture(Modifier.weight(1.35f)); Box(Modifier.width(2.dp).height(10.dp).background(PaperEdge)); text(Modifier.weight(1f)) }
-                            else Column { picture(Modifier.fillMaxWidth()); text(Modifier.fillMaxWidth()) }
-                        }
-                        else -> Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (ar) "💡 العبرة" else "💡 The lesson", fontWeight = FontWeight.Bold, color = Green, fontSize = 19.sp)
-                            Text(if (ar) story.lessonAr else story.lessonEn, fontSize = 21.sp, lineHeight = 36.sp, color = Ink)
-                            if (story.questions.isNotEmpty()) {
-                                Text(if (ar) "🗨️ لنتحاور" else "🗨️ Let's talk", fontWeight = FontWeight.Bold, color = Green, fontSize = 19.sp)
-                                story.questions.forEachIndexed { q, item -> Text("${q + 1}. " + (if (ar) item.ar else item.en), fontSize = 17.sp, lineHeight = 28.sp, color = Color(0xFF3D2C00)) }
-                            }
-                            Text("📖 " + (if (ar) story.sourceAr else story.sourceEn), color = Brown, fontSize = 13.sp)
-                            Text(if (ar) "أحسنت! أتممتَ الكتاب ⭐" else "Well done! You finished the book ⭐", fontWeight = FontWeight.Bold, color = Green, fontSize = 17.sp)
-                        }
-                    }
+        androidx.compose.foundation.pager.HorizontalPager(state = pager, beyondViewportPageCount = 1, verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) { k ->
+            // -1..1: how far this page is from the centre. It turns around the edge nearest the next/previous page.
+            val f = ((pager.currentPage - k) + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
+            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+            // A page already turned (f > 0) lifts around the spine — its start edge — and lies over the next one,
+            // which waits flat underneath (kept in place, under a soft shadow).
+            val turning = f > 0f
+            Surface(
+                color = Paper, shape = RoundedCornerShape(22.dp), shadowElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth().zIndex(if (turning) 1f else 0f).graphicsLayer {
+                    translationX = size.width * f * (if (rtl) -1f else 1f)
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (rtl) 1f else 0f, 0.5f)
+                    rotationY = if (turning) f * 100f * (if (rtl) 1f else -1f) else 0f
+                    cameraDistance = 20f * density
+                    alpha = if (turning && f > 0.9f) (1f - f) * 10f else 1f
+                },
+            ) {
+                Box {
+                    BookPage(story, ar, category, k, n) { go(1) }
+                    // The turning page darkens as it lifts; the page beneath is in its shadow until it is uncovered.
+                    val shade = if (turning) 0.4f * f else 0.22f * -f
+                    if (shade > 0f) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = shade)))
                 }
             }
         }
         if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { if (i > 0) i-- }) { Text(if (ar) "السابق" else "Back", color = Color(0xFF3D2C00)) }
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
+            OutlinedButton(onClick = { go(i - 1) }) { Text(if (ar) "السابق" else "Back", color = Color(0xFF3D2C00)) }
+            // Dots for short books; a page counter when they wouldn't fit.
+            if (last > 8) Text(if (ar) "$i من $last" else "$i / $last", color = Brown, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
+            else Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
                 for (k in 1..last) Box(Modifier.padding(3.dp).height(9.dp).width(if (k == i) 22.dp else 9.dp).clip(CircleShape).background(if (k == i) Green else if (k < i) Green.copy(alpha = 0.4f) else Color(0x22000000)))
             }
-            Button(onClick = { if (i == last) onClose() else i++ }, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
-                Text(if (i == last) (if (ar) "كتاب آخر 📚" else "Another 📚") else (if (ar) "التالي" else "Next"), fontWeight = FontWeight.Bold)
+            Button(onClick = { if (i == last) onClose() else go(i + 1) }, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                Text(if (i == last) (if (ar) "كتاب آخر" else "Another book") else (if (ar) "التالي" else "Next"), fontWeight = FontWeight.Bold)
             }
         }
         Spacer(Modifier.size(12.dp))
+    }
+}
+
+/** One page of the book: the cover, a page (text first in the reading direction, the picture beside it), or the lesson. */
+@Composable
+private fun BookPage(story: KidsStory, ar: Boolean, category: String, k: Int, n: Int, onStart: () -> Unit) {
+    BoxWithConstraints {
+        val wide = maxWidth >= 640.dp
+        // Comfortable reading on every screen: smaller type on small phones, larger on tablets and TVs.
+        val small = maxWidth < 380.dp
+        val body = when { small -> 18.sp; wide -> 23.sp; else -> 20.sp }
+        val lh = when { small -> 32.sp; wide -> 42.sp; else -> 36.sp }
+        when {
+            k == 0 -> BookCover(story, ar, category, wide, onStart)
+            k <= n -> {
+                val p = story.pages[k - 1]
+                val picture: @Composable (Modifier) -> Unit = { m -> AsyncImage(storyImage(p.img), null, m.aspectRatio(1.5f), contentScale = ContentScale.Crop) }
+                val text: @Composable (Modifier) -> Unit = { m ->
+                    Column(m.background(Brush.verticalGradient(listOf(Paper, Color(0xFFF6ECD6)))).padding(horizontal = if (small) 16.dp else 22.dp, vertical = if (small) 16.dp else 20.dp), verticalArrangement = Arrangement.Center) {
+                        Text(if (ar) p.ar else p.en, fontSize = body, lineHeight = lh, color = Ink, fontFamily = if (ar) quranFont() else null)
+                        Spacer(Modifier.height(10.dp))
+                        Text(if (ar) "$k من $n" else "$k / $n", color = Color(0xFFA98A5A), fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    }
+                }
+                if (wide) Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { text(Modifier.weight(1f).fillMaxHeight()); Box(Modifier.width(2.dp).fillMaxHeight().background(PaperEdge)); picture(Modifier.weight(1.35f)) }
+                else Column { picture(Modifier.fillMaxWidth()); text(Modifier.fillMaxWidth()) }
+            }
+            else -> Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (ar) "العبرة" else "The lesson", fontWeight = FontWeight.Bold, color = Green, fontSize = 19.sp)
+                Text(if (ar) story.lessonAr else story.lessonEn, fontSize = body, lineHeight = lh, color = Ink)
+                if (story.questions.isNotEmpty()) {
+                    Text(if (ar) "لنتحاور" else "Let's talk", fontWeight = FontWeight.Bold, color = Green, fontSize = 19.sp)
+                    story.questions.forEachIndexed { q, item -> Text("${q + 1}. " + (if (ar) item.ar else item.en), fontSize = if (small) 15.sp else 17.sp, lineHeight = if (small) 25.sp else 28.sp, color = Color(0xFF3D2C00)) }
+                }
+                Text((if (ar) "المصدر: " else "Source: ") + (if (ar) story.sourceAr else story.sourceEn), color = Brown, fontSize = 13.sp)
+                Text(if (ar) "أحسنت! أتممتَ الكتاب ⭐" else "Well done! You finished the book ⭐", fontWeight = FontWeight.Bold, color = Green, fontSize = 17.sp)
+            }
+        }
     }
 }
 
@@ -216,12 +260,15 @@ private fun BookCover(story: KidsStory, ar: Boolean, category: String, wide: Boo
         Column(m.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (category.isNotBlank()) Text(category, color = Color(0xFFF3D991), fontWeight = FontWeight.Bold, fontSize = 12.sp,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Green).padding(horizontal = 12.dp, vertical = 3.dp))
-            Text(if (ar) story.titleAr else story.titleEn, color = Green, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 36.sp, fontFamily = if (ar) quranFont() else null)
-            Text(if (ar) "${story.pages.size} صفحات · من إعداد مجتمع تلاوة" else "${story.pages.size} pages · by TilawaSpace", color = Brown, fontSize = 13.sp)
-            Button(onClick = onStart, colors = ButtonDefaults.buttonColors(containerColor = Green)) { Text(if (ar) "ابدأ القراءة 📖" else "Start reading 📖", fontWeight = FontWeight.Bold) }
+            Text(if (ar) story.titleAr else story.titleEn, color = Green, fontWeight = FontWeight.Bold, fontSize = if (wide) 26.sp else 22.sp, lineHeight = if (wide) 36.sp else 31.sp, fontFamily = if (ar) quranFont() else null)
+            Text(if (ar) pagesAr(story.pages.size) + " · من إعداد مجتمع تلاوة" else "${story.pages.size} pages · by TilawaSpace", color = Brown, fontSize = 13.sp)
+            Button(onClick = onStart, colors = ButtonDefaults.buttonColors(containerColor = Green)) { Text(if (ar) "ابدأ القراءة" else "Start reading", fontWeight = FontWeight.Bold) }
         }
     }
     val img: @Composable (Modifier) -> Unit = { m -> AsyncImage(storyImage(if (ar || story.coverEn.isBlank()) story.cover else story.coverEn), null, m.aspectRatio(1.5f), contentScale = ContentScale.Crop) }
-    if (wide) Row(verticalAlignment = Alignment.CenterVertically) { img(Modifier.weight(1.35f)); info(Modifier.weight(1f)) }
+    if (wide) Row(verticalAlignment = Alignment.CenterVertically) { info(Modifier.weight(1f)); img(Modifier.weight(1.35f)) }
     else Column { img(Modifier.fillMaxWidth()); info(Modifier.fillMaxWidth()) }
 }
+
+/** "٣ صفحات" for 3–10, "١٣ صفحة" from 11 (Arabic counting). */
+private fun pagesAr(k: Int) = "$k " + (if (k in 3..10) "صفحات" else "صفحة")

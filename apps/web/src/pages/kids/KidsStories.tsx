@@ -19,6 +19,9 @@ export interface Story {
 interface Category { id: string; ar: string; en: string; icon: string }
 interface StoriesFile { categories: Category[]; stories: Story[] }
 
+/** "٣ صفحات" for 3–10, "١٣ صفحة" from 11 (Arabic counting). */
+const pagesAr = (k: number) => `${k} ${k >= 3 && k <= 10 ? "صفحات" : "صفحة"}`;
+
 const READ_KEY = (child: string) => `tilawa.kids.storiesRead.${child}`;
 const readSet = (child: string): Set<string> => {
   try { return new Set(JSON.parse(localStorage.getItem(READ_KEY(child)) ?? "[]") as string[]); } catch { return new Set(); }
@@ -69,7 +72,7 @@ export function KidsStories({ childId }: { childId: string }) {
           <button key={s.id} className="ks-book" onClick={() => setOpen(s)}>
             <span className="ks-book-cover"><img src={ar ? s.cover : s.coverEn ?? s.cover} alt="" loading="lazy" />{read.has(s.id) && <span className="ks-read">⭐</span>}</span>
             <strong>{ar ? s.titleAr : s.titleEn}</strong>
-            <small>{ar ? `${s.pages.length} صفحات` : `${s.pages.length} pages`}</small>
+            <small>{ar ? pagesAr(s.pages.length) : `${s.pages.length} pages`}</small>
           </button>
         ))}
       </div>
@@ -129,7 +132,7 @@ function StoryBook({ story, ar, cats, onClose, onDone }: { story: Story; ar: boo
             <div className="book-cover-info">
               <span className="book-cat">{cat ? (ar ? cat.ar : cat.en) : ""}</span>
               <h2>{ar ? story.titleAr : story.titleEn}</h2>
-              <p>{ar ? `${n} صفحات · من إعداد مجتمع تلاوة` : `${n} pages · by TilawaSpace`}</p>
+              <p>{ar ? `${pagesAr(n)} · من إعداد مجتمع تلاوة` : `${n} pages · by TilawaSpace`}</p>
               {!extra && <button className="kids-btn" onClick={() => go(1)} autoFocus>{ar ? "ابدأ القراءة" : "Start reading"}</button>}
             </div>
           </div>
@@ -186,9 +189,12 @@ function StoryBook({ story, ar, cats, onClose, onDone }: { story: Story; ar: boo
       {i > 0 && (
         <div className="book-nav">
           <button className="kids-btn secondary" onClick={() => go(-1)}>{ar ? "→ السابق" : "← Back"}</button>
-          <div className="story-dots" aria-label={ar ? `صفحة ${i} من ${last}` : `Page ${i} of ${last}`}>
-            {Array.from({ length: last }, (_, k) => <span key={k} className={k + 1 === i ? "on" : k + 1 < i ? "past" : ""} />)}
-          </div>
+          {/* Dots for short books; a page counter for long ones (they would not fit on a phone). */}
+          {last > 8
+            ? <span className="book-count">{ar ? `${i} من ${last}` : `${i} / ${last}`}</span>
+            : <div className="story-dots" aria-label={ar ? `صفحة ${i} من ${last}` : `Page ${i} of ${last}`}>
+                {Array.from({ length: last }, (_, k) => <span key={k} className={k + 1 === i ? "on" : k + 1 < i ? "past" : ""} />)}
+              </div>}
           {i === last
             ? <button className="kids-btn" onClick={onClose}>{ar ? "كتاب آخر" : "Another book"}</button>
             : <button className="kids-btn" onClick={() => go(1)} autoFocus>{ar ? "التالي ←" : "Next →"}</button>}
