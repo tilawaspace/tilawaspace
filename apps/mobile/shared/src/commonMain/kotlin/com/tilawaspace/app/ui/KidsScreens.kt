@@ -121,6 +121,23 @@ fun KidAvatar(avatar: String?, size: androidx.compose.ui.unit.Dp) =
     androidx.compose.foundation.Image(org.jetbrains.compose.resources.painterResource(kidDrawable(avatar)), null, Modifier.size(size).clip(CircleShape))
 
 private val KidBg = Color(0xFFFFF8E7)
+/** Soft colours for the game cards (one each, in turn). */
+private val GAME_TINTS = listOf(Color(0xFFFFE9C2), Color(0xFFD9F2E6), Color(0xFFE3E6FF), Color(0xFFFFDDE4), Color(0xFFDDF0FF), Color(0xFFF1E4FF))
+
+/** A big coloured corner on the kids' home (the teaching mushaf, the stories). */
+@Composable
+private fun KidsFeatureTile(icon: String, title: String, sub: String, colors: List<Color>, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(150.dp).clip(RoundedCornerShape(26.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(colors))
+            .tvClickable(RoundedCornerShape(26.dp), zoom = 1.04f) { onClick() },
+    ) {
+        Text(icon, fontSize = 46.sp, modifier = Modifier.align(Alignment.TopStart).padding(14.dp))
+        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            Text(sub, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, maxLines = 2)
+        }
+    }
+}
 private val KidAccent = Color(0xFFF4A261)
 
 @Composable
@@ -428,23 +445,38 @@ fun KidsModeScreen(childId: String) {
                     }
                 }
                 lastResult?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Tilawa.colors.brand, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                // The two big corners: the teaching mushaf and the stories.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KidsFeatureTile("📖", if (ar) "المصحف المعلّم" else "Teaching mushaf", if (ar) "استمع وردّد خلف الشيخ" else "Listen and repeat",
+                        listOf(Color(0xFF1D8A6A), Color(0xFF0B5240)), Modifier.weight(1f)) { game = "LISTEN"; lastResult = null }
+                    KidsFeatureTile("📚", if (ar) "قصص وعِبَر" else "Stories", if (ar) "الأنبياء والسيرة والأخلاق" else "Prophets, Seerah, manners",
+                        listOf(Color(0xFF9A6AB8), Color(0xFF5B3D96)), Modifier.weight(1f)) { game = "STORIES"; lastResult = null }
+                }
+                Text(if (ar) "🧩 ألعاب تعلّم" else "🧩 Learning games", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF3D2C00))
                 listOf(
-                    Triple("LISTEN", "📖", Str("المصحف المعلّم", "Teaching mushaf")),
                     Triple("SURAH_ORDER", "🔢", T3.gameSurahOrder), Triple("NEXT_SURAH", if (ar) "⬅️" else "➡️", T3.gameNextSurah),
                     Triple("AYAH_COUNT", "📖", T3.gameAyahCount), Triple("MEMORY_MATCH", "🃏", Str("بطاقات الذاكرة", "Memory match")),
                     Triple("COUNTING", "🍎", T3.gameCounting),
                     Triple("LETTERS", "🔤", Str("الحروف", "Letters")), Triple("PATTERNS", "🔁", Str("الأنماط", "Patterns")),
                     Triple("ODD_ONE_OUT", "🧐", Str("المختلف", "Odd one out")), Triple("SEQUENCE", "🔢", Str("تسلسل الأرقام", "Number sequence")),
                     Triple("MANNERS", "🤲", Str("الآداب", "Good manners")),
-                ).forEach { (id, e, title) ->
-                    Surface(color = Color.White, shape = RoundedCornerShape(24.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(24.dp), zoom = 1.03f) { game = id; lastResult = null }) {
-                        Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Text(e, fontSize = 40.sp)
-                            Text(t(title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+                ).chunked(2).forEachIndexed { row, pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        pair.forEachIndexed { k, (id, e, title) ->
+                            val tint = GAME_TINTS[(row * 2 + k) % GAME_TINTS.size]
+                            Surface(color = tint, shape = RoundedCornerShape(22.dp), shadowElevation = 2.dp, modifier = Modifier.weight(1f).tvClickable(RoundedCornerShape(22.dp), zoom = 1.04f) { game = id; lastResult = null }) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(e, fontSize = 36.sp)
+                                    Text(t(title), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), maxLines = 2)
+                                }
+                            }
                         }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
+        } else if (g == "STORIES") {
+            KidsStoriesCorner(childId)
         } else if (g == "LISTEN") {
             KidsListen()
         } else if (g == "MEMORY_MATCH") {
