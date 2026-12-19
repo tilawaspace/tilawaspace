@@ -779,7 +779,7 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                         var kidsHalf by remember { mutableStateOf(false) }
                         LaunchedEffect(playing, st?.ayah, st?.ayahRound, withKids) {
                             kidsHalf = false
-                            if (playing && withKids && (st?.ayah ?: 0) > 0) while (true) {
+                            if (playing && withKids) while (true) { // the basmala too: the children repeat it as well
                                 kidsHalf = com.tilawaspace.app.data.KidsQuran.progress() > 0.5f
                                 kotlinx.coroutines.delay(120)
                             }
