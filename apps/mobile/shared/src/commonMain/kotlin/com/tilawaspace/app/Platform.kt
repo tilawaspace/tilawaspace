@@ -96,6 +96,16 @@ expect fun rememberLocationRequest(onResult: (Pair<Double, Double>?) -> Unit): (
 expect fun imageToJpeg(bytes: ByteArray, maxSide: Int = 2048): ByteArray?
 
 /** Platform side of push notifications. */
+/**
+ * "Remember Allah / blessings on the Prophet ﷺ" reminders (see DhikrReminder): a notification that plays a
+ * short recited verse every [everyMin] minutes between [fromHour] and [toHour], even with the phone locked.
+ */
+expect object DhikrAlarms {
+    fun apply(on: Boolean, kind: String, everyMin: Int, fromHour: Int, toHour: Int)
+    /** Hear the reminder's sound now ([kind]: "salah" or "zikr"). */
+    fun preview(kind: String)
+}
+
 expect object PushPlatform {
     /** "ANDROID" or "IOS" (as the API expects). */
     val name: String

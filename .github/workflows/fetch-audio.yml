@@ -2,15 +2,20 @@ name: Fetch dhikr audio (temporary)
 on:
   push:
     branches: [claude/fetch-audio]
+    paths: [.github/workflows/fetch-audio.yml]
+permissions:
+  contents: write
 jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - run: |
-          mkdir out && cd out
+          mkdir -p audio-out && cd audio-out
           for r in Alafasy_128kbps Husary_128kbps Minshawy_Murattal_128kbps; do
             for a in 033056 033041 013028; do curl -fsSL -o "${r}_${a}.mp3" "https://everyayah.com/data/$r/$a.mp3" || echo "miss $r $a"; done
           done
           ls -la
-      - uses: actions/upload-artifact@v4
-        with: { name: dhikr-audio, path: out }
+          cd ..
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add audio-out && git commit -m "audio clips" && git push

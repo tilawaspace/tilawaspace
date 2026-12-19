@@ -111,6 +111,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                 runCatching { Prayer.nameSavedLocation(p.lat, p.lng, lang) }
         }
         runCatching { Prayer.scheduleAlerts(lang) }
+        runCatching { com.tilawaspace.app.data.DhikrReminder.apply() }
         runCatching { Prayer.prefetch(lang) }
         // Remembrances for the widget.
         runCatching { AppState.api.daily() }.onSuccess { d ->
