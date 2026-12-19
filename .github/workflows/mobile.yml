@@ -30,6 +30,10 @@ on:
         description: "With tvshot: take the Google Play Android TV screenshots (Arabic + English) instead"
         type: boolean
         default: false
+      play:
+        description: "Take the Google Play phone and tablet screenshots (like [play]) — run it after the website is live"
+        type: boolean
+        default: false
 
 concurrency:
   group: mobile-${{ github.ref }}
@@ -516,7 +520,7 @@ jobs:
 
   play-shots:
     needs: android
-    if: ${{ contains(github.event.head_commit.message, '[play]') }}
+    if: ${{ contains(github.event.head_commit.message, '[play]') || inputs.play }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
