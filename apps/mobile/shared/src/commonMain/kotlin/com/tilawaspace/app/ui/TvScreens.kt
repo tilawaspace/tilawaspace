@@ -105,19 +105,19 @@ fun TvHomeScreen() {
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 TvCard(
-                    "📖", if (ar) "المصحف المعلّم" else "Teaching mushaf",
+                    "mushaf", if (ar) "المصحف المعلّم" else "Teaching mushaf",
                     if (ar) "الشيخ يقرأ والأطفال يردّدون خلفه — اختر الشيخ والسورة" else "The sheikh reads, children repeat — pick the sheikh and the surah",
                     Color(0xFF0F5F4A), Modifier.weight(1.4f).focusRequester(first),
                 ) { nav.push(Screen.TvTeacher) }
                 Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(26.dp)) {
                     TvCard(
-                        "🧒", if (ar) "وضع الأطفال" else "Kids mode",
+                        "kid", if (ar) "وضع الأطفال" else "Kids mode",
                         if (me == null) (if (ar) "سجّل الدخول لألعاب أطفالك ونجومهم" else "Sign in for your children's games and stars") else (if (ar) "ألعاب القرآن ونجوم طفلك" else "Quran games and your child's stars"),
                         Color(0xFFE8A33A), Modifier.weight(1f),
                     ) { nav.push(if (me == null) Screen.TvSignIn else Screen.Kids) }
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                        TvCard("🕌", if (ar) "مواقيت الصلاة" else "Prayer times", null, Color(0xFF3E8E7E), Modifier.weight(1f)) { nav.push(Screen.Prayer) }
-                        TvCard("🎧", if (ar) "القرآن الكريم" else "The Quran", null, Color(0xFF5B7FD6), Modifier.weight(1f)) { nav.push(Screen.Surah(1)) }
+                        TvCard("seerah", if (ar) "مواقيت الصلاة" else "Prayer times", null, Color(0xFF3E8E7E), Modifier.weight(1f)) { nav.push(Screen.Prayer) }
+                        TvCard("listen", if (ar) "القرآن الكريم" else "The Quran", null, Color(0xFF5B7FD6), Modifier.weight(1f)) { nav.push(Screen.Surah(1)) }
                     }
                 }
             }
@@ -136,7 +136,7 @@ private fun TvCard(icon: String, title: String, sub: String?, color: Color, modi
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val big = maxHeight > 260.dp
             Column(Modifier.fillMaxSize().padding(if (big) 28.dp else 18.dp), verticalArrangement = Arrangement.Center) {
-                Text(icon, fontSize = if (big) 56.sp else 32.sp)
+                KidIcon(icon, if (big) 76.dp else 48.dp)
                 Spacer(Modifier.height(if (big) 10.dp else 6.dp))
                 Text(title, fontSize = if (big) 30.sp else 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (sub != null) {

@@ -2686,3 +2686,15 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .halaqa .hq-waves .r2 { opacity: calc(.2 + .8 * var(--a2, 1)); transform: scale(calc(.8 + .35 * var(--a2, 1))); }
 .halaqa .hq-waves .r3 { opacity: calc(.15 + .85 * var(--a3, 1)); transform: scale(calc(.8 + .35 * var(--a3, 1))); }
 @media (max-width: 899px) { .tv-teacher .kt { display: flex; flex-direction: column; gap: 14px; } }
+
+/* Kids-mode icons (kidIcons.ts) */
+.kid-icon { display: inline-flex; flex: none; line-height: 0; vertical-align: middle; }
+.kid-icon svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 4px rgba(60,40,0,.12)); }
+.kids-h-ico { display: inline-flex; align-items: center; gap: 8px; }
+.kids-game-title { display: flex; align-items: center; gap: 10px; }
+.ks-cats button { display: inline-flex; align-items: center; gap: 6px; }
+.kids-tile .tile-icon { margin-bottom: 4px; }
+.board-cell .cell-icon svg { filter: none; }
+.tvapp .tv-pill { display: inline-flex; align-items: center; gap: .45em; }
+.tvapp .tv-tile-ico.kid-icon { font-size: 0; }
+.tvapp .tv-profile-pic .kid-icon, .tvapp .tv-profile-pic svg { margin: auto; }

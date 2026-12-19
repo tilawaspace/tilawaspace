@@ -114,7 +114,7 @@ internal fun KidsStoriesCorner(childId: String) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("📚", fontSize = 38.sp)
+                    KidIcon("stories", 50.dp)
                     Column {
                         Text(if (ar) "مكتبة القصص" else "The story library", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Green)
                         Text(
@@ -128,7 +128,7 @@ internal fun KidsStoriesCorner(childId: String) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CatChip(if (ar) "الكل" else "All", cat == "all") { cat = "all" }
-                f.categories.forEach { c -> CatChip(if (ar) c.ar else c.en, cat == c.id) { cat = c.id } }
+                f.categories.forEach { c -> CatChip(if (ar) c.ar else c.en, cat == c.id, c.id) { cat = c.id } }
             }
         }
         items(shown, key = { it.id }) { s ->
@@ -148,12 +148,15 @@ internal fun KidsStoriesCorner(childId: String) {
 }
 
 @Composable
-private fun CatChip(text: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        text, fontWeight = FontWeight.Bold, color = if (on) Color.White else Color(0xFF3D2C00), fontSize = 14.sp,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Green else Color.White)
-            .tvClickable(RoundedCornerShape(50)) { onClick() }.padding(horizontal = 14.dp, vertical = 8.dp),
-    )
+private fun CatChip(text: String, on: Boolean, icon: String? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(if (on) Green else Color.White)
+            .tvClickable(RoundedCornerShape(50)) { onClick() }.padding(start = if (icon != null) 6.dp else 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (icon != null) KidIcon(icon, 24.dp)
+        Text(text, fontWeight = FontWeight.Bold, color = if (on) Color.White else Color(0xFF3D2C00), fontSize = 14.sp)
+    }
 }
 
 /**

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { KidIcon } from "./KidIcon";
+import { Pause, Play, Stop } from "@phosphor-icons/react";
 import "@fontsource/amiri-quran/400.css";
 import { useI18n } from "../../lib/i18n";
 import { TV_MEDIA_EVENT } from "../../lib/tv";
@@ -330,7 +332,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   const line = shown === 0 ? basmala.data?.ayahs[0] : text.data?.ayahs[shown - 1];
   const status = !pos ? null
     : failed ? (ar ? "تعذّر تشغيل الصوت — تأكد من الإنترنت" : "Couldn't play — check the internet")
-    : yourTurn ? (ar ? "🎤 دورك! ردّد الآية" : "🎤 Your turn! Repeat the ayah")
+    : yourTurn ? (ar ? "دورك! ردّد الآية" : "Your turn! Repeat the ayah")
     : pos.ayah === 0 ? (ar ? "البسملة" : "Bismillah")
     : (ar ? `الآية ${num(pos.ayah)} من ${num(to)}` : `Ayah ${pos.ayah} of ${to}`) +
       (ayahRepeat > 1 ? (ar ? ` · المرة ${num(pos.ayahRound)} من ${num(ayahRepeat)}` : ` · time ${pos.ayahRound} of ${ayahRepeat}`) : "") +
@@ -380,18 +382,18 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
             <h2 className={ar ? "quran-font" : undefined}>{ar ? `سورة ${meta.nameAr}` : meta.nameTranslit}</h2>
           </div>
           {/* Who reads it (the chosen sheikh, or Al-Husary where he didn't record this surah). */}
-          <p className="kt-voice">🎙️ {ar ? voice.ar : voice.en}{voice.id !== chosen.id && <small>{ar ? ` · هذه السورة غير مسجّلة بصوت ${chosen.ar}` : ` · not recorded by ${chosen.en}`}</small>}</p>
+          <p className="kt-voice"><KidIcon name="mic" size={22} /> {ar ? voice.ar : voice.en}{voice.id !== chosen.id && <small>{ar ? ` · هذه السورة غير مسجّلة بصوت ${chosen.ar}` : ` · not recorded by ${chosen.en}`}</small>}</p>
           <div className="kt-card kt-reader">
             <Halaqa mode={yourTurn ? "kids" : playing ? phase : "idle"} />
             <p className="kt-ayah quran-font" dir="rtl" lang="ar">{line ?? "…"}</p>
             {status && <p className={`kt-status ${yourTurn ? "turn" : ""} ${failed ? "fail" : ""}`}>{status}</p>}
             <div className="kt-buttons">
-              <button className="kt-play" onClick={toggle} aria-label={active ? t("audio.pause") : t("audio.play")}>{active ? "⏸️" : "▶️"}</button>
-              {pos && <button className="kt-stop" onClick={stop} aria-label={ar ? "إيقاف" : "Stop"}>⏹️</button>}
+              <button className="kt-play" onClick={toggle} aria-label={active ? t("audio.pause") : t("audio.play")}>{active ? <Pause size={40} weight="fill" /> : <Play size={40} weight="fill" />}</button>
+              {pos && <button className="kt-stop" onClick={stop} aria-label={ar ? "إيقاف" : "Stop"}><Stop size={24} weight="fill" /></button>}
             </div>
           </div>
           <div className="kt-card kt-settings">
-            <h3>🔁 {ar ? "التكرار" : "Repeat"}</h3>
+            <h3 className="kids-h-ico"><KidIcon name="repeat" size={28} /> {ar ? "التكرار" : "Repeat"}</h3>
             <div className="kt-range">
               <Stepper title={ar ? "من آية" : "From ayah"} value={from} min={1} max={to} onChange={setFrom} />
               <Stepper title={ar ? "إلى آية" : "To ayah"} value={to} min={from} max={total} onChange={setTo} />
@@ -400,7 +402,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
             <Choices title={ar ? "تكرار المقطع كله" : "Repeat the whole part"} values={RANGE_REPEATS} value={rangeRepeat} onPick={setRangeRepeat} />
             <label className="kt-switch">
               <span>
-                <strong>🎤 {ar ? "مهلة للترديد" : "Time to repeat"}</strong>
+                <strong className="kids-h-ico"><KidIcon name="mic" size={24} /> {ar ? "مهلة للترديد" : "Time to repeat"}</strong>
                 <small>{ar ? "سكوت بعد كل آية بطولها ليردّدها الطفل" : "A pause after each ayah, as long as it, for the child to repeat"}</small>
               </span>
               <input type="checkbox" role="switch" checked={pauseOn} onChange={(e) => switchPause(e.target.checked)} />
@@ -410,7 +412,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
       ) : (
         <>
           <div className="kl-head">
-            <span className="kl-ico">🎧</span>
+            <KidIcon name="mushaf" size={54} className="kl-ico" />
             <div>
               <h2>{t("listen.title")}</h2>
               <p>{t("listen.subtitle")}</p>

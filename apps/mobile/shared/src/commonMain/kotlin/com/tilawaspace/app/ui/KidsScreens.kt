@@ -132,7 +132,7 @@ private fun KidsFeatureTile(icon: String, title: String, sub: String, colors: Li
         modifier.height(150.dp).clip(RoundedCornerShape(26.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(colors))
             .tvClickable(RoundedCornerShape(26.dp), zoom = 1.04f) { onClick() },
     ) {
-        Text(icon, fontSize = 46.sp, modifier = Modifier.align(Alignment.TopStart).padding(14.dp))
+        KidIcon(icon, 58.dp, Modifier.align(Alignment.TopStart).padding(12.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
             Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
             Text(sub, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, maxLines = 2)
@@ -294,7 +294,7 @@ fun ChildScreen(id: String) {
                             Button(
                                 onClick = { scope.launch { pinStep = if (runCatching { AppState.api.hasPin() }.getOrDefault(false)) "verify" else "set" } },
                                 colors = ButtonDefaults.buttonColors(containerColor = KidAccent), modifier = Modifier.fillMaxWidth(),
-                            ) { Text("🧒 ${t(T3.kidsMode)}", fontSize = 18.sp) }
+                            ) { Row(verticalAlignment = Alignment.CenterVertically) { KidIcon("kid", 28.dp); Spacer(Modifier.width(8.dp)); Text(t(T3.kidsMode), fontSize = 18.sp) } }
                         }
                     }
                 }
@@ -427,7 +427,7 @@ fun KidsModeScreen(childId: String) {
     val board = rememberLoad(childId to lastResult) { AppState.api.child(childId) }
     Column(Modifier.fillMaxSize().background(KidBg).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("🧒 ${t(T3.kidsMode)}", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF3D2C00), modifier = Modifier.weight(1f))
+            KidIcon("kid", 34.dp); Spacer(Modifier.width(8.dp)); Text(t(T3.kidsMode), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF3D2C00), modifier = Modifier.weight(1f))
             TextButton(onClick = { if (game != null) game = null else askExit = true }) { Text(if (game != null) t(T.back) else t(T3.exitKids), color = Color(0xFF8A5A00)) }
         }
         val g = game
@@ -448,12 +448,12 @@ fun KidsModeScreen(childId: String) {
                 lastResult?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Tilawa.colors.brand, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 // The two big corners: the teaching mushaf and the stories.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    KidsFeatureTile("📖", if (ar) "المصحف المعلّم" else "Teaching mushaf", if (ar) "استمع وردّد خلف الشيخ" else "Listen and repeat",
+                    KidsFeatureTile("mushaf", if (ar) "المصحف المعلّم" else "Teaching mushaf", if (ar) "استمع وردّد خلف الشيخ" else "Listen and repeat",
                         listOf(Color(0xFF1D8A6A), Color(0xFF0B5240)), Modifier.weight(1f)) { game = "LISTEN"; lastResult = null }
-                    KidsFeatureTile("📚", if (ar) "قصص وعِبَر" else "Stories", if (ar) "الأنبياء والسيرة والأخلاق" else "Prophets, Seerah, manners",
+                    KidsFeatureTile("stories", if (ar) "قصص وعِبَر" else "Stories", if (ar) "الأنبياء والسيرة والأخلاق" else "Prophets, Seerah, manners",
                         listOf(Color(0xFF9A6AB8), Color(0xFF5B3D96)), Modifier.weight(1f)) { game = "STORIES"; lastResult = null }
                 }
-                Text(if (ar) "🧩 ألعاب تعلّم" else "🧩 Learning games", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF3D2C00))
+                Row(verticalAlignment = Alignment.CenterVertically) { KidIcon("games", 32.dp); Spacer(Modifier.width(8.dp)); Text(if (ar) "ألعاب تعلّم" else "Learning games", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF3D2C00)) }
                 listOf(
                     Triple("SURAH_ORDER", "🔢", T3.gameSurahOrder), Triple("NEXT_SURAH", if (ar) "⬅️" else "➡️", T3.gameNextSurah),
                     Triple("AYAH_COUNT", "📖", T3.gameAyahCount), Triple("MEMORY_MATCH", "🃏", Str("بطاقات الذاكرة", "Memory match")),
@@ -467,7 +467,7 @@ fun KidsModeScreen(childId: String) {
                             val tint = GAME_TINTS[(row * 2 + k) % GAME_TINTS.size]
                             Surface(color = tint, shape = RoundedCornerShape(22.dp), shadowElevation = 2.dp, modifier = Modifier.weight(1f).tvClickable(RoundedCornerShape(22.dp), zoom = 1.04f) { game = id; lastResult = null }) {
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(e, fontSize = 36.sp)
+                                    KidIcon(id, 52.dp)
                                     Text(t(title), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), maxLines = 2)
                                 }
                             }
@@ -662,7 +662,7 @@ internal fun KidsListen() {
             item {
                 Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(if (ar) "📖 المصحف المعلّم" else "📖 The teaching mushaf", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
+                        Row(verticalAlignment = Alignment.CenterVertically) { KidIcon("mushaf", 40.dp); Spacer(Modifier.width(10.dp)); Text(if (ar) "المصحف المعلّم" else "The teaching mushaf", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00)) }
                         Text(if (ar) "اختر الشيخ ثم السورة، واستمع وردّد خلفه" else "Pick the sheikh, then a surah — listen and repeat after him", color = Color(0xFF8A5A00))
                         com.tilawaspace.app.data.KidsQuran.VOICES.forEach { v ->
                             val on = v.id == voice.id
@@ -693,7 +693,7 @@ internal fun KidsListen() {
             items((listOf(1) + (114 downTo 67)).map { SURAHS[it - 1] }) { s ->
                 Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(20.dp), zoom = 1.02f) { surah = s.number }) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("▶️", fontSize = 26.sp)
+                        androidx.compose.material3.Icon(PhF.Play, null, tint = Color(0xFF0F6F52), modifier = Modifier.size(26.dp))
                         Text(if (ar) "سورة ${s.nameAr}" else s.nameTranslit, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), fontFamily = if (ar) quranFont() else null, modifier = Modifier.weight(1f))
                         Text(if (ar) "${arabicDigits(s.ayahs)} آيات" else "${s.ayahs} ayahs", color = Color(0xFF8A5A00), fontSize = 14.sp)
                     }
@@ -742,7 +742,7 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
             val chosen = com.tilawaspace.app.data.KidsQuran.voice
             val v = com.tilawaspace.app.data.KidsQuran.voiceFor(chosen, n)
             Text(
-                "🎙️ " + (if (ar) v.ar else v.en) + if (v.id != chosen.id) (if (ar) " · هذه السورة غير مسجّلة بصوت ${chosen.ar}" else " · not recorded by ${chosen.en}") else "",
+                (if (ar) v.ar else v.en) + if (v.id != chosen.id) (if (ar) " · هذه السورة غير مسجّلة بصوت ${chosen.ar}" else " · not recorded by ${chosen.en}") else "",
                 color = gold, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 0.dp), textAlign = TextAlign.Center,
             )
         }
@@ -778,7 +778,7 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                             Text(
                                 when {
                                     s.failed -> if (ar) "تعذّر تشغيل الصوت — تأكد من الإنترنت" else "Couldn't play — check the internet"
-                                    s.yourTurn -> if (ar) "🎤 دورك! ردّد الآية" else "🎤 Your turn! Repeat the ayah"
+                                    s.yourTurn -> if (ar) "دورك! ردّد الآية" else "Your turn! Repeat the ayah"
                                     s.ayah == 0 -> if (ar) "البسملة" else "Bismillah"
                                     else -> (if (ar) "الآية ${arabicDigits(s.ayah)} من ${arabicDigits(s.plan.to)}" else "Ayah ${s.ayah} of ${s.plan.to}") +
                                         (if (s.plan.ayahRepeat > 1) (if (ar) " · المرة ${arabicDigits(s.ayahRound)} من ${arabicDigits(s.plan.ayahRepeat)}" else " · time ${s.ayahRound} of ${s.plan.ayahRepeat}") else "") +
@@ -797,9 +797,9 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                                         else -> com.tilawaspace.app.data.KidsQuran.start(plan())
                                     }
                                 },
-                            ) { Box(contentAlignment = Alignment.Center) { Text(if (playing) "⏸️" else "▶️", fontSize = 38.sp) } }
+                            ) { Box(contentAlignment = Alignment.Center) { androidx.compose.material3.Icon(if (playing) PhF.Pause else PhF.Play, null, tint = Color.White, modifier = Modifier.size(40.dp)) } }
                             if (st != null) Surface(shape = androidx.compose.foundation.shape.CircleShape, color = Color.White, shadowElevation = 2.dp, modifier = Modifier.size(56.dp).tvClickable(androidx.compose.foundation.shape.CircleShape, zoom = 1.1f) { com.tilawaspace.app.data.KidsQuran.stop() }) {
-                                Box(contentAlignment = Alignment.Center) { Text("⏹️", fontSize = 24.sp) }
+                                Box(contentAlignment = Alignment.Center) { androidx.compose.material3.Icon(PhF.Stop, null, tint = Color(0xFF8A5A00), modifier = Modifier.size(24.dp)) }
                             }
                         }
                     }
@@ -811,7 +811,7 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                 // Repetition settings.
                 Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(if (ar) "🔁 التكرار" else "🔁 Repeat", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = brown)
+                        Row(verticalAlignment = Alignment.CenterVertically) { KidIcon("repeat", 30.dp); Spacer(Modifier.width(8.dp)); Text(if (ar) "التكرار" else "Repeat", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = brown) }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             KidStepper(if (ar) "من آية" else "From ayah", from, 1, to, ar, Modifier.weight(1f)) { from = it; changed() }
                             KidStepper(if (ar) "إلى آية" else "To ayah", to, from, info.ayahs, ar, Modifier.weight(1f)) { to = it; changed() }

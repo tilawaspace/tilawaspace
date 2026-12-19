@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { KidIcon } from "./KidIcon";
 import { useBackClose } from "../../lib/useBackClose";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "../../lib/i18n";
@@ -55,7 +56,7 @@ export function KidsStories({ childId }: { childId: string }) {
   return (
     <section className="kids-stories">
       <div className="kl-head">
-        <span className="kl-ico">📚</span>
+        <KidIcon name="stories" size={54} className="kl-ico" />
         <div>
           <h2>{ar ? "مكتبة القصص" : "The story library"}</h2>
           <p>{ar ? `${data.stories.length} كتابًا مصوّرًا من القرآن والسنّة وأخلاق المسلم الصغير` : `${data.stories.length} illustrated books from the Quran, the Sunnah and good manners`} · {ar ? `قرأتَ ${read.size}` : `${read.size} read`} ⭐</p>
@@ -64,7 +65,7 @@ export function KidsStories({ childId }: { childId: string }) {
       <div className="ks-cats" role="tablist">
         <button role="tab" aria-selected={cat === "all"} className={cat === "all" ? "on" : ""} onClick={() => setCat("all")}>{ar ? "الكل" : "All"}</button>
         {data.categories.map((c) => (
-          <button key={c.id} role="tab" aria-selected={cat === c.id} className={cat === c.id ? "on" : ""} onClick={() => setCat(c.id)}>{ar ? c.ar : c.en}</button>
+          <button key={c.id} role="tab" aria-selected={cat === c.id} className={cat === c.id ? "on" : ""} onClick={() => setCat(c.id)}><KidIcon name={c.id} size={22} /> {ar ? c.ar : c.en}</button>
         ))}
       </div>
       <div className="ks-shelf">

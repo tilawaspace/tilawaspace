@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { KidIcon } from "../kids/KidIcon";
+import { DeviceMobile, Globe, Users } from "@phosphor-icons/react";
 import { Link, Route, Routes, useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -44,7 +46,7 @@ function useAutoFocus<T extends HTMLElement>(ready = true) {
 
 function LangButton() {
   const { lang, setLang } = useI18n();
-  return <button className="tv-pill" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>🌐 {lang === "ar" ? "English" : "العربية"}</button>;
+  return <button className="tv-pill" onClick={() => setLang(lang === "ar" ? "en" : "ar")}><Globe size={22} weight="bold" /> {lang === "ar" ? "English" : "العربية"}</button>;
 }
 
 function WhoIsUsing() {
@@ -79,13 +81,13 @@ function WhoIsUsing() {
             </button>
           ))}
           <button ref={focusId === "guest" ? first : undefined} className="tv-profile" onClick={() => pick("guest", "/tv-app/home")}>
-            <span className="tv-profile-pic tv-pic-guest"><span className="tv-emoji">📖</span></span>
+            <span className="tv-profile-pic tv-pic-guest"><KidIcon name="mushaf" size={110} /></span>
             <strong>{ar ? "ضيف" : "Guest"}</strong>
             <small>{ar ? "المصحف المعلّم والقرآن" : "Teaching mushaf & Quran"}</small>
           </button>
           {!user && (
             <button className="tv-profile" onClick={() => nav("/tv-app/signin")}>
-              <span className="tv-profile-pic tv-pic-signin"><span className="tv-emoji">📱</span></span>
+              <span className="tv-profile-pic tv-pic-signin"><DeviceMobile size={72} weight="fill" /></span>
               <strong>{ar ? "تسجيل الدخول" : "Sign in"}</strong>
               <small>{ar ? "بالـ QR من هاتفك" : "With a QR from your phone"}</small>
             </button>
@@ -104,17 +106,17 @@ function TvHome() {
   const h = new Date().getHours();
   const greet = ar ? (h < 12 ? "صباح الخير" : "مساء الخير") : h < 12 ? "Good morning" : "Good evening";
   const cards = [
-    { to: "/tv-app/teacher", cls: "tv-c-teacher", ico: "📖", t: ar ? "المصحف المعلّم" : "Teaching mushaf", s: ar ? "الشيخ يقرأ والأطفال يردّدون خلفه" : "The sheikh reads, children repeat after him" },
-    { to: "/tv-app/stories", cls: "tv-c-stories", ico: "📚", t: ar ? "قصص وعِبَر" : "Stories", s: ar ? "قصص الأنبياء والسيرة للأطفال" : "Prophets and the Prophet's life for children" },
+    { to: "/tv-app/teacher", cls: "tv-c-teacher", ico: "mushaf", t: ar ? "المصحف المعلّم" : "Teaching mushaf", s: ar ? "الشيخ يقرأ والأطفال يردّدون خلفه" : "The sheikh reads, children repeat after him" },
+    { to: "/tv-app/stories", cls: "tv-c-stories", ico: "stories", t: ar ? "قصص وعِبَر" : "Stories", s: ar ? "قصص الأنبياء والسيرة للأطفال" : "Prophets and the Prophet's life for children" },
     // A guest signs in first (kids mode belongs to an account).
-    { to: user ? "/tv-app" : "/tv-app/signin", cls: "tv-c-kids", ico: "🧒", t: ar ? "وضع الأطفال" : "Kids mode", s: user ? (ar ? "ألعاب وقصص ونجوم لطفلك" : "Games, stories and stars") : (ar ? "سجّل الدخول بالـ QR أولًا" : "Sign in with a QR first") },
-    { to: "/quran", cls: "tv-c-quran", ico: "🎧", t: ar ? "القرآن الكريم" : "The Quran", s: ar ? "المصحف بأصوات كبار القرّاء" : "The mushaf with renowned reciters" },
-    { to: "/prayer-times", cls: "tv-c-prayer", ico: "🕌", t: ar ? "مواقيت الصلاة" : "Prayer times", s: ar ? "الصلاة القادمة والأذان" : "The next prayer and the adhan" },
+    { to: user ? "/tv-app" : "/tv-app/signin", cls: "tv-c-kids", ico: "kid", t: ar ? "وضع الأطفال" : "Kids mode", s: user ? (ar ? "ألعاب وقصص ونجوم لطفلك" : "Games, stories and stars") : (ar ? "سجّل الدخول بالـ QR أولًا" : "Sign in with a QR first") },
+    { to: "/quran", cls: "tv-c-quran", ico: "listen", t: ar ? "القرآن الكريم" : "The Quran", s: ar ? "المصحف بأصوات كبار القرّاء" : "The mushaf with renowned reciters" },
+    { to: "/prayer-times", cls: "tv-c-prayer", ico: "seerah", t: ar ? "مواقيت الصلاة" : "Prayer times", s: ar ? "الصلاة القادمة والأذان" : "The next prayer and the adhan" },
   ];
   return (
     <main className="tv-screen tv-home">
       <TvTop>
-        <Link className="tv-pill" to="/tv-app">👥 {user ? (ar ? "تبديل المستخدم" : "Switch user") : (ar ? "المستخدمون" : "Profiles")}</Link>
+        <Link className="tv-pill" to="/tv-app"><Users size={22} weight="bold" /> {user ? (ar ? "تبديل المستخدم" : "Switch user") : (ar ? "المستخدمون" : "Profiles")}</Link>
         <LangButton />
       </TvTop>
       <header className="tv-hero">
@@ -124,7 +126,7 @@ function TvHome() {
       <nav className="tv-tiles">
         {cards.map((c, i) => (
           <Link key={c.to + i} ref={i === 0 ? first : undefined} to={c.to} className={`tv-tile ${c.cls}`}>
-            <span className="tv-tile-ico" aria-hidden>{c.ico}</span>
+            <KidIcon name={c.ico} size={96} className="tv-tile-ico" />
             <strong>{c.t}</strong>
             <small>{c.s}</small>
           </Link>

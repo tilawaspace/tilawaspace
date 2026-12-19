@@ -1,4 +1,5 @@
 import { isTv } from "../../lib/tv";
+import { KidIcon } from "./KidIcon";
 import { PinBoxes } from "../../components/PinBoxes";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -131,7 +132,7 @@ export function KidsModePage() {
         </section>
       ) : active ? (
         <section className="kids-game" style={{ ["--game" as string]: active.color }}>
-          <h2>{active.icon} {tx("game.name", active.id)}</h2>
+          <h2 className="kids-game-title"><KidIcon name={active.id} size={40} /> {tx("game.name", active.id)}</h2>
           {save.isPending ? <Spinner /> : <active.Comp key={`${active.id}-${round}-${scope}`} surahs={gameSurahs} all={surahs} onFinish={(score, total) => save.mutate({ score, total })} />}
           <ErrorBox error={save.error} />
         </section>
@@ -139,14 +140,14 @@ export function KidsModePage() {
         <>
           <div className="kids-feature-tiles">
             <button className="kids-listen-tile" onClick={() => { setListenSurah(null); setListen(true); }}>
-              <span className="kl-tile-ico">🎧</span>
+              <KidIcon name="mushaf" size={60} className="kl-tile-ico" />
               <span>
                 <strong>{t("listen.title")}</strong>
                 <small>{t("listen.tileText")}</small>
               </span>
             </button>
             <button className="kids-listen-tile kids-stories-tile" onClick={() => setStories(true)}>
-              <span className="kl-tile-ico">📚</span>
+              <KidIcon name="stories" size={60} className="kl-tile-ico" />
               <span>
                 <strong>{lang === "ar" ? "قصص وعِبَر" : "Stories & lessons"}</strong>
                 <small>{lang === "ar" ? "قصص الأنبياء والسيرة وأخلاق المسلم" : "Prophets, the Prophet's life ﷺ and manners"}</small>
@@ -165,7 +166,7 @@ export function KidsModePage() {
               <section className="kids-games">
                 {GAME_LIST.filter((g) => g.group === group).map((g) => (
                   <button key={g.id} className="kids-tile" style={{ ["--tile" as string]: g.color }} onClick={() => { setGame(g.id); setRound((r) => r + 1); }}>
-                    <span className="tile-icon">{g.icon}</span>
+                    <KidIcon name={g.id} size={64} className="tile-icon" />
                     <strong>{tx("game.name", g.id)}</strong>
                     <small>{tx("game.desc", g.id)}</small>
                   </button>
@@ -174,13 +175,13 @@ export function KidsModePage() {
             </div>
           ))}
           <section className="kids-panel">
-            <h2>⭐ {t("kids.myBoard")} <small className="kids-board-count">{t("kids.memorizedOf", { n: fmtNum(memorized.size), total: fmtNum(114) })}</small></h2>
+            <h2 className="kids-h-ico"><KidIcon name="star" size={30} /> {t("kids.myBoard")} <small className="kids-board-count">{t("kids.memorizedOf", { n: fmtNum(memorized.size), total: fmtNum(114) })}</small></h2>
             <RangePicker value={shownRange} onChange={setBoardRange} options={boardOptions} />
             <p className="kids-board-help">{t("kids.boardHelp")}</p>
             <div className="kids-board">
               {boardSurahs.map((s) => (
                 <button key={s.number} className={`board-cell ${memorized.has(s.number) ? "memorized" : learning.has(s.number) ? "learning" : ""}`} onClick={() => { setListenSurah(s.number); setListen(true); }} aria-label={`${s.nameAr} — ${t("kids.boardListen")}`}>
-                  <span className="cell-icon">{memorized.has(s.number) ? "⭐" : learning.has(s.number) ? "🌱" : "🎧"}</span>
+                  <KidIcon name={memorized.has(s.number) ? "star" : learning.has(s.number) ? "sprout" : "listen"} size={26} className="cell-icon" />
                   <span className="arabic">{s.nameAr}</span>
                 </button>
               ))}
