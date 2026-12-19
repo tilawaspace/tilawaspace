@@ -1,3 +1,4 @@
+import { revokeAppleToken } from "../lib/apple.js";
 import { Router } from "express";
 import { verifyGoogleIdToken } from "../lib/google.js";
 import { z } from "zod";
@@ -72,6 +73,8 @@ usersRouter.delete("/me", requireAuth, async (req, res) => {
   }
   const uploads = await prisma.upload.findMany({ where: { userId: user.id }, select: { url: true } });
   await prisma.user.delete({ where: { id: user.id } });
+  // Apple requires revoking the member's Sign in with Apple tokens when the account is deleted (best effort).
+  if (user.appleRefreshToken) await revokeAppleToken(user.appleRefreshToken).catch(() => false);
   await audit(null, "ACCOUNT_DELETED", "USER", user.id, `@${user.username}`);
   // Remove the member's files from disk (best effort).
   await Promise.all(uploads.map((u) => fs.rm(path.join(config.uploadDir, path.basename(u.url)), { force: true }).catch(() => {})));

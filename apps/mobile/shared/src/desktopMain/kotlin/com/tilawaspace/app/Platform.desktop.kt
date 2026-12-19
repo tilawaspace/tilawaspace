@@ -113,3 +113,8 @@ actual object DhikrAlarms {
     actual fun apply(on: Boolean, kind: String, everyMin: Int, fromHour: Int, toHour: Int) {}
     actual fun preview(kind: String) {}
 }
+
+actual object AppleAuth {
+    actual val available: Boolean = false
+    actual fun signIn(onResult: (AppleCredential?, String?) -> Unit) { onResult(null, "Sign in with Apple is only on iPhone") }
+}

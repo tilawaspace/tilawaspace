@@ -29,6 +29,11 @@ import com.tilawaspace.app.data.AuthResponse
 import com.tilawaspace.app.data.SITE
 import com.tilawaspace.app.data.googleComplete
 import com.tilawaspace.app.data.googleLogin
+import com.tilawaspace.app.data.appleComplete
+import com.tilawaspace.app.data.appleLogin
+import com.tilawaspace.app.AppleAuth
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Color
 import com.tilawaspace.app.openUrl
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.width
@@ -41,7 +46,7 @@ private val completeTitle = Str("أكمل حسابك", "Finish your account")
 /** "Continue with Google" — shown only when the app has its Firebase configuration. */
 @Composable
 fun GoogleButton() {
-    if (!GoogleAuth.available) return
+    if (!GoogleAuth.available && !AppleAuth.available) return
     val nav = nav()
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -52,7 +57,8 @@ fun GoogleButton() {
             Text(t(orText), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
             HorizontalDivider(Modifier.weight(1f), color = Tilawa.colors.border)
         }
-        OutlinedButton(
+        if (AppleAuth.available) AppleButton(busy, onBusy = { busy = it }, onError = { error = it })
+        if (GoogleAuth.available) OutlinedButton(
             enabled = !busy, modifier = Modifier.fillMaxWidth(),
             onClick = {
                 busy = true; error = null
@@ -83,9 +89,46 @@ fun GoogleButton() {
     }
 }
 
+val appleText = Str("تسجيل الدخول باستخدام Apple", "Sign in with Apple")
+
+/** "Sign in with Apple" (iPhone): Apple's style — black, full width, the Apple mark (system font glyph) and the standard title. */
+@Composable
+private fun AppleButton(busy: Boolean, onBusy: (Boolean) -> Unit, onError: (String?) -> Unit) {
+    val nav = nav()
+    val scope = rememberCoroutineScope()
+    Button(
+        enabled = !busy, modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White),
+        onClick = {
+            onBusy(true); onError(null)
+            AppleAuth.signIn { cred, err ->
+                if (cred == null) { onBusy(false); onError(err); return@signIn }
+                scope.launch {
+                    runCatching { AppState.api.appleLogin(cred.idToken, cred.authorizationCode, cred.fullName) }
+                        .onSuccess { r ->
+                            val token = r.token; val user = r.user
+                            when {
+                                token != null && user != null -> { AppState.signIn(AuthResponse(token, user)); nav.resetToMain() }
+                                r.needsProfile && r.signupToken != null -> nav.replace(
+                                    Screen.GoogleComplete(r.signupToken, r.profile?.displayName ?: "", r.profile?.username ?: "", provider = "apple"),
+                                )
+                            }
+                        }
+                        .onFailure { onError(it.userMessage()) }
+                    onBusy(false)
+                }
+            }
+        },
+    ) {
+        Text("\uF8FF", color = Color.White)
+        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        Text(t(appleText), fontWeight = FontWeight.SemiBold, color = Color.White)
+    }
+}
+
 /** First Google sign-in: choose a username and display name. */
 @Composable
-fun GoogleCompleteScreen(signupToken: String, name: String, username: String) {
+fun GoogleCompleteScreen(signupToken: String, name: String, username: String, provider: String = "google") {
     val nav = nav()
     val scope = rememberCoroutineScope()
     val lang = LocalLang.current
@@ -114,7 +157,11 @@ fun GoogleCompleteScreen(signupToken: String, name: String, username: String) {
             onClick = {
                 busy = true; error = null
                 scope.launch {
-                    runCatching { AppState.api.googleComplete(signupToken, user, displayName.trim(), lang, accountType, gender.takeIf { accountType == "PERSONAL" }, country.ifBlank { null }, city.ifBlank { null }) }
+                    runCatching {
+                        val g = gender.takeIf { accountType == "PERSONAL" }; val co = country.ifBlank { null }; val ci = city.ifBlank { null }
+                        if (provider == "apple") AppState.api.appleComplete(signupToken, user, displayName.trim(), lang, accountType, g, co, ci)
+                        else AppState.api.googleComplete(signupToken, user, displayName.trim(), lang, accountType, g, co, ci)
+                    }
                         .onSuccess { AppState.signIn(it); if (it.user.emailVerified) nav.resetToMain() else nav.replace(Screen.VerifyEmail) }
                         .onFailure { error = it.userMessage() }
                     busy = false

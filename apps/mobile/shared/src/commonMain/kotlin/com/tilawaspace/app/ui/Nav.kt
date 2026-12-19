@@ -72,7 +72,7 @@ sealed interface Screen {
     data object TvTeacher : Screen
     data object TvSignIn : Screen
     data object TvProfiles : Screen
-    data class GoogleComplete(val signupToken: String, val name: String, val username: String) : Screen
+    data class GoogleComplete(val signupToken: String, val name: String, val username: String, val provider: String = "google") : Screen
 }
 
 /** Simple, predictable back stack (no reflection, works the same on Android and iOS). */

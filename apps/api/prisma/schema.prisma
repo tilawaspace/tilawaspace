@@ -38,6 +38,9 @@ model User {
   passwordSet     Boolean        @default(true)
   // Firebase Authentication uid of the linked Google account.
   googleUid       String?        @unique
+  // Sign in with Apple: the stable user id ("sub") and Apple's refresh token (revoked when the account is deleted).
+  appleSub          String?      @unique
+  appleRefreshToken String?
   emailVerifiedAt DateTime?
   // Incremented to revoke all existing login tokens (password change/reset).
   tokenVersion    Int            @default(0)

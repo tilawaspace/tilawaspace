@@ -12,6 +12,7 @@ import { consumeCode, issueCode, issueVerificationCode, verifyCode } from "../li
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import { verifyGoogleIdToken, type GoogleIdentity } from "../lib/google.js";
+import { exchangeAppleCode, verifyAppleIdToken, type AppleIdentity } from "../lib/apple.js";
 import { canonicalEmail, checkDisposable } from "../lib/email-guard.js";
 
 export const authRouter = Router();
@@ -318,4 +319,109 @@ authRouter.post("/google/unlink", requireAuth, async (req, res) => {
   if (!me(req).passwordSet) throw badRequest("Set a password first so you can still sign in after unlinking Google");
   await prisma.user.update({ where: { id: me(req).id }, data: { googleUid: null } });
   res.json({ googleLinked: false });
+});
+
+// ─── Sign in with Apple (iPhone app) ────────────────────────────────
+
+const APPLE_PURPOSE = "apple-signup";
+const appleSchema = z.object({
+  idToken: z.string().min(20).max(5000),
+  /** One-time code from the same sign-in; traded for a refresh token so it can be revoked on account deletion. */
+  authorizationCode: z.string().max(2000).optional(),
+  /** Apple only shares the name on the very first sign-in. */
+  displayName: z.string().max(80).optional(),
+});
+
+function appleSignupToken(a: AppleIdentity, email: string, name: string | undefined, rt: string | null) {
+  return jwt.sign({ purpose: APPLE_PURPOSE, sub: a.sub, email, ev: a.emailVerified, name, cid: a.clientId, rt }, config.jwtSecret, { expiresIn: "30m" });
+}
+
+function readAppleSignupToken(token: string) {
+  try {
+    const p = jwt.verify(token, config.jwtSecret) as { purpose?: string; sub: string; email: string; ev: boolean; name?: string; rt?: string | null };
+    if (p.purpose !== APPLE_PURPOSE) throw new Error();
+    return p;
+  } catch {
+    throw badRequest("Your Apple sign-in expired. Please continue with Apple again.");
+  }
+}
+
+/**
+ * Exchange an Apple identity token for a TilawaSpace session (same steps as Google):
+ *  1. A member already linked to this Apple ID signs in.
+ *  2. A member with the same Apple-verified email (not a private relay address) gets Apple linked.
+ *  3. Otherwise the app asks for a short profile (username, country…) → /auth/apple/complete.
+ */
+authRouter.post("/apple", limiter, async (req, res) => {
+  const { idToken, authorizationCode, displayName } = appleSchema.parse(req.body);
+  const a = await verifyAppleIdToken(idToken);
+  const refreshToken = authorizationCode ? await exchangeAppleCode(authorizationCode, a.clientId) : null;
+  let user = await prisma.user.findUnique({ where: { appleSub: a.sub } });
+  if (!user && a.email && a.emailVerified && !a.isPrivateEmail) {
+    const byEmail = await prisma.user.findFirst({ where: { OR: [{ email: a.email }, { emailCanonical: canonicalEmail(a.email) }] } });
+    if (byEmail) {
+      if (byEmail.isBanned) throw suspendedError(byEmail);
+      user = await prisma.user.update({ where: { id: byEmail.id }, data: { appleSub: a.sub, emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date() } });
+    }
+  }
+  if (user) {
+    if (user.isBanned) throw suspendedError(user);
+    if (refreshToken) user = await prisma.user.update({ where: { id: user.id }, data: { appleRefreshToken: refreshToken } });
+    res.json({ token: signToken(user), user: publicUser(user, user.id) });
+    return;
+  }
+  if (!a.email) throw badRequest("Apple did not share an email address. Open Settings › Apple ID › Sign in with Apple, remove TilawaSpace, then try again.");
+  if (await prisma.user.findFirst({ where: { OR: [{ email: a.email }, { emailCanonical: canonicalEmail(a.email) }] } })) {
+    throw conflict("This email is already registered. Sign in with your password, then link Apple from Settings.");
+  }
+  const name = displayName?.trim() || undefined;
+  res.json({
+    needsProfile: true,
+    signupToken: appleSignupToken(a, a.email, name, refreshToken),
+    profile: { email: a.isPrivateEmail ? "" : a.email, displayName: name ?? "", username: await suggestUsername(a.isPrivateEmail ? "member@x" : a.email) },
+  });
+});
+
+authRouter.post("/apple/complete", limiter, async (req, res) => {
+  const { signupToken: st, ...input } = googleCompleteSchema.parse(req.body);
+  const a = readAppleSignupToken(st);
+  if (await prisma.user.findUnique({ where: { appleSub: a.sub } })) throw conflict("This Apple ID is already registered. Sign in instead.");
+  const canonical = canonicalEmail(a.email);
+  const exists = await prisma.user.findFirst({ where: { OR: [{ email: a.email }, { emailCanonical: canonical }, { username: input.username }] } });
+  if (exists) throw conflict(exists.email === a.email || exists.emailCanonical === canonical ? "An account already exists for this email address" : "Username is taken");
+  const user = await prisma.user.create({
+    data: {
+      ...input,
+      country: normalizeCountry(input.country) ?? undefined,
+      email: a.email,
+      emailCanonical: canonical,
+      appleSub: a.sub,
+      appleRefreshToken: a.rt ?? null,
+      // Unusable random password until the member chooses one in Settings.
+      passwordHash: await hashPassword(crypto.randomBytes(32).toString("hex")),
+      passwordSet: false,
+      emailVerifiedAt: a.ev ? new Date() : null,
+      notificationPrefs: { create: {} },
+      ...(input.accountType === "INSTITUTION" ? { institutionProfile: { create: {} } } : {}),
+    },
+  });
+  const verification = user.emailVerifiedAt ? undefined : await issueVerificationCode(user);
+  res.status(201).json({ token: signToken(user), user: publicUser(user, user.id), verification });
+});
+
+/** Link Apple to the signed-in account. */
+authRouter.post("/apple/link", limiter, requireAuth, async (req, res) => {
+  const { idToken, authorizationCode } = appleSchema.parse(req.body);
+  const a = await verifyAppleIdToken(idToken);
+  const owner = await prisma.user.findUnique({ where: { appleSub: a.sub } });
+  if (owner && owner.id !== me(req).id) throw conflict("This Apple ID is linked to another TilawaSpace account");
+  const rt = authorizationCode ? await exchangeAppleCode(authorizationCode, a.clientId) : null;
+  await prisma.user.update({ where: { id: me(req).id }, data: { appleSub: a.sub, ...(rt ? { appleRefreshToken: rt } : {}) } });
+  res.json({ appleLinked: true });
+});
+
+authRouter.post("/apple/unlink", requireAuth, async (req, res) => {
+  if (!me(req).passwordSet && !me(req).googleUid) throw badRequest("Set a password first so you can still sign in after unlinking Apple");
+  await prisma.user.update({ where: { id: me(req).id }, data: { appleSub: null, appleRefreshToken: null } });
+  res.json({ appleLinked: false });
 });

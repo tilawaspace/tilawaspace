@@ -220,3 +220,18 @@ suspend fun Api.googleComplete(
     setBody(body("signupToken" to signupToken, "username" to username, "displayName" to displayName, "locale" to locale,
         "accountType" to accountType, "gender" to (gender ?: Omit), "country" to (country ?: Omit), "city" to (city ?: Omit)))
 }.read()
+
+// ── Sign in with Apple (identity token → TilawaSpace session; same answers as Google) ──
+suspend fun Api.appleLogin(idToken: String, authorizationCode: String?, displayName: String?): GoogleResult = client.post("auth/apple") {
+    contentType(ContentType.Application.Json)
+    setBody(body("idToken" to idToken, "authorizationCode" to (authorizationCode ?: Omit), "displayName" to (displayName ?: Omit)))
+}.read()
+
+suspend fun Api.appleComplete(
+    signupToken: String, username: String, displayName: String, locale: String,
+    accountType: String = "PERSONAL", gender: String? = null, country: String? = null, city: String? = null,
+): AuthResponse = client.post("auth/apple/complete") {
+    contentType(ContentType.Application.Json)
+    setBody(body("signupToken" to signupToken, "username" to username, "displayName" to displayName, "locale" to locale,
+        "accountType" to accountType, "gender" to (gender ?: Omit), "country" to (country ?: Omit), "city" to (city ?: Omit)))
+}.read()

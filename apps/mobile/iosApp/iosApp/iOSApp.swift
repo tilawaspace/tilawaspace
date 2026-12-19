@@ -7,6 +7,7 @@ import FirebaseMessaging
 import FirebaseAuth
 import GoogleSignIn
 import WidgetKit
+import AuthenticationServices
 
 /// App delegate: push notifications (Firebase Cloud Messaging over APNs), Google sign-in through
 /// Firebase Auth, and notification taps. Everything Firebase-related only switches on when
@@ -40,6 +41,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         try? Auth.auth().signOut()
         GIDSignIn.sharedInstance.signOut()
     }
+
+    func appleSignIn() { DispatchQueue.main.async { self.startAppleSignIn() } }
 
     func reloadWidgets() {
         if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
@@ -117,6 +120,51 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                     self.finish(token, token == nil ? (error?.localizedDescription ?? "Google sign-in failed") : nil)
                 }
             }
+        }
+    }
+}
+
+// MARK: Sign in with Apple (no Firebase needed: the API checks Apple's identity token itself)
+
+extension AppDelegate: ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    func startAppleSignIn() {
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.fullName, .email]
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        controller.performRequests()
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        return scene?.windows.first(where: { $0.isKeyWindow }) ?? scene?.windows.first ?? ASPresentationAnchor()
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let tokenData = cred.identityToken, let idToken = String(data: tokenData, encoding: .utf8) else {
+            appleFinish(nil, nil, nil, "Sign in with Apple failed")
+            return
+        }
+        let code = cred.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+        // Apple shares the name only the first time.
+        var name: String? = nil
+        if let n = cred.fullName {
+            let s = PersonNameComponentsFormatter().string(from: n).trimmingCharacters(in: .whitespaces)
+            if !s.isEmpty { name = s }
+        }
+        appleFinish(idToken, code, name, nil)
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        let cancelled = (error as? ASAuthorizationError)?.code == .canceled
+        appleFinish(nil, nil, nil, cancelled ? nil : error.localizedDescription)
+    }
+
+    private func appleFinish(_ token: String?, _ code: String?, _ name: String?, _ error: String?) {
+        DispatchQueue.main.async {
+            IosBridge.shared.appleResult(idToken: token, authorizationCode: code, fullName: name, error: error)
         }
     }
 }

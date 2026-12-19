@@ -245,7 +245,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.Prayer -> ScreenFrame(title = t(T.prayerTimes)) { padding -> PrayerScreen(padding) }
                         is Screen.Legal -> com.tilawaspace.app.ui.LegalScreen(screen.kind)
                         Screen.Offline -> com.tilawaspace.app.ui.OfflineScreen()
-                        is Screen.GoogleComplete -> GoogleCompleteScreen(screen.signupToken, screen.name, screen.username)
+                        is Screen.GoogleComplete -> GoogleCompleteScreen(screen.signupToken, screen.name, screen.username, screen.provider)
                     }
                   }
                 }

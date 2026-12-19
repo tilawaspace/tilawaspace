@@ -282,3 +282,8 @@ actual object GoogleAuth {
         if (firebaseReady(AndroidPlatform.context)) runCatching { FirebaseAuth.getInstance().signOut() }
     }
 }
+
+actual object AppleAuth {
+    actual val available: Boolean = false
+    actual fun signIn(onResult: (AppleCredential?, String?) -> Unit) { onResult(null, "Sign in with Apple is only on iPhone") }
+}

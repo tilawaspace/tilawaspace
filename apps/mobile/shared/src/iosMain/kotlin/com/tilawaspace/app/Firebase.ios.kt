@@ -9,6 +9,8 @@ interface IosServices {
     /** Shows Google sign-in; the result comes back through [IosBridge.googleResult]. */
     fun googleSignIn()
     fun googleSignOut()
+    /** Shows Apple's sign-in sheet; the result comes back through [IosBridge.appleResult]. */
+    fun appleSignIn()
     /** WidgetCenter.reloadAllTimelines() (WidgetKit is Swift-only). */
     fun reloadWidgets()
 }
@@ -37,6 +39,21 @@ object IosBridge {
         cb?.invoke(token, error)
     }
 
+    private var pendingApple: ((AppleCredential?, String?) -> Unit)? = null
+
+    /** Sign in with Apple finished: identity token + one-time code (+ name on the first sign-in), or an error (all null = cancelled). */
+    fun appleResult(idToken: String?, authorizationCode: String?, fullName: String?, error: String?) {
+        val cb = pendingApple
+        pendingApple = null
+        cb?.invoke(idToken?.let { AppleCredential(it, authorizationCode, fullName) }, error)
+    }
+
+    internal fun startApple(cb: (AppleCredential?, String?) -> Unit) {
+        val s = services ?: run { cb(null, "Sign in with Apple is not available"); return }
+        pendingApple = cb
+        s.appleSignIn()
+    }
+
     internal fun startGoogle(cb: (String?, String?) -> Unit) {
         val s = services ?: run { cb(null, "Google sign-in is not set up yet"); return }
         pendingGoogle = cb
@@ -53,6 +70,11 @@ actual object GoogleAuth {
     actual val available: Boolean get() = IosBridge.firebaseReady && IosBridge.services != null
     actual fun signIn(onResult: (idToken: String?, error: String?) -> Unit) = IosBridge.startGoogle(onResult)
     actual fun signOut() { IosBridge.services?.googleSignOut() }
+}
+
+actual object AppleAuth {
+    actual val available: Boolean get() = IosBridge.services != null
+    actual fun signIn(onResult: (AppleCredential?, String?) -> Unit) = IosBridge.startApple(onResult)
 }
 
 actual object TasbihStore {

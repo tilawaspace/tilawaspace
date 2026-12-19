@@ -39,6 +39,17 @@ export const config = {
     /** Service-account JSON (raw or base64) used to send FCM pushes. Login does not need it. */
     serviceAccount: process.env.FIREBASE_SERVICE_ACCOUNT,
   },
+  /**
+   * Sign in with Apple. Login only needs the client ids (the iPhone app's bundle id).
+   * The key (team id, key id, .p8 text) lets the API revoke Apple's tokens when a member deletes the account.
+   */
+  apple: {
+    clientIds: (process.env.APPLE_CLIENT_IDS ?? "com.tilawaspace.app").split(",").map((s) => s.trim()).filter(Boolean),
+    teamId: process.env.APPLE_TEAM_ID,
+    keyId: process.env.APPLE_SIGNIN_KEY_ID,
+    /** Text of AuthKey_XXXX.p8 (raw, with \\n for newlines, or base64). */
+    privateKey: process.env.APPLE_SIGNIN_PRIVATE_KEY,
+  },
   /** Huawei Push Kit, for Huawei devices without Google services. */
   hms: {
     appId: process.env.HMS_APP_ID,

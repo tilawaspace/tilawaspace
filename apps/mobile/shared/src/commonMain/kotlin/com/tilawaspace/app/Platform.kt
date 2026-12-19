@@ -124,6 +124,16 @@ expect object GoogleAuth {
     fun signOut()
 }
 
+/** What Sign in with Apple returns (the API verifies [idToken]; [authorizationCode] lets it revoke on account deletion). */
+data class AppleCredential(val idToken: String, val authorizationCode: String?, val fullName: String?)
+
+/** Sign in with Apple — iPhone only (Apple requires it next to Google sign-in in iOS apps). */
+expect object AppleAuth {
+    val available: Boolean
+    /** Shows Apple's sheet; calls back with the credential, or an error message (null + null = cancelled). */
+    fun signIn(onResult: (AppleCredential?, String?) -> Unit)
+}
+
 /** Native video player with controls (Android VideoView · iOS AVPlayerViewController). */
 @Composable
 /** [onLoading]: true while the video is being fetched or buffering, false once it can play (or failed). */
