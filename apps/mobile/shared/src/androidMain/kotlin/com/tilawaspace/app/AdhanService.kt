@@ -75,7 +75,10 @@ class AdhanService : Service() {
         return START_NOT_STICKY
     }
 
-    /** Power button (screen off) or a volume button stops the adhan, like an alarm clock. */
+    /**
+     * Volume down stops the adhan; nothing else does (power button, volume up, headset buttons): volume up
+     * makes it louder. It also stops from the notification's "Stop adhan" button, a tap on it, or a swipe.
+     */
     private var keys: android.content.BroadcastReceiver? = null
     private var startedAt = 0L
 
@@ -84,28 +87,30 @@ class AdhanService : Service() {
         startedAt = System.currentTimeMillis()
         val r = object : android.content.BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                // Ignore the first moment (the screen may turn on/off by itself as the alarm arrives).
+                // Ignore the first moment (the alarm arriving can move the volume by itself).
                 if (System.currentTimeMillis() - startedAt < 1500) return
-                stopSelf()
+                // Only the volume of the adhan's own stream going down.
+                val stream = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1)
+                val now = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1)
+                val before = i.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1)
+                if (stream == adhanStream && now >= 0 && before >= 0 && now < before) stopSelf()
             }
         }
-        val f = android.content.IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_OFF)
-            addAction("android.media.VOLUME_CHANGED_ACTION")
-        }
+        val f = android.content.IntentFilter().apply { addAction("android.media.VOLUME_CHANGED_ACTION") }
         runCatching {
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_EXPORTED) else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(r, f)
             keys = r
         }
         // Volume keys: while the adhan plays it is the active media session with its own (remote) volume, so the
-        // system hands the volume keys to it (screen on or off) — any press stops the adhan. Headset buttons too.
+        // system hands the volume keys to it (screen on or off): down stops the adhan, up turns it up.
         runCatching {
             session = android.support.v4.media.session.MediaSessionCompat(this, "tilawa-adhan").apply {
                 setCallback(object : android.support.v4.media.session.MediaSessionCompat.Callback() {
                     override fun onPause() = stopSelf()
                     override fun onStop() = stopSelf()
                     override fun onPlay() = stopSelf()
-                    override fun onMediaButtonEvent(mediaButtonEvent: Intent?): Boolean { stopSelf(); return true }
+                    // Headset / Bluetooth buttons: ignored (the adhan keeps playing).
+                    override fun onMediaButtonEvent(mediaButtonEvent: Intent?): Boolean = true
                 })
                 setPlaybackState(
                     android.support.v4.media.session.PlaybackStateCompat.Builder()
@@ -113,13 +118,22 @@ class AdhanService : Service() {
                         .setState(android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING, 0, 1f).build(),
                 )
                 setPlaybackToRemote(object : androidx.media.VolumeProviderCompat(VOLUME_CONTROL_RELATIVE, 10, 5) {
-                    override fun onAdjustVolume(direction: Int) { if (System.currentTimeMillis() - startedAt > 1000) stopSelf() }
+                    override fun onAdjustVolume(direction: Int) {
+                        if (System.currentTimeMillis() - startedAt < 1000) return
+                        if (direction < 0) stopSelf()
+                        else if (direction > 0) runCatching {
+                            (getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+                                .adjustStreamVolume(adhanStream, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                        }
+                    }
                 })
                 isActive = true
             }
         }
     }
     private var session: android.support.v4.media.session.MediaSessionCompat? = null
+    /** The volume stream the adhan plays on (alarm, or media when the alarm volume is off). */
+    private var adhanStream = AudioManager.STREAM_ALARM
 
     private fun play() {
         playing.value = true
@@ -133,6 +147,7 @@ class AdhanService : Service() {
         // Alarm volume (heard on silent/vibrate, like an alarm clock). If the alarm volume is all the way
         // down but media isn't, use the media volume instead so the adhan is never silent.
         val alarmMuted = runCatching { am.getStreamVolume(AudioManager.STREAM_ALARM) == 0 && am.getStreamVolume(AudioManager.STREAM_MUSIC) > 0 }.getOrDefault(false)
+        adhanStream = if (alarmMuted) AudioManager.STREAM_MUSIC else AudioManager.STREAM_ALARM
         val attrs = AudioAttributes.Builder().setUsage(if (alarmMuted) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         if (Build.VERSION.SDK_INT >= 26 && focus == null) {
             focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build().also { am.requestAudioFocus(it) }
