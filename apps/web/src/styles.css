@@ -2749,3 +2749,6 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .ks-skel .ks-skel-cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 14px; }
 .ks-skel .ks-book .sk { display: block; }
 .tvapp .ks-skel .ks-cats .sk, .tvapp .ks-skel .ks-shelf .sk { --sk-base: rgba(255,255,255,.14); --sk-shine: rgba(255,255,255,.26); }
+.tv-who-skel .tv-profile { pointer-events: none; }
+.tv-who-skel .sk { --sk-base: rgba(255,255,255,.12); --sk-shine: rgba(255,255,255,.24); }
+.tv-who-skel .tv-profile-pic.sk { height: auto; border-radius: 50%; }

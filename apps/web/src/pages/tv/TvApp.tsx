@@ -66,7 +66,14 @@ function WhoIsUsing() {
     <main className="tv-screen tv-who">
       <TvTop><LangButton /></TvTop>
       <h1>{ar ? "مَن يستخدم مجتمع تلاوة الآن؟" : "Who's using TilawaSpace?"}</h1>
-      {!ready ? <div className="tv-spinner" aria-label="…" /> : (
+      {!ready ? (
+        // While the profiles load: the same row of profile circles and names, shimmering.
+        <div className="tv-profiles tv-who-skel" aria-busy="true">
+          {[0, 1, 2].map((k) => (
+            <span key={k} className="tv-profile"><span className="tv-profile-pic sk" /><span className="sk" style={{ width: "70%", height: 22, borderRadius: 999 }} /></span>
+          ))}
+        </div>
+      ) : (
         <div className="tv-profiles">
           {user && (
             <button ref={focusId === "me" ? first : undefined} className="tv-profile" onClick={() => pick("me", "/tv-app/home")}>
