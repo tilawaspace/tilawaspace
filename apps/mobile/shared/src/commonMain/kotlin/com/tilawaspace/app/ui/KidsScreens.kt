@@ -53,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -750,6 +751,25 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                 // The ayah being read, big and clear.
                 Surface(color = Color.White, shape = RoundedCornerShape(28.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // The teaching circle: the sheikh glows while he reads; with the voices that have children, they
+                        // repeat in the second half of each recording, so the children glow then (and in the pause to repeat).
+                        val withKids = com.tilawaspace.app.data.KidsQuran.voiceFor(com.tilawaspace.app.data.KidsQuran.voice, n).id.let { it == "minshawi_kids" || it == "azazi_kids" }
+                        var kidsHalf by remember { mutableStateOf(false) }
+                        LaunchedEffect(playing, st?.ayah, st?.ayahRound, withKids) {
+                            kidsHalf = false
+                            if (playing && withKids && (st?.ayah ?: 0) > 0) while (true) {
+                                kidsHalf = com.tilawaspace.app.data.KidsQuran.progress() > 0.5f
+                                kotlinx.coroutines.delay(120)
+                            }
+                        }
+                        Halaqa(
+                            when {
+                                st?.yourTurn == true -> HalaqaMode.Kids
+                                playing -> if (kidsHalf) HalaqaMode.Kids else HalaqaMode.Sheikh
+                                else -> HalaqaMode.Idle
+                            },
+                            Modifier.widthIn(max = 720.dp),
+                        )
                         val a = st?.ayah ?: from
                         val line = if (st?.ayah == 0) "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ" else text.getOrNull(a - 1) ?: ""
                         Text(line, fontFamily = quranFont(), fontSize = if (wide) 40.sp else 28.sp, lineHeight = if (wide) 72.sp else 52.sp, textAlign = TextAlign.Center, color = brown, modifier = Modifier.fillMaxWidth())

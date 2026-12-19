@@ -136,6 +136,9 @@ object KidsQuran {
         }
     }
 
+    /** How far the current file has played (0..1), for the teaching circle's who-reads-now picture. */
+    fun progress(): Float = player?.let { p -> val d = p.durationMs(); if (d > 0) (p.positionMs().toFloat() / d).coerceIn(0f, 1f) else 0f } ?: 0f
+
     fun pause() { job?.cancel(); job = null; player?.pause(); _state.value = _state.value?.copy(playing = false, yourTurn = false) }
 
     /** Continues from the current ayah with the same settings. */
