@@ -78,9 +78,9 @@ private fun TypeCard(selected: Boolean, icon: ImageVector, title: String, hint: 
 fun AccountTypePicker(value: String, onChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(t(TP.accountType), color = Tilawa.colors.muted, style = MaterialTheme.typography.labelLarge)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TypeCard(value == "PERSONAL", PhR.User, t(TP.personal), t(TP.personalHint), Modifier.weight(1f)) { onChange("PERSONAL") }
-            TypeCard(value == "INSTITUTION", PhR.Buildings, t(TP.institution), t(TP.institutionHint), Modifier.weight(1f)) { onChange("INSTITUTION") }
+        Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TypeCard(value == "PERSONAL", PhR.User, t(TP.personal), t(TP.personalHint), Modifier.weight(1f).fillMaxHeight()) { onChange("PERSONAL") }
+            TypeCard(value == "INSTITUTION", PhR.Buildings, t(TP.institution), t(TP.institutionHint), Modifier.weight(1f).fillMaxHeight()) { onChange("INSTITUTION") }
         }
     }
 }

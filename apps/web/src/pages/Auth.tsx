@@ -7,7 +7,6 @@ import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { ErrorBox, Field } from "../components/ui";
-import { CitySelect, CountrySelect } from "../components/Combobox";
 import { Select } from "../components/Select";
 
 function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
@@ -130,14 +129,14 @@ export function RegisterPage() {
   const nav = useNavigate();
   const [form, setForm] = useState({
     displayName: "", username: "", email: "", password: "",
-    accountType: "PERSONAL" as "PERSONAL" | "INSTITUTION", gender: "" as "" | "MALE" | "FEMALE", country: "", city: "",
+    accountType: "PERSONAL" as "PERSONAL" | "INSTITUTION", gender: "" as "" | "MALE" | "FEMALE",
   });
   const [agree, setAgree] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
   const m = useMutation({
     mutationFn: () =>
       api<{ token: string; verification?: { devCode?: string } }>("/auth/register", {
-        body: { ...form, gender: form.gender || undefined, country: form.country || undefined, city: form.city || undefined, locale: lang },
+        body: { ...form, gender: form.gender || undefined, locale: lang },
       }),
     onSuccess: async ({ token, verification }) => {
       await login(token);
@@ -169,14 +168,6 @@ export function RegisterPage() {
             </Select>
           </Field>
         )}
-        <div className="grid-2">
-          <Field label={t("common.country")}>
-            <CountrySelect value={form.country} onChange={(country) => setForm({ ...form, country, city: "" })} />
-          </Field>
-          <Field label={t("common.city")}>
-            <CitySelect country={form.country} value={form.city} onChange={(city) => setForm({ ...form, city })} />
-          </Field>
-        </div>
         <label className="row gap-sm small agree">
           <input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} />
           <span>
@@ -199,14 +190,14 @@ export function GoogleCompletePage() {
   const state = useLocation().state as { signupToken?: string; profile?: GoogleResult["profile"] } | null;
   const [form, setForm] = useState({
     displayName: state?.profile?.displayName ?? "", username: state?.profile?.username ?? "",
-    accountType: "PERSONAL" as "PERSONAL" | "INSTITUTION", gender: "" as "" | "MALE" | "FEMALE", country: "", city: "",
+    accountType: "PERSONAL" as "PERSONAL" | "INSTITUTION", gender: "" as "" | "MALE" | "FEMALE",
   });
   const [agree, setAgree] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
   const m = useMutation({
     mutationFn: () =>
       api<{ token: string; verification?: { devCode?: string } }>("/auth/google/complete", {
-        body: { ...form, signupToken: state?.signupToken, gender: form.gender || undefined, country: form.country || undefined, city: form.city || undefined, locale: lang },
+        body: { ...form, signupToken: state?.signupToken, gender: form.gender || undefined, locale: lang },
       }),
     onSuccess: async ({ token, verification }) => {
       const u = await login(token);
@@ -243,14 +234,6 @@ export function GoogleCompletePage() {
             </Select>
           </Field>
         )}
-        <div className="grid-2">
-          <Field label={t("common.country")}>
-            <CountrySelect value={form.country} onChange={(country) => setForm({ ...form, country, city: "" })} />
-          </Field>
-          <Field label={t("common.city")}>
-            <CitySelect country={form.country} value={form.city} onChange={(city) => setForm({ ...form, city })} />
-          </Field>
-        </div>
         <label className="row gap-sm small agree">
           <input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} />
           <span>

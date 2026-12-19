@@ -15,6 +15,7 @@ import com.tilawaspace.app.data.Push
  */
 object StoreSetup {
     fun install(ctx: Context) {
+        com.tilawaspace.app.data.AppState.isHuaweiBuild = true
         HmsBridge.requestToken = { c ->
             Thread {
                 runCatching {

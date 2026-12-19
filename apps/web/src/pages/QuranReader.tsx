@@ -187,6 +187,17 @@ export function QuranReaderPage() {
     return null;
   };
 
+  /** Pre-fetch 2-3 ayahs beyond the next one so they are in the browser cache when needed. */
+  const warmAhead = (from: Ref) => {
+    const end = endAt.current;
+    for (let i = 2; i <= 4; i++) {
+      const a = from.a + i;
+      if (end && from.s === end.s && a > end.a) break;
+      if (a > ayahCount(from.s)) break;
+      for (const url of srcs({ s: from.s, a }, false)) fetch(url, { mode: "cors" }).catch(() => {});
+    }
+  };
+
   /** Load the following ayah into the idle player now, so it is ready the moment this one ends. */
   const prepareNext = (trk: { ref: Ref; basmala: boolean }) => {
     const o = other();
@@ -197,6 +208,7 @@ export function QuranReaderPage() {
     const url = srcs(up.ref, up.basmala)[0];
     if (o.getAttribute("src") !== url) { o.src = url; o.preload = "auto"; o.load(); }
     o.playbackRate = speed;
+    warmAhead(trk.ref);
   };
 
   const load = useCallback((r: Ref, basmala = false) => {

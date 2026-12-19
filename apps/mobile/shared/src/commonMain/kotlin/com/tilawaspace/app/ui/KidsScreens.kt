@@ -286,11 +286,11 @@ fun ChildScreen(id: String) {
             val c = env.child
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    Surface(color = KidBg, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                    Surface(color = Tilawa.colors.surface, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             KidAvatar(c.avatar, 72.dp)
-                            Text(c.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = Color(0xFF3D2C00))
-                            c.goal?.takeIf { it.isNotBlank() }?.let { Text("🎯 $it", color = Color(0xFF8A5A00), textAlign = TextAlign.Center) }
+                            Text(c.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = Tilawa.colors.text)
+                            c.goal?.takeIf { it.isNotBlank() }?.let { Text("🎯 $it", color = Tilawa.colors.muted, textAlign = TextAlign.Center) }
                             env.rewards?.let { RewardsRow(it) }
                             Button(
                                 onClick = { scope.launch { pinStep = if (runCatching { AppState.api.hasPin() }.getOrDefault(false)) "verify" else "set" } },
@@ -467,7 +467,7 @@ fun KidsModeScreen(childId: String) {
                         }
                     }
                 }
-                lastResult?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Tilawa.colors.brand, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                lastResult?.let { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F5F4A), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 // The two big corners: the teaching mushaf and the stories.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     KidsFeatureTile("mushaf", if (ar) "المصحف المعلّم" else "Teaching mushaf", if (ar) "استمع وردّد خلف الشيخ" else "Listen and repeat",
@@ -694,14 +694,18 @@ internal fun KidsListen() {
                                 modifier = Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(16.dp), zoom = 1.02f) { voice = v; com.tilawaspace.app.data.KidsQuran.voice = v },
                             ) {
                                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(if (on) "✅" else "⚪", fontSize = 20.sp)
+                                    Box(
+                                        Modifier.size(22.dp).clip(CircleShape)
+                                            .background(if (on) Color(0xFF1F8A74) else Color.Transparent)
+                                            .border(2.dp, if (on) Color(0xFF1F8A74) else Color(0xFFCCCCCC), CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) { if (on) Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 14.sp) }
                                     Column {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Text(if (ar) v.ar else v.en, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
-                                            // The voice we recommend for children (the classic teaching mushaf with children repeating).
+                                            Text(if (ar) v.ar else v.en, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                             if (v.id == "minshawi_kids") Text(
-                                                if (ar) "⭐ موصى به" else "⭐ Recommended", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White,
-                                                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF0F5F4A)).padding(horizontal = 8.dp, vertical = 2.dp),
+                                                if (ar) "⭐ موصى به" else "⭐ Recommended", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                                                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF0F5F4A)).padding(horizontal = 6.dp, vertical = 1.dp),
                                             )
                                         }
                                         Text(if (ar) v.hintAr else v.hintEn, fontSize = 13.sp, color = Color(0xFF8A5A00))

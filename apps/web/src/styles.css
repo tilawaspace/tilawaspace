@@ -2550,7 +2550,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 @keyframes story-pop { from { transform: scale(.3) rotate(-10deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
 @keyframes story-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes story-twinkle { 0%, 100% { opacity: .2; transform: scale(.8); } 50% { opacity: .9; transform: scale(1.2); } }
-.story-page { background: #fff; border-radius: 24px; padding: 20px 22px; box-shadow: 0 3px 14px rgba(0,0,0,.07); animation: story-in .35s ease; min-height: 120px; }
+.story-page { background: #fff; border-radius: 24px; padding: 20px 22px; box-shadow: 0 3px 14px rgba(0,0,0,.07); animation: story-in .35s ease; min-height: 200px; }
 @keyframes story-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .story-text { margin: 0; font-size: 1.35rem; line-height: 2; color: #2a2010; }
 .story-page h3 { margin: 0 0 6px; color: #0f5f4a; }
@@ -2623,7 +2623,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 @media (prefers-reduced-motion: reduce) { .book-stage > .book-spread { animation: none !important; } }
 .book-picture { margin: 0; }
 .book-picture img { width: 100%; display: block; aspect-ratio: 3 / 2; object-fit: cover; }
-.book-paper { position: relative; padding: 22px 26px 34px; background: linear-gradient(#fbf5e8, #f6ecd6); }
+.book-paper { position: relative; padding: 22px 26px 34px; background: linear-gradient(#fbf5e8, #f6ecd6); min-height: 200px; }
 .book-text { margin: 0; font-family: "Amiri", "Amiri Quran", serif; font-size: 1.55rem; line-height: 2.05; color: #2a2010; }
 [dir="ltr"] .book-text { font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; line-height: 1.8; }
 .book-pageno { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; color: #a98a5a; font-size: .85rem; }
@@ -2739,7 +2739,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .sk-wrap.sk-download { width: 100%; }
 .sk-download .app-download-card { width: 100%; box-sizing: border-box; }
 .sk-download .app-download-card { justify-self: stretch; }
-.narrow.sk-download { width: 100%; box-sizing: border-box; }
+.narrow.sk-download { width: 100%; box-sizing: border-box; padding: 0 16px; }
 /* Story library skeleton (same shape as the shelf) */
 .ks-skel .kl-head { display: flex; align-items: center; gap: 12px; }
 .ks-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
@@ -2792,7 +2792,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
   .tv-signin ol { font-size: 1rem; line-height: 1.8; }
 }
 .tvapp .tv-profile-pic.tv-pic-signin > svg { width: 46% !important; height: 46% !important; }
-@media (max-width: 480px) { .next-prayer[data-sky] { padding-top: 14px; padding-bottom: 54px; } .next-prayer[data-sky] .np-name { font-size: 1.6rem; } .next-prayer[data-sky] .np-count { margin-top: 6px; padding: 4px 12px; } .next-prayer[data-sky] .np-clock { font-size: 1.35rem; } .np-city { height: 36%; } }
+@media (max-width: 480px) { .next-prayer[data-sky] { padding-top: 14px; padding-bottom: 54px; } .next-prayer[data-sky] .np-name { font-size: 1.6rem; } .next-prayer[data-sky] .np-count { margin-top: 4px; padding: 3px 10px; font-size: 0.75rem; gap: 6px; border-radius: 12px; } .next-prayer[data-sky] .np-clock { font-size: 1.15rem; } .np-city { height: 36%; } }
 
 /* Stories on a TV: the open book always fits the screen's height (heights divided by the page zoom, --tvz). */
 .tvapp .tv-stories .book { max-width: min(1500px, calc((100vh / var(--tvz, 1) - 270px) * 2.9)); }

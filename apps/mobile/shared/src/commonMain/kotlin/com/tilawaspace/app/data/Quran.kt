@@ -318,20 +318,34 @@ object MediaInfo {
         _info.value = Info(title.ifBlank { if (ar) "تلاوة" else "Recitation" }, if (ar) "مجتمع تلاوة" else "TilawaSpace", quran = false)
     }
 
+    fun kids(surah: Int, voiceName: String) {
+        val s = SURAHS.getOrNull(surah - 1)
+        val name = if (ar) "المصحف المعلّم · سورة ${s?.nameAr ?: "$surah"}" else "Teaching Mushaf · ${s?.nameTranslit ?: "Surah $surah"}"
+        _info.value = Info(name, voiceName, quran = false)
+    }
+
     fun clear() { _info.value = null }
 
     fun toggle() {
+        KidsQuran.state.value?.let { s -> if (s.playing) KidsQuran.pause() else KidsQuran.resume(); return }
         if (_info.value?.quran == true) { QuranPlayer.toggle(); return }
         val u = sharedAudio.loadedUrl.value ?: return
         if (sharedAudio.playingUrl.value != null) sharedAudio.pause() else sharedAudio.play(u)
     }
 
-    fun play() { if (sharedAudio.playingUrl.value == null) toggle() }
-    fun pause() { if (sharedAudio.playingUrl.value != null) toggle() }
+    fun play() {
+        KidsQuran.state.value?.let { s -> if (!s.playing) KidsQuran.resume(); return }
+        if (sharedAudio.playingUrl.value == null) toggle()
+    }
+    fun pause() {
+        KidsQuran.state.value?.let { s -> if (s.playing) KidsQuran.pause(); return }
+        if (sharedAudio.playingUrl.value != null) toggle()
+    }
     fun next() { if (_info.value?.quran == true) QuranPlayer.skip(1) }
     fun previous() { if (_info.value?.quran == true) QuranPlayer.skip(-1) }
 
     fun stop() {
+        KidsQuran.state.value?.let { KidsQuran.stop(); return }
         if (_info.value?.quran == true) QuranPlayer.stop() else sharedAudio.release()
         clear()
     }

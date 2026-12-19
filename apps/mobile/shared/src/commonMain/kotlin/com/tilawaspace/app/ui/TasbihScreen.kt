@@ -554,7 +554,7 @@ private fun SettingRow(title: String, sub: String, on: Boolean, onChange: (Boole
             Text(title, fontWeight = FontWeight.SemiBold)
             Text(sub, color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
         }
-        Switch(on, onChange, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Tilawa.colors.brand, checkedThumbColor = Color.White))
+        Switch(on, onChange, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Tilawa.colors.brand, checkedThumbColor = Color.White, uncheckedTrackColor = Tilawa.colors.border, uncheckedThumbColor = Color.White, uncheckedBorderColor = Tilawa.colors.border))
     }
 }
 
@@ -593,7 +593,7 @@ private fun DhikrReminderCard(ar: Boolean) {
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Switch(cfg.on, { set(cfg.copy(on = it)) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = c.brand, checkedThumbColor = Color.White))
+            Switch(cfg.on, { set(cfg.copy(on = it)) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = c.brand, checkedThumbColor = Color.White, uncheckedTrackColor = c.border, uncheckedThumbColor = Color.White, uncheckedBorderColor = c.border))
         }
         if (cfg.on) {
             Text(if (ar) "الذكر" else "Reminder", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)

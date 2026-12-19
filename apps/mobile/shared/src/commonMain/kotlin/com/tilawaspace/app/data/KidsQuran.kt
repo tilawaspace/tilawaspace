@@ -101,6 +101,8 @@ object KidsQuran {
         runCatching { QuranPlayer.pause() }
         val p = AudioPlayer().also { player = it }
         val v = voiceFor(voice, plan.surah)
+        val ar = AppState.lang.value == "ar"
+        MediaInfo.kids(plan.surah, if (ar) v.ar else v.en)
         job = scope.launch {
             var round = 1
             var errors = 0
@@ -132,11 +134,14 @@ object KidsQuran {
                 round++
             }
             _state.value = _state.value?.copy(playing = false, yourTurn = false)
+            MediaInfo.clear()
         }
     }
 
     /** How far the current file has played (0..1), for the teaching circle's who-reads-now picture. */
     fun progress(): Float = player?.let { p -> val d = p.durationMs(); if (d > 0) (p.positionMs().toFloat() / d).coerceIn(0f, 1f) else 0f } ?: 0f
+    fun positionMs(): Long = player?.positionMs() ?: 0L
+    fun durationMs(): Long = player?.durationMs() ?: 0L
 
     fun pause() { job?.cancel(); job = null; player?.pause(); _state.value = _state.value?.copy(playing = false, yourTurn = false) }
 
@@ -151,6 +156,7 @@ object KidsQuran {
         job?.cancel(); job = null
         player?.release(); player = null
         _state.value = null
+        MediaInfo.clear()
     }
 }
 

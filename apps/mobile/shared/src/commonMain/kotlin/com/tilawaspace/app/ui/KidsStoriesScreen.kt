@@ -250,7 +250,7 @@ private fun BookPage(story: KidsStory, ar: Boolean, category: String, k: Int, n:
                 val p = story.pages[k - 1]
                 val picture: @Composable (Modifier) -> Unit = { m -> AsyncImage(storyImage(p.img), null, m.aspectRatio(1.5f), contentScale = ContentScale.Crop) }
                 val text: @Composable (Modifier) -> Unit = { m ->
-                    Column(m.background(Brush.verticalGradient(listOf(Paper, Color(0xFFF6ECD6)))).padding(horizontal = if (small) 16.dp else 22.dp, vertical = if (small) 16.dp else 20.dp), verticalArrangement = Arrangement.Center) {
+                    Column(m.defaultMinSize(minHeight = 180.dp).background(Brush.verticalGradient(listOf(Paper, Color(0xFFF6ECD6)))).padding(horizontal = if (small) 16.dp else 22.dp, vertical = if (small) 16.dp else 20.dp), verticalArrangement = Arrangement.Center) {
                         Text(if (ar) p.ar else p.en, fontSize = body, lineHeight = lh, color = Ink, fontFamily = if (ar) quranFont() else null)
                     }
                 }
@@ -290,29 +290,46 @@ private fun BookCover(story: KidsStory, ar: Boolean, category: String, wide: Boo
 /** "٣ صفحات" for 3–10, "١٣ صفحة" from 11 (Arabic counting). */
 private fun pagesAr(k: Int) = "$k " + (if (k in 3..10) "صفحات" else "صفحة")
 
+@Composable
+private fun kidShimmer(): androidx.compose.ui.graphics.Brush {
+    val base = Color(0xFFE8DFC8)
+    val light = Color(0xFFF5EFE0)
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "shimmer")
+    val x by t.animateFloat(
+        initialValue = -600f, targetValue = 1400f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween<Float>(1200, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "x",
+    )
+    return androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(base, light, base),
+        start = androidx.compose.ui.geometry.Offset(x, 0f), end = androidx.compose.ui.geometry.Offset(x + 400f, 120f),
+    )
+}
+
 /** While the library loads: the shelf's own shape (header, categories, covers with titles), shimmering. */
 @Composable
 private fun StoriesSkeleton() {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val cols = (maxWidth / 170.dp).toInt().coerceIn(2, 6)
+        val brush = kidShimmer()
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SkeletonBox(Modifier.size(50.dp), RoundedCornerShape(14.dp))
+                SkeletonBox(Modifier.size(50.dp), RoundedCornerShape(14.dp), brush)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkeletonBox(Modifier.width(160.dp).height(20.dp))
-                    SkeletonBox(Modifier.width(230.dp).height(12.dp))
+                    SkeletonBox(Modifier.width(160.dp).height(20.dp), brush = brush)
+                    SkeletonBox(Modifier.width(230.dp).height(12.dp), brush = brush)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(56, 110, 120, 100).forEach { SkeletonBox(Modifier.width(it.dp).height(38.dp), RoundedCornerShape(50)) }
+                listOf(56, 110, 120, 100).forEach { SkeletonBox(Modifier.width(it.dp).height(38.dp), RoundedCornerShape(50), brush) }
             }
             repeat(3) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     repeat(cols) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            SkeletonBox(Modifier.fillMaxWidth().aspectRatio(1.5f), RoundedCornerShape(14.dp))
-                            SkeletonBox(Modifier.fillMaxWidth(0.8f).height(14.dp))
-                            SkeletonBox(Modifier.fillMaxWidth(0.35f).height(10.dp))
+                            SkeletonBox(Modifier.fillMaxWidth().aspectRatio(1.5f), RoundedCornerShape(14.dp), brush)
+                            SkeletonBox(Modifier.fillMaxWidth(0.8f).height(14.dp), brush = brush)
+                            SkeletonBox(Modifier.fillMaxWidth(0.35f).height(10.dp), brush = brush)
                         }
                     }
                 }

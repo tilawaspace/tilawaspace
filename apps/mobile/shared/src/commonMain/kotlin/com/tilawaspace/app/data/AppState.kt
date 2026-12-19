@@ -16,6 +16,7 @@ import kotlinx.serialization.encodeToString
 object AppState {
     private val settings: Settings = Settings()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    var isHuaweiBuild = false
 
     val api = Api { settings.getStringOrNull(KEY_TOKEN) }
 

@@ -96,8 +96,8 @@ fun Halaqa(mode: HalaqaMode, modifier: Modifier = Modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val k = size.width / 1200f
             val amps = floatArrayOf(a1, a2, a3)
-            if (sheikh > 0f) { glow(sheikhGlow, k, sheikh); waves(sheikhWaves, k, sheikh, amps) }
-            if (kids > 0f) { kidGlows.forEach { glow(it, k, kids) }; kidWaves.forEach { waves(it, k, kids, amps) } }
+            if (sheikh > 0f) { waves(sheikhWaves, k, sheikh, amps) }
+            if (kids > 0f) { kidWaves.forEach { waves(it, k, kids, amps) } }
         }
     }
 }

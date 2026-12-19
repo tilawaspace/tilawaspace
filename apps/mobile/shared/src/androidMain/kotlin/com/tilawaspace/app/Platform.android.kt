@@ -244,7 +244,7 @@ class PlaybackService : Service() {
         // Start in the foreground right away (required within a few seconds of startForegroundService).
         show(MediaInfo.info.value, true)
         scope.launch {
-            combine(MediaInfo.info, sharedAudio.playingUrl) { info, url -> info to (url != null) }.collect { (info, playing) -> show(info, playing) }
+            combine(MediaInfo.info, sharedAudio.playingUrl, com.tilawaspace.app.data.KidsQuran.state) { info, url, kidsState -> Triple(info, url != null, kidsState?.playing == true) }.collect { (info, sharedPlaying, kidsPlaying) -> show(info, sharedPlaying || kidsPlaying) }
         }
         // The length is only known once a track is ready, and each ayah is its own track: keep the seek bar in step.
         scope.launch {
@@ -281,15 +281,16 @@ class PlaybackService : Service() {
                 .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, sub)
                 .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, if (ar) "مجتمع تلاوة" else "TilawaSpace")
-                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, sharedAudio.durationMs().takeIf { it > 0 } ?: -1L)
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, (if (com.tilawaspace.app.data.KidsQuran.state.value?.playing == true) com.tilawaspace.app.data.KidsQuran.durationMs() else sharedAudio.durationMs()).takeIf { it > 0 } ?: -1L)
                 .build(),
         )
+        val kidsActive = com.tilawaspace.app.data.KidsQuran.state.value?.playing == true
         var actions = PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_STOP or PlaybackStateCompat.ACTION_SEEK_TO
         if (quran) actions = actions or PlaybackStateCompat.ACTION_SKIP_TO_NEXT or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+        val posMs = if (kidsActive) com.tilawaspace.app.data.KidsQuran.positionMs() else sharedAudio.positionMs()
         session?.setPlaybackState(
             PlaybackStateCompat.Builder().setActions(actions)
-                // Real position + speed: the system moves the notification's seek bar along by itself.
-                .setState(if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED, sharedAudio.positionMs(), if (playing) 1f else 0f)
+                .setState(if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED, posMs, if (playing) 1f else 0f)
                 .build(),
         )
         val b = NotificationCompat.Builder(this, CHANNEL)

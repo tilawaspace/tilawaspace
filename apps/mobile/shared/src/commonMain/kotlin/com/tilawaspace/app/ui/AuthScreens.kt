@@ -130,7 +130,7 @@ fun RegisterScreen() {
         Field(email, { email = it.trim() }, t(T.email), keyboard = KeyboardType.Email)
         Field(password, { password = it }, t(T.password), password = true)
         if (accountType == "PERSONAL") GenderPicker(gender) { gender = it }
-        CountryCityFields(country, city, { country = it }, { city = it })
+        if (AppState.isHuaweiBuild) CountryCityFields(country, city, { country = it }, { city = it })
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Checkbox(checked = agree, onCheckedChange = { agree = it })
             TextButton(onClick = { nav.push(Screen.Legal("terms")) }) { Text(t(T.agree), style = MaterialTheme.typography.bodySmall) }

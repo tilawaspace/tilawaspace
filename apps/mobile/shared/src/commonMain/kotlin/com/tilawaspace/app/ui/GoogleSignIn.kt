@@ -146,7 +146,7 @@ fun GoogleCompleteScreen(signupToken: String, name: String, username: String, pr
         Field(displayName, { displayName = it }, t(T.displayName))
         Field(user, { user = it.filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.lowercase() }, t(T.username))
         if (accountType == "PERSONAL") GenderPicker(gender) { gender = it }
-        CountryCityFields(country, city, { country = it }, { city = it })
+        if (AppState.isHuaweiBuild) CountryCityFields(country, city, { country = it }, { city = it })
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Checkbox(checked = agree, onCheckedChange = { agree = it })
             TextButton(onClick = { nav.push(Screen.Legal("terms")) }) { Text(t(T.agree), style = MaterialTheme.typography.bodySmall) }
