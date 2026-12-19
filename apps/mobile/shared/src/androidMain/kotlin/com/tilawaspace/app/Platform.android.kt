@@ -93,102 +93,81 @@ actual class AudioPlayer actual constructor() {
     actual val playingUrl: StateFlow<String?> = _playing
     private val _loaded = MutableStateFlow<String?>(null)
     actual val loadedUrl: StateFlow<String?> = _loaded
-    private var player: MediaPlayer? = null
-    private var prepared = false
-    /** A seek asked for before the track was ready: applied as soon as it is. */
-    private var pendingSeek: Long? = null
-    private var speed = 1f
     private var loaded: String? = null
         set(v) { field = v; _loaded.value = v }
+    private var nextUrl: String? = null
+    private var speed = 1f
     /** Called when the loaded track ends (true) or fails (false). Replaced by each play(). */
     private var onDone: ((Boolean) -> Unit)? = null
-    // The track that follows, prepared in advance and chained with setNextMediaPlayer: no gap between them.
-    private var next: MediaPlayer? = null
-    private var nextUrl: String? = null
-    private var nextReady = false
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
-    private fun newPlayer(ctx: Context) = MediaPlayer().apply {
-        setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-        // Keeps the CPU awake so a surah keeps playing with the screen off.
-        setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
-    }
+    /**
+     * ExoPlayer (Media3) with a two-item playlist: the track and the one that follows. It plays the next item
+     * with no gap at all — it removes the silence MP3 encoders add at both ends of a file, which the old
+     * MediaPlayer chain played as a short pause and a click between ayahs.
+     */
+    private var exo: androidx.media3.exoplayer.ExoPlayer? = null
+    private fun player(): androidx.media3.exoplayer.ExoPlayer = exo ?: androidx.media3.exoplayer.ExoPlayer.Builder(AndroidPlatform.context)
+        .setLooper(android.os.Looper.getMainLooper())
+        .setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(androidx.media3.common.C.USAGE_MEDIA).setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_SPEECH).build(), false)
+        // Keeps the CPU and Wi-Fi awake so a surah keeps playing with the screen off.
+        .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)
+        .build().also { p ->
+            exo = p
+            p.addListener(object : androidx.media3.common.Player.Listener {
+                override fun onMediaItemTransition(item: androidx.media3.common.MediaItem?, reason: Int) {
+                    if (reason != androidx.media3.common.Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return
+                    // The prepared next track has started (no gap): it becomes the current one.
+                    val url = item?.mediaId
+                    while (p.currentMediaItemIndex > 0) p.removeMediaItem(0)
+                    loaded = url; nextUrl = null
+                    if (p.playWhenReady) _playing.value = url
+                    onDone?.invoke(true)
+                }
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == androidx.media3.common.Player.STATE_ENDED) finished(true)
+                }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    // The following track failing while this one ends: this one is done; the next is then
+                    // started on its own (and falls back to its other source if it fails again).
+                    val d = p.duration
+                    if (nextUrl != null && d > 0 && p.currentPosition >= d - 800) { nextUrl = null; finished(true) } else finished(false)
+                }
+            })
+        }
 
-    actual fun play(url: String, onDone: (ok: Boolean) -> Unit) {
+    private fun item(url: String) = androidx.media3.common.MediaItem.Builder().setUri(url).setMediaId(url).build()
+    private fun onMain(block: () -> Unit) { if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) block() else main.post(block) }
+
+    actual fun play(url: String, onDone: (ok: Boolean) -> Unit) = onMain {
         val ctx = AndroidPlatform.context
         this.onDone = onDone
-        val p = player
-        if (p != null && loaded == url) {
-            // Same track (resume, or the chained next track that is already playing).
-            if (prepared && !runCatching { p.isPlaying }.getOrDefault(false)) runCatching { p.start(); applySpeed(p) }
-            _playing.value = url; PlaybackService.start(ctx); return
+        val p = player()
+        if (loaded == url && p.mediaItemCount > 0 && p.playbackState != androidx.media3.common.Player.STATE_ENDED) {
+            // Same track (resume, or the next track that has already taken over).
+            if (!p.playWhenReady) p.play()
+            _playing.value = url; PlaybackService.start(ctx); return@onMain
         }
-        stopPlayer()
-        loaded = url
+        loaded = url; nextUrl = null
         _playing.value = url
         PlaybackService.start(ctx)
-        val mp = newPlayer(ctx)
-        player = mp
-        attach(mp, url)
-        try {
-            mp.setDataSource(url)
-            mp.prepareAsync()
-        } catch (e: Exception) {
-            finished(mp, false)
-        }
-    }
-
-    private fun attach(mp: MediaPlayer, url: String) {
-        mp.setOnPreparedListener {
-            if (player !== it) return@setOnPreparedListener
-            prepared = true
-            pendingSeek?.let { ms -> runCatching { it.seekTo(ms.toInt()) } }; pendingSeek = null
-            it.start(); applySpeed(it)
-            chainNext()
-        }
-        mp.setOnCompletionListener { finished(it, true) }
-        mp.setOnErrorListener { e, _, _ -> finished(e, false); true }
+        p.setMediaItem(item(url))
+        p.setPlaybackSpeed(speed)
+        p.prepare()
+        p.play()
     }
 
     /** Prepare [url] to follow the current track without any gap (null clears it). */
-    actual fun setNext(url: String?) {
-        if (url == nextUrl) return
-        releaseNext()
-        if (url == null) return
-        val mp = newPlayer(AndroidPlatform.context)
-        next = mp; nextUrl = url
-        mp.setOnPreparedListener { if (next === it) { nextReady = true; chainNext() } }
-        mp.setOnErrorListener { e, _, _ -> if (next === e) releaseNext(); true }
-        runCatching { mp.setDataSource(url); mp.prepareAsync() }.onFailure { releaseNext() }
+    actual fun setNext(url: String?) = onMain {
+        if (url == nextUrl) return@onMain
+        val p = exo ?: return@onMain
+        while (p.mediaItemCount > p.currentMediaItemIndex + 1) p.removeMediaItem(p.mediaItemCount - 1)
+        nextUrl = url
+        if (url != null && p.mediaItemCount > 0) p.addMediaItem(item(url))
     }
 
-    private fun chainNext() {
-        val p = player ?: return
-        val n = next ?: return
-        if (prepared && nextReady) runCatching { p.setNextMediaPlayer(n) }
-    }
-
-    private fun releaseNext() {
-        runCatching { player?.setNextMediaPlayer(null) }
-        next?.let { runCatching { it.release() } }
-        next = null; nextUrl = null; nextReady = false
-    }
-
-    private fun finished(mp: MediaPlayer, ok: Boolean) {
-        if (player !== mp) return
+    private fun finished(ok: Boolean) {
         val done = onDone
-        val n = next
-        if (ok && n != null && nextReady) {
-            // The chained track has already started: switch to it, no gap.
-            val url = nextUrl
-            next = null; nextUrl = null; nextReady = false
-            runCatching { mp.release() }
-            player = n; prepared = true; loaded = url
-            _playing.value = url
-            attach(n, url ?: "")
-            applySpeed(n)
-            done?.invoke(true)
-            return
-        }
         _playing.value = null
         stopPlayer()
         done?.invoke(ok)
@@ -197,36 +176,30 @@ actual class AudioPlayer actual constructor() {
     }
 
     private fun stopPlayer() {
-        releaseNext()
-        runCatching { player?.release() }
-        player = null; loaded = null; prepared = false; pendingSeek = null
+        exo?.let { runCatching { it.stop(); it.clearMediaItems() } }
+        loaded = null; nextUrl = null
     }
 
-    private fun applySpeed(mp: MediaPlayer) {
-        if (Build.VERSION.SDK_INT >= 23 && speed != 1f) runCatching { mp.playbackParams = mp.playbackParams.setSpeed(speed) }
-    }
-
-    actual fun positionMs(): Long = if (prepared) runCatching { player?.currentPosition?.toLong() }.getOrNull() ?: 0L else 0L
-    actual fun durationMs(): Long = if (prepared) runCatching { player?.duration?.toLong()?.coerceAtLeast(0L) }.getOrNull() ?: 0L else 0L
-    actual fun seekTo(ms: Long) {
-        if (prepared) runCatching { player?.seekTo(ms.toInt()) } else if (player != null) pendingSeek = ms
+    actual fun positionMs(): Long = runCatching { exo?.currentPosition?.coerceAtLeast(0L) }.getOrNull() ?: 0L
+    actual fun durationMs(): Long = runCatching { exo?.duration?.takeIf { it != androidx.media3.common.C.TIME_UNSET && it > 0 } }.getOrNull() ?: 0L
+    actual fun seekTo(ms: Long) = onMain {
+        exo?.seekTo(ms)
         PlaybackService.refresh()
     }
-    actual fun setSpeed(speed: Float) {
+    actual fun setSpeed(speed: Float) = onMain {
         this.speed = speed
-        val p = player ?: return
-        // Changing the speed of a paused player would start it: apply it now only while playing.
-        if (Build.VERSION.SDK_INT >= 23 && prepared && runCatching { p.isPlaying }.getOrDefault(false)) runCatching { p.playbackParams = p.playbackParams.setSpeed(speed) }
+        exo?.setPlaybackSpeed(speed)
     }
 
-    actual fun pause() {
-        runCatching { player?.pause() }
+    actual fun pause() = onMain {
+        exo?.pause()
         // The service stays, showing a paused notification with a play button.
         _playing.value = null
     }
 
-    actual fun release() {
+    actual fun release() = onMain {
         stopPlayer(); _playing.value = null
+        exo?.release(); exo = null
         PlaybackService.stop(AndroidPlatform.context)
     }
 }
@@ -688,6 +661,7 @@ class AdhanReceiver : BroadcastReceiver() {
             else -> {
                 // Prayer time: the home-screen widget moves on to the next prayer right now.
                 runCatching { ctx.sendBroadcast(Intent("com.tilawaspace.app.PRAYER_WIDGET_TICK").setClassName(ctx.packageName, "com.tilawaspace.app.PrayerWidget")) }
+                runCatching { ctx.sendBroadcast(Intent("com.tilawaspace.app.PRAYER_SKY_WIDGET_TICK").setClassName(ctx.packageName, "com.tilawaspace.app.PrayerSkyWidget")) }
                 val title = intent.getStringExtra("title") ?: ""
                 val body = intent.getStringExtra("body") ?: ""
                 // Full adhan with sound (default) through the foreground service. If the system refuses to

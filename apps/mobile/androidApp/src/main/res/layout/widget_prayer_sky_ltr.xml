@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Next prayer" widget in the sky of the coming prayer (dawn, midday, afternoon, sunset, night over a skyline of
+     mosques — drawn by PrayerSkyWidget into @id/sky). The sun / moon sits on the side the text ends. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:clipToOutline="true" android:layoutDirection="ltr">
+
+    <ImageView android:id="@+id/sky" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:importantForAccessibility="no" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+        android:paddingHorizontal="16dp" android:paddingTop="12dp" android:paddingBottom="12dp">
+        <TextView android:id="@+id/place" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#F2FFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart"
+            android:shadowColor="#55002A2A" android:shadowDy="2" android:shadowRadius="8" />
+        <TextView android:id="@+id/nextName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+            android:textColor="#FFFFFF" android:textSize="28sp" android:textStyle="bold" android:maxLines="1" android:textAlignment="viewStart" android:includeFontPadding="false"
+            android:shadowColor="#55002A2A" android:shadowDy="2" android:shadowRadius="10" />
+        <TextView android:id="@+id/nextTime" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:textColor="#FFF3C4" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:textAlignment="viewStart"
+            android:shadowColor="#55002A2A" android:shadowDy="2" android:shadowRadius="8" />
+        <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+        <LinearLayout android:id="@+id/chip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical" android:background="@drawable/widget_sky_chip" android:paddingHorizontal="12dp" android:paddingVertical="5dp">
+            <TextView android:id="@+id/left" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#E6FFFFFF" android:textSize="12sp" android:maxLines="1" />
+            <Chronometer android:id="@+id/countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" android:layoutDirection="ltr" android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

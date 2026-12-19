@@ -350,3 +350,127 @@ class TasbihWidget : AppWidgetProvider() {
         const val ACTION_NEXT = "com.tilawaspace.app.TASBIH_NEXT"
     }
 }
+
+/**
+ * "Next prayer" widget in the sky of that prayer's time, like the card at the top of the prayer page: dawn for Fajr,
+ * a high sun for Dhuhr, a golden afternoon for Asr, sunset for Maghrib, a night with a crescent for Isha, over a
+ * skyline of mosques; the name, the time and a live countdown. It redraws itself at each prayer time.
+ */
+class PrayerSkyWidget : AppWidgetProvider() {
+    override fun onUpdate(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
+        ids.forEach { id ->
+            val o = manager.getAppWidgetOptions(id)
+            val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250).takeIf { it > 0 } ?: 250
+            val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 150).takeIf { it > 0 } ?: 150
+            manager.updateAppWidget(id, build(ctx, w, h))
+        }
+    }
+
+    override fun onAppWidgetOptionsChanged(ctx: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) =
+        onUpdate(ctx, manager, intArrayOf(id))
+
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == ACTION_TICK || intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
+            val manager = AppWidgetManager.getInstance(ctx)
+            onUpdate(ctx, manager, manager.getAppWidgetIds(ComponentName(ctx, PrayerSkyWidget::class.java)))
+        } else super.onReceive(ctx, intent)
+    }
+
+    override fun onDisabled(ctx: Context) {
+        (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(tick(ctx))
+    }
+
+    private fun tick(ctx: Context) = PendingIntent.getBroadcast(
+        ctx, 7341, Intent(ctx, PrayerSkyWidget::class.java).setAction(ACTION_TICK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun build(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
+        val data = prefs(ctx).getString("prayer", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val ar = data?.optString("lang", "ar")?.let { it == "ar" } ?: (java.util.Locale.getDefault().language == "ar")
+        val v = RemoteViews(ctx.packageName, if (ar) R.layout.widget_prayer_sky else R.layout.widget_prayer_sky_ltr)
+        v.setOnClickPendingIntent(R.id.root, openApp(ctx, "/prayer", 7340))
+        val now = System.currentTimeMillis()
+        data class T(val n: String, val name: String, val at: Long, val local: String)
+        val days = data?.optJSONArray("days")
+        val all = buildList {
+            for (d in 0 until (days?.length() ?: 0)) {
+                val times = days!!.getJSONObject(d).getJSONArray("times")
+                for (k in 0 until times.length()) times.getJSONObject(k).let { add(T(it.getString("n"), it.getString(if (ar) "ar" else "en"), it.getLong("at"), it.getString("local"))) }
+            }
+        }.filter { it.n != "sunrise" }.sortedBy { it.at }
+        val next = all.firstOrNull { it.at > now }
+        val prayer = next?.n ?: "dhuhr"
+        v.setImageViewBitmap(R.id.sky, sky(ctx, prayer, wDp, hDp, rtl = ar))
+        if (data == null || next == null) {
+            v.setTextViewText(R.id.place, data?.optString("label") ?: "")
+            v.setTextViewText(R.id.nextName, if (ar) "الصلاة القادمة" else "Next prayer")
+            v.setTextViewText(R.id.nextTime, if (data == null) (if (ar) "افتح التطبيق لتحديد مدينتك" else "Open the app to set your city") else (if (ar) "افتح التطبيق لتحديث المواقيت" else "Open the app to refresh"))
+            v.setViewVisibility(R.id.chip, View.GONE)
+            return v
+        }
+        val friday = java.util.Calendar.getInstance().apply { timeInMillis = next.at }.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.FRIDAY
+        val name = if (next.n == "dhuhr" && friday) (if (ar) "الجمعة" else "Jumu'ah") else next.name
+        v.setTextViewText(R.id.place, data.optString("label"))
+        v.setTextViewText(R.id.nextName, name)
+        v.setTextViewText(R.id.nextTime, (if (ar) "الصلاة القادمة · " else "Next prayer · ") + "\u2066${next.local}\u2069")
+        v.setViewVisibility(R.id.chip, View.VISIBLE)
+        v.setTextViewText(R.id.left, if (ar) "متبقي" else "Left")
+        v.setChronometerCountDown(R.id.countdown, true)
+        v.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + (next.at - now), null, true)
+        // Redraw at the prayer time (the next prayer's sky), exactly when allowed.
+        runCatching {
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val at = next.at + 1000
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC, at, tick(ctx))
+            else am.setWindow(AlarmManager.RTC, at, 60_000L, tick(ctx))
+        }
+        return v
+    }
+
+    /** The same sky as the app's card (PrayerSky.kt), at the widget's shape; the sun on the side the text ends. */
+    private fun sky(ctx: Context, prayer: String, wDp: Int, hDp: Int, rtl: Boolean): android.graphics.Bitmap {
+        val d = ctx.resources.displayMetrics.density.coerceAtMost(2.5f)
+        val w = (wDp * d).toInt().coerceIn(200, 1100); val h = (hDp * d).toInt().coerceIn(120, 900)
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        class Sky(val top: Int, val bottom: Int, val body: Int, val glow: Int, val x: Float, val y: Float, val moon: Boolean = false)
+        val s = when (prayer) {
+            "fajr" -> Sky(0xFF2B2D6B.toInt(), 0xFFB46A8F.toInt(), 0xFFFFD2A8.toInt(), 0xFFFFB98A.toInt(), 0.16f, 0.62f)
+            "asr" -> Sky(0xFFB0711E.toInt(), 0xFFE6BC6E.toInt(), 0xFFFFF1C4.toInt(), 0xFFFFD27A.toInt(), 0.2f, 0.34f)
+            "maghrib" -> Sky(0xFF6E3463.toInt(), 0xFFEE8445.toInt(), 0xFFFFCF7A.toInt(), 0xFFFF9A4A.toInt(), 0.18f, 0.6f)
+            "isha" -> Sky(0xFF0B1838.toInt(), 0xFF263A72.toInt(), 0xFFF5F0D8.toInt(), 0x66F5F0D8, 0.18f, 0.24f, moon = true)
+            else -> Sky(0xFF1F8DB5.toInt(), 0xFF8FD0D2.toInt(), 0xFFFFF7D6.toInt(), 0xFFFFE08A.toInt(), 0.16f, 0.26f)
+        }
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), s.top, s.bottom, android.graphics.Shader.TileMode.CLAMP)
+        cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null
+        if (s.moon) {
+            p.color = 0xBFFFFFFF.toInt()
+            listOf(0.08f to 0.12f, 0.3f to 0.08f, 0.42f to 0.3f, 0.6f to 0.14f, 0.78f to 0.22f, 0.9f to 0.1f, 0.52f to 0.42f, 0.24f to 0.38f)
+                .forEach { (x, y) -> cv.drawCircle(w * x, h * y, 1.6f * d, p) }
+        }
+        val cx = w * (if (rtl) s.x else 1f - s.x); val cy = h * s.y; val r = 24f * d
+        p.shader = android.graphics.RadialGradient(cx, cy, r * 3.2f, (s.glow and 0x00FFFFFF) or (0x8C shl 24), 0, android.graphics.Shader.TileMode.CLAMP)
+        cv.drawCircle(cx, cy, r * 3.2f, p); p.shader = null
+        p.color = s.body; cv.drawCircle(cx, cy, r, p)
+        if (s.moon) { p.color = 0xFF13234D.toInt(); cv.drawCircle(cx + r * (if (rtl) 0.5f else -0.5f), cy - r * 0.25f, r * 0.9f, p) }
+        fun skyline(data: String, color: Int) {
+            val path = androidx.core.graphics.PathParser.createPathFromPathData(data)
+            val sh = h * 0.36f
+            val m = android.graphics.Matrix()
+            m.setScale((if (rtl) 1f else -1f) * w / 390f, sh / 120f)
+            m.postTranslate(if (rtl) 0f else w.toFloat(), h - sh)
+            path.transform(m)
+            p.color = color; cv.drawPath(path, p)
+        }
+        skyline(FAR, 0x800A463C.toInt())
+        skyline(NEAR, 0xFF0F5F4A.toInt())
+        return bmp
+    }
+
+    companion object {
+        const val ACTION_TICK = "com.tilawaspace.app.PRAYER_SKY_WIDGET_TICK"
+        private const val FAR = "M0 120V86h18v-8h10v8h20V70h6v-6h4v6h6v16h26V58c0-10 12-18 22-22 10 4 22 12 22 22v28h22V74h8v-8h4v8h8v12h30V40l3-8 3 8v46h20V64c0-14 16-24 30-30 14 6 30 16 30 30v22h18V78h10v8h28v34z"
+        private const val NEAR = "M0 120v-18h30v-6h12v6h40V88c0-8 10-14 18-17 8 3 18 9 18 17v14h34V60l4-10 4 10v42h40V82c0-12 14-21 26-26 12 5 26 14 26 26v20h28V92h10v10h32V76l3-7 3 7v26h62v18z"
+    }
+}

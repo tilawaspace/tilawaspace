@@ -76,6 +76,8 @@ kotlin {
                 implementation("com.google.android.gms:play-services-location:21.3.0")
                 // Media-style playback notification + lock-screen controls.
                 implementation("androidx.media:media:1.7.0")
+                // Gapless recitation: the next ayah follows with no pause or click (trims MP3 encoder padding).
+                implementation("androidx.media3:media3-exoplayer:1.5.1")
             }
         }
         iosMain.dependencies {

@@ -70,9 +70,12 @@ actual object DhikrAlarms {
 
     /** One channel per sound (a channel's sound is fixed once created). */
     internal fun channel(ctx: Context, kind: String, ar: Boolean): String {
-        val id = if (kind == "salah") "dhikr_salah_v1" else "dhikr_zikr_v1"
+        // v2: the v1 channels could have been made without the recited verse (it was missing from release
+        // builds), and a channel keeps the sound it was created with.
+        val id = if (kind == "salah") "dhikr_salah_v2" else "dhikr_zikr_v2"
         if (Build.VERSION.SDK_INT < 26) return id
         val nm = ctx.getSystemService(NotificationManager::class.java)
+        listOf("dhikr_salah_v1", "dhikr_zikr_v1").forEach { old -> if (nm.getNotificationChannel(old) != null) nm.deleteNotificationChannel(old) }
         if (nm.getNotificationChannel(id) == null) {
             val name = if (kind == "salah") (if (ar) "تذكير: صلِّ على محمد ﷺ" else "Reminder: blessings on the Prophet ﷺ") else (if (ar) "تذكير: اذكر الله" else "Reminder: remember Allah")
             nm.createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_DEFAULT).apply {

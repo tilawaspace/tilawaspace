@@ -21,7 +21,30 @@ object Prayer {
     fun place(): PrayerPlace? {
         val lat = AppState.pref("prayer.lat")?.toDoubleOrNull() ?: return null
         val lng = AppState.pref("prayer.lng")?.toDoubleOrNull() ?: return null
-        return PrayerPlace(AppState.pref("prayer.city"), lat, lng, AppState.pref("prayer.tz") ?: deviceTz(), AppState.pref("prayer.label") ?: "")
+        // The place's name in the app's language (each language's name is kept once known).
+        val label = AppState.pref("prayer.label.${AppState.lang.value}") ?: AppState.pref("prayer.label") ?: ""
+        return PrayerPlace(AppState.pref("prayer.city"), lat, lng, AppState.pref("prayer.tz") ?: deviceTz(), label)
+    }
+
+    /** True when the saved place has no name yet in [lang] (then it is looked up). */
+    fun needsLabel(lang: String): Boolean = AppState.pref("prayer.lat") != null && AppState.pref("prayer.label.$lang") == null
+
+    /** Names the saved place in [lang] when that name isn't known yet (a city's own name, else the geocoder). */
+    suspend fun labelFor(lang: String): Boolean {
+        if (!needsLabel(lang)) return false
+        val lat = AppState.pref("prayer.lat")?.toDoubleOrNull() ?: return false
+        val lng = AppState.pref("prayer.lng")?.toDoubleOrNull() ?: return false
+        val cityId = AppState.pref("prayer.city")
+        if (cityId != null) {
+            val c = runCatching { AppState.api.cities() }.getOrNull()?.firstOrNull { it.id == cityId } ?: return false
+            AppState.setPref("prayer.label.ar", c.nameAr); AppState.setPref("prayer.label.en", c.nameEn)
+            AppState.setPref("prayer.label", if (lang == "ar") c.nameAr else c.nameEn)
+            return true
+        }
+        return nameSavedLocation(lat, lng, lang) != null
+    }
+
+    private fun clearLabels() { AppState.setPref("prayer.label.ar", null); AppState.setPref("prayer.label.en", null) }
     }
 
     fun setCity(c: City, lang: String) {
@@ -29,6 +52,7 @@ object Prayer {
         AppState.setPref("prayer.lat", c.lat.toString()); AppState.setPref("prayer.lng", c.lng.toString())
         AppState.setPref("prayer.tz", c.tz)
         AppState.setPref("prayer.label", if (lang == "ar") c.nameAr else c.nameEn)
+        AppState.setPref("prayer.label.ar", c.nameAr); AppState.setPref("prayer.label.en", c.nameEn)
     }
 
     fun setLocation(lat: Double, lng: Double, label: String) {
@@ -36,6 +60,7 @@ object Prayer {
         AppState.setPref("prayer.lat", lat.toString()); AppState.setPref("prayer.lng", lng.toString())
         AppState.setPref("prayer.tz", deviceTz())
         AppState.setPref("prayer.label", label)
+        clearLabels()
     }
 
     /**
@@ -52,8 +77,10 @@ object Prayer {
     /** Names the saved "my location" place once its name is known (only if the place hasn't changed since). */
     suspend fun nameSavedLocation(lat: Double, lng: Double, lang: String): String? {
         val name = nameOf(lat, lng, lang) ?: return null
-        if (AppState.pref("prayer.lat") == lat.toString() && AppState.pref("prayer.lng") == lng.toString() && AppState.pref("prayer.city") == null)
+        if (AppState.pref("prayer.lat") == lat.toString() && AppState.pref("prayer.lng") == lng.toString() && AppState.pref("prayer.city") == null) {
             AppState.setPref("prayer.label", name)
+            AppState.setPref("prayer.label.$lang", name)
+        }
         return name
     }
 

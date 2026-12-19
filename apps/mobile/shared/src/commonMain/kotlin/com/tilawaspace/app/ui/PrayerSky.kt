@@ -55,28 +55,30 @@ fun PrayerSkyCard(prayer: String, modifier: Modifier = Modifier, content: @Compo
     val sky = remember(prayer) { skyOf(prayer) }
     val far = remember { PathParser().parsePathString(FAR).toPath() }
     val near = remember { PathParser().parsePathString(NEAR).toPath() }
-    Box(modifier.clip(RoundedCornerShape(24.dp)).heightIn(min = 230.dp)) {
+    // The sun / moon sits on the side the text ends (left in Arabic, right in English), never under the words.
+    val ltr = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Ltr
+    Box(modifier.clip(RoundedCornerShape(24.dp)).heightIn(min = 196.dp)) {
         Canvas(Modifier.matchParentSize()) {
             drawRect(Brush.verticalGradient(listOf(sky.top, sky.bottom)))
             if (sky.moon) STARS.forEach { (x, y) -> drawCircle(Color.White.copy(alpha = 0.75f), radius = 1.6.dp.toPx(), center = Offset(size.width * x, size.height * y)) }
-            val c = Offset(size.width * sky.x, size.height * sky.y)
+            val c = Offset(size.width * (if (ltr) 1f - sky.x else sky.x), size.height * sky.y)
             val r = 26.dp.toPx()
             drawCircle(Brush.radialGradient(listOf(sky.glow.copy(alpha = 0.55f), Color.Transparent), center = c, radius = r * 3.2f), radius = r * 3.2f, center = c)
             drawCircle(sky.body, radius = r, center = c)
             // The crescent: the moon with a disc of night sky over part of it.
-            if (sky.moon) drawCircle(Color(0xFF13234D), radius = r * 0.9f, center = c + Offset(r * 0.5f, -r * 0.25f))
-            skyline(far, Color(0xFF0A463C).copy(alpha = 0.5f))
-            skyline(near, Color(0xFF0F5F4A))
+            if (sky.moon) drawCircle(Color(0xFF13234D), radius = r * 0.9f, center = c + Offset(r * (if (ltr) -0.5f else 0.5f), -r * 0.25f))
+            skyline(far, Color(0xFF0A463C).copy(alpha = 0.5f), ltr)
+            skyline(near, Color(0xFF0F5F4A), ltr)
         }
         content()
     }
 }
 
-private fun DrawScope.skyline(path: androidx.compose.ui.graphics.Path, color: Color) {
-    val h = size.height * 0.42f
+private fun DrawScope.skyline(path: androidx.compose.ui.graphics.Path, color: Color, mirror: Boolean = false) {
+    val h = size.height * 0.36f
     withTransform({
-        translate(0f, size.height - h)
-        scale(size.width / 390f, h / 120f, pivot = Offset.Zero)
+        translate(if (mirror) size.width else 0f, size.height - h)
+        scale((if (mirror) -1f else 1f) * size.width / 390f, h / 120f, pivot = Offset.Zero)
     }) { drawPath(path, color) }
 }
 

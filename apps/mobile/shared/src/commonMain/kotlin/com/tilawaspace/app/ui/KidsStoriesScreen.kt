@@ -197,12 +197,18 @@ private fun StoryBook(story: KidsStory, ar: Boolean, category: String, startPage
             val turning = f > 0f
             Surface(
                 color = Paper, shape = RoundedCornerShape(22.dp), shadowElevation = 6.dp,
-                modifier = Modifier.fillMaxWidth().zIndex(if (turning) 1f else 0f).graphicsLayer {
+                // Stacking: the turning page on top, then the page being read, then the one waiting underneath
+                // (which stays hidden until the page above starts to lift, so it never shows through or below).
+                modifier = Modifier.fillMaxWidth().zIndex(if (turning) 2f else 1f + f).graphicsLayer {
                     translationX = size.width * f * (if (rtl) -1f else 1f)
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (rtl) 1f else 0f, 0.5f)
                     rotationY = if (turning) f * 100f * (if (rtl) 1f else -1f) else 0f
                     cameraDistance = 20f * density
-                    alpha = if (turning && f > 0.9f) (1f - f) * 10f else 1f
+                    alpha = when {
+                        turning && f > 0.9f -> (1f - f) * 10f
+                        f <= -0.999f -> 0f
+                        else -> 1f
+                    }
                 },
             ) {
                 Box {
@@ -216,7 +222,7 @@ private fun StoryBook(story: KidsStory, ar: Boolean, category: String, startPage
         if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { go(i - 1) }) { Text(if (ar) "السابق" else "Back", color = Color(0xFF3D2C00)) }
             // Dots for short books; a page counter when they wouldn't fit.
-            if (last > 8) Text(if (ar) "$i من $last" else "$i / $last", color = Brown, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
+            if (last > 8) Text(if (i == last) (if (ar) "العبرة" else "The lesson") else if (ar) "$i من $n" else "$i / $n", color = Brown, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
             else Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
                 for (k in 1..last) Box(Modifier.padding(3.dp).height(9.dp).width(if (k == i) 22.dp else 9.dp).clip(CircleShape).background(if (k == i) Green else if (k < i) Green.copy(alpha = 0.4f) else Color(0x22000000)))
             }
@@ -245,8 +251,6 @@ private fun BookPage(story: KidsStory, ar: Boolean, category: String, k: Int, n:
                 val text: @Composable (Modifier) -> Unit = { m ->
                     Column(m.background(Brush.verticalGradient(listOf(Paper, Color(0xFFF6ECD6)))).padding(horizontal = if (small) 16.dp else 22.dp, vertical = if (small) 16.dp else 20.dp), verticalArrangement = Arrangement.Center) {
                         Text(if (ar) p.ar else p.en, fontSize = body, lineHeight = lh, color = Ink, fontFamily = if (ar) quranFont() else null)
-                        Spacer(Modifier.height(10.dp))
-                        Text(if (ar) "$k من $n" else "$k / $n", color = Color(0xFFA98A5A), fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                     }
                 }
                 if (wide) Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { text(Modifier.weight(1f).fillMaxHeight()); Box(Modifier.width(2.dp).fillMaxHeight().background(PaperEdge)); picture(Modifier.weight(1.35f)) }

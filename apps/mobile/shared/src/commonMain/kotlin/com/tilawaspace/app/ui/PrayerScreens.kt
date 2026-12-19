@@ -139,11 +139,13 @@ fun PrayerScreen(contentPadding: PaddingValues) {
         }
     }
     // A location saved before names were shown: name it now.
-    LaunchedEffect(place?.lat, place?.lng) {
-        val p = place ?: return@LaunchedEffect
-        if (AppState.pref("prayer.city") == null && (p.label.isBlank() || p.label == myLocation || p.label == "موقعي الحالي" || p.label == "My location")) {
-            if (Prayer.nameSavedLocation(p.lat, p.lng, lang) != null) { place = Prayer.place(); Prayer.scheduleAlerts(lang) }
-        }
+    // The name also follows the app's language (Arabic name in Arabic, English in English).
+    LaunchedEffect(place?.lat, place?.lng, lang) {
+        val p = Prayer.place() ?: return@LaunchedEffect
+        if (p.label != place?.label) place = p
+        // The widget and the notifications read the plain label: keep it in the app's language.
+        if (p.label.isNotBlank() && AppState.pref("prayer.label") != p.label) { AppState.setPref("prayer.label", p.label); Prayer.scheduleAlerts(lang) }
+        if (Prayer.labelFor(lang)) { place = Prayer.place(); Prayer.scheduleAlerts(lang) }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -167,7 +169,7 @@ fun PrayerScreen(contentPadding: PaddingValues) {
             }
             // The card wears the sky of the coming prayer (dawn, midday, afternoon, sunset, night).
             PrayerSkyCard(upcoming?.first ?: "dhuhr", Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             p.label, Modifier.weight(1f), color = Color.White.copy(alpha = 0.95f),
@@ -182,16 +184,16 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                     if (upcoming != null) {
                         val (name, pt) = upcoming
                         val left = (Instant.parse(pt.iso) - now).inWholeSeconds.coerceAtLeast(0)
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(8.dp))
                         Text(
                             if (ar) Prayer.nameAr(name) else Prayer.nameEn(name), color = Color.White,
-                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 44.sp, fontWeight = FontWeight.Bold).onSky(),
+                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp, fontWeight = FontWeight.Bold).onSky(),
                         )
                         Text(
                             "${t(T.nextPrayer)} · \u2066${pt.local}\u2069", color = Color(0xFFFFF3C4),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold).onSky(),
                         )
-                        Spacer(Modifier.height(36.dp))
+                        Spacer(Modifier.height(22.dp))
                         SkyChip(dark = true) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(t(T.remaining), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)

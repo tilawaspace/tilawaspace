@@ -18,6 +18,8 @@ val sharedAudio: AudioPlayer by lazy { AudioPlayer() }
 data class Reciter(
     val id: String, val ar: String, val en: String, val everyayah: String, val islamic: String,
     val server: String = "", val missing: Set<Int> = emptySet(),
+    /** His recording of each surah's first ayah already opens with the basmala: no separate basmala before it. */
+    val basmalaInFirst: Boolean = false,
 )
 
 val RECITERS = listOf(
@@ -34,7 +36,7 @@ val RECITERS = listOf(
     Reciter("shuraim", "سعود الشريم", "Saud Al-Shuraim", "Saood_ash-Shuraym_128kbps", ""),
     Reciter("ghamdi", "سعد الغامدي", "Saad Al-Ghamdi", "Ghamadi_40kbps", ""),
     Reciter("shatri", "أبو بكر الشاطري", "Abu Bakr Al-Shatri", "Abu_Bakr_Ash-Shaatree_128kbps", ""),
-    Reciter("ajamy", "أحمد بن علي العجمي", "Ahmed Al-Ajmy", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", ""),
+    Reciter("ajamy", "أحمد بن علي العجمي", "Ahmed Al-Ajmy", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", "", basmalaInFirst = true),
     Reciter("hudhaify", "علي الحذيفي", "Ali Al-Hudhaify", "Hudhaify_128kbps", ""),
     Reciter("dussary", "ياسر الدوسري", "Yasser Al-Dosari", "Yasser_Ad-Dussary_128kbps", ""),
     Reciter("qatami", "ناصر القطامي", "Nasser Al-Qatami", "Nasser_Alqatami_128kbps", ""),
@@ -143,9 +145,12 @@ object QuranPlayer {
         if (c != null && _playing.value) start(c)
     }
 
-    /** Start from [ref]; surahs other than Al-Fatihah and At-Tawbah begin with the basmala. */
+    /** Surahs other than Al-Fatihah and At-Tawbah begin with the basmala (unless the reciter's ayah 1 holds it). */
+    private fun opensWithBasmala(surah: Int, ayah: Int) = ayah == 1 && surah != 1 && surah != 9 && !reciter.basmalaInFirst
+
+    /** Start from [ref]. */
     fun play(surah: Int, ayah: Int) {
-        start(AyahRef(surah, ayah, basmala = ayah == 1 && surah != 1 && surah != 9))
+        start(AyahRef(surah, ayah, basmala = opensWithBasmala(surah, ayah)))
     }
 
     /**
@@ -185,7 +190,7 @@ object QuranPlayer {
     /** What plays after [r]: the same ayah (repeat ayah), the next one, or the surah from the start (repeat surah). */
     private fun upcoming(r: AyahRef): AyahRef? = when {
         _repeat.value == "ayah" && !r.basmala -> r
-        else -> next(r) ?: if (_repeat.value == "surah") AyahRef(r.surah, 1, basmala = r.surah != 1 && r.surah != 9) else null
+        else -> next(r) ?: if (_repeat.value == "surah") AyahRef(r.surah, 1, basmala = opensWithBasmala(r.surah, 1)) else null
     }
 
     /** The first source [start] would use for [r] (the file on the phone, else the stream when online). */

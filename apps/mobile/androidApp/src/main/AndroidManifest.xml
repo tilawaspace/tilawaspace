@@ -85,18 +85,27 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_prayer_info" />
         </receiver>
-        <receiver android:name=".AzkarWidget" android:exported="false" android:label="@string/widget_azkar_name">
+
+        <!-- Order in the widget list: prayer times, next prayer (sky), tasbih, remembrance. -->
+        <receiver android:name=".PrayerSkyWidget" android:exported="false" android:label="@string/widget_sky_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_azkar_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_prayer_sky_info" />
         </receiver>
-
         <receiver android:name=".TasbihWidget" android:exported="false" android:label="@string/widget_tasbih_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasbih_info" />
+        </receiver>
+        <receiver android:name=".AzkarWidget" android:exported="false" android:label="@string/widget_azkar_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_azkar_info" />
         </receiver>
 
         <!-- Push notifications (Firebase Cloud Messaging) -->

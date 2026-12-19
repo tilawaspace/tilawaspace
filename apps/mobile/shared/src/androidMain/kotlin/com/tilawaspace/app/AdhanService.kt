@@ -101,8 +101,8 @@ class AdhanService : Service() {
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_EXPORTED) else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(r, f)
             keys = r
         }
-        // Volume keys: while the adhan plays it is the active media session with its own (remote) volume, so the
-        // system hands the volume keys to it (screen on or off): down stops the adhan, up turns it up.
+        // Volume keys: while the adhan plays it is the active media session on the alarm stream, so the keys
+        // change the alarm volume (screen on or off): down also stops the adhan (the receiver above), up is louder.
         runCatching {
             session = android.support.v4.media.session.MediaSessionCompat(this, "tilawa-adhan").apply {
                 setCallback(object : android.support.v4.media.session.MediaSessionCompat.Callback() {
@@ -117,22 +117,15 @@ class AdhanService : Service() {
                         .setActions(android.support.v4.media.session.PlaybackStateCompat.ACTION_STOP or android.support.v4.media.session.PlaybackStateCompat.ACTION_PAUSE or android.support.v4.media.session.PlaybackStateCompat.ACTION_PLAY_PAUSE)
                         .setState(android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING, 0, 1f).build(),
                 )
-                setPlaybackToRemote(object : androidx.media.VolumeProviderCompat(VOLUME_CONTROL_RELATIVE, 10, 5) {
-                    override fun onAdjustVolume(direction: Int) {
-                        if (System.currentTimeMillis() - startedAt < 1000) return
-                        if (direction < 0) stopSelf()
-                        else if (direction > 0) runCatching {
-                            (getSystemService(Context.AUDIO_SERVICE) as AudioManager)
-                                .adjustStreamVolume(adhanStream, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
-                        }
-                    }
-                })
+                // The keys move the alarm volume (the phone's own volume panel, nothing else): a remote volume
+                // provider here made the phone show a "connected device / cast" panel.
+                setPlaybackToLocal(AudioManager.STREAM_ALARM)
                 isActive = true
             }
         }
     }
     private var session: android.support.v4.media.session.MediaSessionCompat? = null
-    /** The volume stream the adhan plays on (alarm, or media when the alarm volume is off). */
+    /** The volume stream the adhan plays on: the alarm volume. */
     private var adhanStream = AudioManager.STREAM_ALARM
 
     private fun play() {
@@ -144,11 +137,9 @@ class AdhanService : Service() {
             wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tilawa:adhan").apply { acquire(10 * 60_000L) }
         }
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        // Alarm volume (heard on silent/vibrate, like an alarm clock). If the alarm volume is all the way
-        // down but media isn't, use the media volume instead so the adhan is never silent.
-        val alarmMuted = runCatching { am.getStreamVolume(AudioManager.STREAM_ALARM) == 0 && am.getStreamVolume(AudioManager.STREAM_MUSIC) > 0 }.getOrDefault(false)
-        adhanStream = if (alarmMuted) AudioManager.STREAM_MUSIC else AudioManager.STREAM_ALARM
-        val attrs = AudioAttributes.Builder().setUsage(if (alarmMuted) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+        // Always the phone's alarm volume, as it is set now (heard on silent/vibrate, like an alarm clock).
+        adhanStream = AudioManager.STREAM_ALARM
+        val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         if (Build.VERSION.SDK_INT >= 26 && focus == null) {
             focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build().also { am.requestAudioFocus(it) }
         }

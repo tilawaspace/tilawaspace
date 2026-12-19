@@ -3,6 +3,8 @@
     <string name="app_name">مجتمع تلاوة</string>
     <string name="widget_prayer_name">مواقيت الصلاة</string>
     <string name="widget_prayer_desc">مواقيت اليوم والوقت المتبقي على الصلاة القادمة</string>
+    <string name="widget_sky_name">مواقيت الصلاة – الصلاة القادمة</string>
+    <string name="widget_sky_desc">الصلاة القادمة والوقت المتبقي عليها، في سماء وقتها</string>
     <string name="widget_azkar_name">ذكر ودعاء</string>
     <string name="widget_azkar_desc">ذكر أو دعاء — اضغط للتالي</string>
     <string name="widget_tasbih_name">السبحة</string>

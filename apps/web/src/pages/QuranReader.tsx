@@ -183,7 +183,7 @@ export function QuranReaderPage() {
     if (repeat === "ayah") return trk;
     const end = endAt.current;
     if (end && trk.ref.s === end.s && trk.ref.a < end.a) return { ref: { s: trk.ref.s, a: trk.ref.a + 1 }, basmala: false };
-    if (repeat === "surah" && startAt.current) { const st = startAt.current; return { ref: st, basmala: st.a === 1 && st.s !== 1 && st.s !== 9 }; }
+    if (repeat === "surah" && startAt.current) { const st = startAt.current; return { ref: st, basmala: st.a === 1 && st.s !== 1 && st.s !== 9 && !reciter.basmalaInFirst }; }
     return null;
   };
 
@@ -223,7 +223,7 @@ export function QuranReaderPage() {
     endAt.current = inRange ? { s: n, a: range[1] } : { s: r.s, a: ayahCount(r.s) };
     // "Repeat surah" starts over from the beginning of the linked range, or of the surah.
     startAt.current = inRange ? { s: n, a: range[0] } : { s: r.s, a: 1 };
-    load(r, r.a === 1 && r.s !== 1 && r.s !== 9);
+    load(r, r.a === 1 && r.s !== 1 && r.s !== 9 && !reciter.basmalaInFirst);
   };
 
   function stop() {
