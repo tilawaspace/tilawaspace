@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- AppGallery's in-app rating page and app page (Android 11+ package visibility). -->
+    <queries>
+        <package android:name="com.huawei.appmarket" />
+        <intent><action android:name="com.huawei.appmarket.intent.action.guidecomment" /></intent>
+    </queries>
     <application>
         <!-- Huawei Push Kit (AppGallery build only). -->
         <service android:name=".TilawaHmsService" android:exported="false">

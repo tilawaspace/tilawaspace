@@ -167,6 +167,8 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                     LaunchedEffect(child) { navigator.push(com.tilawaspace.app.ui.Screen.KidsMode(child)) }
                 }
             }
+            LaunchedEffect(Unit) { com.tilawaspace.app.data.AppStore.appOpened() }
+            com.tilawaspace.app.ui.AppUpdateDialog()
             Box(Modifier.fillMaxSize().background(Tilawa.colors.bg)) {
               // The connection strip sits at the top and pushes the screen down (it never covers the content).
               androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {

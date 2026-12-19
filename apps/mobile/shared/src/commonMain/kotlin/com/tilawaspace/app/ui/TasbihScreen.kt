@@ -141,6 +141,7 @@ fun TasbihScreen() {
             TasbihEvent.PROGRAM -> if (ar) "✓ تمّت أذكار ختام الصلاة — تقبّل الله منك" else "✓ The after-prayer remembrance is complete — may Allah accept it"
         }
         scope.launch {
+            if (e == TasbihEvent.ROUND || e == TasbihEvent.PROGRAM) com.tilawaspace.app.data.AppStore.goodMoment()
             if (e != TasbihEvent.COUNT) {
                 // The round completes: a second, stronger buzz.
                 if (state.vibrate) { delay(140); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }

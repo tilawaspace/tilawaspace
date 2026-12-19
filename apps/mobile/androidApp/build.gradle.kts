@@ -81,6 +81,9 @@ dependencies {
     implementation(project(":shared"))
     implementation("androidx.activity:activity-compose:1.12.4")
     implementation("androidx.core:core-splashscreen:1.0.1")
+    // Google Play in-app update and in-app review (Google Play / website build only).
+    add("standardImplementation", "com.google.android.play:app-update-ktx:2.1.0")
+    add("standardImplementation", "com.google.android.play:review-ktx:2.0.2")
     // Huawei Push Kit (AppGallery build only).
     add("huaweiImplementation", "com.huawei.hms:push:6.12.0.300")
 }

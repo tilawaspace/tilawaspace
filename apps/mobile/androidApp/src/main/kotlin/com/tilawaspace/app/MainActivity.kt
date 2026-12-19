@@ -19,8 +19,13 @@ class MainActivity : ComponentActivity() {
         // Opened from a notification: go to its screen.
         com.tilawaspace.app.data.DeepLinks.open(intent?.getStringExtra("link") ?: pushLink(intent))
         val route = intent?.getStringExtra("open")
+        // In-app update and rating: Google Play (or the website's APK) / AppGallery, per build.
+        StoreFeatures.start(this)
         setContent { App(route) }
     }
+
+    override fun onResume() { super.onResume(); StoreFeatures.resume(this) }
+    override fun onDestroy() { StoreFeatures.stop(); super.onDestroy() }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)

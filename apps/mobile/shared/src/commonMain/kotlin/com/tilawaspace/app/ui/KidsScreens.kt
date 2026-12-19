@@ -493,6 +493,7 @@ fun KidsModeScreen(childId: String) {
                 scope.launch {
                     val res = runCatching { AppState.api.saveGame(childId, g, score, total) }.getOrNull()
                     val stars = res?.stars ?: 0
+                    if (stars >= 2) com.tilawaspace.app.data.AppStore.goodMoment()
                     lastResult = "${"⭐".repeat(stars.coerceAtLeast(0))}  $score / $total" + (res?.newBadges?.takeIf { it.isNotEmpty() }?.let { "\n🏅 " + it.joinToString { b -> BADGES[b]?.get(if (ar) "ar" else "en") ?: b } } ?: "")
                     game = null
                 }

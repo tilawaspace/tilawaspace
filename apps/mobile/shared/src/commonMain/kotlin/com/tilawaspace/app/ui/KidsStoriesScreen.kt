@@ -85,7 +85,7 @@ internal fun KidsStoriesCorner(childId: String) {
     val story = open
     if (story != null) {
         StoryBook(story, ar, file?.categories?.firstOrNull { it.id == story.cat }?.let { if (ar) it.ar else it.en } ?: "", onClose = { open = null }) {
-            KidsStories.markRead(childId, story.id); read = KidsStories.read(childId)
+            KidsStories.markRead(childId, story.id); read = KidsStories.read(childId); com.tilawaspace.app.data.AppStore.goodMoment()
         }
         return
     }
