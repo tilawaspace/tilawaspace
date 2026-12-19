@@ -237,8 +237,7 @@ export function QuranReaderPage() {
     const a = audio.current;
     if (!a) return;
     if (track.current === null) {
-      const first = segments[0];
-      playFrom(current ?? (range ? { s: n, a: range[0] } : first ? { s: first.s, a: first.from } : { s: n, a: 1 }));
+      playFrom(current ?? (range ? { s: n, a: range[0] } : { s: n, a: 1 }));
       return;
     }
     if (a.paused) a.play().catch(() => {}); else a.pause();
@@ -253,7 +252,13 @@ export function QuranReaderPage() {
 
   const onTime = (e: React.SyntheticEvent<HTMLAudioElement>) => {
     const a = e.currentTarget;
-    if (a === cur() && a.duration > 0) setWithin(Math.min(1, a.currentTime / a.duration));
+    if (a !== cur() || !(a.duration > 0)) return;
+    setWithin(Math.min(1, a.currentTime / a.duration));
+    const remaining = a.duration - a.currentTime;
+    if (remaining > 0 && remaining < 3) {
+      const o = other();
+      if (o && nextTrack.current && o.readyState < 3) o.load();
+    }
   };
 
   // Each ayah plays to its very end; the next one is already loaded in the other player, so it starts at once.
@@ -284,7 +289,7 @@ export function QuranReaderPage() {
   };
 
   const onError = (e: React.SyntheticEvent<HTMLAudioElement>) => {
-    if (e.currentTarget !== cur()) return; // the idle player failing to preload: the active one retries later
+    if (e.currentTarget !== cur()) { nextTrack.current = null; return; }
     const trk = track.current;
     if (!trk) return;
     const urls = srcs(trk.ref, trk.basmala);

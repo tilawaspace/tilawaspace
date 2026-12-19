@@ -68,9 +68,11 @@ fun PrayerSkyCard(prayer: String, modifier: Modifier = Modifier, content: @Compo
             drawCircle(Brush.radialGradient(listOf(sky.glow.copy(alpha = 0.55f), Color.Transparent), center = c, radius = r * 3.2f), radius = r * 3.2f, center = c)
             drawCircle(sky.body, radius = r, center = c)
             if (sky.moon) {
-                val t = (c.y / size.height).coerceIn(0f, 1f)
-                val shadowColor = androidx.compose.ui.graphics.lerp(sky.top, sky.bottom, t)
-                drawCircle(shadowColor, radius = r * 0.85f, center = c + Offset(r * (if (ltr) -0.45f else 0.45f), -r * 0.2f))
+                drawCircle(
+                    Brush.verticalGradient(listOf(sky.top, sky.bottom), startY = 0f, endY = size.height),
+                    radius = r * 0.85f,
+                    center = c + Offset(r * (if (ltr) -0.45f else 0.45f), -r * 0.2f),
+                )
             }
             skyline(far, Color(0xFF0A463C).copy(alpha = 0.5f), ltr)
             skyline(near, Color(0xFF0F5F4A), ltr)
