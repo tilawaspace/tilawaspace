@@ -128,15 +128,16 @@ private val GAME_TINTS = listOf(Color(0xFFFFE9C2), Color(0xFFD9F2E6), Color(0xFF
 /** A big coloured corner on the kids' home (the teaching mushaf, the stories). */
 @Composable
 private fun KidsFeatureTile(icon: String, title: String, sub: String, colors: List<Color>, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.height(150.dp).clip(RoundedCornerShape(26.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(colors))
-            .tvClickable(RoundedCornerShape(26.dp), zoom = 1.04f) { onClick() },
+    Column(
+        modifier.clip(RoundedCornerShape(26.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(colors))
+            .tvClickable(RoundedCornerShape(26.dp), zoom = 1.04f) { onClick() }.padding(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        KidIcon(icon, 58.dp, Modifier.align(Alignment.TopStart).padding(12.dp))
-        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-            Text(sub, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, maxLines = 2)
-        }
+        KidIcon(icon, 52.dp)
+        Spacer(Modifier.height(10.dp))
+        Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Spacer(Modifier.height(2.dp))
+        Text(sub, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 private val KidAccent = Color(0xFFF4A261)

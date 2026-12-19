@@ -55,7 +55,6 @@ export function ContactPage() {
           <p className="muted">{t("contact.response")}</p>
           <h3>{t("footer.follow")}</h3>
           <SocialLinks />
-          <p className="dua">{t("footer.dua")}</p>
         </aside>
       </div>
     </div>

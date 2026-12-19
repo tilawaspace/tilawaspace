@@ -681,7 +681,7 @@ a.list-row:hover { background: var(--surface-2); }
 /* ── Contact ── */
 .contact-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .contact-done { font-size: 3rem; margin: 0; }
-.dua { font-family: var(--font-quran); font-size: 1.15rem; color: var(--gold); margin: 6px 0 0; }
+
 
 /* ── Footer ── */
 .footer { background: var(--surface); border-block-start: 1px solid var(--border); margin-top: 20px; }

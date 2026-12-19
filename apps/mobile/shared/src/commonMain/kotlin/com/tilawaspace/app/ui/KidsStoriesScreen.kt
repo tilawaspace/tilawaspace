@@ -196,26 +196,27 @@ private fun StoryBook(story: KidsStory, ar: Boolean, category: String, startPage
             // which waits flat underneath (kept in place, under a soft shadow).
             val turning = f > 0f
             Surface(
-                color = Paper, shape = RoundedCornerShape(22.dp), shadowElevation = 6.dp,
-                // Stacking: the turning page on top, then the page being read, then the one waiting underneath
-                // (which stays hidden until the page above starts to lift, so it never shows through or below).
-                modifier = Modifier.fillMaxWidth().zIndex(if (turning) 2f else 1f + f).graphicsLayer {
-                    translationX = size.width * f * (if (rtl) -1f else 1f)
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (rtl) 1f else 0f, 0.5f)
-                    rotationY = if (turning) f * 100f * (if (rtl) 1f else -1f) else 0f
-                    cameraDistance = 20f * density
-                    alpha = when {
-                        turning && f > 0.9f -> (1f - f) * 10f
-                        f <= -0.999f -> 0f
-                        else -> 1f
-                    }
-                },
+                color = Paper, shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth().zIndex(if (turning) 2f else 1f + f)
+                    .graphicsLayer {
+                        translationX = size.width * f * (if (rtl) -1f else 1f)
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (rtl) 1f else 0f, 0.5f)
+                        rotationY = if (turning) f * 100f * (if (rtl) 1f else -1f) else 0f
+                        cameraDistance = 20f * density
+                        alpha = when {
+                            turning && f > 0.9f -> (1f - f) * 10f
+                            f <= -0.999f -> 0f
+                            else -> 1f
+                        }
+                        shadowElevation = 6f * density
+                        this.shape = RoundedCornerShape(22.dp)
+                        clip = true
+                    },
             ) {
                 Box {
                     BookPage(story, ar, category, k, n) { go(1) }
-                    // The turning page darkens as it lifts; the page beneath is in its shadow until it is uncovered.
                     val shade = if (turning) 0.4f * f else 0.22f * -f
-                    if (shade > 0f) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = shade)))
+                    if (shade > 0f) Box(Modifier.matchParentSize().clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = shade)))
                 }
             }
         }

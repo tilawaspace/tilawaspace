@@ -8,7 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
-import android.media.MediaPlayer
+
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -35,18 +35,17 @@ actual object DhikrAlarms {
 
     actual fun preview(kind: String) {
         val ctx = AndroidPlatform.context
+        val name = if (kind == "salah") "dhikr_salah" else "dhikr_zikr"
+        val id = ctx.resources.getIdentifier(name, "raw", ctx.packageName)
+        if (id == 0) return
         runCatching {
-            player?.release()
-            player = MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                setDataSource(ctx, sound(ctx, kind) ?: return)
-                setOnCompletionListener { it.release(); if (player === it) player = null }
-                setOnPreparedListener { it.start() }
-                prepareAsync()
+            previewPlayer?.release()
+            previewPlayer = AudioPlayer().also { p ->
+                p.play("android.resource://${ctx.packageName}/$id") { p.release(); if (previewPlayer === p) previewPlayer = null }
             }
         }
     }
-    private var player: MediaPlayer? = null
+    private var previewPlayer: AudioPlayer? = null
 
     private fun pending(ctx: Context, flag: Int): PendingIntent? =
         PendingIntent.getBroadcast(ctx, REQ, Intent(ctx, DhikrReceiver::class.java).setAction("com.tilawaspace.DHIKR"), flag or PendingIntent.FLAG_IMMUTABLE)

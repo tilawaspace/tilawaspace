@@ -360,62 +360,93 @@ fun SecurityScreen(openDelete: Boolean = false) {
     var deleting by remember { mutableStateOf(openDelete) }
     val changed = t(T4.passwordChanged)
     ScreenFrame(title = t(T4.security)) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val ar = isAr()
-            // No password yet (signed up with Google): "set a password", without asking for a current one.
-            SectionTitle(if (me.hasPassword) t(T4.changePassword) else (if (ar) "إنشاء كلمة مرور" else "Set a password"))
-            if (!me.hasPassword) Text(
-                if (ar) "حسابك مسجّل بـGoogle بدون كلمة مرور. يمكنك إضافة كلمة مرور لتسجّل الدخول بالبريد أيضًا." else "Your account uses Google with no password. Add one to also sign in with your email.",
-                color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall,
-            )
+            val cardShape = RoundedCornerShape(16.dp)
+            val cardColors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Tilawa.colors.surface)
+
+            // ── Password card ──
             var googleProof by remember { mutableStateOf<String?>(null) }
             val pwCur = rememberPasswordVisibility(); val pwNew = rememberPasswordVisibility()
-            if (me.hasPassword && googleProof == null) {
-                OutlinedTextField(current, { current = it }, label = { Text(t(T4.currentPassword)) }, singleLine = true, visualTransformation = pwCur.transformation, trailingIcon = pwCur.trailing, modifier = Modifier.fillMaxWidth())
-                // Each link on one line; they wrap as a whole onto the next line on narrow phones.
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    // Linked to Google: no need to remember the old password.
-                    if (me.googleLinked && GoogleAuth.available) TextButton(onClick = {
-                        GoogleAuth.signIn { token, err -> if (token != null) { googleProof = token; error = null } else if (err != null) error = err }
-                    }) { Text(if (ar) "تأكيد بحساب Google بدلًا منها" else "Confirm with Google instead", maxLines = 1) }
-                    TextButton(onClick = { nav.push(Screen.ForgotPassword) }) { Text(if (ar) "نسيت كلمة المرور؟" else "Forgot password?", maxLines = 1) }
-                }
-            }
-            if (googleProof != null) Text("✓ " + (if (ar) "تم التأكيد بحساب Google" else "Confirmed with Google"), color = Tilawa.colors.brand)
-            OutlinedTextField(new, { new = it }, label = { Text(t(T4.newPassword)) }, supportingText = { Text(if (ar) "8 أحرف على الأقل" else "At least 8 characters") }, singleLine = true, visualTransformation = pwNew.transformation, trailingIcon = pwNew.trailing, modifier = Modifier.fillMaxWidth())
-            Button(enabled = new.length >= 8 && (!me.hasPassword || current.isNotEmpty() || googleProof != null), onClick = {
-                error = null; note = null
-                scope.launch {
-                    runCatching { AppState.api.changePassword(current, new, googleProof) }
-                        .onSuccess { token -> token?.let { AppState.replaceToken(it) }; note = changed; current = ""; new = ""; googleProof = null; AppState.refreshMe() }
-                        .onFailure { error = it.userMessage() }
-                }
-            }, modifier = Modifier.fillMaxWidth()) { Text(if (me.hasPassword) t(T4.changePassword) else (if (ar) "حفظ كلمة المرور" else "Save password")) }
-            HorizontalDivider(color = Tilawa.colors.border)
-            SectionTitle(t(T4.googleAccount))
-            if (me.googleLinked) {
-                Text("✓ " + t(T4.linked), color = Tilawa.colors.brand)
-                // Without a password, unlinking Google would lock the member out: set a password first.
-                OutlinedButton(enabled = me.hasPassword, onClick = { scope.launch { runCatching { AppState.api.unlinkGoogle() }.onSuccess { AppState.refreshMe() }.onFailure { error = it.userMessage() } } }) { Text(t(T4.unlinkGoogle)) }
-                if (!me.hasPassword) Text(if (isAr()) "أنشئ كلمة مرور أولًا قبل إلغاء الربط حتى لا تفقد الدخول لحسابك." else "Set a password first, so you can still sign in after unlinking.", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
-            } else if (GoogleAuth.available) {
-                OutlinedButton(onClick = {
-                    GoogleAuth.signIn { token, err ->
-                        if (token == null) { error = err; return@signIn }
-                        scope.launch { runCatching { AppState.api.linkGoogle(token) }.onSuccess { AppState.refreshMe() }.onFailure { error = it.userMessage() } }
+            androidx.compose.material3.Card(shape = cardShape, colors = cardColors) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("🔑", style = MaterialTheme.typography.titleMedium)
+                        Text(if (me.hasPassword) t(T4.changePassword) else (if (ar) "إنشاء كلمة مرور" else "Set a password"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     }
-                }) { Text(t(T4.linkGoogle)) }
+                    if (!me.hasPassword) Text(
+                        if (ar) "حسابك مسجّل بـGoogle بدون كلمة مرور. يمكنك إضافة كلمة مرور لتسجّل الدخول بالبريد أيضًا." else "Your account uses Google with no password. Add one to also sign in with your email.",
+                        color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (me.hasPassword && googleProof == null) {
+                        OutlinedTextField(current, { current = it }, label = { Text(t(T4.currentPassword)) }, singleLine = true, visualTransformation = pwCur.transformation, trailingIcon = pwCur.trailing, modifier = Modifier.fillMaxWidth())
+                        FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            if (me.googleLinked && GoogleAuth.available) TextButton(onClick = {
+                                GoogleAuth.signIn { token, err -> if (token != null) { googleProof = token; error = null } else if (err != null) error = err }
+                            }) { Text(if (ar) "تأكيد بحساب Google بدلًا منها" else "Confirm with Google instead", maxLines = 1, style = MaterialTheme.typography.bodySmall) }
+                            TextButton(onClick = { nav.push(Screen.ForgotPassword) }) { Text(if (ar) "نسيت كلمة المرور؟" else "Forgot password?", maxLines = 1, style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }
+                    if (googleProof != null) Text("✓ " + (if (ar) "تم التأكيد بحساب Google" else "Confirmed with Google"), color = Tilawa.colors.brand)
+                    OutlinedTextField(new, { new = it }, label = { Text(t(T4.newPassword)) }, supportingText = { Text(if (ar) "8 أحرف على الأقل" else "At least 8 characters") }, singleLine = true, visualTransformation = pwNew.transformation, trailingIcon = pwNew.trailing, modifier = Modifier.fillMaxWidth())
+                    Button(enabled = new.length >= 8 && (!me.hasPassword || current.isNotEmpty() || googleProof != null), onClick = {
+                        error = null; note = null
+                        scope.launch {
+                            runCatching { AppState.api.changePassword(current, new, googleProof) }
+                                .onSuccess { token -> token?.let { AppState.replaceToken(it) }; note = changed; current = ""; new = ""; googleProof = null; AppState.refreshMe() }
+                                .onFailure { error = it.userMessage() }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (me.hasPassword) t(T4.changePassword) else (if (ar) "حفظ كلمة المرور" else "Save password")) }
+                }
             }
-            note?.let { Text(it, color = Tilawa.colors.brand) }
-            error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall) }
-            HorizontalDivider(color = Tilawa.colors.border)
-            // Danger zone: what it does, then a clear red button.
-            SectionTitle(t(T4.deleteAccount))
-            Text(t(T4.deleteWarning), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(
-                onClick = { deleting = true }, modifier = Modifier.fillMaxWidth(),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Tilawa.colors.danger.copy(alpha = 0.6f)),
-            ) { Text(t(T4.deleteAccount), color = Tilawa.colors.danger, fontWeight = FontWeight.SemiBold) }
+
+            // ── Google account card ──
+            androidx.compose.material3.Card(shape = cardShape, colors = cardColors) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("G", fontWeight = FontWeight.Bold, color = Tilawa.colors.brand, style = MaterialTheme.typography.titleMedium)
+                        Text(t(T4.googleAccount), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    }
+                    if (me.googleLinked) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("✓", color = Tilawa.colors.brand, fontWeight = FontWeight.Bold)
+                            Text(t(T4.linked), color = Tilawa.colors.brand)
+                        }
+                        OutlinedButton(enabled = me.hasPassword, onClick = { scope.launch { runCatching { AppState.api.unlinkGoogle() }.onSuccess { AppState.refreshMe() }.onFailure { error = it.userMessage() } } }, modifier = Modifier.fillMaxWidth()) { Text(t(T4.unlinkGoogle)) }
+                        if (!me.hasPassword) Text(if (isAr()) "أنشئ كلمة مرور أولًا قبل إلغاء الربط حتى لا تفقد الدخول لحسابك." else "Set a password first, so you can still sign in after unlinking.", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                    } else if (GoogleAuth.available) {
+                        OutlinedButton(onClick = {
+                            GoogleAuth.signIn { token, err ->
+                                if (token == null) { error = err; return@signIn }
+                                scope.launch { runCatching { AppState.api.linkGoogle(token) }.onSuccess { AppState.refreshMe() }.onFailure { error = it.userMessage() } }
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(t(T4.linkGoogle)) }
+                    }
+                }
+            }
+
+            // ── Feedback (success / error) ──
+            note?.let { Text(it, color = Tilawa.colors.brand, modifier = Modifier.padding(horizontal = 4.dp)) }
+            error?.let { Text(it, color = Tilawa.colors.danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 4.dp)) }
+
+            // ── Danger zone card ──
+            androidx.compose.material3.Card(
+                shape = cardShape,
+                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Tilawa.colors.danger.copy(alpha = 0.06f)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Tilawa.colors.danger.copy(alpha = 0.25f)),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("⚠", color = Tilawa.colors.danger, style = MaterialTheme.typography.titleMedium)
+                        Text(t(T4.deleteAccount), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = Tilawa.colors.danger)
+                    }
+                    Text(t(T4.deleteWarning), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                    Button(
+                        onClick = { deleting = true }, modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Tilawa.colors.danger),
+                    ) { Text(t(T4.deleteAccount), color = Color.White, fontWeight = FontWeight.SemiBold) }
+                }
+            }
         }
     }
     if (deleting) {

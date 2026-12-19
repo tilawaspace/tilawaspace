@@ -80,7 +80,6 @@ object KidsQuran {
         if (v.server.isNotBlank()) "$SITE/api/v1/quran/audio/${v.server}/$surah/$ayah.mp3"
         else "https://everyayah.com/data/${v.folder}/${pad(surah)}${pad(ayah)}.mp3"
 
-    /** Plays one file to the end; true if it played. */
     private suspend fun playOnce(p: AudioPlayer, url: String): Boolean = suspendCancellableCoroutine { c ->
         p.play(url) { ok -> if (c.isActive) c.resume(ok) }
         c.invokeOnCancellation { p.pause() }
