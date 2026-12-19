@@ -1,20 +1,18 @@
 package com.tilawaspace.app.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -50,26 +48,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.tilawaspace.app.PlatformBackHandler
 import com.tilawaspace.app.data.KidsStories
 import com.tilawaspace.app.data.KidsStory
 import com.tilawaspace.app.data.StoriesFile
+import com.tilawaspace.app.data.storyImage
 
-private val Ink = Color(0xFF3D2C00)
+private val Ink = Color(0xFF2A2010)
 private val Brown = Color(0xFF8A5A00)
 private val Green = Color(0xFF0F5F4A)
-
-private fun hex(s: String): Color = runCatching { Color(("FF" + s.removePrefix("#")).toLong(16)) }.getOrDefault(Green)
+private val Paper = Color(0xFFFBF5E8)
+private val PaperEdge = Color(0xFFE6D7B6)
 
 /**
- * Stories and lessons for children: the prophets (from the Quran), the Prophet's life ﷺ, authentic hadith and
- * a young Muslim's manners, as a picture book — a scene and a few lines per page, then the lesson.
- * Scenes only: never a picture of a prophet or a companion.
+ * The story library: illustrated books for children (the prophets, the Prophet's life ﷺ, hadith, manners).
+ * Each book: a cover, a picture and a few lines per page, then the lesson and questions to talk about.
+ * In the pictures, prophets and companions are light — never a face.
  */
 @Composable
 internal fun KidsStoriesCorner(childId: String) {
@@ -85,7 +84,9 @@ internal fun KidsStoriesCorner(childId: String) {
 
     val story = open
     if (story != null) {
-        StoryReader(story, ar, onClose = { open = null }) { KidsStories.markRead(childId, story.id); read = KidsStories.read(childId) }
+        StoryBook(story, ar, file?.categories?.firstOrNull { it.id == story.cat }?.let { if (ar) it.ar else it.en } ?: "", onClose = { open = null }) {
+            KidsStories.markRead(childId, story.id); read = KidsStories.read(childId)
+        }
         return
     }
     val f = file
@@ -101,18 +102,18 @@ internal fun KidsStoriesCorner(childId: String) {
     }
     val shown = f.stories.filter { cat == "all" || it.cat == cat }
     LazyVerticalGrid(
-        GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+        GridCells.Adaptive(160.dp), Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("📚", fontSize = 40.sp)
+                    Text("📚", fontSize = 38.sp)
                     Column {
-                        Text(if (ar) "قصص وعِبَر" else "Stories & lessons", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Green)
+                        Text(if (ar) "مكتبة القصص" else "The story library", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Green)
                         Text(
-                            (if (ar) "${f.stories.size} قصة من القرآن والسنّة وأخلاق المسلم الصغير · قرأتَ ${read.size} ⭐" else "${f.stories.size} stories from the Quran, the Sunnah and good manners · ${read.size} read ⭐"),
+                            if (ar) "${f.stories.size} كتابًا مصوّرًا من القرآن والسنّة وأخلاق المسلم الصغير · قرأتَ ${read.size} ⭐" else "${f.stories.size} illustrated books from the Quran, the Sunnah and good manners · ${read.size} read ⭐",
                             color = Brown, fontSize = 13.sp,
                         )
                     }
@@ -121,24 +122,21 @@ internal fun KidsStoriesCorner(childId: String) {
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CatChip("✨ " + (if (ar) "الكل" else "All"), cat == "all") { cat = "all" }
-                f.categories.forEach { c -> CatChip("${c.icon} ${if (ar) c.ar else c.en}", cat == c.id) { cat = c.id } }
+                CatChip(if (ar) "الكل" else "All", cat == "all") { cat = "all" }
+                f.categories.forEach { c -> CatChip(if (ar) c.ar else c.en, cat == c.id) { cat = c.id } }
             }
         }
         items(shown, key = { it.id }) { s ->
-            val c1 = hex(s.colors.getOrElse(0) { "#0f5f4a" }); val c2 = hex(s.colors.getOrElse(1) { "#9fd8c2" })
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(0.85f).clip(RoundedCornerShape(22.dp))
-                    .background(Brush.verticalGradient(listOf(c2, c1)))
-                    .tvClickable(RoundedCornerShape(22.dp), zoom = 1.04f) { open = s },
-            ) {
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)), startY = 150f)))
-                Text(s.cover, fontSize = 52.sp, modifier = Modifier.align(Alignment.TopStart).padding(12.dp))
-                if (s.id in read) Text("⭐", fontSize = 16.sp, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape).background(Color.White).padding(5.dp))
-                Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                    Text(if (ar) s.titleAr else s.titleEn, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 21.sp)
-                    Text(if (ar) "${s.pages.size} صفحات" else "${s.pages.size} pages", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+            Column(Modifier.tvClickable(RoundedCornerShape(14.dp), zoom = 1.04f) { open = s }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(
+                    Modifier.fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(14.dp)).background(Color(0xFFE9DCC0))
+                        .border(width = 3.dp, color = Green, shape = RoundedCornerShape(14.dp)),
+                ) {
+                    AsyncImage(storyImage(s.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    if (s.id in read) Text("⭐", fontSize = 14.sp, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).clip(CircleShape).background(Color.White).padding(4.dp))
                 }
+                Text(if (ar) s.titleAr else s.titleEn, color = Color(0xFF3D2C00), fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 2)
+                Text(if (ar) "${s.pages.size} صفحات" else "${s.pages.size} pages", color = Brown, fontSize = 12.sp)
             }
         }
     }
@@ -147,65 +145,83 @@ internal fun KidsStoriesCorner(childId: String) {
 @Composable
 private fun CatChip(text: String, on: Boolean, onClick: () -> Unit) {
     Text(
-        text, fontWeight = FontWeight.Bold, color = if (on) Color.White else Ink, fontSize = 14.sp,
+        text, fontWeight = FontWeight.Bold, color = if (on) Color.White else Color(0xFF3D2C00), fontSize = 14.sp,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Green else Color.White)
             .tvClickable(RoundedCornerShape(50)) { onClick() }.padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }
 
+/** One book: 0 = the cover, 1..n = the pages, n + 1 = the lesson and questions. */
 @Composable
-private fun StoryReader(story: KidsStory, ar: Boolean, onClose: () -> Unit, onDone: () -> Unit) {
+private fun StoryBook(story: KidsStory, ar: Boolean, category: String, onClose: () -> Unit, onDone: () -> Unit) {
     var i by remember(story.id) { mutableIntStateOf(0) }
-    val last = story.pages.size // the lesson comes after the pages
-    val atEnd = i == last
-    LaunchedEffect(atEnd) { if (atEnd) onDone() }
-    val c1 = hex(story.colors.getOrElse(0) { "#0f5f4a" }); val c2 = hex(story.colors.getOrElse(1) { "#9fd8c2" })
-    val float by rememberInfiniteTransition().animateFloat(0f, -10f, infiniteRepeatable(tween(1600), RepeatMode.Reverse))
+    val n = story.pages.size
+    val last = n + 1
+    LaunchedEffect(i == last) { if (i == last) onDone() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (ar) story.titleAr else story.titleEn, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Ink, modifier = Modifier.weight(1f))
-            Text(if (ar) "القصص" else "Stories", color = Brown, fontWeight = FontWeight.Bold, modifier = Modifier.tvClickable(RoundedCornerShape(50)) { onClose() }.padding(8.dp))
+            Text(if (ar) "المكتبة" else "Library", color = Brown, fontWeight = FontWeight.Bold, modifier = Modifier.tvClickable(RoundedCornerShape(50)) { onClose() }.padding(8.dp))
+            Spacer(Modifier.weight(1f))
+            Text("TilawaSpace · مجتمع تلاوة", color = Brown.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
-        // The scene.
-        Box(
-            Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(c1, c2))),
-            contentAlignment = Alignment.Center,
-        ) {
-            listOf(0.1f to 0.15f, 0.8f to 0.12f, 0.3f to 0.5f, 0.88f to 0.55f, 0.55f to 0.08f).forEach { (x, y) ->
-                Text("✦", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, modifier = Modifier.align(Alignment.TopStart).padding(start = (x * 300).dp, top = (y * 200).dp))
-            }
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(60.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.25f)))))
-            AnimatedContent(targetState = i, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.4f)) togetherWith fadeOut() }) { k ->
-                Text(if (k >= last) "🏆" else story.pages[k].scene, fontSize = 110.sp, modifier = Modifier.graphicsLayer { translationY = float * density })
-            }
-        }
-        // The page.
-        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (atEnd) {
-                    Text(if (ar) "💡 العبرة" else "💡 The lesson", fontWeight = FontWeight.Bold, color = Green, fontSize = 18.sp)
-                    Text(if (ar) story.lessonAr else story.lessonEn, fontSize = 21.sp, lineHeight = 36.sp, color = Ink)
-                    Text("📖 " + (if (ar) story.sourceAr else story.sourceEn), color = Brown, fontSize = 13.sp)
-                    Text(if (ar) "أحسنت! أتممتَ القصة ⭐" else "Well done! You finished the story ⭐", fontWeight = FontWeight.Bold, color = Green, fontSize = 17.sp)
-                } else {
-                    val p = story.pages[i]
-                    Text(if (ar) p.ar else p.en, fontSize = 21.sp, lineHeight = 38.sp, color = Ink)
+        AnimatedContent(targetState = i, transitionSpec = { (fadeIn() + slideInHorizontally { if (ar) -it / 6 else it / 6 }) togetherWith fadeOut() }) { k ->
+            Surface(color = Paper, shape = RoundedCornerShape(22.dp), shadowElevation = 6.dp, modifier = Modifier.fillMaxWidth()) {
+                BoxWithConstraints {
+                    val wide = maxWidth >= 640.dp
+                    when {
+                        k == 0 -> BookCover(story, ar, category, wide) { i = 1 }
+                        k <= n -> {
+                            val p = story.pages[k - 1]
+                            val picture: @Composable (Modifier) -> Unit = { m -> AsyncImage(storyImage(p.img), null, m.aspectRatio(1.5f), contentScale = ContentScale.Crop) }
+                            val text: @Composable (Modifier) -> Unit = { m ->
+                                Column(m.background(Brush.verticalGradient(listOf(Paper, Color(0xFFF6ECD6)))).padding(horizontal = 22.dp, vertical = 20.dp), verticalArrangement = Arrangement.Center) {
+                                    Text(if (ar) p.ar else p.en, fontSize = 22.sp, lineHeight = 40.sp, color = Ink, fontFamily = if (ar) quranFont() else null)
+                                    Spacer(Modifier.height(10.dp))
+                                    Text("$k / $n", color = Color(0xFFA98A5A), fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                                }
+                            }
+                            if (wide) Row { picture(Modifier.weight(1.35f)); Box(Modifier.width(2.dp).height(10.dp).background(PaperEdge)); text(Modifier.weight(1f)) }
+                            else Column { picture(Modifier.fillMaxWidth()); text(Modifier.fillMaxWidth()) }
+                        }
+                        else -> Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(if (ar) "💡 العبرة" else "💡 The lesson", fontWeight = FontWeight.Bold, color = Green, fontSize = 19.sp)
+                            Text(if (ar) story.lessonAr else story.lessonEn, fontSize = 21.sp, lineHeight = 36.sp, color = Ink)
+                            if (story.questions.isNotEmpty()) {
+                                Text(if (ar) "🗨️ لنتحاور" else "🗨️ Let's talk", fontWeight = FontWeight.Bold, color = Green, fontSize = 19.sp)
+                                story.questions.forEachIndexed { q, item -> Text("${q + 1}. " + (if (ar) item.ar else item.en), fontSize = 17.sp, lineHeight = 28.sp, color = Color(0xFF3D2C00)) }
+                            }
+                            Text("📖 " + (if (ar) story.sourceAr else story.sourceEn), color = Brown, fontSize = 13.sp)
+                            Text(if (ar) "أحسنت! أتممتَ الكتاب ⭐" else "Well done! You finished the book ⭐", fontWeight = FontWeight.Bold, color = Green, fontSize = 17.sp)
+                        }
+                    }
                 }
             }
         }
-        // Back / dots / next.
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { if (i > 0) i-- }, enabled = i > 0) {
-                Text(if (ar) "السابق" else "Back", color = if (i > 0) Ink else Ink.copy(alpha = 0.4f))
-            }
+        if (i > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { if (i > 0) i-- }) { Text(if (ar) "السابق" else "Back", color = Color(0xFF3D2C00)) }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
-                for (k in 0..last) Box(Modifier.padding(3.dp).height(10.dp).width(if (k == i) 24.dp else 10.dp).clip(CircleShape).background(if (k == i) c1 else if (k < i) c1.copy(alpha = 0.45f) else Color(0x22000000)))
+                for (k in 1..last) Box(Modifier.padding(3.dp).height(9.dp).width(if (k == i) 22.dp else 9.dp).clip(CircleShape).background(if (k == i) Green else if (k < i) Green.copy(alpha = 0.4f) else Color(0x22000000)))
             }
-            Button(
-                onClick = { if (atEnd) onClose() else i++ },
-                colors = ButtonDefaults.buttonColors(containerColor = Green),
-            ) { Text(if (atEnd) (if (ar) "قصة أخرى 📚" else "Another 📚") else (if (ar) "التالي" else "Next"), fontWeight = FontWeight.Bold) }
+            Button(onClick = { if (i == last) onClose() else i++ }, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                Text(if (i == last) (if (ar) "كتاب آخر 📚" else "Another 📚") else (if (ar) "التالي" else "Next"), fontWeight = FontWeight.Bold)
+            }
         }
         Spacer(Modifier.size(12.dp))
     }
+}
+
+@Composable
+private fun BookCover(story: KidsStory, ar: Boolean, category: String, wide: Boolean, onStart: () -> Unit) {
+    val info: @Composable (Modifier) -> Unit = { m ->
+        Column(m.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (category.isNotBlank()) Text(category, color = Color(0xFFF3D991), fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Green).padding(horizontal = 12.dp, vertical = 3.dp))
+            Text(if (ar) story.titleAr else story.titleEn, color = Green, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 36.sp, fontFamily = if (ar) quranFont() else null)
+            Text(if (ar) "${story.pages.size} صفحات · من إعداد مجتمع تلاوة" else "${story.pages.size} pages · by TilawaSpace", color = Brown, fontSize = 13.sp)
+            Button(onClick = onStart, colors = ButtonDefaults.buttonColors(containerColor = Green)) { Text(if (ar) "ابدأ القراءة 📖" else "Start reading 📖", fontWeight = FontWeight.Bold) }
+        }
+    }
+    val img: @Composable (Modifier) -> Unit = { m -> AsyncImage(storyImage(story.cover), null, m.aspectRatio(1.5f), contentScale = ContentScale.Crop) }
+    if (wide) Row(verticalAlignment = Alignment.CenterVertically) { img(Modifier.weight(1.35f)); info(Modifier.weight(1f)) }
+    else Column { img(Modifier.fillMaxWidth()); info(Modifier.fillMaxWidth()) }
 }
