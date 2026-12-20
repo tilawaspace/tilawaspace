@@ -182,7 +182,7 @@ struct SurahReaderView: View {
                     }
                 }.padding(.bottom, 80)
             }
-            .onChange(of: audio.currentAyah) { _, ayah in
+            .onChange(of: audio.currentAyah) { ayah in
                 if ayah > 0 { withAnimation { proxy.scrollTo(ayah, anchor: .center) } }
             }
         }

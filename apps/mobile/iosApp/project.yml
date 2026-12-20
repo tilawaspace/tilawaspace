@@ -3,7 +3,7 @@ name: iosApp
 options:
   bundleIdPrefix: com.tilawaspace
   deploymentTarget:
-    iOS: "15.0"
+    iOS: "16.0"
 settings:
   base:
     MARKETING_VERSION: "1.1.9"

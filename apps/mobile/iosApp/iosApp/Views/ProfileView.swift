@@ -6,7 +6,7 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if AuthManager.shared.token == nil {
+                if !AuthManager.shared.isLoggedIn {
                     AuthView()
                 } else if vm.loading {
                     ProgressView()
@@ -68,7 +68,7 @@ class ProfileViewModel: ObservableObject {
     @Published var loading = false
 
     func load() async {
-        guard AuthManager.shared.token != nil else { return }
+        guard AuthManager.shared.isLoggedIn else { return }
         loading = true
         defer { loading = false }
         do {

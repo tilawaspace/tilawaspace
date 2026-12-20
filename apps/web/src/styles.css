@@ -2674,9 +2674,9 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .book-nav .story-dots span { flex: none; width: 8px; height: 8px; }
 .book-nav .story-dots span.on { width: 20px; }
 @media (max-width: 560px) {
-  .tvapp .tv-screen .tv-top { padding: 14px 16px 0; gap: 8px; }
-  .tvapp .tv-screen .tv-brand { font-size: 1.15em; }
-  .tvapp .tv-screen .tv-pill { font-size: 0.85em; padding: 0.45em 0.9em; }
+  .tvapp .tv-screen .tv-top { padding: 14px 16px 0; gap: 6px; }
+  .tvapp .tv-screen .tv-brand { font-size: 1.05em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tvapp .tv-screen .tv-pill { font-size: 0.8em; padding: 0.4em 0.75em; flex-shrink: 0; }
   .tvapp .tv-teacher.tv-screen > .kids-listen { padding: 10px 14px 20px; }
   .book-nav .kids-btn { font-size: 0.95rem; padding: 10px 16px; min-height: 44px; }
   .book-top { flex-wrap: nowrap; }
@@ -2774,10 +2774,10 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 
 /* TV version opened on a phone: compact rows (icon beside the text), one-line header, no remote hints. */
 @media (max-width: 700px) {
-  .tvapp .tv-screen .tv-brand { white-space: nowrap; font-size: 1.05em; }
-  .tvapp .tv-screen .tv-brand img { width: 1.6em; height: 1.6em; }
-  .tvapp .tv-screen .tv-top { flex-wrap: nowrap; }
-  .tvapp .tv-screen .tv-pill { font-size: 0.8em; padding: 0.45em 0.8em; min-width: 0; }
+  .tvapp .tv-screen .tv-brand { white-space: nowrap; font-size: 1.05em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tvapp .tv-screen .tv-brand img { width: 1.6em; height: 1.6em; flex-shrink: 0; }
+  .tvapp .tv-screen .tv-top { flex-wrap: nowrap; gap: 6px; }
+  .tvapp .tv-screen .tv-pill { font-size: 0.8em; padding: 0.45em 0.8em; min-width: 0; flex-shrink: 0; }
   .tv-hero { padding: 18px 16px 8px; }
   .tv-hero p { font-size: 0.95rem; }
   .tv-hero h1 { font-size: 1.45rem; }
