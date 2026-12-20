@@ -4,33 +4,21 @@ struct FeedView: View {
     @State private var posts: [Post] = []
     @State private var cursor: String?
     @State private var loading = false
-    @State private var showCompose = false
-
     private let green = Color(red: 0.08, green: 0.49, blue: 0.37)
 
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .bottomTrailing) {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(posts) { post in
-                            PostCard(post: post, onLike: { toggleLike(post) })
-                            Divider()
-                        }
-                        if cursor != nil { ProgressView().padding().onAppear { loadMore() } }
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(posts) { post in
+                        PostCard(post: post, onLike: { toggleLike(post) })
+                        Divider()
                     }
-                }
-                .refreshable { await refresh() }
-
-                if APIClient.shared.isLoggedIn {
-                    Button(action: { showCompose = true }) {
-                        Image(systemName: "square.and.pencil").font(.title2).foregroundColor(.white)
-                            .frame(width: 56, height: 56).background(green).clipShape(Circle()).shadow(radius: 4)
-                    }.padding()
+                    if cursor != nil { ProgressView().padding().onAppear { loadMore() } }
                 }
             }
-            .navigationTitle("مجتمع تلاوة")
-            .sheet(isPresented: $showCompose) { ComposeView { await refresh() } }
+            .refreshable { await refresh() }
+            .navigationTitle("الرئيسية")
             .task { if posts.isEmpty { await refresh() } }
         }
     }
