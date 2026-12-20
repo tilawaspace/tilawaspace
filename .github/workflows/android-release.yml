@@ -6,8 +6,8 @@ name: Android release (Google Play + Huawei AppGallery)
 # Run it by hand from the Actions tab too (you can pick the Play track there).
 # Add [skip android] to a commit message to skip one push.
 #
-# Version: versionName comes from apps/mobile/version.properties; versionCode is set here to
-# 1000 + this workflow's run number, so it always goes up and never repeats (both stores require that).
+# Version: both versionName and versionCode come from apps/mobile/version.properties.
+# Bump versionCode before every store upload — Play rejects a code it has seen.
 #
 # Repository secrets used:
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD  (signing — already set)
@@ -63,9 +63,7 @@ jobs:
         id: ver
         run: |
           NAME=$(grep '^versionName=' version.properties | cut -d= -f2 | tr -d ' ')
-          CODE=$((1000 + GITHUB_RUN_NUMBER))
-          # Only in this build (not committed): stores reject a version code they have already seen.
-          sed -i "s/^versionCode=.*/versionCode=$CODE/" version.properties
+          CODE=$(grep '^versionCode=' version.properties | cut -d= -f2 | tr -d ' ')
           echo "name=$NAME" >> "$GITHUB_OUTPUT"; echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "Version $NAME ($CODE)"
 
