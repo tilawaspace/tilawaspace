@@ -78,12 +78,6 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
-
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
@@ -117,7 +111,6 @@ jobs:
 
       - name: Generate the Xcode project
         run: |
-          chmod +x gradlew
           brew install xcodegen
           cd iosApp && xcodegen generate
 
