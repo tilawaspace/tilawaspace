@@ -152,6 +152,7 @@ export function QuranReaderPage() {
   // Follow the recitation (turn pages / scroll) until the reader scrolls or browses on their own.
   const [follow, setFollow] = useState(true);
   const urlIndex = useRef(0);
+  const earlyAdvanceTimer = useRef<number>(0);
   const plays = useRef(0);
   const track = useRef<{ ref: Ref; basmala: boolean } | null>(null);
   const endAt = useRef<Ref | null>(null);
@@ -229,6 +230,7 @@ export function QuranReaderPage() {
   };
 
   const load = useCallback((r: Ref, basmala = false) => {
+    if (earlyAdvanceTimer.current) { clearTimeout(earlyAdvanceTimer.current); earlyAdvanceTimer.current = 0; }
     const a = cur();
     if (!a) return;
     other()?.pause();
@@ -256,6 +258,7 @@ export function QuranReaderPage() {
   };
 
   function stop() {
+    if (earlyAdvanceTimer.current) { clearTimeout(earlyAdvanceTimer.current); earlyAdvanceTimer.current = 0; }
     for (const a of [audioA.current, audioB.current]) if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
     track.current = null;
     setPlaying(false);
@@ -290,11 +293,20 @@ export function QuranReaderPage() {
         if (o.readyState < 1) o.load();
         else if (o.readyState < 3 && remaining < 3) o.load();
       }
+      if (remaining < 0.5 && !earlyAdvanceTimer.current && o && o.readyState >= 3 && nextTrack.current) {
+        const delay = Math.max(0, (remaining - 0.05) * 1000);
+        earlyAdvanceTimer.current = window.setTimeout(() => {
+          earlyAdvanceTimer.current = 0;
+          if (a === cur() && !a.paused) advance(a);
+        }, delay);
+      }
     }
   };
 
-  // Each ayah plays to its very end; the next one is already loaded in the other player, so it starts at once.
-  const onEnded = (e: React.SyntheticEvent<HTMLAudioElement>) => advance(e.currentTarget);
+  const onEnded = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    if (earlyAdvanceTimer.current) { clearTimeout(earlyAdvanceTimer.current); earlyAdvanceTimer.current = 0; }
+    advance(e.currentTarget);
+  };
 
   const advance = (el: HTMLAudioElement) => {
     if (el !== cur()) return;

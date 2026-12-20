@@ -160,13 +160,19 @@ actual class AudioPlayer actual constructor() {
         observers += center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) { _: NSNotification? ->
             finished(url, false)
         }
-        // A URL that can't be loaded never posts "failed to play to end": watch the item's status.
-        watchdog = NSTimer.scheduledTimerWithTimeInterval(0.5, repeats = true) { _ ->
-            val st = player?.currentItem?.status
-            if (st == AVPlayerItemStatusFailed) finished(url, false)
-            else if (st == platform.AVFoundation.AVPlayerItemStatusReadyToPlay) pendingSeek?.let { ms ->
-                pendingSeek = null
-                player?.seekToTime(CMTimeMakeWithSeconds(ms / 1000.0, 600))
+        // Poll at 10 Hz: catch load failures, apply pending seeks, and trigger early advance.
+        watchdog = NSTimer.scheduledTimerWithTimeInterval(0.1, repeats = true) { _ ->
+            val cur = player ?: return@scheduledTimerWithTimeInterval
+            val st = cur.currentItem?.status
+            if (st == AVPlayerItemStatusFailed) { finished(url, false); return@scheduledTimerWithTimeInterval }
+            if (st == platform.AVFoundation.AVPlayerItemStatusReadyToPlay) {
+                pendingSeek?.let { ms -> pendingSeek = null; cur.seekToTime(CMTimeMakeWithSeconds(ms / 1000.0, 600)) }
+                val dur = CMTimeGetSeconds(cur.currentItem?.duration ?: CMTimeMake(0, 1))
+                val pos = CMTimeGetSeconds(cur.currentTime())
+                if (dur > 0 && !dur.isNaN() && !pos.isNaN() && next != null && nextUrl != null) {
+                    val remaining = dur - pos
+                    if (remaining in 0.0..0.08) finished(url, true)
+                }
             }
         }
     }
