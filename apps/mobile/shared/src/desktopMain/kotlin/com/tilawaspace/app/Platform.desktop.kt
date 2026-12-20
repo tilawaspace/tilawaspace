@@ -109,11 +109,6 @@ actual fun KeepScreenOn() {}
 
 actual fun isTv(): Boolean = false
 
-actual object DhikrAlarms {
-    actual fun apply(on: Boolean, kind: String, everyMin: Int, fromHour: Int, toHour: Int) {}
-    actual fun preview(kind: String) {}
-}
-
 @Composable
 actual fun rememberCameraLauncher(onResult: (ByteArray?) -> Unit): () -> Unit = { onResult(null) }
 

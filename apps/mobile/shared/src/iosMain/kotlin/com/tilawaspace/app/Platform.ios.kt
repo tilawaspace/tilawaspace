@@ -553,32 +553,3 @@ actual suspend fun placeName(lat: Double, lng: Double, lang: String): String? =
         }
     }
 
-/** iOS: the next reminders as scheduled notifications (refreshed each time the app opens). */
-actual object DhikrAlarms {
-    private const val PREFIX = "dhikr-"
-    private const val MAX = 22
-
-    actual fun apply(on: Boolean, kind: String, everyMin: Int, fromHour: Int, toHour: Int) {
-        val center = UNUserNotificationCenter.currentNotificationCenter()
-        center.removePendingNotificationRequestsWithIdentifiers((0 until MAX).map { "$PREFIX$it" })
-        if (!on) return
-        PrayerAlarms.requestPermission()
-        val ar = runCatching { com.tilawaspace.app.data.AppState.lang.value == "ar" }.getOrDefault(true)
-        val now = (NSDate().timeIntervalSince1970 * 1000).toLong()
-        var t = now
-        for (i in 0 until MAX) {
-            t = com.tilawaspace.app.data.DhikrReminder.nextAt(t, everyMin, fromHour, toHour)
-            val k = com.tilawaspace.app.data.DhikrReminder.kindAt(kind, i)
-            val (title, body) = com.tilawaspace.app.data.DhikrReminder.text(k, i, ar)
-            val content = UNMutableNotificationContent().apply {
-                setTitle(title)
-                setBody(body)
-                setSound(UNNotificationSound.defaultSound)
-            }
-            val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval((t - now) / 1000.0, repeats = false)
-            center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier("$PREFIX$i", content, trigger), withCompletionHandler = null)
-        }
-    }
-
-    actual fun preview(kind: String) {}
-}

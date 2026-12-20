@@ -67,6 +67,9 @@ data class Certificate(
 data class CertificateList(val certificates: List<Certificate> = emptyList())
 
 @Serializable
+data class CertificateEnvelope(val certificate: Certificate)
+
+@Serializable
 data class CertificateCheck(val certificate: Certificate, val valid: Boolean = true)
 
 @Serializable

@@ -174,6 +174,14 @@ function completedMilestones(memorized: Set<number>) {
   });
 }
 
+function certLockHint(type: string, milestones: typeof JUZ_AMMA_MILESTONES[number][], ranges: ReturnType<typeof completedRanges>, memorizedCount: number, lang: string) {
+  if (type === "MEMORIZATION") return lang === "ar" ? "أكمل حفظ جزء عمّ كاملاً أو أحد المراحل لفتح هذه الشهادة" : "Complete Juz ʿAmma or a milestone to unlock";
+  if (type === "LEVEL_COMPLETION") return lang === "ar" ? "أكمل حفظ نطاق كامل من السور لفتح هذه الشهادة" : "Complete a full surah range to unlock";
+  if (type === "ACHIEVEMENT") return lang === "ar" ? `أكمل حفظ أول ٣ سور على الأقل (${memorizedCount}/٣)` : `Memorize at least 3 surahs first (${memorizedCount}/3)`;
+  if (type === "COMMITMENT") return lang === "ar" ? `يحتاج تقدم في الحفظ أولًا (${memorizedCount} سورة محفوظة)` : `Needs some memorization progress (${memorizedCount} memorized)`;
+  return "";
+}
+
 function CertificatesTab({ child }: { child: Child }) {
   const { t, tx, lang, fmtDate, fmtNum } = useI18n();
   const qc = useQueryClient();
@@ -181,19 +189,42 @@ function CertificatesTab({ child }: { child: Child }) {
   const surahQ = useQuery({ queryKey: ["kids", "surahs", child.id], queryFn: () => api<{ surahs: Array<{ surahNumber: number; status: "LEARNING" | "MEMORIZED" }> }>(`/kids/children/${child.id}/surahs`) });
   const certQ = useQuery({ queryKey: ["kids", "certs", child.id], queryFn: () => api<{ certificates: Cert[] }>(`/kids/${child.id}/certificates`) });
   const memorized = new Set((surahQ.data?.surahs ?? []).filter((s) => s.status === "MEMORIZED").map((s) => s.surahNumber));
+  const memorizedCount = memorized.size;
   const done = completedRanges(memorized);
   const milestones = completedMilestones(memorized);
-  const canMemorization = done.length > 0 || milestones.length > 0;
-  const canLevelCompletion = done.length > 0 || milestones.length > 0;
-  const canIssue = (type: string) => type === "ACHIEVEMENT" || type === "COMMITMENT" || (type === "MEMORIZATION" && canMemorization) || (type === "LEVEL_COMPLETION" && canLevelCompletion);
+  const canIssue = (type: string) => {
+    if (type === "MEMORIZATION") return milestones.length > 0;
+    if (type === "LEVEL_COMPLETION") return done.length > 0 || milestones.length > 0;
+    if (type === "ACHIEVEMENT") return milestones.length > 0 || memorizedCount >= 3;
+    if (type === "COMMITMENT") return memorizedCount >= 1;
+    return false;
+  };
 
-  const [f, setF] = useState({ type: "MEMORIZATION" as string, title: tx("cert", "MEMORIZATION"), description: "" });
+  const defaultDesc = (type: string) => {
+    if (type === "MEMORIZATION" && milestones.length > 0) {
+      const best = milestones[milestones.length - 1];
+      return lang === "ar"
+        ? best.count === 37 ? "إتمام حفظ جزء عمّ كاملاً" : best.count === 10 ? "حفظ أول ١٠ سور من جزء عمّ" : "حفظ أول ٣ سور من جزء عمّ"
+        : best.count === 37 ? "Completed memorization of Juz ʿAmma" : best.count === 10 ? "Memorized first 10 surahs of Juz ʿAmma" : "Memorized first 3 surahs of Juz ʿAmma";
+    }
+    if (type === "LEVEL_COMPLETION" && done.length > 0) {
+      const r = done[done.length - 1];
+      return lang === "ar" ? `إتمام حفظ ${r.ar}` : `Completed ${r.en}`;
+    }
+    return "";
+  };
+
+  const [f, setF] = useState({ type: "" as string, title: "", description: "" });
+  const openModal = () => {
+    const first = PARENT_CERT_TYPES.find(canIssue) ?? "ACHIEVEMENT";
+    setF({ type: first, title: tx("cert", first), description: defaultDesc(first) });
+    setOpen(true);
+  };
   const issue = useMutation({
     mutationFn: () => api<{ certificate: Cert }>(`/kids/${child.id}/certificates`, { body: f }),
     onSuccess: ({ certificate }) => {
       qc.invalidateQueries({ queryKey: ["kids"] });
       setOpen(false);
-      setF({ type: "MEMORIZATION", title: tx("cert", "MEMORIZATION"), description: "" });
       window.open(`/certificates/${certificate.refNumber}`, "_blank");
     },
   });
@@ -203,7 +234,7 @@ function CertificatesTab({ child }: { child: Child }) {
     : m.count === 3 ? "First 3 surahs of Juz ʿAmma" : m.count === 10 ? "First 10 surahs of Juz ʿAmma" : "Complete Juz ʿAmma";
   return (
     <div className="stack">
-      <div className="row between"><span /><button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!PARENT_CERT_TYPES.some(canIssue)}><Certificate size={18} /> {t("kids.issueCertificate")}</button></div>
+      <div className="row between"><span /><button className="btn btn-primary" onClick={openModal} disabled={!PARENT_CERT_TYPES.some(canIssue)}><Certificate size={18} /> {t("kids.issueCertificate")}</button></div>
       <h4 style={{ margin: "0.5em 0 0" }}>{lang === "ar" ? "مراحل حفظ جزء عمّ" : "Juz ʿAmma Milestones"}</h4>
       <div className="stack-sm">
         {JUZ_AMMA_MILESTONES.map((m) => {
@@ -216,7 +247,7 @@ function CertificatesTab({ child }: { child: Child }) {
                 <strong className="small">{milestoneLabel(m)}</strong>
                 <div className="small muted" style={{ margin: 0 }}>
                   {reached
-                    ? (lang === "ar" ? "مفتوحة — يمكنك إصدار شهادة" : "Unlocked — you can issue a certificate")
+                    ? (lang === "ar" ? "مكتملة ✓" : "Completed ✓")
                     : (lang === "ar" ? `${fmtNum(doneCount)} / ${fmtNum(m.count)} سورة محفوظة` : `${fmtNum(doneCount)} / ${fmtNum(m.count)} surahs memorized`)}
                 </div>
                 {!reached && <div style={{ background: "#e5e7eb", borderRadius: 4, height: 6, marginTop: 4 }}><div style={{ background: "var(--brand)", borderRadius: 4, height: 6, width: `${(doneCount / m.count) * 100}%` }} /></div>}
@@ -234,11 +265,11 @@ function CertificatesTab({ child }: { child: Child }) {
               {unlocked ? <LockOpen size={20} className="brand" /> : <Lock size={20} />}
               <div className="grow">
                 <strong className="small">{tx("cert", type)}</strong>
-                {!unlocked && (
-                  <p className="small muted" style={{ margin: 0 }}>
-                    {t("kids.certLockedHint")}
-                  </p>
-                )}
+                <p className="small muted" style={{ margin: 0 }}>
+                  {unlocked
+                    ? (lang === "ar" ? "مفتوحة — يمكنك إصدار شهادة" : "Unlocked — you can issue a certificate")
+                    : certLockHint(type, milestones, done, memorizedCount, lang)}
+                </p>
               </div>
             </div>
           );
@@ -259,12 +290,12 @@ function CertificatesTab({ child }: { child: Child }) {
       <Modal open={open} onClose={() => setOpen(false)} title={t("kids.issueCertificate")}>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); issue.mutate(); }}>
           <Field label={t("ws.certType")}>
-            <Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value, title: tx("cert", e.target.value) })}>
+            <Select value={f.type} onChange={(e) => { const v = e.target.value; setF({ ...f, type: v, title: tx("cert", v), description: defaultDesc(v) }); }}>
               {PARENT_CERT_TYPES.filter(canIssue).map((x) => <option key={x} value={x}>{tx("cert", x)}</option>)}
             </Select>
           </Field>
           <Field label={t("ws.certTitle")}><input required maxLength={160} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label={t("ws.certDescription")}><textarea required rows={3} maxLength={1000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+          <Field label={t("ws.certDescription")}><textarea required rows={3} maxLength={1000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder={lang === "ar" ? "وصف الإنجاز..." : "Describe the achievement..."} /></Field>
           <p className="muted small">{t("cert.disclaimer")}</p>
           <ErrorBox error={issue.error} />
           <button className="btn btn-primary" disabled={issue.isPending}>{t("ws.issueCertificate")}</button>

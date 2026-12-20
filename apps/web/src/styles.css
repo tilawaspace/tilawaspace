@@ -611,6 +611,39 @@ a.list-row:hover { background: var(--surface-2); }
 .cert-meta span { font-size: 0.8rem; color: #66736d; }
 .cert-verify { color: #66736d; }
 .cert-disclaimer { font-size: 0.72rem; color: #66736d; max-width: 640px; margin-top: 10px; }
+.cert-signature { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 200px; }
+.cert-sig-text { font-family: 'Segoe Script', 'Brush Script MT', 'Comic Sans MS', cursive; font-size: 1.6rem; color: #1a3c30; }
+.cert-sig-line { width: 200px; border-block-end: 1px solid #666; margin-top: 4px; }
+.cert-sig-label { font-size: 0.75rem; color: #66736d; }
+.cert-edit-bar { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 900px; margin: 0 auto 16px; padding: 12px 16px; background: var(--card); border-radius: 8px; box-shadow: var(--shadow); }
+.cert-edit-bar label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; flex: 1; min-width: 160px; }
+.cert-edit-bar input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; }
+.cert-toolbar .badge { line-height: 1; padding: 6px 12px; font-size: 0.85rem; }
+/* Certificate type-specific styles */
+.cert-memorization .cert-border { border-color: #0f5f4a; outline-color: #0f5f4a; }
+.cert-memorization .cert-brand,
+.cert-memorization .cert-type { color: #0f5f4a; }
+.cert-memorization .cert-name { color: #0f5f4a; border-color: #0f5f4a; }
+.cert-achievement .cert-border { border-color: #c9a24a; outline-color: #c9a24a; }
+.cert-achievement .cert-brand,
+.cert-achievement .cert-type { color: #8a6a1c; }
+.cert-achievement .cert-name { color: #8a6a1c; border-color: #c9a24a; }
+.cert-commitment .cert-border { border-color: #2b6280; outline-color: #2b6280; }
+.cert-commitment .cert-brand,
+.cert-commitment .cert-type { color: #2b6280; }
+.cert-commitment .cert-name { color: #2b6280; border-color: #2b6280; }
+.cert-level .cert-border { border-color: #6b3fa0; outline-color: #6b3fa0; }
+.cert-level .cert-brand,
+.cert-level .cert-type { color: #6b3fa0; }
+.cert-level .cert-name { color: #5a3390; border-color: #6b3fa0; }
+.cert-recitation .cert-border { border-color: #0a7c72; outline-color: #0a7c72; }
+.cert-recitation .cert-brand,
+.cert-recitation .cert-type { color: #0a7c72; }
+.cert-recitation .cert-name { color: #0a7c72; border-color: #0a7c72; }
+.cert-student-month .cert-border { border-color: #c06014; outline-color: #c06014; }
+.cert-student-month .cert-brand,
+.cert-student-month .cert-type { color: #c06014; }
+.cert-student-month .cert-name { color: #9e4f10; border-color: #c06014; }
 .report { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 .report-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-block-end: 2px solid var(--gold); padding-bottom: 12px; }
 .report-teacher { display: flex; flex-direction: column; text-align: end; }

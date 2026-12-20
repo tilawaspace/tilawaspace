@@ -254,7 +254,6 @@ fun TasbihScreen() {
                 Text("﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾", fontFamily = quranFont(), fontSize = 19.sp, color = c.brand, textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(textDirection = TextDirection.Rtl))
                 Text(if (ar) "[الرعد: ٢٨]" else "[Ar-Ra'd 13:28]", color = c.muted, fontSize = 11.sp)
             }
-            DhikrReminderCard(ar)
             Stats(state, ar)
             Spacer(Modifier.height(24.dp))
         }
@@ -562,87 +561,3 @@ private fun SettingRow(title: String, sub: String, on: Boolean, onChange: (Boole
 private fun weekdayLetter(isoIndex: Int, ar: Boolean): String =
     if (ar) listOf("ن", "ث", "ر", "خ", "ج", "س", "ح")[isoIndex] else listOf("M", "T", "W", "T", "F", "S", "S")[isoIndex]
 
-/**
- * "Remember Allah / blessings on the Prophet ﷺ": a reminder with a short recited verse every so often,
- * heard even with the phone locked; quiet outside the chosen hours.
- */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun DhikrReminderCard(ar: Boolean) {
-    val c = Tilawa.colors
-    val cfg by com.tilawaspace.app.data.DhikrReminder.config.collectAsState()
-    val set = { n: com.tilawaspace.app.data.DhikrReminderConfig -> com.tilawaspace.app.data.DhikrReminder.set(n) }
-    val num = { n: Int -> if (ar) arabicDigits(n) else n.toString() }
-    fun hour(h: Int): String = if (ar) {
-        val h12 = if (h % 12 == 0) 12 else h % 12
-        "${arabicDigits(h12)} ${if (h < 12) "ص" else "م"}"
-    } else "${if (h % 12 == 0) 12 else h % 12} ${if (h < 12) "AM" else "PM"}"
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp))
-            .background(c.surface).border(1.dp, if (cfg.on) c.brand.copy(alpha = 0.5f) else c.border, RoundedCornerShape(18.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(if (ar) "🔔 تذكير: اذكر الله، وصلِّ على محمد ﷺ" else "🔔 Reminder: remember Allah, bless the Prophet ﷺ", fontWeight = FontWeight.Bold)
-                Text(
-                    if (ar) "يذكّرك التطبيق بصوتٍ مسموع كل فترة: قارئ يتلو ﴿إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ﴾ أو ﴿اذْكُرُوا اللَّهَ ذِكْرًا كَثِيرًا﴾، ويظهر معه إشعار، حتى والهاتف مقفل."
-                    else "Every so often you hear a reciter read “Allah and His angels send blessings on the Prophet” or “Remember Allah often”, with a notification, even when the phone is locked.",
-                    color = c.muted, style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Switch(cfg.on, { set(cfg.copy(on = it)) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = c.brand, checkedThumbColor = Color.White, uncheckedTrackColor = c.border, uncheckedThumbColor = Color.White, uncheckedBorderColor = c.border))
-        }
-        if (cfg.on) {
-            Text(if (ar) "الذكر" else "Reminder", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(if (ar) "صلِّ على محمد ﷺ" else "Blessings ﷺ", cfg.kind == "salah") { set(cfg.copy(kind = "salah")) }
-                Chip(if (ar) "اذكر الله" else "Remember Allah", cfg.kind == "zikr") { set(cfg.copy(kind = "zikr")) }
-                Chip(if (ar) "بالتناوب" else "Both, in turn", cfg.kind == "both") { set(cfg.copy(kind = "both")) }
-            }
-            Text(if (ar) "كل" else "Every", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.tilawaspace.app.data.DhikrReminder.INTERVALS.forEach { m ->
-                    val label = when {
-                        m < 60 -> if (ar) "نصف ساعة" else "30 min"
-                        m == 60 -> if (ar) "ساعة" else "1 hour"
-                        m == 120 -> if (ar) "ساعتين" else "2 hours"
-                        else -> if (ar) "${num(m / 60)} ساعات" else "${m / 60} hours"
-                    }
-                    Chip(label, cfg.everyMin == m) { set(cfg.copy(everyMin = m)) }
-                }
-            }
-            Text(if (ar) "الساعات" else "Hours", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (ar) "من" else "From", color = c.muted)
-                    HourStepper(hour(cfg.fromHour), onMinus = { set(cfg.copy(fromHour = (cfg.fromHour + 23) % 24)) }, onPlus = { set(cfg.copy(fromHour = (cfg.fromHour + 1) % 24)) })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (ar) "إلى" else "to", color = c.muted)
-                    HourStepper(hour(cfg.toHour), onMinus = { set(cfg.copy(toHour = (cfg.toHour + 23) % 24)) }, onPlus = { set(cfg.copy(toHour = (cfg.toHour + 1) % 24)) })
-                }
-            }
-            Text(
-                if (ar) "لا يصلك تذكير خارج هذه الساعات (راحة في الليل). يُسمع على مستوى صوت الإشعارات، ويصمت إذا كان الهاتف على الصامت."
-                else "No reminders outside these hours (quiet at night). It plays at the notification volume and stays silent when the phone is on silent.",
-                color = c.muted, style = MaterialTheme.typography.bodySmall,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HourStepper(label: String, onMinus: () -> Unit, onPlus: () -> Unit) {
-    val c = Tilawa.colors
-    Row(
-        Modifier.clip(RoundedCornerShape(50)).background(c.surface2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("−", color = c.brand, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onMinus).padding(horizontal = 12.dp, vertical = 6.dp))
-        Text(label, fontWeight = FontWeight.SemiBold, modifier = Modifier.widthIn(min = 52.dp), textAlign = TextAlign.Center)
-        Text("+", color = c.brand, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onPlus).padding(horizontal = 12.dp, vertical = 6.dp))
-    }
-}

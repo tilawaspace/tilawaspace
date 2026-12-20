@@ -119,6 +119,9 @@ suspend fun Api.daily(): Daily {
 }
 
 // ── Kids extras ──
+suspend fun Api.childCertificates(childId: String): List<Certificate> = client.get("kids/$childId/certificates") { auth() }.read<CertificateList>().certificates
+suspend fun Api.issueChildCertificate(childId: String, type: String, title: String, description: String): Certificate =
+    client.post("kids/$childId/certificates") { auth(); contentType(ContentType.Application.Json); setBody(body("type" to type, "title" to title, "description" to description)) }.read<CertificateEnvelope>().certificate
 suspend fun Api.updateChild(id: String, name: String, birthYear: Int?, gender: String?, avatar: String, goal: String?): Child =
     client.patch("kids/children/$id") { auth(); contentType(ContentType.Application.Json); setBody(body("name" to name, "birthYear" to birthYear, "gender" to gender, "avatar" to avatar, "goal" to goal?.takeIf { it.isNotBlank() })) }.read<ChildEnvelope>().child
 suspend fun Api.unlinkTeacher(childId: String, enrollmentId: String) = client.delete("kids/children/$childId/enrollments/$enrollmentId") { auth() }.ok()

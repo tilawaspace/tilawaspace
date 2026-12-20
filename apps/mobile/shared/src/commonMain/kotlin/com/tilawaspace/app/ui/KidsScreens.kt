@@ -88,6 +88,11 @@ import com.tilawaspace.app.data.saveGame
 import com.tilawaspace.app.data.setChildSurah
 import com.tilawaspace.app.data.setPin
 import com.tilawaspace.app.data.verifyPin
+import com.tilawaspace.app.data.childCertificates
+import com.tilawaspace.app.data.issueChildCertificate
+import com.tilawaspace.app.data.Certificate
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.material3.LinearProgressIndicator
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
@@ -306,6 +311,7 @@ fun ChildScreen(id: String) {
                         }
                     }
                 }
+                item { ChildCertificates(id, statuses) }
                 item { ChildTeachers(id) }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -568,6 +574,166 @@ private fun GamePlay(game: String, ar: Boolean, onFinish: (Int, Int) -> Unit) {
     }
 }
 
+
+private data class JuzMilestone(val id: String, val from: Int, val to: Int, val count: Int)
+private val JUZ_AMMA_MILESTONES = listOf(
+    JuzMilestone("j30_3", 112, 114, 3),
+    JuzMilestone("j30_10", 105, 114, 10),
+    JuzMilestone("j30", 78, 114, 37),
+)
+private val PARENT_CERT_TYPES = listOf("MEMORIZATION", "ACHIEVEMENT", "COMMITMENT", "LEVEL_COMPLETION")
+
+private fun certTypeName(type: String, ar: Boolean) = when (type) {
+    "MEMORIZATION" -> if (ar) "شهادة حفظ" else "Memorization Certificate"
+    "ACHIEVEMENT" -> if (ar) "شهادة إنجاز" else "Certificate of Achievement"
+    "COMMITMENT" -> if (ar) "شهادة التزام" else "Certificate of Commitment"
+    "LEVEL_COMPLETION" -> if (ar) "شهادة إتمام مستوى" else "Level Completion Certificate"
+    else -> type
+}
+
+private fun milestoneLabel(m: JuzMilestone, ar: Boolean) = when (m.count) {
+    3 -> if (ar) "أول ٣ سور من جزء عمّ" else "First 3 surahs of Juz ʿAmma"
+    10 -> if (ar) "أول ١٠ سور من جزء عمّ" else "First 10 surahs of Juz ʿAmma"
+    else -> if (ar) "جزء عمّ كاملاً" else "Complete Juz ʿAmma"
+}
+
+private fun canIssueCert(type: String, memorizedCount: Int, milestonesReached: Int): Boolean = when (type) {
+    "MEMORIZATION" -> milestonesReached > 0
+    "LEVEL_COMPLETION" -> milestonesReached > 0
+    "ACHIEVEMENT" -> memorizedCount >= 3
+    "COMMITMENT" -> memorizedCount >= 1
+    else -> false
+}
+
+private fun certLockHintMobile(type: String, memorizedCount: Int, ar: Boolean) = when (type) {
+    "MEMORIZATION" -> if (ar) "أكمل حفظ أحد مراحل جزء عمّ أولاً" else "Complete a Juz ʿAmma milestone first"
+    "LEVEL_COMPLETION" -> if (ar) "أكمل حفظ أحد المراحل أولاً" else "Complete a milestone first"
+    "ACHIEVEMENT" -> if (ar) "أكمل حفظ ٣ سور على الأقل ($memorizedCount/٣)" else "Memorize at least 3 surahs ($memorizedCount/3)"
+    "COMMITMENT" -> if (ar) "يحتاج تقدم في الحفظ أولاً" else "Needs some memorization progress"
+    else -> ""
+}
+
+@Composable
+private fun ChildCertificates(childId: String, surahStatuses: Map<Int, String>) {
+    val ar = isAr()
+    val nav = nav()
+    val scope = rememberCoroutineScope()
+    var certs by remember { mutableStateOf<List<Certificate>>(emptyList()) }
+    var showIssue by remember { mutableStateOf(false) }
+    var issueType by remember { mutableStateOf("ACHIEVEMENT") }
+    var issueTitle by remember { mutableStateOf("") }
+    var issueDesc by remember { mutableStateOf("") }
+    var issuing by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(childId) { runCatching { AppState.api.childCertificates(childId) }.onSuccess { certs = it } }
+
+    val memorized = surahStatuses.entries.filter { it.value == "MEMORIZED" }.map { it.key }.toSet()
+    val memorizedCount = memorized.size
+    val milestonesReached = JUZ_AMMA_MILESTONES.count { m -> (m.from..m.to).all { it in memorized } }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(if (ar) "الشهادات" else "Certificates")
+        Text(
+            if (ar) "مراحل حفظ جزء عمّ" else "Juz ʿAmma Milestones",
+            fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Tilawa.colors.text, modifier = Modifier.padding(top = 4.dp),
+        )
+        JUZ_AMMA_MILESTONES.forEach { m ->
+            val doneCount = memorized.count { it in m.from..m.to }
+            val reached = doneCount == m.count
+            Surface(color = Tilawa.colors.surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (reached) "🔓" else "🔒", fontSize = 18.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text(milestoneLabel(m, ar), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (reached) Tilawa.colors.text else Tilawa.colors.muted)
+                        if (reached) {
+                            Text(if (ar) "مكتملة ✓" else "Completed ✓", fontSize = 12.sp, color = Tilawa.colors.brand)
+                        } else {
+                            Text("$doneCount / ${m.count}", fontSize = 12.sp, color = Tilawa.colors.muted)
+                            LinearProgressIndicator(
+                                progress = { doneCount.toFloat() / m.count },
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp),
+                                color = Tilawa.colors.brand, trackColor = Tilawa.colors.surface2,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            if (ar) "أنواع الشهادات" else "Certificate Types",
+            fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Tilawa.colors.text, modifier = Modifier.padding(top = 4.dp),
+        )
+        PARENT_CERT_TYPES.forEach { type ->
+            val unlocked = canIssueCert(type, memorizedCount, milestonesReached)
+            Surface(
+                color = if (unlocked) Tilawa.colors.surface else Tilawa.colors.surface2,
+                shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    if (unlocked) {
+                        issueType = type; issueTitle = certTypeName(type, ar); issueDesc = ""; showIssue = true
+                    }
+                },
+            ) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (unlocked) "🔓" else "🔒", fontSize = 18.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text(certTypeName(type, ar), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (unlocked) Tilawa.colors.text else Tilawa.colors.muted)
+                        Text(
+                            if (unlocked) (if (ar) "متاحة للإصدار" else "Available to issue")
+                            else certLockHintMobile(type, memorizedCount, ar),
+                            fontSize = 12.sp, color = Tilawa.colors.muted,
+                        )
+                    }
+                    if (unlocked) Text("→", fontSize = 16.sp, color = Tilawa.colors.brand)
+                }
+            }
+        }
+        if (certs.isNotEmpty()) {
+            Text(
+                if (ar) "الشهادات الصادرة" else "Issued Certificates",
+                fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Tilawa.colors.text, modifier = Modifier.padding(top = 4.dp),
+            )
+            certs.forEach { c ->
+                Surface(color = Tilawa.colors.surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+                    onClick = { nav.push(Screen.CertificateCheck(c.refNumber)) }) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("🏅", fontSize = 20.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text(c.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Tilawa.colors.text)
+                            Text(c.refNumber, fontSize = 12.sp, color = Tilawa.colors.muted)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showIssue) AlertDialog(
+        onDismissRequest = { showIssue = false },
+        title = { Text(if (ar) "إصدار شهادة" else "Issue Certificate") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(certTypeName(issueType, ar), fontWeight = FontWeight.Bold, color = Tilawa.colors.brand)
+                OutlinedTextField(value = issueTitle, onValueChange = { issueTitle = it }, label = { Text(if (ar) "العنوان" else "Title") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = issueDesc, onValueChange = { issueDesc = it }, label = { Text(if (ar) "وصف الإنجاز" else "Description") }, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 80.dp))
+                error?.let { Text(it, color = Tilawa.colors.danger, fontSize = 13.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (issueTitle.isBlank() || issueDesc.isBlank()) { error = if (ar) "أكمل جميع الحقول" else "Fill all fields"; return@TextButton }
+                issuing = true; error = null
+                scope.launch {
+                    runCatching { AppState.api.issueChildCertificate(childId, issueType, issueTitle, issueDesc) }
+                        .onSuccess { cert -> certs = listOf(cert) + certs; showIssue = false; nav.push(Screen.CertificateCheck(cert.refNumber)) }
+                        .onFailure { error = it.userMessage() }
+                    issuing = false
+                }
+            }, enabled = !issuing) { Text(if (ar) "إصدار" else "Issue") }
+        },
+        dismissButton = { TextButton(onClick = { showIssue = false }) { Text(t(T.cancel)) } },
+    )
+}
 
 /** Teachers who linked this child, with recent assessments and the monthly report. */
 @Composable
