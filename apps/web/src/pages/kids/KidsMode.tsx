@@ -29,7 +29,7 @@ function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => 
   });
   return (
     <Modal open={open} onClose={onClose} title={t("kids.exitTitle")}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+      <form className="stack" autoComplete="off" data-lpignore="true" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
         <p className="muted small">{t("kids.exitHelp")}</p>
         <PinBoxes value={pin} onChange={setPin} maxLength={6} label={t("kids.pin")} />
         <ErrorBox error={m.error} />

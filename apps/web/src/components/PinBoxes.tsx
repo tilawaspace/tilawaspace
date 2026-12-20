@@ -40,9 +40,9 @@ export function PinBoxes({ value, onChange, length = 4, maxLength = length, auto
           // A plain text field (the digits are masked in the boxes; this input is transparent): browsers then
           // don't offer saved account passwords here, nor to save the PIN as one.
           type="text"
-          name="tilawa-pin"
+          name="tilawa-kid-code"
           maxLength={maxLength}
-          autoComplete={autoComplete === "new-password" ? "off" : autoComplete}
+          autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
           data-lpignore="true"
