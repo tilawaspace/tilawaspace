@@ -198,7 +198,6 @@ function CertificatesTab({ child }: { child: Child }) {
     },
   });
 
-  const juzLabel = (r: typeof SURAH_RANGES[number]) => lang === "ar" ? r.ar : r.en;
   const milestoneLabel = (m: typeof JUZ_AMMA_MILESTONES[number]) => lang === "ar"
     ? m.count === 3 ? "أول ٣ سور من جزء عمّ" : m.count === 10 ? "أول ١٠ سور من جزء عمّ" : "جزء عمّ كاملاً"
     : m.count === 3 ? "First 3 surahs of Juz ʿAmma" : m.count === 10 ? "First 10 surahs of Juz ʿAmma" : "Complete Juz ʿAmma";
