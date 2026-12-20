@@ -154,9 +154,22 @@ function RewardsTab({ rewards }: { rewards: Rewards }) {
 
 const PARENT_CERT_TYPES = ["MEMORIZATION", "ACHIEVEMENT", "COMMITMENT", "LEVEL_COMPLETION"] as const;
 
+const JUZ_AMMA_MILESTONES = [
+  { id: "j30_3", from: 112, to: 114, count: 3 },
+  { id: "j30_10", from: 105, to: 114, count: 10 },
+  { id: "j30", from: 78, to: 114, count: 37 },
+] as const;
+
 function completedRanges(memorized: Set<number>) {
   return SURAH_RANGES.filter((r) => {
     for (let n = r.from; n <= r.to; n++) if (!memorized.has(n)) return false;
+    return true;
+  });
+}
+
+function completedMilestones(memorized: Set<number>) {
+  return JUZ_AMMA_MILESTONES.filter((m) => {
+    for (let n = m.from; n <= m.to; n++) if (!memorized.has(n)) return false;
     return true;
   });
 }
@@ -169,8 +182,9 @@ function CertificatesTab({ child }: { child: Child }) {
   const certQ = useQuery({ queryKey: ["kids", "certs", child.id], queryFn: () => api<{ certificates: Cert[] }>(`/kids/${child.id}/certificates`) });
   const memorized = new Set((surahQ.data?.surahs ?? []).filter((s) => s.status === "MEMORIZED").map((s) => s.surahNumber));
   const done = completedRanges(memorized);
-  const canMemorization = done.length > 0;
-  const canLevelCompletion = done.length > 0;
+  const milestones = completedMilestones(memorized);
+  const canMemorization = done.length > 0 || milestones.length > 0;
+  const canLevelCompletion = done.length > 0 || milestones.length > 0;
   const canIssue = (type: string) => type === "ACHIEVEMENT" || type === "COMMITMENT" || (type === "MEMORIZATION" && canMemorization) || (type === "LEVEL_COMPLETION" && canLevelCompletion);
 
   const [f, setF] = useState({ type: "MEMORIZATION" as string, title: tx("cert", "MEMORIZATION"), description: "" });
@@ -185,9 +199,34 @@ function CertificatesTab({ child }: { child: Child }) {
   });
 
   const juzLabel = (r: typeof SURAH_RANGES[number]) => lang === "ar" ? r.ar : r.en;
+  const milestoneLabel = (m: typeof JUZ_AMMA_MILESTONES[number]) => lang === "ar"
+    ? m.count === 3 ? "أول ٣ سور من جزء عمّ" : m.count === 10 ? "أول ١٠ سور من جزء عمّ" : "جزء عمّ كاملاً"
+    : m.count === 3 ? "First 3 surahs of Juz ʿAmma" : m.count === 10 ? "First 10 surahs of Juz ʿAmma" : "Complete Juz ʿAmma";
   return (
     <div className="stack">
-      <div className="row between"><span /><button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!canMemorization && !canLevelCompletion}><Certificate size={18} /> {t("kids.issueCertificate")}</button></div>
+      <div className="row between"><span /><button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!PARENT_CERT_TYPES.some(canIssue)}><Certificate size={18} /> {t("kids.issueCertificate")}</button></div>
+      <h4 style={{ margin: "0.5em 0 0" }}>{lang === "ar" ? "مراحل حفظ جزء عمّ" : "Juz ʿAmma Milestones"}</h4>
+      <div className="stack-sm">
+        {JUZ_AMMA_MILESTONES.map((m) => {
+          const doneCount = [...memorized].filter((n) => n >= m.from && n <= m.to).length;
+          const reached = doneCount === m.count;
+          return (
+            <div key={m.id} className={`card row gap-sm ${reached ? "" : "muted"}`} style={{ opacity: reached ? 1 : 0.6 }}>
+              {reached ? <LockOpen size={20} className="brand" /> : <Lock size={20} />}
+              <div className="grow">
+                <strong className="small">{milestoneLabel(m)}</strong>
+                <div className="small muted" style={{ margin: 0 }}>
+                  {reached
+                    ? (lang === "ar" ? "مفتوحة — يمكنك إصدار شهادة" : "Unlocked — you can issue a certificate")
+                    : (lang === "ar" ? `${fmtNum(doneCount)} / ${fmtNum(m.count)} سورة محفوظة` : `${fmtNum(doneCount)} / ${fmtNum(m.count)} surahs memorized`)}
+                </div>
+                {!reached && <div style={{ background: "#e5e7eb", borderRadius: 4, height: 6, marginTop: 4 }}><div style={{ background: "var(--brand)", borderRadius: 4, height: 6, width: `${(doneCount / m.count) * 100}%` }} /></div>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <h4 style={{ margin: "0.5em 0 0" }}>{lang === "ar" ? "أنواع الشهادات" : "Certificate Types"}</h4>
       <div className="stack-sm">
         {PARENT_CERT_TYPES.map((type) => {
           const unlocked = canIssue(type);
@@ -198,13 +237,7 @@ function CertificatesTab({ child }: { child: Child }) {
                 <strong className="small">{tx("cert", type)}</strong>
                 {!unlocked && (
                   <p className="small muted" style={{ margin: 0 }}>
-                    {t("kids.certLockedHint")}<br />
-                    {SURAH_RANGES.map((r) => {
-                      const total = r.to - r.from + 1;
-                      const doneCount = [...memorized].filter((n) => n >= r.from && n <= r.to).length;
-                      if (doneCount === total) return null;
-                      return <span key={r.id} className="d-block">{t("kids.certJuzReq", { juz: juzLabel(r), done: fmtNum(doneCount), total: fmtNum(total) })}</span>;
-                    })}
+                    {t("kids.certLockedHint")}
                   </p>
                 )}
               </div>

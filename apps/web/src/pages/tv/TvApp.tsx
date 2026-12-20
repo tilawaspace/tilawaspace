@@ -148,7 +148,7 @@ function TvTop({ children }: { children?: React.ReactNode }) {
   const { lang } = useI18n();
   return (
     <div className="tv-top">
-      <span className="tv-brand"><img src="/icons/icon-192.png" alt="" />{lang === "ar" ? "مجتمع تلاوة" : "TilawaSpace"}</span>
+      <span className="tv-brand"><img src="/icons/icon-192.png" alt="" /><span className="tv-brand-text">{lang === "ar" ? "مجتمع تلاوة" : "TilawaSpace"}</span></span>
       {children}
     </div>
   );

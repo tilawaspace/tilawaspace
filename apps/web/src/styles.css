@@ -2774,7 +2774,8 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 
 /* TV version opened on a phone: compact rows (icon beside the text), one-line header, no remote hints. */
 @media (max-width: 700px) {
-  .tvapp .tv-screen .tv-brand { white-space: nowrap; font-size: 1.05em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tvapp .tv-screen .tv-brand { white-space: nowrap; font-size: 1.05em; min-width: 0; }
+  .tvapp .tv-screen .tv-brand .tv-brand-text { display: none; }
   .tvapp .tv-screen .tv-brand img { width: 1.6em; height: 1.6em; flex-shrink: 0; }
   .tvapp .tv-screen .tv-top { flex-wrap: nowrap; gap: 6px; }
   .tvapp .tv-screen .tv-pill { font-size: 0.8em; padding: 0.45em 0.8em; min-width: 0; flex-shrink: 0; }
