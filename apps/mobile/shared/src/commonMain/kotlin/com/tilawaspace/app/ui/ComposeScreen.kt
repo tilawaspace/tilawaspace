@@ -71,6 +71,7 @@ import com.tilawaspace.app.LocalFiles
 import com.tilawaspace.app.data.AppState
 import com.tilawaspace.app.data.SURAHS
 import com.tilawaspace.app.imageToJpeg
+import com.tilawaspace.app.rememberCameraLauncher
 import com.tilawaspace.app.rememberMicrophonePermission
 import androidx.compose.runtime.collectAsState
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
