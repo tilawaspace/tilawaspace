@@ -157,6 +157,21 @@ export function QuranReaderPage() {
   const endAt = useRef<Ref | null>(null);
   const startAt = useRef<Ref | null>(null);
 
+  // Blob cache: fetch audio into memory so the player starts instantly (no network delay at transition).
+  const blobCache = useRef<Map<string, string>>(new Map());
+  const blobPending = useRef<Set<string>>(new Set());
+  const fetchBlob = useCallback((url: string) => {
+    const c = blobCache.current;
+    if (c.has(url) || blobPending.current.has(url)) return;
+    blobPending.current.add(url);
+    fetch(url, { mode: "cors" }).then(r => r.blob()).then(b => {
+      c.set(url, URL.createObjectURL(b));
+      // Keep cache bounded: drop oldest entries beyond 12
+      if (c.size > 12) { const first = c.keys().next().value!; URL.revokeObjectURL(c.get(first)!); c.delete(first); }
+    }).catch(() => {}).finally(() => blobPending.current.delete(url));
+  }, []);
+  const blobUrl = (url: string) => blobCache.current.get(url) ?? url;
+
   useEffect(() => { store.set("tilawa.quranSize", String(size)); }, [size]);
   useEffect(() => { store.set("tilawa.reciter", reciterId); }, [reciterId]);
   useEffect(() => { for (const el of [audioA.current, audioB.current]) if (el) el.playbackRate = speed; }, [speed]);
@@ -187,14 +202,14 @@ export function QuranReaderPage() {
     return null;
   };
 
-  /** Pre-fetch upcoming ayahs so they are in the browser cache when needed. */
+  /** Pre-fetch upcoming ayahs as blobs so the player starts instantly. */
   const warmAhead = (from: Ref) => {
     const end = endAt.current;
     for (let i = 1; i <= 4; i++) {
       const a = from.a + i;
       if (end && from.s === end.s && a > end.a) break;
       if (a > ayahCount(from.s)) break;
-      for (const url of srcs({ s: from.s, a }, false)) fetch(url, { mode: "cors" }).catch(() => {});
+      fetchBlob(srcs({ s: from.s, a }, false)[0]);
     }
   };
 
@@ -205,7 +220,8 @@ export function QuranReaderPage() {
     nextTrack.current = up;
     if (!o) return;
     if (!up) { o.removeAttribute("src"); return; }
-    const url = srcs(up.ref, up.basmala)[0];
+    const raw = srcs(up.ref, up.basmala)[0];
+    const url = blobUrl(raw);
     if (o.getAttribute("src") !== url) { o.src = url; o.preload = "auto"; o.load(); }
     else if (o.readyState < 3) o.load();
     o.playbackRate = speed;
@@ -222,7 +238,7 @@ export function QuranReaderPage() {
     setAudioError(false);
     setCurrent(r);
     setWithin(0);
-    a.src = srcs(r, basmala)[0];
+    a.src = blobUrl(srcs(r, basmala)[0]);
     a.playbackRate = speed;
     setLoading(true);
     a.play().catch(() => { /* the error handler takes over */ });
@@ -317,7 +333,7 @@ export function QuranReaderPage() {
     const urls = srcs(trk.ref, trk.basmala);
     if (urlIndex.current + 1 < urls.length) {
       urlIndex.current += 1;
-      audio.current!.src = urls[urlIndex.current];
+      audio.current!.src = blobUrl(urls[urlIndex.current]);
       audio.current!.play().catch(() => {});
     } else {
       setAudioError(true);
@@ -394,7 +410,10 @@ export function QuranReaderPage() {
     }
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => { audioA.current?.pause(); audioB.current?.pause(); }, []);
+  useEffect(() => () => {
+    audioA.current?.pause(); audioB.current?.pause();
+    blobCache.current.forEach(u => URL.revokeObjectURL(u)); blobCache.current.clear();
+  }, []);
 
   const onAyahClick = (r: Ref) => {
     if (memorize && !revealed.has(key(r))) { setRevealed(new Set(revealed).add(key(r))); return; }
