@@ -31,7 +31,7 @@ const WAIT = 10;
  * Protected APK download: a 10-second countdown, then Google reCAPTCHA, then a one-time link
  * from the server (valid 5 minutes). There is no public direct link to the file.
  */
-export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
+export function SecureApkDownload({ sizeMb, fallbackUrl }: { sizeMb: string | null; fallbackUrl?: string }) {
   const { t, lang } = useI18n();
   const ar = lang === "ar";
   const [ticket, setTicket] = useState<string | null>(null);
@@ -135,7 +135,12 @@ export function SecureApkDownload({ sizeMb }: { sizeMb: string | null }) {
       )}
       {error && <p className="small danger-text">{error}</p>}
       <div ref={box} className="apk-recaptcha" />
-      {startFailed && <button type="button" className="btn btn-ghost" onClick={() => setAttempt((n) => n + 1)}>{ar ? "حاول مرة أخرى" : "Try again"}</button>}
+      {startFailed && (
+        <>
+          <button type="button" className="btn btn-ghost" onClick={() => setAttempt((n) => n + 1)}>{ar ? "حاول مرة أخرى" : "Try again"}</button>
+          {fallbackUrl && <a className="btn btn-primary apk-btn" href={fallbackUrl} download rel="noopener"><DownloadSimple size={20} weight="bold" /> {ar ? "تحميل مباشر" : "Direct download"}{sizeMb ? ` · ${sizeMb} MB` : ""}</a>}
+        </>
+      )}
     </div>
   );
 }

@@ -57,8 +57,14 @@ export function KidsModePage() {
   const scopeKey = `tilawa.kidsScope.${childId}`;
   const [scopeChoice, setScopeChoice] = useState<RangeId | null>(() => { try { return localStorage.getItem(scopeKey) as RangeId | null; } catch { return null; } });
   const [boardRange, setBoardRange] = useState<RangeId | null>(null);
+  const nav = useNavigate();
   // Reached by a link too: kids mode stays on until the parent's PIN.
-  useEffect(() => { if (childId) kidsMode.enter(childId); }, [childId]);
+  // But after exiting (PIN unlock), Back must not re-enter kids mode.
+  useEffect(() => {
+    if (!childId) return;
+    if (kidsMode.justExited()) { kidsMode.clearExited(); nav(isTvDevice() ? "/tv-app" : `/kids/${childId}`, { replace: true }); return; }
+    kidsMode.enter(childId);
+  }, [childId, nav]);
   const q = useQuery({ queryKey: ["kids", "child", childId], queryFn: () => api<{ child: Child; rewards: Rewards }>(`/kids/children/${childId}`) });
   const board = useQuery({ queryKey: ["kids", "surahs", childId], queryFn: () => api<{ surahs: Array<{ surahNumber: number; status: string }> }>(`/kids/children/${childId}/surahs`) });
   const save = useMutation({

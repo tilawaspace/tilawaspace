@@ -69,7 +69,7 @@ export function ApkPage() {
           <>
             {/* Our own build: protected download (countdown + reCAPTCHA + one-time link). A link set by hand stays direct. */}
             {url.endsWith("/download-apk")
-              ? <SecureApkDownload sizeMb={sizeMb} />
+              ? <SecureApkDownload sizeMb={sizeMb} fallbackUrl={url} />
               : <a className="btn btn-primary apk-btn" href={url} download rel="noopener"><DownloadSimple size={20} weight="bold" /> {t("apk.download")}{sizeMb ? ` · ${sizeMb} MB` : ""}</a>}
             {apk && (
               <dl className="apk-info">

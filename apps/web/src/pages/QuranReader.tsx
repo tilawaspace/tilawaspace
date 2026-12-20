@@ -187,10 +187,10 @@ export function QuranReaderPage() {
     return null;
   };
 
-  /** Pre-fetch 2-3 ayahs beyond the next one so they are in the browser cache when needed. */
+  /** Pre-fetch upcoming ayahs so they are in the browser cache when needed. */
   const warmAhead = (from: Ref) => {
     const end = endAt.current;
-    for (let i = 2; i <= 4; i++) {
+    for (let i = 1; i <= 4; i++) {
       const a = from.a + i;
       if (end && from.s === end.s && a > end.a) break;
       if (a > ayahCount(from.s)) break;
@@ -207,6 +207,7 @@ export function QuranReaderPage() {
     if (!up) { o.removeAttribute("src"); return; }
     const url = srcs(up.ref, up.basmala)[0];
     if (o.getAttribute("src") !== url) { o.src = url; o.preload = "auto"; o.load(); }
+    else if (o.readyState < 3) o.load();
     o.playbackRate = speed;
     warmAhead(trk.ref);
   };
@@ -267,9 +268,12 @@ export function QuranReaderPage() {
     if (a !== cur() || !(a.duration > 0)) return;
     setWithin(Math.min(1, a.currentTime / a.duration));
     const remaining = a.duration - a.currentTime;
-    if (remaining > 0 && remaining < 3) {
+    if (remaining > 0 && remaining < 6) {
       const o = other();
-      if (o && nextTrack.current && o.readyState < 3) o.load();
+      if (o && nextTrack.current) {
+        if (o.readyState < 1) o.load();
+        else if (o.readyState < 3 && remaining < 3) o.load();
+      }
     }
   };
 
@@ -286,17 +290,23 @@ export function QuranReaderPage() {
     const o = other();
     const ready = nextTrack.current;
     if (o && ready && ready.ref.s === up.ref.s && ready.ref.a === up.ref.a && ready.basmala === up.basmala && o.getAttribute("src")) {
-      // Hand over to the player that already holds the next ayah: it starts right away.
-      activeB.current = !activeB.current;
-      track.current = up;
-      urlIndex.current = 0;
-      setCurrent(up.ref);
-      setWithin(0);
-      o.currentTime = 0;
-      o.playbackRate = speed;
-      if (o.readyState < 3) setLoading(true);
-      o.play().catch(() => {});
-      prepareNext(up);
+      const switchTo = () => {
+        activeB.current = !activeB.current;
+        track.current = up;
+        urlIndex.current = 0;
+        setCurrent(up.ref);
+        setWithin(0);
+        o.currentTime = 0;
+        o.playbackRate = speed;
+        o.play().catch(() => {});
+        prepareNext(up);
+      };
+      if (o.readyState >= 3) { switchTo(); return; }
+      setLoading(true);
+      const onReady = () => { o.removeEventListener("canplay", onReady); clearTimeout(tm); setLoading(false); switchTo(); };
+      o.addEventListener("canplay", onReady);
+      if (o.readyState === 0) o.load();
+      const tm = setTimeout(() => { o.removeEventListener("canplay", onReady); load(up.ref, up.basmala); }, 4000);
     } else load(up.ref, up.basmala);
   };
 

@@ -23,10 +23,13 @@ export interface GuardianInvitation { id: string; studentName: string; guardianI
 
 /** Kids mode lock: while set, the app only shows the kids area until the parent PIN is entered. */
 const KEY = "tilawa.kidsMode";
+const EXIT_KEY = "tilawa.kidsExited";
 export const kidsMode = {
   get(): string | null { try { return localStorage.getItem(KEY); } catch { return null; } },
-  enter(childId: string) { try { localStorage.setItem(KEY, childId); } catch { /* ignore */ } },
-  exit() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } },
+  enter(childId: string) { try { localStorage.setItem(KEY, childId); sessionStorage.removeItem(EXIT_KEY); } catch { /* ignore */ } },
+  exit() { try { localStorage.removeItem(KEY); sessionStorage.setItem(EXIT_KEY, "1"); } catch { /* ignore */ } },
+  justExited(): boolean { try { return sessionStorage.getItem(EXIT_KEY) === "1"; } catch { return false; } },
+  clearExited() { try { sessionStorage.removeItem(EXIT_KEY); } catch { /* ignore */ } },
 };
 
 /**

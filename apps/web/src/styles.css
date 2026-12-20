@@ -2586,7 +2586,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 
 /* ── Kids: the story books ── */
 .ks-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px 14px; }
-.ks-book { border: none; background: none; padding: 0; text-align: start; font: inherit; color: #3d2c00; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.ks-book { border: none; background: none; padding: 0; text-align: start; font: inherit; color: #3d2c00; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
 .ks-book-cover { position: relative; display: block; aspect-ratio: 3 / 2; border-radius: 6px 14px 14px 6px; overflow: hidden; box-shadow: -4px 0 0 #0f5f4a inset, 0 6px 14px rgba(0,0,0,.18), 0 2px 0 #e9dcc0; transition: transform .15s; }
 [dir="rtl"] .ks-book-cover { border-radius: 14px 6px 6px 14px; }
 .ks-book-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -2790,9 +2790,22 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
   .tv-signin { grid-template-columns: 1fr; padding: 20px 16px; gap: 18px; }
   .tv-signin h1 { font-size: 1.4rem; }
   .tv-signin ol { font-size: 1rem; line-height: 1.8; }
+  .tvapp .tv-teacher { font-size: 14px; padding: 12px 16px; }
+  .tvapp .tv-teacher .kl-voices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tvapp .tv-teacher .kl-grid { grid-template-columns: repeat(auto-fill, minmax(5.5em, 1fr)); }
+  .tvapp .tv-teacher .kt { display: flex; flex-direction: column; gap: 12px; }
+  .tvapp .tv-teacher .kt-ayah { font-size: 1.8em; }
+  .tvapp .story-scene { height: 200px; }
+  .tvapp .story-text { font-size: 1.15rem; }
+  .tvapp .story-emoji { font-size: 6rem; }
+  .tvapp .ks-shelf { grid-template-columns: repeat(2, 1fr); }
+  .tvapp .tv-stories .book-text { font-size: 1.15rem; line-height: 1.85; }
+  .tvapp .tv-stories .book-paper { padding: 16px 18px 28px; }
+  .tvapp .story { max-width: 100%; }
+  .tvapp .story-nav { flex-wrap: wrap; justify-content: center; }
 }
 .tvapp .tv-profile-pic.tv-pic-signin > svg { width: 46% !important; height: 46% !important; }
-@media (max-width: 480px) { .next-prayer[data-sky] { padding-top: 14px; padding-bottom: 54px; } .next-prayer[data-sky] .np-name { font-size: 1.6rem; } .next-prayer[data-sky] .np-count { margin-top: 4px; padding: 3px 10px; font-size: 0.75rem; gap: 6px; border-radius: 12px; } .next-prayer[data-sky] .np-clock { font-size: 1.15rem; } .np-city { height: 36%; } }
+@media (max-width: 480px) { .next-prayer[data-sky] { padding-top: 14px; padding-bottom: 54px; } .next-prayer[data-sky] .np-name { font-size: 1.6rem; } .next-prayer[data-sky] .np-count { margin-top: 4px; padding: 3px 10px; font-size: 0.75rem; gap: 8px; border-radius: 12px; } .next-prayer[data-sky] .np-clock { font-size: 1.15rem; } .np-city { height: 36%; } }
 
 /* Stories on a TV: the open book always fits the screen's height (heights divided by the page zoom, --tvz). */
 .tvapp .tv-stories .book { max-width: min(1500px, calc((100vh / var(--tvz, 1) - 270px) * 2.9)); }
