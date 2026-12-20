@@ -1,0 +1,198 @@
+name: Android release (Google Play + Huawei AppGallery)
+
+# On every push to main that changes the Android app, this builds a signed release and publishes it:
+#   - Google Play:  the AAB goes to the PLAY_TRACK track (default "production"; Google reviews it, then it goes live)
+#   - AppGallery:   the Huawei APK is uploaded and submitted for Huawei review
+# Run it by hand from the Actions tab too (you can pick the Play track there).
+# Add [skip android] to a commit message to skip one push.
+#
+# Version: versionName comes from apps/mobile/version.properties; versionCode is set here to
+# 1000 + this workflow's run number, so it always goes up and never repeats (both stores require that).
+#
+# Repository secrets used:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD  (signing — already set)
+#   GOOGLE_SERVICES_JSON, AGCONNECT_SERVICES_JSON  (optional Firebase / Huawei config, base64 — same as "Mobile apps")
+#   PLAY_SERVICE_ACCOUNT_JSON   full text of the Google Cloud service-account JSON key
+#   HUAWEI_CLIENT_ID            AppGallery Connect API client ID
+#   HUAWEI_CLIENT_SECRET        AppGallery Connect API client key
+# A store whose secrets are missing is skipped with a warning; the other still publishes.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "!apps/mobile/iosApp/**"
+      - ".github/workflows/android-release.yml"
+  workflow_dispatch:
+    inputs:
+      play_track:
+        description: "Google Play track"
+        default: production
+        type: choice
+        options: [production, beta, alpha, internal]
+      huawei:
+        description: "Also publish to Huawei AppGallery"
+        default: true
+        type: boolean
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ !contains(github.event.head_commit.message, '[skip android]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    outputs:
+      version_name: ${{ steps.ver.outputs.name }}
+      version_code: ${{ steps.ver.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: '[ -n "$KEYSTORE" ] || { echo "::error title=Signing key missing::Add ANDROID_KEYSTORE_BASE64 and its passwords"; exit 1; }'
+
+      - name: Version
+        id: ver
+        run: |
+          NAME=$(grep '^versionName=' version.properties | cut -d= -f2 | tr -d ' ')
+          CODE=$((1000 + GITHUB_RUN_NUMBER))
+          # Only in this build (not committed): stores reject a version code they have already seen.
+          sed -i "s/^versionCode=.*/versionCode=$CODE/" version.properties
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"; echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Version $NAME ($CODE)"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Firebase / Huawei config (optional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          AGCONNECT_SERVICES_JSON: ${{ secrets.AGCONNECT_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then echo "$GOOGLE_SERVICES_JSON" | base64 -d > androidApp/google-services.json; fi
+          if [ -n "$AGCONNECT_SERVICES_JSON" ]; then mkdir -p androidApp/src/huawei/assets; echo "$AGCONNECT_SERVICES_JSON" | base64 -d > androidApp/src/huawei/assets/agconnect-services.json; fi
+
+      - name: Build signed AAB (Play) and APK (Huawei)
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          chmod +x gradlew
+          ./gradlew --no-daemon :androidApp:bundleStandardRelease :androidApp:assembleHuaweiRelease
+          mkdir -p "$RUNNER_TEMP/out"
+          cp androidApp/build/outputs/bundle/standardRelease/androidApp-standard-release.aab "$RUNNER_TEMP/out/tilawaspace.aab"
+          cp androidApp/build/outputs/apk/huawei/release/androidApp-huawei-release.apk "$RUNNER_TEMP/out/tilawaspace-huawei.apk"
+          ls -l "$RUNNER_TEMP/out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-${{ steps.ver.outputs.name }}-${{ steps.ver.outputs.code }}
+          path: ${{ runner.temp }}/out/
+
+  google-play:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the Play secret
+        id: chk
+        env:
+          J: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$J" ]; then echo "::warning title=Google Play skipped::Add the PLAY_SERVICE_ACCOUNT_JSON secret"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.chk.outputs.ok == 'true'
+        with:
+          name: android-release-${{ needs.build.outputs.version_name }}-${{ needs.build.outputs.version_code }}
+          path: out
+      - name: Upload to Google Play
+        if: steps.chk.outputs.ok == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.tilawaspace.app
+          releaseFiles: out/tilawaspace.aab
+          track: ${{ inputs.play_track || 'production' }}
+          status: completed
+          releaseName: ${{ needs.build.outputs.version_name }} (${{ needs.build.outputs.version_code }})
+      - name: Summary
+        if: always()
+        run: |
+          echo "- Google Play: ${{ job.status }} — ${{ needs.build.outputs.version_name }} (${{ needs.build.outputs.version_code }}) to the '${{ inputs.play_track || 'production' }}' track" >> "$GITHUB_STEP_SUMMARY"
+
+  huawei:
+    needs: build
+    if: ${{ github.event_name == 'push' || inputs.huawei }}
+    runs-on: ubuntu-latest
+    env:
+      CID: ${{ secrets.HUAWEI_CLIENT_ID }}
+      CSECRET: ${{ secrets.HUAWEI_CLIENT_SECRET }}
+      API: https://connect-api.cloud.huawei.com/api
+      PKG: com.tilawaspace.app
+    steps:
+      - name: Check the Huawei secrets
+        id: chk
+        run: |
+          if [ -z "$CID" ] || [ -z "$CSECRET" ]; then echo "::warning title=Huawei skipped::Add HUAWEI_CLIENT_ID and HUAWEI_CLIENT_SECRET"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.chk.outputs.ok == 'true'
+        with:
+          name: android-release-${{ needs.build.outputs.version_name }}-${{ needs.build.outputs.version_code }}
+          path: out
+      - name: Upload to AppGallery and submit for review
+        if: steps.chk.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          FILE=out/tilawaspace-huawei.apk
+          TOKEN=$(curl -sf -X POST "$API/oauth2/v1/token" -H 'Content-Type: application/json' \
+            -d "{\"grant_type\":\"client_credentials\",\"client_id\":\"$CID\",\"client_secret\":\"$CSECRET\"}" | jq -r .access_token)
+          [ -n "$TOKEN" ] && [ "$TOKEN" != null ] || { echo "::error title=Huawei sign-in failed::Check HUAWEI_CLIENT_ID / HUAWEI_CLIENT_SECRET"; exit 1; }
+          echo "::add-mask::$TOKEN"
+          H=(-H "client_id: $CID" -H "Authorization: Bearer $TOKEN")
+
+          APPID=$(curl -sf "${H[@]}" "$API/publish/v2/appid-list?packageName=$PKG" | jq -r '.appids[0].value')
+          [ -n "$APPID" ] && [ "$APPID" != null ] || { echo "::error::AppGallery has no app for $PKG"; exit 1; }
+          echo "AppGallery app id: $APPID"
+
+          SIZE=$(stat -c%s "$FILE")
+          U=$(curl -sf "${H[@]}" "$API/publish/v2/upload-url/for-obs?appId=$APPID&fileName=tilawaspace.apk&contentLength=$SIZE")
+          URL=$(echo "$U" | jq -r .urlInfo.url); OBJ=$(echo "$U" | jq -r .urlInfo.objectId)
+          METHOD=$(echo "$U" | jq -r '.urlInfo.method // "PUT"')
+          mapfile -t UH < <(echo "$U" | jq -r '.urlInfo.headers // {} | to_entries[] | "-H\n\(.key): \(.value)"')
+          curl -sf -X "$METHOD" "${UH[@]}" --data-binary @"$FILE" "$URL" > /dev/null
+          echo "APK uploaded ($SIZE bytes)"
+
+          R=$(curl -sf -X PUT "${H[@]}" -H 'Content-Type: application/json' "$API/publish/v2/app-file-info?appId=$APPID" \
+            -d "{\"fileType\":5,\"files\":[{\"fileName\":\"tilawaspace.apk\",\"fileDestUrl\":\"$OBJ\"}]}")
+          echo "$R" | jq -c .ret
+          [ "$(echo "$R" | jq -r .ret.code)" = 0 ] || { echo "::error title=AppGallery rejected the APK::$(echo "$R" | jq -r .ret.msg)"; exit 1; }
+
+          # Huawei checks the APK for a short while before it can be submitted.
+          for i in $(seq 1 20); do
+            S=$(curl -s -X POST "${H[@]}" "$API/publish/v2/app-submit?appId=$APPID")
+            CODE=$(echo "$S" | jq -r .ret.code); MSG=$(echo "$S" | jq -r .ret.msg)
+            echo "submit: $CODE $MSG"
+            [ "$CODE" = 0 ] && { echo "Submitted for Huawei review"; exit 0; }
+            echo "$MSG" | grep -qiE "process|compil|pars|wait|try again" || break
+            sleep 30
+          done
+          echo "::error title=AppGallery submit failed::$MSG (if a version is already in review, wait for it to finish, then re-run this job)"
+          exit 1
+      - name: Summary
+        if: always()
+        run: |
+          echo "- Huawei AppGallery: ${{ job.status }} — ${{ needs.build.outputs.version_name }} (${{ needs.build.outputs.version_code }})" >> "$GITHUB_STEP_SUMMARY"
