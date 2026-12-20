@@ -45,12 +45,18 @@ final class QuranAudioPlayer: ObservableObject {
     @Published var currentAyah = 0
     @Published var isPlaying = false
 
-    private var player: AVPlayer?
+    private var playerA = AVPlayer()
+    private var playerB = AVPlayer()
+    private var useB = false
+    private var cur: AVPlayer { useB ? playerB : playerA }
+    private var idle: AVPlayer { useB ? playerA : playerB }
     private var surahs: [Surah] = []
     private var surahNumber = 1
     private var totalAyahs = 0
     private var reciter = Reciter.all[0]
-    private var observer: Any?
+    private var endObserver: Any?
+    private var timeObserver: Any?
+    private var nextReady = false
 
     func configure(surahs: [Surah], surah: Int, ayahs: Int, reciter: Reciter) {
         self.surahs = surahs; self.surahNumber = surah; self.totalAyahs = ayahs; self.reciter = reciter
@@ -62,31 +68,84 @@ final class QuranAudioPlayer: ObservableObject {
         currentAyah = ayah; isPlaying = true
         let urls = reciter.audioURLs(surahs: surahs, surah: surahNumber, ayah: ayah)
         guard let url = urls.first else { return }
-        player?.pause()
-        if let observer { NotificationCenter.default.removeObserver(observer) }
+        clearObservers()
+        idle.pause(); idle.replaceCurrentItem(with: nil)
+        nextReady = false
         let item = AVPlayerItem(url: url)
-        player = AVPlayer(playerItem: item)
-        observer = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
+        cur.replaceCurrentItem(with: item)
+        endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.onFinish() }
         }
-        player?.play()
+        timeObserver = cur.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10), queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.checkEarlyAdvance() }
+        }
+        cur.play()
+        preloadNext()
+    }
+
+    private func preloadNext() {
+        let next = currentAyah + 1
+        guard next <= totalAyahs else { return }
+        let urls = reciter.audioURLs(surahs: surahs, surah: surahNumber, ayah: next)
+        guard let url = urls.first else { return }
+        let item = AVPlayerItem(url: url)
+        idle.replaceCurrentItem(with: item)
+        idle.pause()
+        nextReady = true
+    }
+
+    private func checkEarlyAdvance() {
+        guard let item = cur.currentItem, item.duration.seconds > 0 else { return }
+        let remaining = item.duration.seconds - cur.currentTime().seconds
+        if remaining < 0.08 && nextReady && currentAyah < totalAyahs {
+            advanceToNext()
+        }
+    }
+
+    private func advanceToNext() {
+        clearObservers()
+        nextReady = false
+        cur.pause()
+        useB.toggle()
+        currentAyah += 1
+        if let item = cur.currentItem {
+            endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.onFinish() }
+            }
+        }
+        timeObserver = cur.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10), queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.checkEarlyAdvance() }
+        }
+        cur.seek(to: .zero)
+        cur.play()
+        preloadNext()
     }
 
     func toggle() {
-        if isPlaying { player?.pause(); isPlaying = false }
-        else if currentAyah > 0 { player?.play(); isPlaying = true }
+        if isPlaying { cur.pause(); isPlaying = false }
+        else if currentAyah > 0 { cur.play(); isPlaying = true }
         else { play(ayah: 1) }
     }
 
-    func stop() { player?.pause(); isPlaying = false; currentAyah = 0 }
+    func stop() {
+        clearObservers()
+        cur.pause(); idle.pause()
+        cur.replaceCurrentItem(with: nil); idle.replaceCurrentItem(with: nil)
+        isPlaying = false; currentAyah = 0; nextReady = false
+    }
 
     private func onFinish() {
-        if currentAyah < totalAyahs { play(ayah: currentAyah + 1) } else { isPlaying = false; currentAyah = 0 }
+        if currentAyah < totalAyahs { advanceToNext() } else { isPlaying = false; currentAyah = 0 }
     }
 
     func changeReciter(_ r: Reciter) { reciter = r; if isPlaying { play(ayah: currentAyah) } }
 
-    deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+    private func clearObservers() {
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }; endObserver = nil
+        if let timeObserver { cur.removeTimeObserver(timeObserver) }; timeObserver = nil
+    }
+
+    deinit { if let endObserver { NotificationCenter.default.removeObserver(endObserver) } }
 }
 
 struct SurahReaderView: View {
