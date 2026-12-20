@@ -630,24 +630,7 @@ private fun DhikrReminderCard(ar: Boolean) {
                 else "No reminders outside these hours (quiet at night). It plays at the notification volume and stays silent when the phone is on silent.",
                 color = c.muted, style = MaterialTheme.typography.bodySmall,
             )
-            // Hear each reminder now (on the media volume).
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ListenButton(if (ar) "استمع: صلِّ على محمد ﷺ" else "Listen: blessings on the Prophet ﷺ") { com.tilawaspace.app.DhikrAlarms.preview("salah") }
-                ListenButton(if (ar) "استمع: اذكر الله" else "Listen: remember Allah") { com.tilawaspace.app.DhikrAlarms.preview("zikr") }
-            }
         }
-    }
-}
-
-@Composable
-private fun ListenButton(text: String, onClick: () -> Unit) {
-    val c = Tilawa.colors
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(c.brandSoft).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(PhF.Play, null, tint = c.brand, modifier = Modifier.size(18.dp))
-        Text(text, color = c.brand, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

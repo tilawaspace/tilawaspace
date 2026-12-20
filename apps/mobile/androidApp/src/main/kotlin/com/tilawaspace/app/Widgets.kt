@@ -104,7 +104,7 @@ class PrayerWidget : AppWidgetProvider() {
         }
         val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(now))
         v.setTextViewText(R.id.hijri, all.firstOrNull { it.date == today }?.hijri?.takeIf { it.isNotBlank() } ?: all.firstOrNull()?.hijri ?: "")
-        v.setTextViewText(R.id.place, data.optString("label"))
+        v.setTextViewText(R.id.place, data.optString("label").removePrefix("محافظة "))
         // Daytime (sunrise → maghrib): sun; otherwise moon.
         val sunrise = run {
             for (d in 0 until (days?.length() ?: 0)) {
@@ -402,7 +402,7 @@ class PrayerSkyWidget : AppWidgetProvider() {
         val prayer = next?.n ?: "dhuhr"
         v.setImageViewBitmap(R.id.sky, sky(ctx, prayer, wDp, hDp, rtl = ar))
         if (data == null || next == null) {
-            v.setTextViewText(R.id.place, data?.optString("label") ?: "")
+            v.setTextViewText(R.id.place, (data?.optString("label") ?: "").removePrefix("محافظة "))
             v.setTextViewText(R.id.nextName, if (ar) "الصلاة القادمة" else "Next prayer")
             v.setTextViewText(R.id.nextTime, if (data == null) (if (ar) "افتح التطبيق لتحديد مدينتك" else "Open the app to set your city") else (if (ar) "افتح التطبيق لتحديث المواقيت" else "Open the app to refresh"))
             v.setViewVisibility(R.id.chip, View.GONE)
@@ -410,7 +410,7 @@ class PrayerSkyWidget : AppWidgetProvider() {
         }
         val friday = java.util.Calendar.getInstance().apply { timeInMillis = next.at }.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.FRIDAY
         val name = if (next.n == "dhuhr" && friday) (if (ar) "الجمعة" else "Jumu'ah") else next.name
-        v.setTextViewText(R.id.place, data.optString("label"))
+        v.setTextViewText(R.id.place, data.optString("label").removePrefix("محافظة "))
         v.setTextViewText(R.id.nextName, name)
         v.setTextViewText(R.id.nextTime, (if (ar) "الصلاة القادمة · " else "Next prayer · ") + "\u2066${next.local}\u2069")
         v.setViewVisibility(R.id.chip, View.VISIBLE)

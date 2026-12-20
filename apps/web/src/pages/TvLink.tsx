@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle, Television } from "@phosphor-icons/react";
@@ -20,6 +20,13 @@ export function TvLinkPage() {
   useEffect(() => { document.title = ar ? "تسجيل الدخول على التلفاز · مجتمع تلاوة" : "Sign in on your TV · TilawaSpace"; }, [ar]);
   const link = useMutation({ mutationFn: () => api("/auth/tv/approve", { body: { code } }) });
   const clean = code.replace(/[^A-Za-z0-9]/g, "");
+  const autoApproved = useRef(false);
+  useEffect(() => {
+    if (user && clean.length >= 6 && !autoApproved.current && !link.isSuccess && !link.isPending && !link.isError) {
+      autoApproved.current = true;
+      link.mutate();
+    }
+  }, [user, clean]);
 
   return (
     <div className="tv-link card">

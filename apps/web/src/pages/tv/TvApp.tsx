@@ -7,7 +7,7 @@ import { useAuth } from "../../lib/auth";
 import { useI18n } from "../../lib/i18n";
 import { startTv } from "../../lib/tv";
 import { Avatar } from "../../components/ui";
-import { ChildAvatar, useChildren } from "../kids/shared";
+import { ChildAvatar, kidsMode, useChildren } from "../kids/shared";
 import { KidsListen } from "../kids/KidsListen";
 import { KidsStories } from "../kids/KidsStories";
 import { useSurahs } from "../../lib/quran";
@@ -82,7 +82,7 @@ function WhoIsUsing() {
             </button>
           )}
           {children.map((c) => (
-            <button key={c.id} ref={focusId === c.id ? first : undefined} className="tv-profile" onClick={() => pick(c.id, `/kids/play/${c.id}`)}>
+            <button key={c.id} ref={focusId === c.id ? first : undefined} className="tv-profile" onClick={() => { kidsMode.setFromTv(); pick(c.id, `/kids/play/${c.id}`); }}>
               <span className="tv-profile-pic"><ChildAvatar child={c} size={150} /></span>
               <strong>{c.name}</strong>
             </button>

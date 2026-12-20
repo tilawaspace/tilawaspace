@@ -339,4 +339,46 @@ kidsRouter.post("/pin/verify", pinLimiter, async (req, res) => {
   res.json({ ok: true });
 });
 
+// ─────────────── Parent certificates ───────────────
+
+const PARENT_CERT_TYPES = ["MEMORIZATION", "ACHIEVEMENT", "COMMITMENT", "LEVEL_COMPLETION"] as const;
+
+const SURAH_RANGES = [
+  { from: 78, to: 114 }, { from: 67, to: 77 }, { from: 58, to: 66 },
+  { from: 46, to: 57 }, { from: 30, to: 45 }, { from: 10, to: 29 }, { from: 1, to: 9 },
+];
+
+kidsRouter.post("/:id/certificates", async (req, res) => {
+  const parentId = me(req).id;
+  const c = await ownChild(parentId, String(req.params.id));
+  const input = z
+    .object({
+      type: z.enum(PARENT_CERT_TYPES),
+      title: z.string().trim().min(1).max(160),
+      description: z.string().trim().min(1).max(1000),
+    })
+    .parse(req.body);
+  if (input.type === "MEMORIZATION" || input.type === "LEVEL_COMPLETION") {
+    const rows = await prisma.childSurah.findMany({ where: { childId: c.id, status: "MEMORIZED" } });
+    const mem = new Set(rows.map((r) => r.surahNumber));
+    const hasCompletedRange = SURAH_RANGES.some((r) => { for (let n = r.from; n <= r.to; n++) if (!mem.has(n)) return false; return true; });
+    if (!hasCompletedRange) throw badRequest("Child has not completed memorization of any juz yet");
+  }
+  const refNumber = `TS-${new Date().getFullYear()}-${(await import("crypto")).randomBytes(4).toString("hex").toUpperCase()}`;
+  const certificate = await prisma.certificate.create({
+    data: { refNumber, issuerId: parentId, recipientName: c.name, type: input.type, title: input.title, description: input.description },
+  });
+  res.status(201).json({ certificate });
+});
+
+kidsRouter.get("/:id/certificates", async (req, res) => {
+  const parentId = me(req).id;
+  const c = await ownChild(parentId, String(req.params.id));
+  const certificates = await prisma.certificate.findMany({
+    where: { issuerId: parentId, recipientName: c.name, enrollmentId: null },
+    orderBy: { issuedAt: "desc" },
+  });
+  res.json({ certificates });
+});
+
 export const JUZ_AMMA = SURAHS.filter((s) => s.number >= 78);

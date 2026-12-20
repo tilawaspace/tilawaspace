@@ -8,7 +8,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 export type HalaqaMode = "idle" | "sheikh" | "kids";
 
 const W = 1200, H = 600;
-const halo = (x: number, y: number, r: number, cls: string) => `<circle class="hq-glow ${cls}" cx="${x}" cy="${y}" r="${r}" fill="url(#hq-halo)"/>`;
+const halo = (_x: number, _y: number, _r: number, _cls: string) => "";
 
 function scene(): string {
   const arches = [150, 450, 750, 1050].map((x) => `<path d="M${x - 110} 400V170a110 110 0 0 1 220 0v230z" fill="#f2dfbd"/><path d="M${x - 80} 400V190a80 80 0 0 1 160 0v210z" fill="#e8f2ee" opacity=".7"/>`).join("");
@@ -34,7 +34,7 @@ function scene(): string {
   const sheikhArm = `<path d="M8-130C18-100 26-74 40-58" stroke="#f8f4ea" stroke-width="18" fill="none" stroke-linecap="round"/><circle cx="46" cy="-54" r="10" fill="#d9b08c"/>`;
   const bisht = `<path d="M-52-40C-58-112-42-164-10-174C2-175 10-170 14-160C-14-150-26-110-24-40z" fill="#5a3d2b"/><path d="M14-160C-14-150-26-110-24-40" stroke="#c9a24a" stroke-width="5" fill="none"/>`;
   const sheikh = `${halo(sx - 10, sy - 230, 250, "hq-s")}<g transform="translate(${sx} ${sy}) scale(${-ss} ${ss})"><ellipse cx="10" cy="10" rx="110" ry="18" fill="#0f5f4a"/>${seated("#f8f4ea", sheikhHead, sheikhArm)}${bisht}${stand(126, 0, 1.05)}</g>${voice(sx - 46 * ss, sy - 200 * ss, 1, -1, "hq-s")}`;
-  return `<defs><radialGradient id="hq-halo"><stop offset="0" stop-color="#ffe08a" stop-opacity=".45"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient><linearGradient id="hq-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf1df"/><stop offset="1" stop-color="#f4e2c2"/></linearGradient></defs>
+  return `<defs><linearGradient id="hq-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf1df"/><stop offset="1" stop-color="#f4e2c2"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#hq-wall)"/>${arches}${lamp(300)}${lamp(900)}
   <rect y="400" width="${W}" height="200" fill="#9c2f35"/><g stroke="#c9a24a" stroke-width="4" opacity=".6"><path d="M0 418H1200M0 586H1200"/></g>
   <g fill="#b8434a" opacity=".6">${Array.from({ length: 12 }, (_, i) => `<path d="M${i * 100 + 50} 450l22 28-22 28-22-28z"/>`).join("")}</g>

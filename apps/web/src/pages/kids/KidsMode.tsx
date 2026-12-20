@@ -24,7 +24,7 @@ function ExitDialog({ open, onClose, childId }: { open: boolean; onClose: () => 
     mutationFn: () => api("/kids/pin/verify", { body: { pin } }),
     // Replace the kids-mode entry so the browser's Back button can't return into it.
     // On a TV, back to "Who's using?"; elsewhere to the child's page.
-    onSuccess: () => { kidsMode.exit(); nav(isTvDevice() ? "/tv-app" : `/kids/${childId}`, { replace: true }); },
+    onSuccess: () => { const tv = kidsMode.fromTv() || isTvDevice(); kidsMode.exit(); nav(tv ? "/tv-app" : `/kids/${childId}`, { replace: true }); },
     onError: () => setPin(""),
   });
   return (

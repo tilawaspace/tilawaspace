@@ -2,12 +2,13 @@ import { askConfirm } from "../../components/ConfirmDialog";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChatCircleText, Star, Fire, BookOpenText, Play, CalendarBlank, Certificate, LinkBreak } from "@phosphor-icons/react";
+import { ChatCircleText, Star, Fire, BookOpenText, Play, CalendarBlank, Certificate, LinkBreak, Lock, LockOpen } from "@phosphor-icons/react";
 import { api } from "../../lib/api";
 import { useI18n, type TKey } from "../../lib/i18n";
 import { useSurahs } from "../../lib/quran";
 import type { Assessment, Certificate as Cert, Lesson, Progress, UserSummary } from "../../lib/types";
-import { Empty, ErrorBox, Spinner, Tabs, UserLink } from "../../components/ui";
+import { Empty, ErrorBox, Field, Modal, Spinner, Tabs, UserLink } from "../../components/ui";
+import { Select } from "../../components/Select";
 import { AssessmentTable, ProgressList } from "../workspace/StudentDetail";
 import { useStartConversation } from "../Messages";
 import { BADGE_ICONS, ChildAvatar, inRange, kidsMode, orderForBoard, RangePicker, SURAH_RANGES, type Child, type RangeId, type Rewards } from "./shared";
@@ -151,7 +152,97 @@ function RewardsTab({ rewards }: { rewards: Rewards }) {
   );
 }
 
-type Tab = "teachers" | "surahs" | "rewards" | "settings";
+const PARENT_CERT_TYPES = ["MEMORIZATION", "ACHIEVEMENT", "COMMITMENT", "LEVEL_COMPLETION"] as const;
+
+function completedRanges(memorized: Set<number>) {
+  return SURAH_RANGES.filter((r) => {
+    for (let n = r.from; n <= r.to; n++) if (!memorized.has(n)) return false;
+    return true;
+  });
+}
+
+function CertificatesTab({ child }: { child: Child }) {
+  const { t, tx, lang, fmtDate, fmtNum } = useI18n();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const surahQ = useQuery({ queryKey: ["kids", "surahs", child.id], queryFn: () => api<{ surahs: Array<{ surahNumber: number; status: "LEARNING" | "MEMORIZED" }> }>(`/kids/children/${child.id}/surahs`) });
+  const certQ = useQuery({ queryKey: ["kids", "certs", child.id], queryFn: () => api<{ certificates: Cert[] }>(`/kids/${child.id}/certificates`) });
+  const memorized = new Set((surahQ.data?.surahs ?? []).filter((s) => s.status === "MEMORIZED").map((s) => s.surahNumber));
+  const done = completedRanges(memorized);
+  const canMemorization = done.length > 0;
+  const canLevelCompletion = done.length > 0;
+  const canIssue = (type: string) => type === "ACHIEVEMENT" || type === "COMMITMENT" || (type === "MEMORIZATION" && canMemorization) || (type === "LEVEL_COMPLETION" && canLevelCompletion);
+
+  const [f, setF] = useState({ type: "MEMORIZATION" as string, title: tx("cert", "MEMORIZATION"), description: "" });
+  const issue = useMutation({
+    mutationFn: () => api<{ certificate: Cert }>(`/kids/${child.id}/certificates`, { body: f }),
+    onSuccess: ({ certificate }) => {
+      qc.invalidateQueries({ queryKey: ["kids"] });
+      setOpen(false);
+      setF({ type: "MEMORIZATION", title: tx("cert", "MEMORIZATION"), description: "" });
+      window.open(`/certificates/${certificate.refNumber}`, "_blank");
+    },
+  });
+
+  const juzLabel = (r: typeof SURAH_RANGES[number]) => lang === "ar" ? r.ar : r.en;
+  return (
+    <div className="stack">
+      <div className="row between"><span /><button className="btn btn-primary" onClick={() => setOpen(true)} disabled={!canMemorization && !canLevelCompletion}><Certificate size={18} /> {t("kids.issueCertificate")}</button></div>
+      <div className="stack-sm">
+        {PARENT_CERT_TYPES.map((type) => {
+          const unlocked = canIssue(type);
+          return (
+            <div key={type} className={`card row gap-sm ${unlocked ? "" : "muted"}`} style={{ opacity: unlocked ? 1 : 0.6 }}>
+              {unlocked ? <LockOpen size={20} className="brand" /> : <Lock size={20} />}
+              <div className="grow">
+                <strong className="small">{tx("cert", type)}</strong>
+                {!unlocked && (
+                  <p className="small muted" style={{ margin: 0 }}>
+                    {t("kids.certLockedHint")}<br />
+                    {SURAH_RANGES.map((r) => {
+                      const total = r.to - r.from + 1;
+                      const doneCount = [...memorized].filter((n) => n >= r.from && n <= r.to).length;
+                      if (doneCount === total) return null;
+                      return <span key={r.id} className="d-block">{t("kids.certJuzReq", { juz: juzLabel(r), done: fmtNum(doneCount), total: fmtNum(total) })}</span>;
+                    })}
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {certQ.isLoading ? <Spinner /> : !certQ.data?.certificates.length ? <Empty>{t("kids.noCertificates")}</Empty> : (
+        <div className="card list">
+          {certQ.data.certificates.map((c) => (
+            <div key={c.id} className="list-row row between wrap gap-sm">
+              <Link to={`/certificates/${c.refNumber}`}>
+                <strong>{c.title}</strong>
+                <span className="muted small d-block">{tx("cert", c.type)} · {fmtDate(c.issuedAt)} · <span dir="ltr">{c.refNumber}</span></span>
+              </Link>
+            </div>
+          ))}
+        </div>
+      )}
+      <Modal open={open} onClose={() => setOpen(false)} title={t("kids.issueCertificate")}>
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); issue.mutate(); }}>
+          <Field label={t("ws.certType")}>
+            <Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value, title: tx("cert", e.target.value) })}>
+              {PARENT_CERT_TYPES.filter(canIssue).map((x) => <option key={x} value={x}>{tx("cert", x)}</option>)}
+            </Select>
+          </Field>
+          <Field label={t("ws.certTitle")}><input required maxLength={160} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+          <Field label={t("ws.certDescription")}><textarea required rows={3} maxLength={1000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+          <p className="muted small">{t("cert.disclaimer")}</p>
+          <ErrorBox error={issue.error} />
+          <button className="btn btn-primary" disabled={issue.isPending}>{t("ws.issueCertificate")}</button>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+
+type Tab = "teachers" | "surahs" | "rewards" | "certificates" | "settings";
 
 export function ChildPage() {
   const { childId } = useParams();
@@ -192,12 +283,14 @@ export function ChildPage() {
           { value: "teachers", label: t("kids.tabTeachers") },
           { value: "surahs", label: t("kids.tabSurahs") },
           { value: "rewards", label: t("kids.tabRewards") },
+          { value: "certificates", label: t("kids.tabCertificates") },
           { value: "settings", label: t("nav.settings") },
         ]}
       />
       {tab === "teachers" && <TeachersTab child={child} enrollments={enrollments} />}
       {tab === "surahs" && <SurahsTab child={child} />}
       {tab === "rewards" && <RewardsTab rewards={rewards} />}
+      {tab === "certificates" && <CertificatesTab child={child} />}
       {tab === "settings" && (
         <div className="stack">
           <div className="card"><ChildForm initial={child} onDone={() => setTab("teachers")} /></div>

@@ -685,6 +685,13 @@ a.list-row:hover { background: var(--surface-2); }
 
 /* ── Footer ── */
 .footer { background: var(--surface); border-block-start: 1px solid var(--border); margin-top: 20px; }
+.footer-toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 14px 16px; border: none; background: none; color: var(--text); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; max-width: 1280px; margin: 0 auto; }
+.footer-toggle:hover { color: var(--brand); }
+.footer-chevron { transition: transform 0.3s ease; flex-shrink: 0; margin-inline-start: auto; }
+.footer-chevron.open { transform: rotate(180deg); }
+.footer-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s ease; }
+.footer-body > * { overflow: hidden; }
+.footer-body.footer-open { grid-template-rows: 1fr; }
 .footer-inner { max-width: 1280px; margin: 0 auto; padding: 32px 16px 20px; display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 24px; }
 .footer-brand .logo { margin-bottom: 8px; }
 .footer-tagline { font-weight: 600; color: var(--brand); }

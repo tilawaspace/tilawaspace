@@ -420,6 +420,28 @@ actual fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit
     }
 }
 
+@Composable
+actual fun rememberCameraLauncher(onResult: (ByteArray?) -> Unit): () -> Unit {
+    val ctx = AndroidPlatform.context
+    val uri = remember {
+        val file = java.io.File(ctx.cacheDir, "camera_photo.jpg")
+        androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) {
+            runCatching { ctx.contentResolver.openInputStream(uri)?.readBytes() }.getOrNull()?.let { onResult(it) } ?: onResult(null)
+        } else onResult(null)
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launcher.launch(uri)
+        else onResult(null)
+    }
+    return {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launcher.launch(uri)
+        else permLauncher.launch(Manifest.permission.CAMERA)
+    }
+}
+
 // ---------------------------------------------------------------- Compass
 
 actual class Compass actual constructor() {

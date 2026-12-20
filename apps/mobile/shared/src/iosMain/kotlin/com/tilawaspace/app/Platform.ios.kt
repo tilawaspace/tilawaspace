@@ -307,6 +307,35 @@ actual fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit
     AVAudioSession.sharedInstance().requestRecordPermission { granted -> onMain { onResult(granted) } }
 }
 
+@Composable
+actual fun rememberCameraLauncher(onResult: (ByteArray?) -> Unit): () -> Unit {
+    val cb = androidx.compose.runtime.rememberUpdatedState(onResult)
+    return {
+        val picker = platform.UIKit.UIImagePickerController()
+        picker.sourceType = platform.UIKit.UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
+        picker.allowsEditing = false
+        val delegate = object : NSObject(), platform.UIKit.UIImagePickerControllerDelegateProtocol, platform.UIKit.UINavigationControllerDelegateProtocol {
+            override fun imagePickerController(picker: platform.UIKit.UIImagePickerController, didFinishPickingMediaWithInfo: Map<Any?, *>) {
+                picker.dismissViewControllerAnimated(true, null)
+                val img = didFinishPickingMediaWithInfo[platform.UIKit.UIImagePickerControllerOriginalImage] as? platform.UIKit.UIImage
+                val data = img?.let { platform.UIKit.UIImageJPEGRepresentation(it, 0.85) }
+                val bytes = data?.let { d ->
+                    ByteArray(d.length.toInt()).also { arr ->
+                        arr.usePinned { pinned -> platform.posix.memcpy(pinned.addressOf(0), d.bytes, d.length) }
+                    }
+                }
+                onMain { cb.value(bytes) }
+            }
+            override fun imagePickerControllerDidCancel(picker: platform.UIKit.UIImagePickerController) {
+                picker.dismissViewControllerAnimated(true, null)
+                onMain { cb.value(null) }
+            }
+        }
+        picker.delegate = delegate
+        platform.UIKit.UIApplication.sharedApplication.keyWindow?.rootViewController?.presentViewController(picker, animated = true, completion = null)
+    }
+}
+
 // ---------------------------------------------------------------- Compass & location
 
 private class LocationDelegate(

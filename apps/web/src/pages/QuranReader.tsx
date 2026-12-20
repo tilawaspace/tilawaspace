@@ -285,8 +285,9 @@ export function QuranReaderPage() {
   const onTime = (e: React.SyntheticEvent<HTMLAudioElement>) => {
     const a = e.currentTarget;
     if (a !== cur() || !(a.duration > 0)) return;
-    setWithin(Math.min(1, a.currentTime / a.duration));
-    const remaining = a.duration - a.currentTime;
+    const effectiveDur = a.duration - (reciter.trailingSilence || 0);
+    setWithin(Math.min(1, a.currentTime / effectiveDur));
+    const remaining = effectiveDur - a.currentTime;
     if (remaining > 0 && remaining < 6) {
       const o = other();
       if (o && nextTrack.current) {

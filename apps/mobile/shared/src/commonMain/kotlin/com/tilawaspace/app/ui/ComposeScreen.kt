@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FiberManualRecord
@@ -63,15 +62,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import com.tilawaspace.app.AudioPlayer
 import com.tilawaspace.app.AudioRecorder
+import com.tilawaspace.app.LocalFiles
 import com.tilawaspace.app.data.AppState
 import com.tilawaspace.app.data.SURAHS
 import com.tilawaspace.app.imageToJpeg
 import com.tilawaspace.app.rememberMicrophonePermission
+import androidx.compose.runtime.collectAsState
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerMode
 import io.github.vinceglb.filekit.core.PickerType
@@ -112,11 +113,16 @@ fun ComposeScreen(onPublished: () -> Unit) {
     var toAyah by remember { mutableStateOf("") }
     var evaluation by remember { mutableStateOf(true) }
     var surahMenu by remember { mutableStateOf(false) }
+    var fromAyahMenu by remember { mutableStateOf(false) }
+    var toAyahMenu by remember { mutableStateOf(false) }
+    // Audio preview
+    val previewPlayer = remember { AudioPlayer() }
+    val previewPlaying by previewPlayer.playingUrl.collectAsState()
     // Recording
     val recorder = remember { AudioRecorder() }
     var recording by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(0) }
-    DisposableEffect(Unit) { onDispose { recorder.cancel() } }
+    DisposableEffect(Unit) { onDispose { recorder.cancel(); previewPlayer.release() } }
     LaunchedEffect(recording) { seconds = 0; while (recording) { delay(1000); seconds++ } }
 
     val tooBig = if (ar) "الملف أكبر من المسموح" else "The file is too large"
@@ -172,6 +178,18 @@ fun ComposeScreen(onPublished: () -> Unit) {
         if (!granted) error = micDenied
         else if (recorder.start()) { error = null; recording = true }
         else error = micDenied
+    }
+    val takePhoto = rememberCameraLauncher { bytes ->
+        if (bytes != null) {
+            val jpg = imageToJpeg(bytes)
+            if (jpg == null) error = notImage
+            else if (jpg.size > MAX_IMAGE) error = tooBig
+            else {
+                val att = Attachment(jpg, "camera.jpg", "image/jpeg", "IMAGE", if (ar) "صورة الكاميرا" else "Camera photo")
+                if (attachment?.kind == "IMAGE") morePhotos = morePhotos + att
+                else attachment = att
+            }
+        }
     }
 
     val isRecitation = type == "RECITATION"
@@ -255,20 +273,33 @@ fun ComposeScreen(onPublished: () -> Unit) {
                     if (preview != null) {
                         Image(preview, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(16.dp)))
                     } else {
+                        val previewUrl = remember(att) {
+                            val name = "compose_preview.${att.fileName.substringAfterLast('.', "m4a")}"
+                            LocalFiles.write(name, att.bytes)
+                            LocalFiles.url(name)
+                        }
                         Surface(shape = RoundedCornerShape(16.dp), color = Tilawa.colors.brandSoft, modifier = Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Icon(if (att.kind == "VIDEO") PhR.VideoCamera else PhR.Waveform, null, tint = Tilawa.colors.brand)
+                                val isPlaying = previewPlaying == previewUrl
+                                IconButton(onClick = { if (isPlaying) previewPlayer.pause() else previewPlayer.play(previewUrl) }, modifier = Modifier.size(32.dp)) {
+                                    Icon(if (isPlaying) PhF.Pause else PhF.Play, null, tint = Tilawa.colors.brand)
+                                }
                                 Text(att.label, color = Tilawa.colors.brand, maxLines = 1, modifier = Modifier.weight(1f).padding(end = 36.dp))
                             }
                         }
                     }
                     Surface(shape = CircleShape, color = Tilawa.colors.surface, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
-                        IconButton(onClick = { attachment = null }, modifier = Modifier.size(36.dp)) { Icon(PhR.X, t(T.remove)) }
+                        IconButton(onClick = { previewPlayer.pause(); attachment = null; LocalFiles.delete("compose_preview") }, modifier = Modifier.size(36.dp)) { Icon(PhR.X, t(T.remove)) }
                     }
                 }
                 else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!isRecitation) OutlinedButton(onClick = { pickImage.launch() }) {
-                        Icon(PhR.ImageSquare, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.attachPhoto))
+                    if (!isRecitation) {
+                        OutlinedButton(onClick = { pickImage.launch() }) {
+                            Icon(PhR.ImageSquare, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.attachPhoto))
+                        }
+                        OutlinedButton(onClick = { takePhoto() }) {
+                            Icon(PhR.Camera, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(if (ar) "كاميرا" else "Camera")
+                        }
                     }
                     OutlinedButton(onClick = { pickVideo.launch() }) {
                         Icon(PhR.VideoCamera, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(if (ar) "فيديو" else "Video")
@@ -297,16 +328,26 @@ fun ComposeScreen(onPublished: () -> Unit) {
                 surah?.let { n ->
                     val max = SURAHS[n - 1].ayahs
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(
-                            fromAyah, { v -> fromAyah = v.filter(Char::isDigit).take(3).takeIf { (it.toIntOrNull() ?: 1) <= max } ?: fromAyah },
-                            label = { Text(t(T.fromAyah)) }, singleLine = true, modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        )
-                        OutlinedTextField(
-                            toAyah, { v -> toAyah = v.filter(Char::isDigit).take(3).takeIf { (it.toIntOrNull() ?: 1) <= max } ?: toAyah },
-                            label = { Text(t(T.toAyah)) }, singleLine = true, modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        )
+                        Box(Modifier.weight(1f)) {
+                            OutlinedButton(onClick = { fromAyahMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(fromAyah.ifEmpty { t(T.fromAyah) })
+                            }
+                            DropdownMenu(expanded = fromAyahMenu, onDismissRequest = { fromAyahMenu = false }, modifier = Modifier.heightIn(max = 300.dp)) {
+                                (1..max).forEach { a ->
+                                    DropdownMenuItem(text = { Text("$a") }, onClick = { fromAyah = "$a"; fromAyahMenu = false })
+                                }
+                            }
+                        }
+                        Box(Modifier.weight(1f)) {
+                            OutlinedButton(onClick = { toAyahMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(toAyah.ifEmpty { t(T.toAyah) })
+                            }
+                            DropdownMenu(expanded = toAyahMenu, onDismissRequest = { toAyahMenu = false }, modifier = Modifier.heightIn(max = 300.dp)) {
+                                (1..max).forEach { a ->
+                                    DropdownMenuItem(text = { Text("$a") }, onClick = { toAyah = "$a"; toAyahMenu = false })
+                                }
+                            }
+                        }
                     }
                 }
             }

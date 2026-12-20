@@ -44,6 +44,10 @@ expect class AudioRecorder() {
 @Composable
 expect fun rememberMicrophonePermission(onResult: (Boolean) -> Unit): () -> Unit
 
+/** Launches the device camera to take a photo; returns the JPEG bytes or null if cancelled. */
+@Composable
+expect fun rememberCameraLauncher(onResult: (ByteArray?) -> Unit): () -> Unit
+
 /** Phone compass: heading of the top of the phone from true north, in degrees (null = no compass). */
 expect class Compass() {
     /** Degrees from TRUE north (declination applied), tilt-compensated; null = no compass on this device. */

@@ -61,6 +61,8 @@ export interface Reciter {
   islamic?: string;
   /** His recording of each surah's first ayah already opens with the basmala (no separate basmala). */
   basmalaInFirst?: boolean;
+  /** Seconds of trailing silence baked into each ayah file; the player subtracts it from the duration. */
+  trailingSilence?: number;
   /**
    * Published as whole-surah recordings: our server cuts each ayah from them
    * (/api/v1/quran/audio/{server}/{surah}/{ayah}.mp3). [missing] surahs play in the first reciter's voice.
@@ -83,7 +85,7 @@ export const RECITERS: Reciter[] = [
   { id: "shuraim", ar: "سعود الشريم", en: "Saud Al-Shuraim", everyayah: "Saood_ash-Shuraym_128kbps" },
   { id: "ghamdi", ar: "سعد الغامدي", en: "Saad Al-Ghamdi", everyayah: "Ghamadi_40kbps" },
   { id: "shatri", ar: "أبو بكر الشاطري", en: "Abu Bakr Al-Shatri", everyayah: "Abu_Bakr_Ash-Shaatree_128kbps" },
-  { id: "ajamy", ar: "أحمد بن علي العجمي", en: "Ahmed Al-Ajmy", everyayah: "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", basmalaInFirst: true },
+  { id: "ajamy", ar: "أحمد بن علي العجمي", en: "Ahmed Al-Ajmy", everyayah: "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", basmalaInFirst: true, trailingSilence: 2 },
   { id: "hudhaify", ar: "علي الحذيفي", en: "Ali Al-Hudhaify", everyayah: "Hudhaify_128kbps" },
   { id: "dussary", ar: "ياسر الدوسري", en: "Yasser Al-Dosari", everyayah: "Yasser_Ad-Dussary_128kbps" },
   { id: "qatami", ar: "ناصر القطامي", en: "Nasser Al-Qatami", everyayah: "Nasser_Alqatami_128kbps" },
