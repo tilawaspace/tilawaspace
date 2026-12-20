@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { siFacebook, siInstagram, siTelegram, siTiktok, siWhatsapp, siX, siYoutube } from "simple-icons";
 import { useI18n } from "../lib/i18n";
@@ -37,9 +37,10 @@ export function Footer() {
   const { t, lang } = useI18n();
   const L = (a: string, e: string) => (lang === "ar" ? a : e);
   const [open, setOpen] = useState(false);
+  const footerRef = useRef<HTMLElement>(null);
   return (
-    <footer className="footer">
-      <button className="footer-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+    <footer className="footer" ref={footerRef}>
+      <button className="footer-toggle" onClick={() => setOpen((v) => { if (!v) setTimeout(() => footerRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), 80); return !v; })} aria-expanded={open}>
         <LogoMark size={24} />
         <span>{t("appName")}</span>
         <svg className={`footer-chevron ${open ? "open" : ""}`} width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>

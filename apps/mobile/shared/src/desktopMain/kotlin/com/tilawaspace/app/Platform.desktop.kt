@@ -114,6 +114,9 @@ actual object DhikrAlarms {
     actual fun preview(kind: String) {}
 }
 
+@Composable
+actual fun rememberCameraLauncher(onResult: (ByteArray?) -> Unit): () -> Unit = { onResult(null) }
+
 actual object AppleAuth {
     actual val available: Boolean = false
     actual fun signIn(onResult: (AppleCredential?, String?) -> Unit) { onResult(null, "Sign in with Apple is only on iPhone") }
