@@ -101,7 +101,7 @@ actual fun shareText(text: String) {
 }
 
 actual fun shareAyahImage(text: String, surahNameAr: String, ayahNum: Int) {
-    shareText("$text\n\nسورة $surahNameAr — الآية ${com.tilawaspace.app.data.arabicDigits(ayahNum)}\nTilawaSpace")
+    shareText("$text\n\nسورة $surahNameAr — الآية ${com.tilawaspace.app.ui.arabicDigits(ayahNum)}\nTilawaSpace")
 }
 
 actual fun openUrl(url: String) {

@@ -9,7 +9,7 @@ import java.net.URI
 
 // Desktop target: only for compiling and previewing the shared screens.
 actual fun shareText(text: String) { println("share: $text") }
-actual fun shareAyahImage(text: String, surahNameAr: String, ayahNum: Int) { shareText("$text\n\nسورة $surahNameAr — الآية ${com.tilawaspace.app.data.arabicDigits(ayahNum)}\nTilawaSpace") }
+actual fun shareAyahImage(text: String, surahNameAr: String, ayahNum: Int) { shareText("$text\n\nسورة $surahNameAr — الآية ${com.tilawaspace.app.ui.arabicDigits(ayahNum)}\nTilawaSpace") }
 actual fun openUrl(url: String) { runCatching { Desktop.getDesktop().browse(URI(url)) } }
 
 @Composable
