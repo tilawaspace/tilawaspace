@@ -6,7 +6,7 @@ options:
     iOS: "16.0"
 settings:
   base:
-    MARKETING_VERSION: "1.1.9"
+    MARKETING_VERSION: "1.2.4"
     CURRENT_PROJECT_VERSION: "19"
 packages:
   # Push notifications and Google sign-in. They switch on when GoogleService-Info.plist is added.
@@ -33,6 +33,8 @@ targets:
         product: FirebaseAuth
       - package: GoogleSignIn
         product: GoogleSignIn
+      - framework: ../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)/Shared.framework
+        embed: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tilawaspace.app
@@ -42,6 +44,14 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         CODE_SIGN_ENTITLEMENTS: iosApp/iosApp.entitlements
+        FRAMEWORK_SEARCH_PATHS: "$(inherited) \"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\""
+        OTHER_LINKER_FLAGS: "$(inherited) -ObjC"
+    preBuildScripts:
+      - name: Compile KMP Shared Framework
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode
     postBuildScripts:
       # Google Sign-In returns to the app through a URL scheme: the REVERSED_CLIENT_ID from
       # GoogleService-Info.plist. Copy it into the built Info.plist when the file is present.
