@@ -7,9 +7,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -122,21 +125,72 @@ private val RECS = mapOf(
 
 @Composable
 fun CertificateCard(c: Certificate, onRevoke: (() -> Unit)? = null) {
-    Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFFAF3E1), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("🏅", fontSize = 34.sp)
-            Text(c.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, color = Color(0xFF3D2C00))
-            Text(c.recipientName, color = Color(0xFF0F5F4A), fontWeight = FontWeight.SemiBold)
-            Text(c.description, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = Color(0xFF5A4A20))
-            Text("${label(CERT_TYPES, c.type)} · ${localDate(c.issuedAt)}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8A5A00))
-            c.issuer?.let { Text("${t(T6.issuedBy)} ${it.displayName}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8A5A00)) }
-            Text("${t(T6.refNumber)}: ${c.refNumber}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8A5A00))
-            if (c.revoked) Pill(t(T6.revoked), Tilawa.colors.danger, Color.White)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { shareText("${c.title} — https://tilawaspace.com/certificates/${c.refNumber}") }) { Text(t(T.share)) }
-                if (onRevoke != null && !c.revoked) TextButton(onClick = onRevoke) { Text(t(T6.revoke), color = Tilawa.colors.danger) }
+    val accent = when (c.type) {
+        "MEMORIZATION" -> Color(0xFF0F5F4A)
+        "ACHIEVEMENT" -> Color(0xFFC9A24A)
+        "COMMITMENT" -> Color(0xFF2B6280)
+        "LEVEL_COMPLETION" -> Color(0xFF6B3FA0)
+        "RECITATION_EXCELLENCE" -> Color(0xFF0A7C72)
+        "STUDENT_OF_MONTH" -> Color(0xFFC06014)
+        else -> Color(0xFFC9A24A)
+    }
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth().aspectRatio(1.414f)
+    ) {
+        Box(Modifier.fillMaxSize().padding(8.dp)) {
+            Surface(
+                shape = RoundedCornerShape(0.dp),
+                color = Color.Transparent,
+                border = BorderStroke(2.dp, accent),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("TilawaSpace - مجتمع تلاوة", fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0F5F4A), letterSpacing = 1.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(label(CERT_TYPES, c.type), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, color = accent)
+                    Box(Modifier.width(60.dp).height(1.dp).background(accent.copy(alpha = 0.4f)))
+                    Spacer(Modifier.height(4.dp))
+                    Text(if (isAr()) "مقدّمة إلى" else "PRESENTED TO", fontSize = 8.sp, color = Color(0xFF8A9690), letterSpacing = 1.sp)
+                    Spacer(Modifier.height(2.dp))
+                    Text(c.recipientName, color = Color(0xFF0F5F4A), fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
+                    Box(Modifier.width(100.dp).height(1.dp).background(accent.copy(alpha = 0.3f)))
+                    Spacer(Modifier.height(4.dp))
+                    Text(c.title, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = Color(0xFF2D4A3F))
+                    if (c.description.isNotBlank()) Text(c.description, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = Color(0xFF5A6E66), maxLines = 2)
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE8E0D0)))
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        c.issuer?.let {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(if (isAr()) "صادرة من" else "ISSUED BY", fontSize = 7.sp, color = Color(0xFF8A9690), letterSpacing = 0.5.sp)
+                                Text(it.displayName, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1D2723))
+                            }
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (isAr()) "التاريخ" else "DATE", fontSize = 7.sp, color = Color(0xFF8A9690), letterSpacing = 0.5.sp)
+                            Text(localDate(c.issuedAt), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1D2723))
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (isAr()) "المرجع" else "REF", fontSize = 7.sp, color = Color(0xFF8A9690), letterSpacing = 0.5.sp)
+                            Text(c.refNumber, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1D2723))
+                        }
+                    }
+                    if (c.revoked) { Spacer(Modifier.height(4.dp)); Pill(t(T6.revoked), Tilawa.colors.danger, Color.White) }
+                }
             }
         }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        TextButton(onClick = { shareText("${c.title} — https://tilawaspace.com/certificates/${c.refNumber}") }) { Text(t(T.share)) }
+        if (onRevoke != null && !c.revoked) TextButton(onClick = onRevoke) { Text(t(T6.revoke), color = Tilawa.colors.danger) }
     }
 }
 
@@ -160,21 +214,23 @@ fun MyCertificatesScreen() {
 @Composable
 fun CertificateCheckScreen(ref: String) {
     var code by remember { mutableStateOf(ref) }
-    var query by remember { mutableStateOf(ref) }
-    val st = rememberLoad(query) { if (query.isBlank()) null else AppState.api.checkCertificate(query.trim()) }
+    var attempt by remember { mutableStateOf(0) }
+    var queryCode by remember { mutableStateOf(ref) }
+    val key = "$queryCode:$attempt"
+    val st = rememberLoad(key) { if (queryCode.isBlank()) null else AppState.api.checkCertificate(queryCode.trim()) }
     ScreenFrame(title = t(T6.verifyCert)) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(code, { code = it.uppercase().take(30) }, label = { Text(t(T6.refNumber)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Button(onClick = { query = code }, enabled = code.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(t(T.verify)) }
+            Button(onClick = { queryCode = code; attempt++ }, enabled = code.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(t(T.verify)) }
             val r = st.data
             when {
-                query.isBlank() -> {}
+                queryCode.isBlank() -> {}
+                r == null && st.error == null && attempt > 0 -> Loading(kind = SkeletonKind.Block, count = 1)
                 r != null -> {
                     Text(if (r.valid) "✅ " + t(T6.valid) else "⛔ " + t(T6.invalid), color = if (r.valid) Tilawa.colors.brand else Tilawa.colors.danger, fontWeight = FontWeight.Bold)
                     CertificateCard(r.certificate)
                 }
                 st.error != null -> Text(t(T3.noResults), color = Tilawa.colors.danger)
-                else -> Loading(kind = SkeletonKind.Block, count = 1)
             }
         }
     }
