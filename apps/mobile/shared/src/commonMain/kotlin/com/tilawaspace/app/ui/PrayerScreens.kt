@@ -66,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Brush
 import com.tilawaspace.app.Compass
 import com.tilawaspace.app.PrayerAlarms
 import com.tilawaspace.app.data.AppState
@@ -87,6 +88,16 @@ import kotlin.math.tan
 
 private val Deep = Color(0xFF0F5F4A)
 private val Gold = Color(0xFFE9C46A)
+
+private fun prayerIconBrush(name: String): Brush = when (name) {
+    "fajr" -> Brush.radialGradient(listOf(Color(0xFF7B6BA5), Color(0xFF2B2D6B)))
+    "sunrise" -> Brush.radialGradient(listOf(Color(0xFFFFD97A), Color(0xFFE8923A)))
+    "dhuhr" -> Brush.radialGradient(listOf(Color(0xFFFFF176), Color(0xFFE6A817)))
+    "asr" -> Brush.radialGradient(listOf(Color(0xFFFFCC80), Color(0xFFD48A2C)))
+    "maghrib" -> Brush.radialGradient(listOf(Color(0xFFFF8A65), Color(0xFFC62828)))
+    "isha" -> Brush.radialGradient(listOf(Color(0xFF5C6BC0), Color(0xFF1A237E)))
+    else -> Brush.radialGradient(listOf(Color(0xFFFFD97A), Color(0xFFE8923A)))
+}
 
 /** Qibla bearing from true north (great-circle direction to the Kaaba). */
 fun qiblaBearing(lat: Double, lng: Double): Double {
@@ -222,7 +233,9 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                         Row(
                             Modifier.fillMaxWidth().background(if (isNext) Tilawa.colors.brandSoft else Color.Transparent).padding(horizontal = 18.dp, vertical = 13.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
+                            Box(Modifier.size(18.dp).clip(CircleShape).background(prayerIconBrush(n)))
                             Text(
                                 if (ar) Prayer.nameAr(n) else Prayer.nameEn(n), Modifier.weight(1f),
                                 fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,

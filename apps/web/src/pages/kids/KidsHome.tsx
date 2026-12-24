@@ -1,10 +1,10 @@
 import { PinBoxes } from "../../components/PinBoxes";
 import { PasswordInput } from "../../components/PasswordInput";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Play, Star, Fire, BookOpenText, ChalkboardTeacher, LockKey } from "@phosphor-icons/react";
-import { api } from "../../lib/api";
+import { Plus, Play, Star, Fire, BookOpenText, ChalkboardTeacher, LockKey, Camera } from "@phosphor-icons/react";
+import { api, uploadFile, mediaUrl } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { ErrorBox, Field, Modal, PageHeader, Spinner, UserLink } from "../../components/ui";
 import { ChildAvatar, kidsMode, useChildren, type Child, type GuardianInvitation } from "./shared";
@@ -12,13 +12,27 @@ import { AVATAR_CHOICES, KidAvatarArt } from "./KidAvatars";
 import { Select } from "../../components/Select";
 
 export function ChildForm({ initial, onDone, submitLabel }: { initial?: Partial<Child>; onDone: (c: Child) => void; submitLabel?: string }) {
-  const { t, tx } = useI18n();
+  const { t, tx, lang } = useI18n();
   const qc = useQueryClient();
   const year = new Date().getFullYear();
   const [f, setF] = useState({
     name: initial?.name ?? "", birthYear: initial?.birthYear ? String(initial.birthYear) : "", gender: initial?.gender ?? "", avatar: initial?.avatar ?? "mosque", goal: initial?.goal ?? "",
+    photoUrl: initial?.photoUrl ?? null as string | null,
   });
-  const body = { name: f.name, birthYear: f.birthYear ? Number(f.birthYear) : null, gender: f.gender || null, avatar: f.avatar, goal: f.goal || null };
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const r = await uploadFile(file, file.name);
+      setF((p) => ({ ...p, photoUrl: r.url, avatar: p.avatar }));
+    } catch { /* ignore */ }
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+  const body = { name: f.name, birthYear: f.birthYear ? Number(f.birthYear) : null, gender: f.gender || null, avatar: f.avatar, photoUrl: f.photoUrl, goal: f.goal || null };
   const m = useMutation({
     mutationFn: () =>
       initial?.id
@@ -30,8 +44,12 @@ export function ChildForm({ initial, onDone, submitLabel }: { initial?: Partial<
     <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
       <Field label={t("kids.avatar")}>
         <div className="avatar-picker">
+          <button type="button" className={`avatar-option photo-upload-btn ${f.photoUrl ? "active" : ""}`} onClick={() => fileRef.current?.click()} title={lang === "ar" ? "صورة شخصية" : "Custom photo"}>
+            {uploading ? <Spinner /> : f.photoUrl ? <img src={mediaUrl(f.photoUrl)!} alt="" style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover" }} /> : <Camera size={24} />}
+          </button>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={handlePhoto} />
           {AVATAR_CHOICES.map((k) => (
-            <button type="button" key={k} className={`avatar-option ${f.avatar === k ? "active" : ""}`} onClick={() => setF({ ...f, avatar: k })} aria-label={tx("kids.av", k)} aria-pressed={f.avatar === k} title={tx("kids.av", k)}>
+            <button type="button" key={k} className={`avatar-option ${f.avatar === k && !f.photoUrl ? "active" : ""}`} onClick={() => setF({ ...f, avatar: k, photoUrl: null })} aria-label={tx("kids.av", k)} aria-pressed={f.avatar === k && !f.photoUrl} title={tx("kids.av", k)}>
               <KidAvatarArt avatar={k} size={48} />
             </button>
           ))}

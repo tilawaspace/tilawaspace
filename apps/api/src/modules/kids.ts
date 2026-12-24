@@ -44,6 +44,7 @@ const childSchema = z.object({
   birthYear: z.number().int().min(thisYear() - 17, "Kids section is for children under 18").max(thisYear()).nullable().optional(),
   gender: z.enum(["MALE", "FEMALE"]).nullable().optional(),
   avatar: z.enum(AVATARS).optional(),
+  photoUrl: z.string().url().max(500).nullable().optional(),
   goal: z.string().trim().max(200).nullable().optional(),
 });
 

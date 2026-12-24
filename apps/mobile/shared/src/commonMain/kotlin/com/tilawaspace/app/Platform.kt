@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.StateFlow
 /** Platform-specific pieces (Android / iOS). */
 expect fun shareText(text: String)
 
+expect fun shareAyahImage(text: String, surahNameAr: String, ayahNum: Int)
+
 expect fun openUrl(url: String)
 
 /** System back gesture/button (Android); no-op where the platform has none. */

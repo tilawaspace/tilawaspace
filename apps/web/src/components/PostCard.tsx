@@ -124,7 +124,7 @@ function PostCardImpl({ post, linkToDetail = true }: { post: Post; linkToDetail?
         </Link>
         {post.evaluationEnabled && (
           <Link className="act act-eval" to={`/p/${post.id}#evaluate`}>
-            <Star size={20} /> <span>{t("post.evaluate")}{(live?.evaluations ?? post.evaluationCount) ? ` (${fmtNum(live?.evaluations ?? post.evaluationCount)})` : ""}</span>
+            <Star size={20} weight={post.evaluatedByMe ? "fill" : "regular"} /> <span>{post.evaluatedByMe ? t("post.editEval") : t("post.evaluate")}{(live?.evaluations ?? post.evaluationCount) ? ` (${fmtNum(live?.evaluations ?? post.evaluationCount)})` : ""}</span>
           </Link>
         )}
         {sharing && <ShareSheet post={post} onClose={() => setSharing(false)} />}

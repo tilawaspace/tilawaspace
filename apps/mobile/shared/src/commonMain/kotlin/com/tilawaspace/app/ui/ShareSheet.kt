@@ -102,7 +102,7 @@ fun PostShareSheet(post: Post, onDismiss: () -> Unit) {
             }
             // Targets
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                ShareTarget(Brands.Whatsapp, Color(0xFF25D366), "WhatsApp") { openUrl("https://wa.me/?text=" + enc("$text\n$url")) }
+                ShareTarget(Brands.Whatsapp, Color(0xFF25D366), "WhatsApp") { openUrl("https://api.whatsapp.com/send?text=" + enc("$text\n$url")) }
                 ShareTarget(Brands.Telegram, Color(0xFF26A5E4), "Telegram") { openUrl("https://t.me/share/url?url=" + enc(url) + "&text=" + enc(text)) }
                 ShareTarget(Brands.Facebook, Color(0xFF0866FF), "Facebook") { openUrl("https://www.facebook.com/sharer/sharer.php?u=" + enc(url)) }
                 ShareTarget(Brands.X, Color(0xFF000000), "X") { openUrl("https://twitter.com/intent/tweet?url=" + enc(url) + "&text=" + enc(text.take(200))) }

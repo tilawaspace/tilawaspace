@@ -80,6 +80,8 @@ import com.tilawaspace.app.data.RECITERS
 import com.tilawaspace.app.data.SURAHS
 import com.tilawaspace.app.data.SurahText
 import com.tilawaspace.app.data.sharedAudio
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 /** Arabic-Indic digits for ayah numbers inside the mushaf text. */
 fun arabicDigits(n: Int): String = n.toString().map { if (it.isDigit()) '٠' + (it - '0') else it }.joinToString("")
@@ -208,6 +210,14 @@ fun SurahScreen(number: Int, startAyah: Int) {
         title = "",
         actions = {
             IconButton(onClick = { nav.push(Screen.Offline) }) { Icon(PhR.CloudArrowDown, t(Str("القرآن بدون إنترنت", "Quran offline"))) }
+            if (current != null) {
+                val shareScope = rememberCoroutineScope()
+                IconButton(onClick = { shareScope.launch {
+                    val c = current ?: return@launch; val s = SURAHS[c.surah - 1]; val a = if (c.basmala) 1 else c.ayah
+                    val txt = runCatching { QuranText.get(c.surah).ayahs.getOrNull(a - 1) }.getOrNull() ?: return@launch
+                    com.tilawaspace.app.shareText("$txt\n\nسورة ${s.nameAr} — الآية ${arabicDigits(a)}\nTilawaSpace")
+                } }) { Icon(PhR.Export, if (ar) "مشاركة الآية" else "Share ayah") }
+            }
             IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(16); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassMinus, t(T.fontSize)) }
             IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(40); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassPlus, t(T.fontSize)) }
             Box {

@@ -8,6 +8,9 @@ import androidx.compose.ui.draw.clip
 import com.tilawaspace.shared.res.*
 import com.tilawaspace.app.data.unlinkTeacher
 import com.tilawaspace.app.data.updateChild
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import com.tilawaspace.app.data.mediaUrl
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.runtime.collectAsState
 import com.tilawaspace.app.data.childOverview
@@ -123,8 +126,13 @@ private fun kidDrawable(avatar: String?): org.jetbrains.compose.resources.Drawab
 }
 
 @Composable
-fun KidAvatar(avatar: String?, size: androidx.compose.ui.unit.Dp) =
-    androidx.compose.foundation.Image(org.jetbrains.compose.resources.painterResource(kidDrawable(avatar)), null, Modifier.size(size).clip(CircleShape))
+fun KidAvatar(avatar: String?, size: androidx.compose.ui.unit.Dp, photoUrl: String? = null) {
+    if (photoUrl != null) {
+        AsyncImage(mediaUrl(photoUrl), null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
+    } else {
+        androidx.compose.foundation.Image(org.jetbrains.compose.resources.painterResource(kidDrawable(avatar)), null, Modifier.size(size).clip(CircleShape))
+    }
+}
 
 private val KidBg = Color(0xFFFFF8E7)
 /** Soft colours for the game cards (one each, in turn). */
@@ -176,7 +184,7 @@ fun KidsScreen() {
                                 val children = kids.data.orEmpty()
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     children.take(3).forEach { c ->
-                                        Button(onClick = { scope.launch { runCatching { AppState.api.respondGuardian(inv.id, true, c.id) }; invites.reload(); kids.reload() } }) { KidAvatar(c.avatar, 22.dp); Spacer(Modifier.width(6.dp)); Text(c.name) }
+                                        Button(onClick = { scope.launch { runCatching { AppState.api.respondGuardian(inv.id, true, c.id) }; invites.reload(); kids.reload() } }) { KidAvatar(c.avatar, 22.dp, c.photoUrl); Spacer(Modifier.width(6.dp)); Text(c.name) }
                                     }
                                     OutlinedButton(onClick = { scope.launch { runCatching { AppState.api.respondGuardian(inv.id, false, null) }; invites.reload() } }) { Text(t(T3.decline)) }
                                 }
@@ -195,7 +203,7 @@ fun KidsScreen() {
                         Card(Modifier.tvClickable(RoundedCornerShape(16.dp), zoom = 1.02f) { nav.push(Screen.Child(c.id)) }) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    KidAvatar(c.avatar, 52.dp)
+                                    KidAvatar(c.avatar, 52.dp, c.photoUrl)
                                     Column(Modifier.weight(1f)) {
                                         Text(c.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                         c.age?.let { Text("$it", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall) }
@@ -224,7 +232,10 @@ private fun AddChildDialog(onDismiss: () -> Unit, initial: Child? = null, onAdde
     var gender by remember { mutableStateOf(initial?.gender) }
     var avatar by remember { mutableStateOf(initial?.avatar ?: "star") }
     var goal by remember { mutableStateOf(initial?.goal ?: "") }
+    var photoUrl by remember { mutableStateOf(initial?.photoUrl) }
+    var uploading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val pickPhoto = rememberImageUpload(onUploaded = { photoUrl = it }, onError = { error = it }, onBusy = { uploading = it })
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial != null) t(T5.edit) else t(T3.addChild)) },
@@ -237,13 +248,25 @@ private fun AddChildDialog(onDismiss: () -> Unit, initial: Child? = null, onAdde
                     FilterChip(gender == "FEMALE", { gender = "FEMALE" }, label = { Text(t(T3.girl)) })
                 }
                 OutlinedTextField(goal, { goal = it.take(200) }, label = { Text(if (isAr()) "هدف الحفظ (اختياري)" else "Memorization goal (optional)") }, modifier = Modifier.fillMaxWidth())
+                // Custom photo upload
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(56.dp).clip(CircleShape).border(2.dp, Tilawa.colors.border, CircleShape).clickable { pickPhoto() }, contentAlignment = Alignment.Center) {
+                        if (photoUrl != null) AsyncImage(photoUrl, null, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                        else Icon(PhR.Camera, if (isAr()) "صورة" else "Photo", tint = Tilawa.colors.muted)
+                    }
+                    Column {
+                        Text(if (isAr()) "صورة مخصصة" else "Custom photo", style = MaterialTheme.typography.bodyMedium, color = Tilawa.colors.text)
+                        if (uploading) Text(if (isAr()) "جارٍ الرفع..." else "Uploading...", style = MaterialTheme.typography.bodySmall, color = Tilawa.colors.muted)
+                        else if (photoUrl != null) Text(if (isAr()) "اضغط للتغيير" else "Tap to change", style = MaterialTheme.typography.bodySmall, color = Tilawa.colors.muted)
+                    }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     KID_AVATARS.forEach { k ->
-                        val on = (KID_LEGACY[avatar] ?: avatar) == k
+                        val on = (KID_LEGACY[avatar] ?: avatar) == k && photoUrl == null
                         Box(
                             Modifier.size(50.dp).clip(CircleShape)
                                 .border(if (on) 3.dp else 0.dp, if (on) Tilawa.colors.brand else Color.Transparent, CircleShape)
-                                .clickable { avatar = k }.padding(if (on) 4.dp else 1.dp),
+                                .clickable { avatar = k; photoUrl = null }.padding(if (on) 4.dp else 1.dp),
                             contentAlignment = Alignment.Center,
                         ) { KidAvatar(k, 44.dp) }
                     }
@@ -252,11 +275,11 @@ private fun AddChildDialog(onDismiss: () -> Unit, initial: Child? = null, onAdde
             }
         },
         confirmButton = {
-            Button(enabled = name.isNotBlank(), onClick = {
+            Button(enabled = name.isNotBlank() && !uploading, onClick = {
                 scope.launch {
                     runCatching {
-                        if (initial != null) AppState.api.updateChild(initial.id, name.trim(), year.toIntOrNull(), gender, avatar, goal)
-                        else AppState.api.addChild(name.trim(), year.toIntOrNull(), gender, avatar).let { c -> if (goal.isNotBlank()) AppState.api.updateChild(c.id, c.name, c.birthYear, c.gender, avatar, goal) else c }
+                        if (initial != null) AppState.api.updateChild(initial.id, name.trim(), year.toIntOrNull(), gender, avatar, goal, photoUrl)
+                        else AppState.api.addChild(name.trim(), year.toIntOrNull(), gender, avatar).let { c -> if (goal.isNotBlank() || photoUrl != null) AppState.api.updateChild(c.id, c.name, c.birthYear, c.gender, avatar, goal, photoUrl) else c }
                     }.onSuccess(onAdded).onFailure { error = it.userMessage() }
                 }
             }) { Text(t(T.save)) }
@@ -293,7 +316,7 @@ fun ChildScreen(id: String) {
                 item {
                     Surface(color = Tilawa.colors.surface, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            KidAvatar(c.avatar, 72.dp)
+                            KidAvatar(c.avatar, 72.dp, c.photoUrl)
                             Text(c.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = Tilawa.colors.text)
                             c.goal?.takeIf { it.isNotBlank() }?.let { Text("🎯 $it", color = Tilawa.colors.muted, textAlign = TextAlign.Center) }
                             env.rewards?.let { RewardsRow(it) }
@@ -465,7 +488,7 @@ fun KidsModeScreen(childId: String) {
                     Surface(color = Color.White, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                KidAvatar(env.child.avatar, 34.dp); Spacer(Modifier.width(8.dp))
+                                KidAvatar(env.child.avatar, 34.dp, env.child.photoUrl); Spacer(Modifier.width(8.dp))
                                 Text(env.child.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00))
                             }
                             env.rewards?.let { RewardsRow(it) }
@@ -885,7 +908,7 @@ internal fun KidsListen() {
             items((listOf(1) + (114 downTo 67)).map { SURAHS[it - 1] }) { s ->
                 Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(20.dp), zoom = 1.02f) { surah = s.number }) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        androidx.compose.material3.Icon(PhF.Play, null, tint = Color(0xFF0F6F52), modifier = Modifier.size(26.dp))
+                        androidx.compose.material3.Icon(PhF.Play, null, tint = Color(0xFFE8B23A), modifier = Modifier.size(26.dp))
                         Text(if (ar) "سورة ${s.nameAr}" else s.nameTranslit, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2C00), fontFamily = if (ar) quranFont() else null, modifier = Modifier.weight(1f))
                         Text(if (ar) "${arabicDigits(s.ayahs)} آيات" else "${s.ayahs} ayahs", color = Color(0xFF8A5A00), fontSize = 14.sp)
                     }
@@ -903,8 +926,11 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
     val st by com.tilawaspace.app.data.KidsQuran.state.collectAsState()
     var from by remember { mutableIntStateOf(1) }
     var to by remember { mutableIntStateOf(info.ayahs) }
-    var ayahRepeat by remember { mutableIntStateOf(1) }
+    val voiceId = com.tilawaspace.app.data.KidsQuran.voiceFor(com.tilawaspace.app.data.KidsQuran.voice, n).id
+    val minRepeat = if (voiceId == "muaiqly_teach") 3 else 1
+    var ayahRepeat by remember(minRepeat) { mutableIntStateOf(minRepeat) }
     var rangeRepeat by remember { mutableIntStateOf(1) }
+    val showPauseToggle = voiceId != "husary_muallim"
     var pause by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(n) { text = runCatching { com.tilawaspace.app.data.QuranText.get(n).ayahs }.getOrDefault(emptyList()) }
@@ -1008,9 +1034,9 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                             KidStepper(if (ar) "من آية" else "From ayah", from, 1, to, ar, Modifier.weight(1f)) { from = it; changed() }
                             KidStepper(if (ar) "إلى آية" else "To ayah", to, from, info.ayahs, ar, Modifier.weight(1f)) { to = it; changed() }
                         }
-                        KidChoices(if (ar) "تكرار كل آية" else "Repeat each ayah", listOf(1, 2, 3, 5), ayahRepeat, ar) { ayahRepeat = it; changed() }
+                        KidChoices(if (ar) "تكرار كل آية" else "Repeat each ayah", listOf(minRepeat, minRepeat.coerceAtLeast(2), 3, 5, 6).distinct().sorted(), ayahRepeat, ar) { ayahRepeat = it.coerceAtLeast(minRepeat); changed() }
                         KidChoices(if (ar) "تكرار المقطع كله" else "Repeat the whole part", listOf(1, 2, 3, 0), rangeRepeat, ar) { rangeRepeat = it; changed() }
-                        Row(Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(16.dp), zoom = 1.02f) { pause = !pause; com.tilawaspace.app.data.KidsQuran.setPause(pause) }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (showPauseToggle) Row(Modifier.fillMaxWidth().tvClickable(RoundedCornerShape(16.dp), zoom = 1.02f) { pause = !pause; com.tilawaspace.app.data.KidsQuran.setPause(pause) }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(if (ar) "🎤 مهلة للترديد" else "🎤 Time to repeat", fontWeight = FontWeight.Bold, color = brown)
                                 Text(if (ar) "سكوت بعد كل آية بطولها ليردّدها الطفل" else "A pause after each ayah, as long as it, for the child to repeat", fontSize = 13.sp, color = gold)
@@ -1021,7 +1047,7 @@ private fun KidsTeacher(n: Int, onBack: () -> Unit) {
                                 // Kids mode keeps its own light palette in dark mode too, so the switch has fixed, clear colours.
                                 colors = androidx.compose.material3.SwitchDefaults.colors(
                                     checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1F8A74), checkedBorderColor = Color(0xFF1F8A74),
-                                    uncheckedThumbColor = Color(0xFF8A5A00), uncheckedTrackColor = Color(0xFFFFF1C9), uncheckedBorderColor = Color(0xFFC99A2E),
+                                    uncheckedThumbColor = Color.White, uncheckedTrackColor = Color(0xFFCCCCCC), uncheckedBorderColor = Color(0xFFB0B0B0),
                                 ),
                             )
                         }

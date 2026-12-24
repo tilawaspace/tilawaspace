@@ -103,6 +103,7 @@ export interface Post {
   evaluationCount: number;
   likedByMe: boolean;
   bookmarkedByMe: boolean;
+  evaluatedByMe?: boolean;
   createdAt: string;
   /** Set on COMPETITION posts. */
   competition?: Competition | null;

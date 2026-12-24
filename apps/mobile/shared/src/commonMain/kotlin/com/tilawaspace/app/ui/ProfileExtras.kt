@@ -161,7 +161,10 @@ fun EvaluationsSection(post: Post) {
                     }
                 }
             }
-            if (me?.id != post.author.id) Button(onClick = { if (me == null) nav.push(Screen.Login) else open = true }, modifier = Modifier.fillMaxWidth()) { Text(t(T3.yourEvaluation)) }
+            if (me?.id != post.author.id) {
+                val alreadyRated = data?.evaluations?.any { it.evaluator.id == me?.id } == true
+                Button(onClick = { if (me == null) nav.push(Screen.Login) else open = true }, modifier = Modifier.fillMaxWidth()) { Text(t(if (alreadyRated) T3.editEvaluation else T3.yourEvaluation)) }
+            }
         }
     }
     if (open) {

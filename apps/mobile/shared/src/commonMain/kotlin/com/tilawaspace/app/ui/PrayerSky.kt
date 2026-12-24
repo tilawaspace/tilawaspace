@@ -66,6 +66,9 @@ fun PrayerSkyCard(prayer: String, modifier: Modifier = Modifier, content: @Compo
             val c = Offset(size.width * (if (ltr) 1f - sky.x else sky.x), size.height * sky.y)
             val r = 26.dp.toPx()
             drawCircle(Brush.radialGradient(listOf(sky.glow.copy(alpha = 0.55f), Color.Transparent), center = c, radius = r * 3.2f), radius = r * 3.2f, center = c)
+            if (sky.moon) {
+                drawCircle(Brush.radialGradient(listOf(Color(0x33F5F0D8), Color.Transparent), center = c, radius = r * 4.5f), radius = r * 4.5f, center = c)
+            }
             drawCircle(sky.body, radius = r, center = c)
             if (sky.moon) {
                 drawCircle(

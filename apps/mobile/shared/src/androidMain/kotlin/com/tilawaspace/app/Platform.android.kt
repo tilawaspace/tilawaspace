@@ -80,6 +80,43 @@ actual fun shareText(text: String) {
     AndroidPlatform.context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
+actual fun shareAyahImage(text: String, surahNameAr: String, ayahNum: Int) {
+    val ctx = AndroidPlatform.context
+    val w = 1200; val h = 630
+    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    val grad = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF0A3D2E.toInt(), 0xFF0F5F4A.toInt(), 0xFF0A3D2E.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
+    val bg = android.graphics.Paint().apply { shader = grad }
+    c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bg)
+    val gold = android.graphics.Paint().apply { color = 0xFFC9A24A.toInt(); style = android.graphics.Paint.Style.STROKE; strokeWidth = 4f; isAntiAlias = true }
+    c.drawRect(24f, 24f, (w - 24).toFloat(), (h - 24).toFloat(), gold)
+    c.drawRect(32f, 32f, (w - 32).toFloat(), (h - 32).toFloat(), gold)
+    val bismillah = android.graphics.Paint().apply { color = 0xFFC9A24A.toInt(); textSize = 28f; textAlign = android.graphics.Paint.Align.CENTER; isAntiAlias = true; typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL) }
+    c.drawText("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ", w / 2f, 80f, bismillah)
+    val ayahPaint = android.graphics.Paint().apply { color = 0xFFFFFFFF.toInt(); textSize = 42f; textAlign = android.graphics.Paint.Align.CENTER; isAntiAlias = true; typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL) }
+    val lines = mutableListOf<String>()
+    val words = text.split(" ")
+    var line = ""
+    for (word in words) {
+        val test = if (line.isEmpty()) word else "$line $word"
+        if (ayahPaint.measureText(test) > w - 120) { lines.add(line); line = word } else line = test
+    }
+    if (line.isNotEmpty()) lines.add(line)
+    val lineH = 56f
+    val startY = (h / 2f) - (lines.size * lineH / 2f) + 20f
+    for ((i, l) in lines.withIndex()) c.drawText(l, w / 2f, startY + i * lineH, ayahPaint)
+    val info = android.graphics.Paint().apply { color = 0xFFC9A24A.toInt(); textSize = 24f; textAlign = android.graphics.Paint.Align.CENTER; isAntiAlias = true }
+    c.drawText("سورة $surahNameAr — الآية ${com.tilawaspace.app.data.arabicDigits(ayahNum)}", w / 2f, (h - 60).toFloat(), info)
+    val mark = android.graphics.Paint().apply { color = 0x66FFFFFF.toInt(); textSize = 18f; textAlign = android.graphics.Paint.Align.CENTER; isAntiAlias = true }
+    c.drawText("TilawaSpace", w / 2f, (h - 36).toFloat(), mark)
+    val file = java.io.File(ctx.cacheDir, "ayah_share.png")
+    file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    bmp.recycle()
+    val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+    val send = Intent(Intent.ACTION_SEND).apply { type = "image/png"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK) }
+    ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
 actual fun openUrl(url: String) {
     runCatching { AndroidPlatform.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

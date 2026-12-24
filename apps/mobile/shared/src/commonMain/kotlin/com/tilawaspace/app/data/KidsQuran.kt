@@ -35,7 +35,6 @@ object KidsQuran {
         Voice("minshawi_kids", "المنشاوي مع الأطفال", "Al-Minshawi with children", "الشيخ يقرأ والأطفال يردّدون خلفه", "The sheikh reads, children repeat after him", folder = "Minshawy_Teacher_128kbps"),
         Voice("azazi_kids", "الحسيني العزازي مع الأطفال", "Al-Husayni Al-Azazi with children", "صوت عالٍ واضح، والأطفال يردّدون خلفه (من المجادلة إلى الناس)", "Loud, clear voice, children repeat after him (Al-Mujadila to An-Nas)", server = "azazi-kids", surahs = (58..114).toSet()),
         Voice("husary_muallim", "الحصري — المصحف المعلّم", "Al-Husary — teaching mushaf", "قراءة متأنية مع مهلة للترديد", "Slow reading with time to repeat", folder = "Husary_Muallim_128kbps"),
-        Voice("swaid_teach", "أيمن سويد — المصحف المعلّم", "Ayman Swaid — teaching mushaf", "تعليم واضح بأحكام التجويد، القرآن كاملًا", "Clear teaching with tajweed, the whole Quran", server = "swaid-teach"),
         Voice("muaiqly_teach", "ماهر المعيقلي — المصحف المعلّم", "Maher Al-Muaiqly — teaching mushaf", "الفاتحة وجزء عمّ (من النبأ إلى الناس)", "Al-Fatihah and Juz' Amma (An-Naba to An-Nas)", server = "muaiqly-teach", surahs = setOf(1) + (78..114)),
     )
 

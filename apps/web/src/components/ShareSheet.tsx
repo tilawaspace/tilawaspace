@@ -60,7 +60,7 @@ export function ShareSheet({ post, onClose }: { post: Post; onClose: () => void 
 
   const brand = (icon: SimpleIcon, label: string, href: string) => ({ key: label, label, color: `#${icon.hex}`, icon: <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden><path d={icon.path} fill="#fff" /></svg>, run: () => open(href) });
   const targets: Array<{ key: string; label: string; color: string; icon: ReactNode; run: () => void }> = [
-    brand(siWhatsapp, "WhatsApp", `https://wa.me/?text=${enc(`${text}\n${url}`)}`),
+    brand(siWhatsapp, "WhatsApp", `https://api.whatsapp.com/send?text=${enc(`${text}\n${url}`)}`),
     brand(siTelegram, "Telegram", `https://t.me/share/url?url=${enc(url)}&text=${enc(text)}`),
     brand(siFacebook, "Facebook", `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`),
     ...(/Android|iPhone|iPad/i.test(navigator.userAgent) ? [brand(siMessenger, "Messenger", `fb-messenger://share/?link=${enc(url)}`)] : []),

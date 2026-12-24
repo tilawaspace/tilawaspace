@@ -176,7 +176,7 @@ class AdhanService : Service() {
         runCatching {
             mp.setAudioAttributes(attrs)
             mp.setDataSource(this, uri)
-            mp.setOnPreparedListener { if (player === mp) { started = true; it.start() } }
+            mp.setOnPreparedListener { if (player === mp) { started = true; it.seekTo(0); it.start() } }
             mp.setOnCompletionListener { if (player === mp) stopSelf() }
             mp.setOnErrorListener { _, _, _ -> next(); true }
             mp.prepareAsync()

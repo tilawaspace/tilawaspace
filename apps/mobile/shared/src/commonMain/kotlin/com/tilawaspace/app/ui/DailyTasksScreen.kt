@@ -338,9 +338,10 @@ private fun WeekStrip(today: LocalDate, selected: LocalDate, ar: Boolean, versio
             ) {
                 Text(shortDay(d.dayOfWeek, ar), fontSize = 11.sp, color = if (sel) c.brand else c.muted, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
                 Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                    val trackColor = c.muted.copy(alpha = 0.22f)
                     Canvas(Modifier.fillMaxSize()) {
                         val sw = 3.5.dp.toPx()
-                        drawArc(c.border, 0f, 360f, false, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), style = Stroke(sw))
+                        drawArc(trackColor, 0f, 360f, false, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), style = Stroke(sw))
                         if (r > 0f) drawArc(c.brand, -90f, 360f * r, false, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), style = Stroke(sw, cap = StrokeCap.Round))
                     }
                     Text("${d.dayOfMonth}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (r >= 1f) c.brand else c.text)
@@ -463,9 +464,10 @@ fun DailyTasksCard() {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                 val r = if (list.isEmpty()) 0f else done.toFloat() / list.size
+                val trackColor = c.muted.copy(alpha = 0.22f)
                 Canvas(Modifier.fillMaxSize()) {
                     val sw = 5.dp.toPx()
-                    drawArc(c.border, 0f, 360f, false, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), style = Stroke(sw))
+                    drawArc(trackColor, 0f, 360f, false, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), style = Stroke(sw))
                     drawArc(c.brand, -90f, 360f * r, false, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), style = Stroke(sw, cap = StrokeCap.Round))
                 }
                 Text("$done/${list.size}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = c.brand)

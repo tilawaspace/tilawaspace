@@ -195,7 +195,7 @@ fun ProfileMenu(userId: String, username: String) {
     if (reporting) ReportDialog("USER", userId) { reporting = false }
     if (confirmBlock) AlertDialog(
         onDismissRequest = { confirmBlock = false },
-        title = { Text("${t(T5.block)} @$username") },
+        title = { Text("${t(T5.block)} \u2066@$username\u2069") },
         text = { Text(t(T5.blocked)) },
         confirmButton = { TextButton(onClick = { confirmBlock = false; scope.launch { runCatching { AppState.api.block(userId, true) }.onSuccess { nav.pop() } } }) { Text(t(T5.block), color = Tilawa.colors.danger) } },
         dismissButton = { TextButton(onClick = { confirmBlock = false }) { Text(t(T.cancel)) } },
@@ -296,7 +296,7 @@ fun UserRow(u: UserSummary, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(u.displayName, fontWeight = FontWeight.SemiBold); if (u.isVerified) VerifiedBadge()
             }
-            Text("@${u.username}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+            Text("\u2066@${u.username}\u2069", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (u.isTeacher) Chip(t(T.teacher), gold = true)
     }

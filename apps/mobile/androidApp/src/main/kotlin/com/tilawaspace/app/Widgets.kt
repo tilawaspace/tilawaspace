@@ -414,7 +414,7 @@ class PrayerSkyWidget : AppWidgetProvider() {
         v.setTextViewText(R.id.nextName, name)
         v.setTextViewText(R.id.nextTime, (if (ar) "الصلاة القادمة · " else "Next prayer · ") + "\u2066${next.local}\u2069")
         v.setViewVisibility(R.id.chip, View.VISIBLE)
-        v.setTextViewText(R.id.left, if (ar) "متبقي" else "Left")
+        v.setTextViewText(R.id.left, if (ar) "متبقي " else "Left ")
         v.setChronometerCountDown(R.id.countdown, true)
         v.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + (next.at - now), null, true)
         // Redraw at the prayer time (the next prayer's sky), exactly when allowed.

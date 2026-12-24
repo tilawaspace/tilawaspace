@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import {
-  CaretLeft, CaretRight, Pause, Play, SkipBack, SkipForward, Repeat, RepeatOnce, TextAa, Eye, EyeSlash, SpeakerHigh, WarningCircle, Crosshair, Translate, BookOpenText,
+  CaretLeft, CaretRight, Pause, Play, SkipBack, SkipForward, Repeat, RepeatOnce, TextAa, Eye, EyeSlash, SpeakerHigh, WarningCircle, Crosshair, Translate, BookOpenText, Export,
 } from "@phosphor-icons/react";
 import "@fontsource/amiri-quran/400.css";
 import { useI18n } from "../lib/i18n";
@@ -315,7 +315,7 @@ export function QuranReaderPage() {
     if (!trk) return;
     plays.current += 1;
     const up = upcoming(trk);
-    if (!up) { setPlaying(false); track.current = null; return; }
+    if (!up) { setWithin(0); setPlaying(false); track.current = null; return; }
     const o = other();
     const ready = nextTrack.current;
     if (o && ready && ready.ref.s === up.ref.s && ready.ref.a === up.ref.a && ready.basmala === up.basmala && o.getAttribute("src")) {
@@ -439,6 +439,77 @@ export function QuranReaderPage() {
     else if (current) document.getElementById(`ayah-${current.s}-${current.a}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
 
+  const shareAyahImage = useCallback(async () => {
+    if (!current || !surahs) return;
+    const st = textOf(current.s);
+    if (!st) return;
+    const ayahText = st.ayahs[current.a - 1];
+    const surahName = surahs[current.s - 1].nameAr;
+    const W = 1080, H = 1080;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d")!;
+    // Rich gradient background
+    const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.75);
+    g.addColorStop(0, "#0d4a38"); g.addColorStop(0.6, "#0a3d2e"); g.addColorStop(1, "#071f17");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // Subtle diamond pattern overlay
+    ctx.globalAlpha = 0.04;
+    for (let y = 0; y < H; y += 40) for (let x = 0; x < W; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x + 20, y); ctx.lineTo(x + 40, y + 20); ctx.lineTo(x + 20, y + 40); ctx.lineTo(x, y + 20); ctx.closePath(); ctx.fillStyle = "#d4ae52"; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Double gold border with corner decorations
+    ctx.strokeStyle = "#d4ae5255"; ctx.lineWidth = 1.5;
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+    ctx.strokeStyle = "#d4ae5233"; ctx.lineWidth = 1;
+    ctx.strokeRect(38, 38, W - 76, H - 76);
+    const corner = (cx: number, cy: number) => { ctx.fillStyle = "#d4ae5244"; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill(); };
+    corner(38, 38); corner(W - 38, 38); corner(38, H - 38); corner(W - 38, H - 38);
+    // Gold decorative line at top
+    ctx.strokeStyle = "#d4ae5266"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W * 0.25, 100); ctx.lineTo(W * 0.75, 100); ctx.stroke();
+    ctx.fillStyle = "#d4ae52"; ctx.beginPath(); ctx.arc(W / 2, 100, 4, 0, Math.PI * 2); ctx.fill();
+    // Bismillah
+    ctx.fillStyle = "#d4ae52"; ctx.font = "bold 28px 'Amiri Quran', serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+    ctx.fillText("﷽", W / 2, 140);
+    // Ayah text — wrap lines
+    const fontSize = ayahText.length > 200 ? 32 : ayahText.length > 100 ? 38 : 44;
+    ctx.fillStyle = "#ffffff"; ctx.font = `${fontSize}px 'Amiri Quran', 'Traditional Arabic', serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl";
+    const words = ayahText.split(" ");
+    const lines: string[] = []; let line = "";
+    for (const w of words) {
+      const test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > W - 140) { lines.push(line); line = w; } else line = test;
+    }
+    if (line) lines.push(line);
+    const lh = fontSize * 1.65, maxLines = Math.floor((H - 340) / lh);
+    const visLines = lines.slice(0, maxLines);
+    if (lines.length > maxLines) visLines[maxLines - 1] += " ...";
+    const totalH = visLines.length * lh;
+    const startY = (H - totalH) / 2 + 20;
+    for (let i = 0; i < visLines.length; i++) ctx.fillText(visLines[i], W / 2, startY + i * lh);
+    // Ayah end marker
+    ctx.fillStyle = "#d4ae52"; ctx.font = `${fontSize}px 'Amiri Quran', serif`;
+    ctx.fillText(`﴿${arabicDigits(current.a)}﴾`, W / 2, startY + visLines.length * lh + 10);
+    // Gold decorative line at bottom
+    ctx.strokeStyle = "#d4ae5266"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(W * 0.25, H - 130); ctx.lineTo(W * 0.75, H - 130); ctx.stroke();
+    ctx.fillStyle = "#d4ae52"; ctx.beginPath(); ctx.arc(W / 2, H - 130, 4, 0, Math.PI * 2); ctx.fill();
+    // Surah reference
+    ctx.fillStyle = "#d4ae52"; ctx.font = "bold 24px 'Amiri Quran', serif"; ctx.direction = "rtl";
+    ctx.fillText(`سورة ${surahName}`, W / 2, H - 95);
+    // Branding
+    ctx.fillStyle = "#ffffff66"; ctx.font = "16px sans-serif"; ctx.direction = "ltr";
+    ctx.fillText("TilawaSpace - مجتمع تلاوة", W / 2, H - 55);
+    c.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], `ayah-${current.s}-${current.a}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* cancelled */ } }
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); URL.revokeObjectURL(a.href); }
+    }, "image/png");
+  }, [current, surahs, textOf]);
+
   if (!meta || !surahs || !starts || segments.length === 0) return pagesQ.isError ? <div className="card"><p className="alert alert-error">{t("reader.loadError")}</p></div> : <Spinner kind="text" />;
   const loadingText = segments.some((sg) => !textOf(sg.s));
   const pageNav = (where: "top" | "bottom") => (
@@ -479,6 +550,9 @@ export function QuranReaderPage() {
           <button className={`btn-icon ${showTafsir ? "on" : ""}`} onClick={() => setShowTafsir(!showTafsir)} aria-pressed={showTafsir} title={lang === "ar" ? "التفسير الميسر" : "Tafsir (Arabic)"} aria-label={lang === "ar" ? "التفسير الميسر" : "Tafsir (Arabic)"}>
             <BookOpenText size={20} />
           </button>
+          {current && <button className="btn-icon" onClick={shareAyahImage} title={lang === "ar" ? "مشاركة الآية كصورة" : "Share ayah as image"} aria-label={lang === "ar" ? "مشاركة الآية كصورة" : "Share ayah as image"}>
+            <Export size={20} />
+          </button>}
         </div>
       </div>
       {memorize && <p className="alert alert-info small">{t("reader.memorizeHint")}</p>}

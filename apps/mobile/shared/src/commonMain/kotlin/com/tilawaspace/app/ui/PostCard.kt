@@ -254,7 +254,7 @@ fun PostCard(post: Post, openDetail: Boolean = true) {
                         if (post.author.isVerified) VerifiedBadge()
                         if (post.author.isTeacher) Chip(t(T.teacher), gold = true)
                     }
-                    Text("@${post.author.username} · ${timeAgo(post.createdAt, lang)}", color = c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    Text("\u2066@${post.author.username}\u2069 · ${timeAgo(post.createdAt, lang)}", color = c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 }
                 Chip(postTypeName(post.type), gold = post.type == "RECITATION")
                 PostMenu(post, content, onEdited = { content = it }, onDeleted = { deleted = true; if (!openDetail) nav.pop() })

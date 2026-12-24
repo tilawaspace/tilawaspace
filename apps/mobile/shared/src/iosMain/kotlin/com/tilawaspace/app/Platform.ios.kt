@@ -100,6 +100,10 @@ actual fun shareText(text: String) {
     topController()?.presentViewController(sheet, animated = true, completion = null)
 }
 
+actual fun shareAyahImage(text: String, surahNameAr: String, ayahNum: Int) {
+    shareText("$text\n\nسورة $surahNameAr — الآية ${com.tilawaspace.app.data.arabicDigits(ayahNum)}\nTilawaSpace")
+}
+
 actual fun openUrl(url: String) {
     val u = NSURL.URLWithString(url) ?: return
     UIApplication.sharedApplication.openURL(u, options = emptyMap<Any?, Any>(), completionHandler = null)

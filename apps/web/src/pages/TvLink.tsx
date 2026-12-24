@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle, Television } from "@phosphor-icons/react";
+import { CheckCircle, Television, ArrowSquareOut } from "@phosphor-icons/react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useI18n } from "../lib/i18n";
@@ -62,6 +62,11 @@ export function TvLinkPage() {
           </button>
         </form>
       )}
+      <div className="tv-try-link">
+        <Link to="/tv-app" className="btn btn-ghost">
+          <ArrowSquareOut size={18} /> {ar ? "جرّب نسخة التلفزيون" : "Try the TV version"}
+        </Link>
+      </div>
     </div>
   );
 }

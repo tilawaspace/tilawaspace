@@ -9,7 +9,7 @@ import { AdhanToggle } from "../components/Adhan";
 import { useI18n } from "../lib/i18n";
 import { LAST_READ_KEY, quranUrl, useSurahs } from "../lib/quran";
 import { DailyCard } from "./Home";
-import { PageHeader, Spinner } from "../components/ui";
+import { PageHeader } from "../components/ui";
 import { Select } from "../components/Select";
 
 interface City { id: string; nameAr: string; nameEn: string; tz: string }
@@ -58,14 +58,21 @@ function PrayerTimes() {
         </div>
       </div>
       {times.isLoading ? (
-        <div className="mt"><Spinner /></div>
+        <div className="prayer-skeleton">
+          <div className="skel-line w60" /><div className="skel-line w40" />
+          <div className="skel-card next-prayer" style={{ minHeight: 160 }}><div className="skel-line w50" /><div className="skel-line w30" /></div>
+          <div className="prayer-grid">
+            {Array.from({ length: 6 }, (_, i) => <div key={i} className="prayer"><span className="skel-circle" /><span className="skel-line w60" /><span className="skel-line w40" /></div>)}
+          </div>
+        </div>
       ) : times.data ? (
         <>
           <p className="muted">{times.data.hijri.formatted} · <span dir="ltr">{times.data.date}</span> · {tx("method", times.data.method)}</p>
           {next && <NextPrayerCard next={next} now={now} />}
           <div className="prayer-grid">
             {(Object.keys(times.data.times) as Array<keyof Times["times"]>).map((k) => (
-              <div key={k} className={`prayer ${next && !next.tomorrow && next.key === k ? "next" : ""} ${next?.current === k ? "current" : ""}`}>
+              <div key={k} className={`prayer ${next && !next.tomorrow && next.key === k ? "next" : ""} ${next?.current === k ? "current" : ""}`} data-prayer={k}>
+                <span className="prayer-icon" aria-hidden />
                 <span>{tx("prayer", k)}</span>
                 <strong dir="ltr">{times.data!.times[k].local}</strong>
                 {next && !next.tomorrow && next.key === k && <span className="small">{t("util.next")}</span>}

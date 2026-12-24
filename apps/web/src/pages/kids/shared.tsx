@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../../lib/api";
+import { api, mediaUrl } from "../../lib/api";
 import type { UserSummary } from "../../lib/types";
 import { KidAvatarArt } from "./KidAvatars";
 
@@ -8,11 +8,16 @@ export const BADGE_ICONS: Record<string, string> = {
 };
 
 export interface Rewards { totalStars: number; streak: number; gamesPlayed: number; memorized: number; badges: Array<{ id: string; earned: boolean }> }
-export interface Child { id: string; name: string; birthYear: number | null; age: number | null; gender: "MALE" | "FEMALE" | null; avatar: string; goal: string | null }
+export interface Child { id: string; name: string; birthYear: number | null; age: number | null; gender: "MALE" | "FEMALE" | null; avatar: string; photoUrl: string | null; goal: string | null }
 export interface ChildWithStats extends Child { rewards: Rewards; activeTeachers: number }
 
-export function ChildAvatar({ child, size = 56 }: { child: Pick<Child, "avatar">; size?: number }) {
-  return <span className="kid-avatar" style={{ width: size, height: size }} aria-hidden><KidAvatarArt avatar={child.avatar} size={size - 4} /></span>;
+export function ChildAvatar({ child, size = 56 }: { child: Pick<Child, "avatar" | "photoUrl">; size?: number }) {
+  const url = child.photoUrl ? mediaUrl(child.photoUrl) : null;
+  return (
+    <span className="kid-avatar" style={{ width: size, height: size }} aria-hidden>
+      {url ? <img src={url} alt="" className="kid-avatar-photo" style={{ width: size - 4, height: size - 4, borderRadius: "50%", objectFit: "cover" }} /> : <KidAvatarArt avatar={child.avatar} size={size - 4} />}
+    </span>
+  );
 }
 
 export function useChildren() {

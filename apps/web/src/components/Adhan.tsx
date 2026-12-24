@@ -120,6 +120,7 @@ export async function playAdhan(url?: string) {
   if (current === url && !a.paused) return; // already playing this one
   a.pause();
   a.src = url;
+  a.currentTime = 0;
   current = url;
   waiting = true; // until the first sound
   const abs = new URL(url, window.location.href).href;

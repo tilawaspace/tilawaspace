@@ -447,7 +447,7 @@ private fun PersonRow(p: CompetitionParticipant, actions: @Composable () -> Unit
             Avatar(p.user.displayName, p.user.avatarUrl, size = 40.dp)
             Column(Modifier.weight(1f)) {
                 Text(p.user.displayName, fontWeight = FontWeight.SemiBold)
-                Text("@${p.user.username}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                Text("\u2066@${p.user.username}\u2069", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                 p.message?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 // The details the organizer asked for.
                 p.info?.takeIf { it.isNotEmpty() }?.let { m ->
@@ -499,7 +499,7 @@ private fun ResultsEditor(comp: Competition, approved: List<CompetitionParticipa
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     approved.filter { it.user.id == r.userId || it.user.id !in used }.forEach { p ->
-                        Text(p.user.displayName + "  @${p.user.username}", Modifier.fillMaxWidth().clickable { rows[i] = r.copy(userId = p.user.id); picking = false }.padding(vertical = 10.dp))
+                        Text(p.user.displayName + "  \u2066@${p.user.username}\u2069", Modifier.fillMaxWidth().clickable { rows[i] = r.copy(userId = p.user.id); picking = false }.padding(vertical = 10.dp))
                     }
                 }
             },

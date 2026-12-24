@@ -60,7 +60,6 @@ val RECITERS = listOf(
     Reciter("bukhatir", "صلاح بو خاطر", "Salah Bukhatir", "Salaah_AbdulRahman_Bukhatir_128kbps", ""),
     Reciter("abdulkareem", "محمد عبد الكريم", "Muhammad Abdul Kareem", "Muhammad_AbdulKareem_128kbps", ""),
     Reciter("akram", "أكرم العلاقمي", "Akram Al-Alaqimy", "Akram_AlAlaqimy_128kbps", ""),
-    Reciter("sowaid", "أيمن سويد", "Ayman Sowaid", "Ayman_Sowaid_64kbps", ""),
     Reciter("tunaiji", "خليفة الطنيجي", "Khalifa Al-Tunaiji", "khalefa_al_tunaiji_64kbps", ""),
     Reciter("salamah", "ياسر سلامة", "Yaser Salamah", "Yaser_Salamah_128kbps", ""),
     Reciter("sahl", "سهل ياسين", "Sahl Yassin", "Sahl_Yassin_128kbps", ""),
@@ -182,7 +181,12 @@ object QuranPlayer {
             if (_current.value != ref || url != u) return@play
             if (!ok) { start(ref, source + 1); return@play }
             // The next ayah was prepared while this one played and has already started (no gap): just follow it.
-            upcoming(ref)?.let { start(it) } ?: run { _playing.value = false }
+            upcoming(ref)?.let { start(it) } ?: run {
+                _playing.value = false
+                // Reset to the beginning of the surah so progress shows 0, not stuck at the end.
+                _current.value = AyahRef(ref.surah, 1, basmala = opensWithBasmala(ref.surah, 1))
+                sharedAudio.seekTo(0)
+            }
         }
         prepareNext(ref)
     }

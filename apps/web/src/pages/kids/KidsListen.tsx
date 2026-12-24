@@ -27,7 +27,6 @@ export const KIDS_VOICES: KidsVoice[] = [
   { id: "minshawi_kids", ar: "المنشاوي مع الأطفال", en: "Al-Minshawi with children", hintAr: "الشيخ يقرأ والأطفال يردّدون خلفه", hintEn: "The sheikh reads, children repeat after him", folder: "Minshawy_Teacher_128kbps" },
   { id: "azazi_kids", ar: "الحسيني العزازي مع الأطفال", en: "Al-Husayni Al-Azazi with children", hintAr: "صوت عالٍ واضح، والأطفال يردّدون خلفه (من المجادلة إلى الناس)", hintEn: "Loud, clear voice, children repeat after him (Al-Mujadila to An-Nas)", server: "azazi-kids", surahs: (s) => s >= 58 },
   { id: "husary_muallim", ar: "الحصري — المصحف المعلّم", en: "Al-Husary — teaching mushaf", hintAr: "قراءة متأنية مع مهلة للترديد", hintEn: "Slow reading with time to repeat" },
-  { id: "swaid_teach", ar: "أيمن سويد — المصحف المعلّم", en: "Ayman Swaid — teaching mushaf", hintAr: "تعليم واضح بأحكام التجويد، القرآن كاملًا", hintEn: "Clear teaching with tajweed, the whole Quran", server: "swaid-teach" },
   { id: "muaiqly_teach", ar: "ماهر المعيقلي — المصحف المعلّم", en: "Maher Al-Muaiqly — teaching mushaf", hintAr: "الفاتحة وجزء عمّ (من النبأ إلى الناس)", hintEn: "Al-Fatihah and Juz' Amma (An-Naba to An-Nas)", server: "muaiqly-teach", surahs: (s) => s === 1 || s >= 78 },
 ];
 const HUSARY = KIDS_VOICES[2];
@@ -59,7 +58,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
   // and an optional pause after each ayah (as long as it) for the child to repeat.
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(total);
-  const [ayahRepeat, setAyahRepeat] = useState(1);
+  const [ayahRepeat, setAyahRepeat] = useState(() => chosen.id === "muaiqly_teach" ? 3 : 1);
   const [rangeRepeat, setRangeRepeat] = useState(1);
   const [pauseOn, setPauseOn] = useState(() => store.get(`${prefKey}.pause`) === "1");
   useEffect(() => { setFrom(1); setTo(total); }, [surah, total]);
@@ -387,7 +386,7 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
           {/* Who reads it (the chosen sheikh, or Al-Husary where he didn't record this surah). */}
           <p className="kt-voice"><KidIcon name="mic" size={22} /> {ar ? voice.ar : voice.en}{voice.id !== chosen.id && <small>{ar ? ` · هذه السورة غير مسجّلة بصوت ${chosen.ar}` : ` · not recorded by ${chosen.en}`}</small>}</p>
           <div className="kt-card kt-reader">
-            <Halaqa mode={yourTurn ? "kids" : playing ? phase : "idle"} />
+            <Halaqa mode={yourTurn ? "idle" : playing ? phase : "idle"} audioEls={[elA.current, elB.current]} />
             <p className="kt-ayah quran-font" dir="rtl" lang="ar">{line ?? "…"}</p>
             {status && <p className={`kt-status ${yourTurn ? "turn" : ""} ${failed ? "fail" : ""}`}>{status}</p>}
             <div className="kt-buttons">
@@ -401,15 +400,15 @@ export function KidsListen({ surahs, mine, childId, initialSurah = null }: { sur
               <Stepper title={ar ? "من آية" : "From ayah"} value={from} min={1} max={to} onChange={setFrom} />
               <Stepper title={ar ? "إلى آية" : "To ayah"} value={to} min={from} max={total} onChange={setTo} />
             </div>
-            <Choices title={ar ? "تكرار كل آية" : "Repeat each ayah"} values={AYAH_REPEATS} value={ayahRepeat} onPick={setAyahRepeat} />
+            <Choices title={ar ? "تكرار كل آية" : "Repeat each ayah"} values={voice.id === "muaiqly_teach" ? [3, 5, 6] : AYAH_REPEATS} value={ayahRepeat} onPick={setAyahRepeat} />
             <Choices title={ar ? "تكرار المقطع كله" : "Repeat the whole part"} values={RANGE_REPEATS} value={rangeRepeat} onPick={setRangeRepeat} />
-            <label className="kt-switch">
+            {voice.id !== "husary_muallim" && <label className="kt-switch">
               <span>
                 <strong className="kids-h-ico"><KidIcon name="mic" size={24} /> {ar ? "مهلة للترديد" : "Time to repeat"}</strong>
                 <small>{ar ? "سكوت بعد كل آية بطولها ليردّدها الطفل" : "A pause after each ayah, as long as it, for the child to repeat"}</small>
               </span>
               <input type="checkbox" role="switch" checked={pauseOn} onChange={(e) => switchPause(e.target.checked)} />
-            </label>
+            </label>}
           </div>
         </div>
       ) : (

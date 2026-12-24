@@ -189,7 +189,7 @@ fun SearchScreen() {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(u.displayName, fontWeight = FontWeight.SemiBold); if (u.isVerified) VerifiedBadge()
                                     }
-                                    Text("@${u.username}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                                    Text("\u2066@${u.username}\u2069", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                                 }
                                 if (u.isTeacher) Chip(t(T.teacher), gold = true)
                             }
@@ -372,7 +372,7 @@ fun OpportunityDetailScreen(id: String) {
                         Avatar(o.author.displayName, o.author.avatarUrl, size = 40.dp)
                         Column(Modifier.weight(1f)) {
                             Text(o.author.displayName, fontWeight = FontWeight.SemiBold)
-                            Text("@${o.author.username}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                            Text("\u2066@${o.author.username}\u2069", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

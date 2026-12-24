@@ -355,7 +355,7 @@ fun WsStudentScreen(id: String) {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(e.studentName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                            e.student?.let { Text("@${it.username}", color = Tilawa.colors.muted) }
+                            e.student?.let { Text("\u2066@${it.username}\u2069", color = Tilawa.colors.muted) }
                             e.memorizationTarget?.takeIf { it.isNotBlank() }?.let { Text("${t(T3.target)}: $it") }
                             e.guardianUser?.let { Text("👪 ${it.displayName} (${e.guardianStatus})", style = MaterialTheme.typography.bodySmall, color = Tilawa.colors.muted) }
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -654,7 +654,7 @@ fun LearningScreen() {
                                 Avatar(teacher?.displayName ?: "", teacher?.avatarUrl, size = 44.dp)
                                 Column(Modifier.weight(1f)) {
                                     Text(teacher?.displayName ?: "", fontWeight = FontWeight.SemiBold)
-                                    Text(if (e.status == "INVITED") t(T3.invitedYou) else (e.group?.name ?: "@${teacher?.username}"), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                                    Text(if (e.status == "INVITED") t(T3.invitedYou) else (e.group?.name ?: "\u2066@${teacher?.username}\u2069"), color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                             if (e.status == "INVITED") Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -863,6 +863,7 @@ model ChildProfile {
   birthYear   Int?
   gender      Gender?
   avatar      String       @default("star")
+  photoUrl    String?
   goal        String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt

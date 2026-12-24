@@ -271,7 +271,7 @@ fun ChatScreen(id: String) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Avatar(c.other.displayName, c.other.avatarUrl, size = 32.dp)
-                Text("@${c.other.username}", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
+                Text("\u2066@${c.other.username}\u2069", color = Tilawa.colors.muted, style = MaterialTheme.typography.bodySmall)
             }
             Box(Modifier.weight(1f)) {
                 when {

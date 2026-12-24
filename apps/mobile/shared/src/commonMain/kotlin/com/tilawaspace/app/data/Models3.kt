@@ -278,6 +278,7 @@ data class Child(
     val age: Int? = null,
     val gender: String? = null,
     val avatar: String? = null,
+    val photoUrl: String? = null,
     val goal: String? = null,
     val rewards: Rewards? = null,
     val activeTeachers: Int = 0,

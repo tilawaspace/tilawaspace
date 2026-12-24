@@ -124,6 +124,7 @@ object T3 {
     val noLessons = Str("لا توجد دروس", "No lessons")
     val evaluations = Str("تقييمات التلاوة", "Recitation evaluations")
     val yourEvaluation = Str("قيّم هذه التلاوة", "Evaluate this recitation")
+    val editEvaluation = Str("تعديل التقييم", "Edit evaluation")
     val community = Str("الأعضاء", "Members")
     val teachersEval = Str("المعلمون", "Teachers")
     val comment = Str("تعليق (اختياري)", "Comment (optional)")

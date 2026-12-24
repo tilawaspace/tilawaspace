@@ -42,12 +42,64 @@ function scene(): string {
 }
 
 /**
- * The waves move like a voice: syllable after syllable (4–6 a second), each a little louder or softer, with
- * short breaths between words — the inner ring first, the outer rings a moment later. (The loudness itself
- * isn't measured: routing the recitation through the browser's audio analyser would silence recordings served
- * by other sites and can mute playback on iPhones.)
+ * Detect silence from audio elements via Web Audio API AnalyserNode (same-origin audio only).
+ * Returns a ref whose `.current` is the RMS level (0–1), updated each animation frame.
+ * Falls back to null when the analyser can't be used (cross-origin, iOS, no AudioContext).
  */
-function useVoiceRhythm(ref: React.RefObject<HTMLDivElement | null>, active: boolean) {
+function useAudioLevel(audioEls: Array<HTMLAudioElement | null>) {
+  const level = useRef<number | null>(null);
+  const ctx = useRef<AudioContext | null>(null);
+  const analyser = useRef<AnalyserNode | null>(null);
+  const sources = useRef(new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>());
+  const merger = useRef<ChannelMergerNode | null>(null);
+  const buf = useRef<Uint8Array<ArrayBuffer> | null>(null);
+  const raf = useRef(0);
+
+  useEffect(() => {
+    const ios = /iP(hone|ad|od)/i.test(navigator.userAgent);
+    if (ios) return;
+    const els = audioEls.filter(Boolean) as HTMLAudioElement[];
+    if (!els.length) return;
+    try {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!ctx.current) {
+        ctx.current = new Ctx();
+        analyser.current = ctx.current.createAnalyser();
+        analyser.current.fftSize = 256;
+        analyser.current.smoothingTimeConstant = 0.3;
+        merger.current = ctx.current.createChannelMerger(els.length || 1);
+        merger.current.connect(analyser.current);
+        analyser.current.connect(ctx.current.destination);
+        buf.current = new Uint8Array(analyser.current.frequencyBinCount);
+      }
+      for (const el of els) {
+        if (!sources.current.has(el)) {
+          const src = ctx.current.createMediaElementSource(el);
+          src.connect(merger.current!);
+          sources.current.set(el, src);
+        }
+      }
+      const a = analyser.current!;
+      const b = buf.current!;
+      const tick = () => {
+        a.getByteTimeDomainData(b);
+        let sum = 0;
+        for (let i = 0; i < b.length; i++) { const v = (b[i] - 128) / 128; sum += v * v; }
+        const rms = Math.sqrt(sum / b.length);
+        level.current = rms > 0.01 ? Math.min(1, rms * 4) : 0;
+        raf.current = requestAnimationFrame(tick);
+      };
+      raf.current = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(raf.current);
+    } catch {
+      level.current = null;
+    }
+  }, [audioEls.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return level;
+}
+
+function useVoiceRhythm(ref: React.RefObject<HTMLDivElement | null>, active: boolean, audioLevel: React.RefObject<number | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !active || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
@@ -61,12 +113,14 @@ function useVoiceRhythm(ref: React.RefObject<HTMLDivElement | null>, active: boo
       if (rest > 0) rest -= dt;
       else {
         phase += dt * rate * Math.PI;
-        if (phase >= Math.PI) { // a new syllable: its own speed and strength, sometimes a breath first
+        if (phase >= Math.PI) {
           phase -= Math.PI; rate = 4 + Math.random() * 2.2; gain = 0.55 + Math.random() * 0.45;
           if (Math.random() < 0.12) rest = 0.12 + Math.random() * 0.25;
         }
       }
-      const a = rest > 0 ? 0.08 : Math.pow(Math.sin(phase), 0.6) * gain;
+      let a = rest > 0 ? 0.08 : Math.pow(Math.sin(phase), 0.6) * gain;
+      const realLevel = audioLevel.current;
+      if (realLevel !== null) a = realLevel < 0.05 ? a * 0.05 : a * Math.max(0.3, realLevel);
       hist.unshift(a); if (hist.length > 12) hist.pop();
       el.style.setProperty("--a1", a.toFixed(3));
       el.style.setProperty("--a2", (hist[4] ?? a).toFixed(3));
@@ -75,13 +129,14 @@ function useVoiceRhythm(ref: React.RefObject<HTMLDivElement | null>, active: boo
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [ref, active]);
+  }, [ref, active, audioLevel]);
 }
 
-export const Halaqa = memo(function Halaqa({ mode }: { mode: HalaqaMode }) {
+export const Halaqa = memo(function Halaqa({ mode, audioEls }: { mode: HalaqaMode; audioEls?: Array<HTMLAudioElement | null> }) {
   const svg = useMemo(scene, []);
   const box = useRef<HTMLDivElement>(null);
-  useVoiceRhythm(box, mode !== "idle");
+  const audioLevel = useAudioLevel(audioEls ?? []);
+  useVoiceRhythm(box, mode !== "idle", audioLevel);
   return (
     <div ref={box} className={`halaqa hq-${mode}`} aria-hidden>
       <svg viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{ __html: svg }} />

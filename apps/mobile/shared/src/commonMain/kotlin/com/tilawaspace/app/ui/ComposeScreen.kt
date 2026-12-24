@@ -200,7 +200,7 @@ fun ComposeScreen(onPublished: () -> Unit) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val cardFont = quranFont()
     val me = AppState.me.value
-    val brand = me?.let { "@${it.username} · tilawaspace.com" } ?: "tilawaspace.com"
+    val brand = me?.let { "\u2066@${it.username}\u2069 · tilawaspace.com" } ?: "tilawaspace.com"
     val canBeCard = attachment == null && !recording && !isRecitation && fitsCard(text)
     val useCard = asCard && canBeCard
     val canPublish = !busy && !recording && when {
@@ -293,23 +293,18 @@ fun ComposeScreen(onPublished: () -> Unit) {
                         IconButton(onClick = { previewPlayer.pause(); attachment = null; LocalFiles.delete("compose_preview") }, modifier = Modifier.size(36.dp)) { Icon(PhR.X, t(T.remove)) }
                     }
                 }
-                else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!isRecitation) {
-                        OutlinedButton(onClick = { pickImage.launch() }) {
-                            Icon(PhR.ImageSquare, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.attachPhoto))
+                else -> Surface(
+                    shape = RoundedCornerShape(14.dp), color = Tilawa.colors.surface2,
+                    modifier = Modifier.fillMaxWidth().border(1.dp, Tilawa.colors.border, RoundedCornerShape(14.dp)),
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        if (!isRecitation) {
+                            IconButton(onClick = { pickImage.launch() }) { Icon(PhR.ImageSquare, t(T.attachPhoto), tint = Tilawa.colors.brand, modifier = Modifier.size(22.dp)) }
+                            IconButton(onClick = { takePhoto() }) { Icon(PhR.Camera, if (ar) "كاميرا" else "Camera", tint = Tilawa.colors.brand, modifier = Modifier.size(22.dp)) }
                         }
-                        OutlinedButton(onClick = { takePhoto() }) {
-                            Icon(PhR.Camera, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(if (ar) "كاميرا" else "Camera")
-                        }
-                    }
-                    OutlinedButton(onClick = { pickVideo.launch() }) {
-                        Icon(PhR.VideoCamera, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(if (ar) "فيديو" else "Video")
-                    }
-                    OutlinedButton(onClick = { askMic() }) {
-                        Icon(PhR.Microphone, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.record))
-                    }
-                    OutlinedButton(onClick = { pickAudio.launch() }) {
-                        Icon(PhR.FileAudio, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(t(T.attachAudio))
+                        IconButton(onClick = { pickVideo.launch() }) { Icon(PhR.VideoCamera, if (ar) "فيديو" else "Video", tint = Tilawa.colors.brand, modifier = Modifier.size(22.dp)) }
+                        IconButton(onClick = { askMic() }) { Icon(PhR.Microphone, t(T.record), tint = Tilawa.colors.danger, modifier = Modifier.size(22.dp)) }
+                        IconButton(onClick = { pickAudio.launch() }) { Icon(PhR.FileAudio, t(T.attachAudio), tint = Tilawa.colors.brand, modifier = Modifier.size(22.dp)) }
                     }
                 }
             }

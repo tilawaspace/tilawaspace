@@ -49,7 +49,7 @@ export function Composer({ onPosted, defaultType = "TEXT" }: { onPosted?: (p: Po
   const preview = useRef<HTMLCanvasElement>(null);
   const canBeCard = !media && !recording && type !== "RECITATION" && fitsCard(content);
   const asCard = asImage && canBeCard;
-  const brand = user ? `@${user.username} · tilawaspace.com` : "tilawaspace.com";
+  const brand = user ? `\u200E@${user.username} · tilawaspace.com` : "tilawaspace.com";
   useEffect(() => {
     if (!asCard || !preview.current) return;
     const id = setTimeout(() => { if (preview.current) void drawTextCard(preview.current, content, cardTheme, brand); }, 120);
