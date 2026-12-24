@@ -62,7 +62,7 @@ function PrayerTimes() {
           <div className="skel-line w60" /><div className="skel-line w40" />
           <div className="skel-card next-prayer" style={{ minHeight: 160 }}><div className="skel-line w50" /><div className="skel-line w30" /></div>
           <div className="prayer-grid">
-            {Array.from({ length: 6 }, (_, i) => <div key={i} className="prayer"><span className="skel-circle" /><span className="skel-line w60" /><span className="skel-line w40" /></div>)}
+            {Array.from({ length: 6 }, (_, i) => <div key={i} className="prayer"><span className="skel-line w60" /><span className="skel-line w40" /></div>)}
           </div>
         </div>
       ) : times.data ? (
@@ -72,7 +72,6 @@ function PrayerTimes() {
           <div className="prayer-grid">
             {(Object.keys(times.data.times) as Array<keyof Times["times"]>).map((k) => (
               <div key={k} className={`prayer ${next && !next.tomorrow && next.key === k ? "next" : ""} ${next?.current === k ? "current" : ""}`} data-prayer={k}>
-                <span className="prayer-icon" aria-hidden />
                 <span>{tx("prayer", k)}</span>
                 <strong dir="ltr">{times.data!.times[k].local}</strong>
                 {next && !next.tomorrow && next.key === k && <span className="small">{t("util.next")}</span>}

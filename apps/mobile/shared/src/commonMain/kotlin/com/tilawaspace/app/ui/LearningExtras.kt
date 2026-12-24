@@ -1,13 +1,16 @@
 package com.tilawaspace.app.ui
 
 import com.tilawaspace.app.data.userMessage
+import com.tilawaspace.app.data.SITE
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -125,67 +128,21 @@ private val RECS = mapOf(
 
 @Composable
 fun CertificateCard(c: Certificate, onRevoke: (() -> Unit)? = null) {
-    val accent = when (c.type) {
-        "MEMORIZATION" -> Color(0xFF0F5F4A)
-        "ACHIEVEMENT" -> Color(0xFFC9A24A)
-        "COMMITMENT" -> Color(0xFF2B6280)
-        "LEVEL_COMPLETION" -> Color(0xFF6B3FA0)
-        "RECITATION_EXCELLENCE" -> Color(0xFF0A7C72)
-        "STUDENT_OF_MONTH" -> Color(0xFFC06014)
-        else -> Color(0xFFC9A24A)
-    }
+    val lang = if (isAr()) "ar" else "en"
+    val imgUrl = "${SITE}/api/v1/certificates/${c.refNumber}/image.png?lang=$lang"
     Surface(
-        shape = RoundedCornerShape(4.dp),
-        color = Color.White,
-        shadowElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth().aspectRatio(1.414f)
+        shape = RoundedCornerShape(6.dp),
+        shadowElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Box(Modifier.fillMaxSize().padding(8.dp)) {
-            Surface(
-                shape = RoundedCornerShape(0.dp),
-                color = Color.Transparent,
-                border = BorderStroke(2.dp, accent),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Column(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("TilawaSpace - مجتمع تلاوة", fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0F5F4A), letterSpacing = 1.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text(label(CERT_TYPES, c.type), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, color = accent)
-                    Box(Modifier.width(60.dp).height(1.dp).background(accent.copy(alpha = 0.4f)))
-                    Spacer(Modifier.height(4.dp))
-                    Text(if (isAr()) "مقدّمة إلى" else "PRESENTED TO", fontSize = 8.sp, color = Color(0xFF8A9690), letterSpacing = 1.sp)
-                    Spacer(Modifier.height(2.dp))
-                    Text(c.recipientName, color = Color(0xFF0F5F4A), fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
-                    Box(Modifier.width(100.dp).height(1.dp).background(accent.copy(alpha = 0.3f)))
-                    Spacer(Modifier.height(4.dp))
-                    Text(c.title, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = Color(0xFF2D4A3F))
-                    if (c.description.isNotBlank()) Text(c.description, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = Color(0xFF5A6E66), maxLines = 2)
-                    Spacer(Modifier.height(6.dp))
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE8E0D0)))
-                    Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        c.issuer?.let {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(if (isAr()) "صادرة من" else "ISSUED BY", fontSize = 7.sp, color = Color(0xFF8A9690), letterSpacing = 0.5.sp)
-                                Text(it.displayName, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1D2723))
-                            }
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(if (isAr()) "التاريخ" else "DATE", fontSize = 7.sp, color = Color(0xFF8A9690), letterSpacing = 0.5.sp)
-                            Text(localDate(c.issuedAt), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1D2723))
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(if (isAr()) "المرجع" else "REF", fontSize = 7.sp, color = Color(0xFF8A9690), letterSpacing = 0.5.sp)
-                            Text(c.refNumber, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1D2723))
-                        }
-                    }
-                    if (c.revoked) { Spacer(Modifier.height(4.dp)); Pill(t(T6.revoked), Tilawa.colors.danger, Color.White) }
-                }
-            }
+        Box(Modifier.fillMaxWidth().aspectRatio(1.414f), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(modifier = Modifier.size(32.dp), color = Tilawa.colors.brand, strokeWidth = 3.dp)
+            AsyncImage(
+                model = imgUrl,
+                contentDescription = c.title,
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)),
+                contentScale = ContentScale.Fit,
+            )
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {

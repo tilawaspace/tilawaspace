@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.LocationCity
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -66,7 +67,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Brush
 import com.tilawaspace.app.Compass
 import com.tilawaspace.app.PrayerAlarms
 import com.tilawaspace.app.data.AppState
@@ -85,19 +85,11 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
+import kotlin.time.Duration.Companion.days
 
 private val Deep = Color(0xFF0F5F4A)
 private val Gold = Color(0xFFE9C46A)
 
-private fun prayerIconBrush(name: String): Brush = when (name) {
-    "fajr" -> Brush.radialGradient(listOf(Color(0xFF7B6BA5), Color(0xFF2B2D6B)))
-    "sunrise" -> Brush.radialGradient(listOf(Color(0xFFFFD97A), Color(0xFFE8923A)))
-    "dhuhr" -> Brush.radialGradient(listOf(Color(0xFFFFF176), Color(0xFFE6A817)))
-    "asr" -> Brush.radialGradient(listOf(Color(0xFFFFCC80), Color(0xFFD48A2C)))
-    "maghrib" -> Brush.radialGradient(listOf(Color(0xFFFF8A65), Color(0xFFC62828)))
-    "isha" -> Brush.radialGradient(listOf(Color(0xFF5C6BC0), Color(0xFF1A237E)))
-    else -> Brush.radialGradient(listOf(Color(0xFFFFD97A), Color(0xFFE8923A)))
-}
 
 /** Qibla bearing from true north (great-circle direction to the Kaaba). */
 fun qiblaBearing(lat: Double, lng: Double): Double {
@@ -195,7 +187,11 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                     }
                     if (upcoming != null) {
                         val (name, pt) = upcoming
-                        val left = (Instant.parse(pt.iso) - now).inWholeSeconds.coerceAtLeast(0)
+                        val nextAt = Instant.parse(pt.iso)
+                        val left = (nextAt - now).inWholeSeconds.coerceAtLeast(0)
+                        val idx = Prayer.ALERT_NAMES.indexOf(name)
+                        val prevAt = if (idx > 0) tm.times[Prayer.ALERT_NAMES[idx - 1]]?.iso?.let { runCatching { Instant.parse(it) }.getOrNull() } else tm.times["isha"]?.iso?.let { runCatching { Instant.parse(it) }.getOrNull()?.minus(1.days) }
+                        val pct = if (prevAt != null) ((now - prevAt).inWholeSeconds.toFloat() / (nextAt - prevAt).inWholeSeconds.toFloat()).coerceIn(0f, 1f) else 0f
                         Spacer(Modifier.height(8.dp))
                         Text(
                             if (ar) Prayer.nameAr(name) else Prayer.nameEn(name), color = Color.White,
@@ -215,6 +211,13 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                                 )
                             }
                         }
+                        Spacer(Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { pct },
+                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                            color = Color(0xFFFFF3C4),
+                            trackColor = Color.White.copy(alpha = 0.2f),
+                        )
                     } else if (error) {
                         Spacer(Modifier.height(14.dp))
                         Text(t(T.loadError), color = Color.White, style = MaterialTheme.typography.bodyMedium.onSky())
@@ -235,7 +238,6 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Box(Modifier.size(18.dp).clip(CircleShape).background(prayerIconBrush(n)))
                             Text(
                                 if (ar) Prayer.nameAr(n) else Prayer.nameEn(n), Modifier.weight(1f),
                                 fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
