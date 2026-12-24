@@ -320,6 +320,7 @@ export function QuranReaderPage() {
     const ready = nextTrack.current;
     if (o && ready && ready.ref.s === up.ref.s && ready.ref.a === up.ref.a && ready.basmala === up.basmala && o.getAttribute("src")) {
       const switchTo = () => {
+        el.pause();
         activeB.current = !activeB.current;
         track.current = up;
         urlIndex.current = 0;
