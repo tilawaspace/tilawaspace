@@ -106,7 +106,7 @@ actual fun shareAyahImage(text: String, surahNameAr: String, ayahNum: Int) {
     val startY = (h / 2f) - (lines.size * lineH / 2f) + 20f
     for ((i, l) in lines.withIndex()) c.drawText(l, w / 2f, startY + i * lineH, ayahPaint)
     val info = android.graphics.Paint().apply { color = 0xFFC9A24A.toInt(); textSize = 24f; textAlign = android.graphics.Paint.Align.CENTER; isAntiAlias = true }
-    c.drawText("سورة $surahNameAr — الآية ${com.tilawaspace.app.data.arabicDigits(ayahNum)}", w / 2f, (h - 60).toFloat(), info)
+    c.drawText("سورة $surahNameAr — الآية ${com.tilawaspace.app.ui.arabicDigits(ayahNum)}", w / 2f, (h - 60).toFloat(), info)
     val mark = android.graphics.Paint().apply { color = 0x66FFFFFF.toInt(); textSize = 18f; textAlign = android.graphics.Paint.Align.CENTER; isAntiAlias = true }
     c.drawText("TilawaSpace", w / 2f, (h - 36).toFloat(), mark)
     val file = java.io.File(ctx.cacheDir, "ayah_share.png")

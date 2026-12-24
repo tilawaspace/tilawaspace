@@ -216,7 +216,7 @@ fun SurahScreen(number: Int, startAyah: Int) {
                     val c = current ?: return@launch; val s = SURAHS[c.surah - 1]; val a = if (c.basmala) 1 else c.ayah
                     val txt = runCatching { QuranText.get(c.surah).ayahs.getOrNull(a - 1) }.getOrNull() ?: return@launch
                     com.tilawaspace.app.shareAyahImage(txt, s.nameAr, a)
-                } }) { Icon(PhR.Export, if (ar) "مشاركة الآية كصورة" else "Share ayah as image") }
+                } }) { Icon(PhR.ShareFat, if (ar) "مشاركة الآية كصورة" else "Share ayah as image") }
             }
             IconButton(onClick = { fontSize = (fontSize - 2).coerceAtLeast(16); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassMinus, t(T.fontSize)) }
             IconButton(onClick = { fontSize = (fontSize + 2).coerceAtMost(40); AppState.setPref("quranFont", "$fontSize") }) { Icon(PhR.MagnifyingGlassPlus, t(T.fontSize)) }
