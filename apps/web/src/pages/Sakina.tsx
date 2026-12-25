@@ -29,16 +29,17 @@ interface SceneDef {
 }
 
 const SCENES: SceneDef[] = [
-  { id: "nightsky", nameAr: "سماء الليل", nameEn: "Night Sky" },
-  { id: "aurora", nameAr: "الشفق القطبي", nameEn: "Aurora" },
-  { id: "ocean", nameAr: "أعماق المحيط", nameEn: "Deep Ocean" },
-  { id: "desert", nameAr: "ليل الصحراء", nameEn: "Desert Night" },
-  { id: "galaxy", nameAr: "المجرّة", nameEn: "Galaxy" },
-  { id: "forest", nameAr: "الغابة المطيرة", nameEn: "Rain Forest" },
-  { id: "meteor", nameAr: "زخّة الشهب", nameEn: "Meteor Shower" },
-  { id: "golden", nameAr: "الفجر الذهبي", nameEn: "Golden Dawn" },
-  { id: "mist", nameAr: "جبال الضباب", nameEn: "Misty Mountains" },
-  { id: "garden", nameAr: "الجنّة", nameEn: "Celestial Garden" },
+  { id: "night", nameAr: "ليلة هادئة", nameEn: "Calm Night" },
+  { id: "forest", nameAr: "الغابة", nameEn: "Forest" },
+  { id: "ocean", nameAr: "البحر", nameEn: "Ocean" },
+  { id: "desert", nameAr: "الصحراء", nameEn: "Desert" },
+  { id: "mountains", nameAr: "الجبال", nameEn: "Mountains" },
+  { id: "rain", nameAr: "المطر", nameEn: "Rain" },
+  { id: "camping", nameAr: "التخييم", nameEn: "Camping" },
+  { id: "garden", nameAr: "الحديقة", nameEn: "Garden" },
+  { id: "dawn", nameAr: "الفجر", nameEn: "Dawn" },
+  { id: "twilight", nameAr: "الشفق", nameEn: "Twilight" },
+  { id: "snow", nameAr: "الثلج", nameEn: "Snow" },
 ];
 
 const CALM_SURAH_NUMS = [1, 2, 36, 55, 56, 67, 78, 93, 94, 112];
