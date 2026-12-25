@@ -3375,6 +3375,7 @@ html.tv-mode .kl-voice-btn:focus, html.tv-mode .kl-surah-btn:focus, html.tv-mode
   transition: background 0.2s;
 }
 .sakina-scene-btn:hover { background: rgba(255,255,255,0.18); }
+[dir="rtl"] .sakina-scene-btn svg { transform: scaleX(-1); }
 .sakina-scene-label {
   display: flex; align-items: center; gap: 5px;
   font-size: 0.8rem; color: rgba(255,255,255,0.7);
