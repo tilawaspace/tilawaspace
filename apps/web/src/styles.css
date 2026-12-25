@@ -2880,19 +2880,164 @@ html.tv-mode .kl-voice-btn:focus, html.tv-mode .kl-surah-btn:focus, html.tv-mode
   100% { opacity: 0.9; transform: scale(1.05) translate(1%, -2%); }
 }
 
-/* ── Shooting star ── */
-.sakina-shooting {
-  position: absolute; top: 15%; left: 10%;
-  width: 100px; height: 1px;
-  background: linear-gradient(90deg, rgba(255,255,255,0.8), transparent);
-  transform: rotate(-35deg);
-  animation: sakina-shoot 12s ease-in infinite;
-  opacity: 0;
+/* ── Nebula clouds ── */
+.sakina-nebula {
+  position: absolute; pointer-events: none; border-radius: 50%;
+  filter: blur(60px); mix-blend-mode: screen;
 }
-@keyframes sakina-shoot {
-  0%, 90%, 100% { opacity: 0; transform: rotate(-35deg) translateX(0); }
-  92% { opacity: 1; }
-  96% { opacity: 0; transform: rotate(-35deg) translateX(min(60vw, 600px)); }
+.sakina-nebula-1 {
+  width: 400px; height: 300px; top: 5%; right: 5%;
+  background: radial-gradient(ellipse, rgba(139, 92, 246, 0.12) 0%, rgba(59, 130, 246, 0.06) 50%, transparent 70%);
+  animation: sakina-nebula-float 30s ease-in-out infinite alternate;
+}
+.sakina-nebula-2 {
+  width: 350px; height: 250px; bottom: 20%; left: 8%;
+  background: radial-gradient(ellipse, rgba(14, 165, 233, 0.1) 0%, rgba(16, 185, 129, 0.05) 50%, transparent 70%);
+  animation: sakina-nebula-float 25s ease-in-out infinite alternate-reverse;
+}
+@keyframes sakina-nebula-float {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.6; }
+  50% { transform: translate(30px, -20px) scale(1.15); opacity: 0.9; }
+  100% { transform: translate(-20px, 15px) scale(0.9); opacity: 0.5; }
+}
+
+/* ── Moon ── */
+.sakina-moon {
+  position: absolute; top: 8%; right: 12%; width: 80px; height: 80px;
+  pointer-events: none; animation: sakina-moon-drift 60s ease-in-out infinite alternate;
+}
+.sakina-moon-glow {
+  position: absolute; inset: -40px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 230, 138, 0.15) 0%, rgba(253, 230, 138, 0.05) 40%, transparent 70%);
+  animation: sakina-moon-pulse 8s ease-in-out infinite;
+}
+.sakina-moon-body {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fef3c7 0%, #fde68a 30%, #d4a44a 70%, #b8860b 100%);
+  box-shadow: 0 0 20px rgba(253, 230, 138, 0.3), 0 0 60px rgba(253, 230, 138, 0.1), inset -8px -4px 12px rgba(0, 0, 0, 0.15);
+}
+.sakina-moon-crater {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.08) 0%, transparent 70%);
+}
+.sakina-crater-1 { width: 16px; height: 16px; top: 20%; left: 25%; }
+.sakina-crater-2 { width: 10px; height: 10px; top: 50%; left: 55%; }
+.sakina-crater-3 { width: 12px; height: 12px; top: 35%; left: 60%; }
+@keyframes sakina-moon-drift {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(-15px, 10px); }
+}
+@keyframes sakina-moon-pulse {
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+/* ── Planets ── */
+.sakina-planet {
+  position: absolute; border-radius: 50%; pointer-events: none;
+}
+.sakina-planet-1 {
+  width: 12px; height: 12px; top: 22%; left: 18%;
+  background: radial-gradient(circle at 35% 35%, #c4b5fd, #7c3aed);
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.4), 0 0 20px rgba(139, 92, 246, 0.15);
+  animation: sakina-planet-orbit-1 45s linear infinite;
+}
+.sakina-planet-2 {
+  width: 8px; height: 8px; top: 65%; right: 20%;
+  background: radial-gradient(circle at 35% 35%, #fca5a5, #ef4444);
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.3), 0 0 15px rgba(239, 68, 68, 0.1);
+  animation: sakina-planet-orbit-2 55s linear infinite;
+}
+.sakina-planet-3 {
+  width: 18px; height: 18px; bottom: 28%; left: 6%;
+  background: radial-gradient(circle at 30% 30%, #93c5fd, #3b82f6, #1e40af);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.35), 0 0 25px rgba(59, 130, 246, 0.12);
+  animation: sakina-planet-orbit-3 70s linear infinite;
+}
+.sakina-planet-3::after {
+  content: ""; position: absolute; top: 50%; left: -30%; right: -30%; height: 4px;
+  border: 1px solid rgba(147, 197, 253, 0.3); border-radius: 50%;
+  transform: rotate(-20deg);
+}
+@keyframes sakina-planet-orbit-1 {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(20px, 15px); }
+  50% { transform: translate(-10px, 30px); }
+  75% { transform: translate(-25px, 10px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes sakina-planet-orbit-2 {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-15px, -20px); }
+  50% { transform: translate(10px, -35px); }
+  75% { transform: translate(20px, -10px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes sakina-planet-orbit-3 {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(15px, -10px) rotate(90deg); }
+  50% { transform: translate(25px, 15px) rotate(180deg); }
+  75% { transform: translate(5px, 25px) rotate(270deg); }
+  100% { transform: translate(0, 0) rotate(360deg); }
+}
+
+/* ── Shooting stars (multiple) ── */
+.sakina-shooting {
+  position: absolute; height: 1px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,0.9), rgba(255,255,255,0.3) 30%, transparent);
+}
+.sakina-shooting::after {
+  content: ""; position: absolute; top: -1px; left: 0;
+  width: 6px; height: 3px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.5);
+}
+.sakina-shooting-1 {
+  top: 12%; left: 15%; width: 120px;
+  transform: rotate(-35deg);
+  animation: sakina-shoot-1 8s ease-in infinite;
+}
+.sakina-shooting-2 {
+  top: 30%; right: 10%; width: 80px;
+  transform: rotate(-45deg);
+  animation: sakina-shoot-2 13s ease-in 4s infinite;
+}
+.sakina-shooting-3 {
+  top: 55%; left: 40%; width: 100px;
+  transform: rotate(-25deg);
+  animation: sakina-shoot-3 18s ease-in 9s infinite;
+}
+@keyframes sakina-shoot-1 {
+  0%, 88%, 100% { opacity: 0; transform: rotate(-35deg) translateX(0); }
+  90% { opacity: 1; }
+  95% { opacity: 0; transform: rotate(-35deg) translateX(min(55vw, 500px)); }
+}
+@keyframes sakina-shoot-2 {
+  0%, 92%, 100% { opacity: 0; transform: rotate(-45deg) translateX(0); }
+  93.5% { opacity: 0.8; }
+  97% { opacity: 0; transform: rotate(-45deg) translateX(min(40vw, 350px)); }
+}
+@keyframes sakina-shoot-3 {
+  0%, 85%, 100% { opacity: 0; transform: rotate(-25deg) translateX(0); }
+  87% { opacity: 0.6; }
+  92% { opacity: 0; transform: rotate(-25deg) translateX(min(50vw, 450px)); }
+}
+
+/* ── Cosmic dust / floating particles ── */
+.sakina-dust {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+}
+.sakina-particle {
+  position: absolute; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  animation: sakina-float ease-in-out infinite alternate;
+}
+@keyframes sakina-float {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.2; }
+  25% { opacity: 0.6; }
+  50% { transform: translate(15px, -25px) scale(1.5); opacity: 0.4; }
+  75% { opacity: 0.7; }
+  100% { transform: translate(-10px, -40px) scale(0.8); opacity: 0.15; }
 }
 
 /* ── Verse display ── */
@@ -3051,8 +3196,14 @@ html.tv-mode .kl-voice-btn:focus, html.tv-mode .kl-surah-btn:focus, html.tv-mode
   .sakina-pill { font-size: 0.75rem; padding: 6px 10px; }
   .sakina-exit { top: 14px; right: 14px; width: 38px; height: 38px; }
   [dir="rtl"] .sakina-exit { right: auto; left: 14px; }
+  .sakina-moon { width: 50px; height: 50px; top: 6%; right: 8%; }
+  .sakina-moon-glow { inset: -25px; }
+  .sakina-nebula { filter: blur(40px); }
+  .sakina-nebula-1 { width: 250px; height: 180px; }
+  .sakina-nebula-2 { width: 200px; height: 150px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sakina-stars, .sakina-aurora, .sakina-shooting { animation: none !important; }
+  .sakina-stars, .sakina-aurora, .sakina-shooting, .sakina-nebula, .sakina-moon, .sakina-moon-glow,
+  .sakina-planet, .sakina-particle { animation: none !important; }
   .sakina-verse { transition: opacity 0.5s ease; }
 }

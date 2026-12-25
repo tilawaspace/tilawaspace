@@ -186,8 +186,33 @@ export function SakinaPage() {
       <div className="sakina-aurora" />
       <div className="sakina-aurora sakina-aurora-2" />
 
-      {/* Shooting star */}
-      <div className="sakina-shooting" />
+      {/* Nebula clouds */}
+      <div className="sakina-nebula sakina-nebula-1" />
+      <div className="sakina-nebula sakina-nebula-2" />
+
+      {/* Moon */}
+      <div className="sakina-moon">
+        <div className="sakina-moon-glow" />
+        <div className="sakina-moon-body" />
+        <div className="sakina-moon-crater sakina-crater-1" />
+        <div className="sakina-moon-crater sakina-crater-2" />
+        <div className="sakina-moon-crater sakina-crater-3" />
+      </div>
+
+      {/* Planets */}
+      <div className="sakina-planet sakina-planet-1" />
+      <div className="sakina-planet sakina-planet-2" />
+      <div className="sakina-planet sakina-planet-3" />
+
+      {/* Shooting stars (multiple) */}
+      <div className="sakina-shooting sakina-shooting-1" />
+      <div className="sakina-shooting sakina-shooting-2" />
+      <div className="sakina-shooting sakina-shooting-3" />
+
+      {/* Cosmic dust / floating particles */}
+      <div className="sakina-dust">
+        {Array.from({ length: 20 }, (_, i) => <span key={i} className="sakina-particle" style={{ left: `${(i * 37 + 11) % 100}%`, top: `${(i * 53 + 7) % 100}%`, animationDelay: `${(i * 1.7) % 8}s`, animationDuration: `${6 + (i % 5) * 2}s`, width: `${2 + (i % 3)}px`, height: `${2 + (i % 3)}px` }} />)}
+      </div>
 
       {/* Verse display */}
       <div className={`sakina-verse ${verseFade === "in" ? "sakina-verse-visible" : ""}`}>
