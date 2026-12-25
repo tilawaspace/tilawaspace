@@ -108,18 +108,19 @@ export function SakinaPage() {
 
   const particles = useMemo(() => {
     const colors: Record<string, (i: number) => string> = {
-      nightsky: () => "rgba(255,255,255,0.6)",
-      aurora: (i) => i % 2 ? "rgba(100,255,180,0.5)" : "rgba(80,200,255,0.5)",
-      ocean: (i) => i % 3 === 0 ? "rgba(0,200,255,0.4)" : "rgba(100,220,255,0.3)",
-      desert: () => "rgba(255,220,150,0.4)",
-      galaxy: (i) => i % 3 === 0 ? "rgba(200,150,255,0.5)" : i % 3 === 1 ? "rgba(100,180,255,0.4)" : "rgba(255,180,200,0.4)",
-      forest: (i) => i % 2 ? "rgba(100,255,150,0.3)" : "rgba(200,255,100,0.25)",
-      meteor: () => "rgba(255,200,100,0.5)",
-      golden: (i) => i % 2 ? "rgba(255,220,100,0.5)" : "rgba(255,180,80,0.4)",
-      mist: () => "rgba(200,220,255,0.3)",
-      garden: (i) => i % 3 === 0 ? "rgba(100,255,150,0.4)" : i % 3 === 1 ? "rgba(255,220,100,0.4)" : "rgba(200,150,255,0.3)",
+      night: () => "rgba(255,255,255,0.6)",
+      forest: (i) => i % 2 ? "rgba(100,255,150,0.6)" : "rgba(200,255,100,0.5)",
+      ocean: (i) => i % 3 === 0 ? "rgba(0,200,255,0.5)" : "rgba(100,220,255,0.4)",
+      desert: () => "rgba(255,220,150,0.5)",
+      mountains: () => "rgba(200,220,255,0.4)",
+      rain: () => "rgba(150,200,255,0.5)",
+      camping: (i) => i % 2 ? "rgba(255,180,50,0.6)" : "rgba(255,120,30,0.5)",
+      garden: (i) => i % 3 === 0 ? "rgba(100,255,150,0.5)" : i % 3 === 1 ? "rgba(255,220,100,0.5)" : "rgba(255,180,200,0.4)",
+      dawn: (i) => i % 2 ? "rgba(255,220,100,0.5)" : "rgba(255,180,80,0.4)",
+      twilight: (i) => i % 2 ? "rgba(255,150,100,0.5)" : "rgba(200,100,200,0.4)",
+      snow: () => "rgba(255,255,255,0.8)",
     };
-    return makeParticles(25, 500 + sceneIdx * 100, colors[scene.id] || (() => "rgba(255,255,255,0.5)"));
+    return makeParticles(40, 500 + sceneIdx * 100, colors[scene.id] || (() => "rgba(255,255,255,0.5)"));
   }, [sceneIdx, scene.id]);
 
   const verse = VERSES[verseIdx];

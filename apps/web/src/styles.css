@@ -2878,20 +2878,22 @@ html.tv-mode .kl-voice-btn:focus, html.tv-mode .kl-surah-btn:focus, html.tv-mode
    1. CALM NIGHT — Moon + stars + gentle glow
    ═══════════════════════════════════════════ */
 .sakina-scene-night .sakina-fx-1 {
-  top: 10%; right: 16%; width: 55px; height: 55px;
+  top: 8%; right: 14%; width: 70px; height: 70px;
   border-radius: 50%; background: transparent;
-  box-shadow: 14px -7px 0 0 rgba(255,255,230,0.85);
-  filter: drop-shadow(0 0 20px rgba(255,255,200,0.3));
+  box-shadow: 16px -8px 0 0 rgba(255,255,230,0.95);
+  filter: drop-shadow(0 0 30px rgba(255,255,200,0.5)) drop-shadow(0 0 60px rgba(200,200,255,0.2));
   animation: sakina-moon-glow 10s ease-in-out infinite alternate;
 }
 .sakina-scene-night .sakina-overlay-1 {
-  background: linear-gradient(135deg, transparent 25%, rgba(120,130,200,0.05) 35%,
-    rgba(160,150,230,0.1) 48%, transparent 65%);
-  filter: blur(25px);
+  background: radial-gradient(ellipse 50% 40% at 78% 15%, rgba(200,210,255,0.08) 0%, transparent 50%);
+  animation: sakina-pulse 20s ease-in-out infinite alternate;
 }
 .sakina-scene-night .sakina-overlay-2 {
-  background: radial-gradient(ellipse 60% 40% at 25% 25%, rgba(14,116,144,0.1) 0%, transparent 60%);
-  animation: sakina-pulse 25s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse 60% 50% at 25% 30%, rgba(30,80,140,0.12) 0%, transparent 50%);
+  animation: sakina-pulse 30s ease-in-out infinite alternate-reverse;
+}
+.sakina-scene-night .sakina-overlay-3 {
+  background: linear-gradient(0deg, rgba(10,20,40,0.6) 0%, transparent 15%);
 }
 
 /* ═══════════════════════════════════════════
@@ -2901,348 +2903,426 @@ html.tv-mode .kl-voice-btn:focus, html.tv-mode .kl-surah-btn:focus, html.tv-mode
 .sakina-scene-forest .sakina-shooting { display: none; }
 .sakina-scene-forest .sakina-fx-1 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(10,30,10,0.95) 0%, rgba(10,30,10,0.7) 10%, transparent 30%);
+  background: linear-gradient(0deg, #0a2a0a 0%, rgba(15,50,15,0.9) 12%, rgba(10,35,10,0.6) 22%, transparent 35%);
   clip-path: polygon(
-    0% 100%, 0% 68%, 2% 65%, 4% 50%, 5% 48%, 6% 50%, 8% 62%, 10% 64%,
-    11% 55%, 12% 42%, 13% 38%, 14% 42%, 15% 55%, 17% 60%,
-    19% 58%, 20% 45%, 21% 35%, 22% 30%, 23% 35%, 24% 48%, 26% 58%,
-    28% 62%, 30% 60%, 32% 55%, 33% 44%, 34% 36%, 35% 32%, 36% 36%, 37% 48%, 38% 56%,
-    40% 62%, 42% 65%, 44% 60%, 45% 50%, 46% 40%, 47% 35%, 48% 32%, 49% 35%, 50% 45%,
-    52% 55%, 54% 60%, 56% 63%, 58% 58%, 59% 48%, 60% 38%, 61% 32%, 62% 28%, 63% 32%,
-    64% 42%, 66% 55%, 68% 60%, 70% 62%, 72% 58%, 73% 48%, 74% 38%, 75% 34%,
-    76% 38%, 78% 50%, 80% 58%, 82% 62%, 84% 60%, 85% 50%, 86% 40%, 87% 35%,
-    88% 40%, 90% 55%, 92% 60%, 94% 65%, 96% 60%, 97% 52%, 98% 45%, 99% 50%, 100% 60%, 100% 100%);
+    0% 100%, 0% 60%, 2% 56%, 4% 42%, 5% 38%, 6% 42%, 8% 55%, 10% 58%,
+    11% 48%, 12% 35%, 13% 28%, 14% 35%, 15% 48%, 17% 54%,
+    19% 50%, 20% 38%, 21% 28%, 22% 22%, 23% 28%, 24% 42%, 26% 52%,
+    28% 56%, 30% 52%, 32% 45%, 33% 35%, 34% 26%, 35% 22%, 36% 26%, 37% 40%, 38% 50%,
+    40% 56%, 42% 58%, 44% 52%, 45% 42%, 46% 32%, 47% 26%, 48% 22%, 49% 26%, 50% 38%,
+    52% 48%, 54% 54%, 56% 56%, 58% 50%, 59% 40%, 60% 30%, 61% 24%, 62% 20%, 63% 24%,
+    64% 36%, 66% 48%, 68% 54%, 70% 56%, 72% 50%, 73% 40%, 74% 30%, 75% 25%,
+    76% 30%, 78% 42%, 80% 52%, 82% 56%, 84% 52%, 85% 42%, 86% 32%, 87% 26%,
+    88% 32%, 90% 48%, 92% 54%, 94% 58%, 96% 52%, 97% 44%, 98% 36%, 99% 42%, 100% 52%, 100% 100%);
 }
 .sakina-scene-forest .sakina-fx-2 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(5,20,5,0.98) 0%, rgba(5,20,5,0.8) 8%, transparent 25%);
+  background: linear-gradient(0deg, #061a06 0%, rgba(8,30,8,0.95) 10%, rgba(6,22,6,0.7) 20%, transparent 32%);
   clip-path: polygon(
-    0% 100%, 0% 72%, 3% 70%, 5% 60%, 7% 55%, 8% 52%, 9% 55%, 11% 65%, 13% 68%,
-    15% 72%, 17% 68%, 18% 58%, 19% 50%, 20% 46%, 21% 50%, 23% 62%, 25% 70%,
-    28% 72%, 30% 68%, 32% 60%, 33% 52%, 34% 48%, 35% 52%, 37% 64%, 40% 72%,
-    43% 70%, 45% 62%, 47% 54%, 48% 50%, 49% 54%, 51% 65%, 54% 72%,
-    57% 70%, 59% 62%, 61% 54%, 62% 50%, 63% 54%, 65% 65%, 68% 72%,
-    71% 70%, 73% 62%, 75% 55%, 76% 50%, 77% 55%, 79% 65%, 82% 72%,
-    85% 70%, 87% 62%, 89% 56%, 90% 52%, 91% 56%, 93% 65%, 96% 72%,
-    98% 70%, 100% 65%, 100% 100%);
+    0% 100%, 0% 65%, 3% 62%, 5% 50%, 7% 44%, 8% 40%, 9% 44%, 11% 56%, 13% 60%,
+    15% 65%, 17% 58%, 18% 46%, 19% 38%, 20% 34%, 21% 38%, 23% 52%, 25% 62%,
+    28% 65%, 30% 60%, 32% 50%, 33% 40%, 34% 36%, 35% 40%, 37% 55%, 40% 65%,
+    43% 62%, 45% 52%, 47% 42%, 48% 38%, 49% 42%, 51% 56%, 54% 65%,
+    57% 62%, 59% 52%, 61% 42%, 62% 38%, 63% 42%, 65% 56%, 68% 65%,
+    71% 62%, 73% 52%, 75% 44%, 76% 40%, 77% 44%, 79% 56%, 82% 65%,
+    85% 62%, 87% 52%, 89% 44%, 90% 40%, 91% 44%, 93% 56%, 96% 65%,
+    98% 62%, 100% 56%, 100% 100%);
 }
 .sakina-scene-forest .sakina-overlay-1 {
-  background: linear-gradient(180deg, rgba(0,20,0,0.5) 0%, rgba(0,15,0,0.2) 15%, transparent 35%);
+  background: linear-gradient(180deg, rgba(0,30,0,0.4) 0%, rgba(0,20,0,0.15) 20%, transparent 40%);
 }
 .sakina-scene-forest .sakina-overlay-2 {
-  background: linear-gradient(0deg, rgba(20,60,20,0.15) 0%, transparent 25%);
-  filter: blur(10px);
-  animation: sakina-mist 25s ease-in-out infinite alternate;
+  background: linear-gradient(0deg, rgba(30,80,30,0.25) 0%, rgba(20,60,20,0.1) 15%, transparent 30%);
+  filter: blur(15px);
+  animation: sakina-mist 20s ease-in-out infinite alternate;
+}
+.sakina-scene-forest .sakina-overlay-3 {
+  background: radial-gradient(ellipse 80% 20% at 50% 60%, rgba(0,60,0,0.1) 0%, transparent 50%);
+  animation: sakina-mist 35s ease-in-out infinite alternate-reverse;
+  filter: blur(20px);
 }
 .sakina-scene-forest .sakina-particle {
   border-radius: 50% !important;
-  box-shadow: 0 0 6px 2px rgba(150,255,100,0.3) !important;
+  box-shadow: 0 0 8px 3px rgba(150,255,100,0.5) !important;
   animation-name: sakina-firefly !important;
 }
 
 /* ═══════════════════════════════════════════
-   3. OCEAN — Underwater + caustics + bubbles
+   3. OCEAN — Waves + caustics + bubbles
    ═══════════════════════════════════════════ */
 .sakina-scene-ocean .sakina-stars { opacity: 0; }
 .sakina-scene-ocean .sakina-shooting { display: none; }
 .sakina-scene-ocean .sakina-overlay-1 {
-  background: linear-gradient(180deg, rgba(0,100,200,0.15) 0%, transparent 30%),
-              linear-gradient(0deg, rgba(0,30,80,0.3) 0%, transparent 20%);
+  background: linear-gradient(180deg, rgba(0,80,180,0.2) 0%, rgba(0,60,140,0.1) 20%, transparent 40%);
 }
 .sakina-scene-ocean .sakina-overlay-2 {
-  background: repeating-conic-gradient(from 0deg at 45% 25%,
-    rgba(0,180,255,0.04) 0deg, transparent 5deg,
-    rgba(0,200,255,0.03) 10deg, transparent 15deg);
-  animation: sakina-caustic 50s linear infinite;
-  filter: blur(20px); opacity: 0.8;
+  background: repeating-conic-gradient(from 0deg at 45% 35%,
+    rgba(0,180,255,0.07) 0deg, transparent 5deg,
+    rgba(0,200,255,0.05) 10deg, transparent 15deg);
+  animation: sakina-caustic 40s linear infinite;
+  filter: blur(15px); opacity: 0.9;
+}
+.sakina-scene-ocean .sakina-overlay-3 {
+  background: radial-gradient(ellipse 80% 30% at 50% 90%, rgba(0,100,180,0.15) 0%, transparent 50%);
+  animation: sakina-pulse 15s ease-in-out infinite alternate;
 }
 .sakina-scene-ocean .sakina-fx-1 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(0,40,80,0.4) 0%, rgba(0,30,60,0.2) 10%, transparent 25%);
+  background: linear-gradient(0deg, rgba(0,60,120,0.7) 0%, rgba(0,50,100,0.4) 8%, rgba(0,40,80,0.15) 15%, transparent 25%);
   clip-path: polygon(
-    0% 100%, 0% 88%, 5% 86%, 10% 88%, 15% 85%, 20% 87%, 25% 84%, 30% 86%, 35% 83%,
-    40% 85%, 45% 82%, 50% 84%, 55% 81%, 60% 83%, 65% 80%, 70% 82%, 75% 79%,
-    80% 81%, 85% 78%, 90% 80%, 95% 77%, 100% 79%, 100% 100%);
+    0% 100%, 0% 82%, 3% 80%, 6% 82%, 10% 79%, 14% 81%, 18% 78%, 22% 80%,
+    26% 77%, 30% 79%, 34% 76%, 38% 78%, 42% 75%, 46% 77%, 50% 74%, 54% 76%,
+    58% 73%, 62% 75%, 66% 72%, 70% 74%, 74% 71%, 78% 73%, 82% 70%, 86% 72%,
+    90% 69%, 94% 71%, 100% 68%, 100% 100%);
+  animation: sakina-wave 6s ease-in-out infinite alternate;
 }
 .sakina-scene-ocean .sakina-fx-2 {
-  top: 0; left: 0; right: 0; height: 8%;
-  background: linear-gradient(180deg, rgba(0,150,255,0.12) 0%, rgba(0,100,200,0.05) 50%, transparent 100%);
-  animation: sakina-wave 8s ease-in-out infinite alternate;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(0,80,160,0.5) 0%, rgba(0,60,120,0.25) 6%, transparent 18%);
+  clip-path: polygon(
+    0% 100%, 0% 86%, 4% 84%, 8% 86%, 12% 83%, 16% 85%, 20% 82%, 24% 84%,
+    28% 81%, 32% 83%, 36% 80%, 40% 82%, 44% 79%, 48% 81%, 52% 78%, 56% 80%,
+    60% 77%, 64% 79%, 68% 76%, 72% 78%, 76% 75%, 80% 77%, 84% 74%, 88% 76%,
+    92% 73%, 96% 75%, 100% 72%, 100% 100%);
+  animation: sakina-wave 8s ease-in-out infinite alternate-reverse;
 }
 .sakina-scene-ocean .sakina-particle {
   border-radius: 50% !important;
-  border: 1px solid rgba(100,200,255,0.15) !important;
-  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.12), rgba(0,150,255,0.05)) !important;
+  border: 1px solid rgba(100,200,255,0.25) !important;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.2), rgba(0,150,255,0.1)) !important;
   animation-name: sakina-bubble !important;
 }
 
 /* ═══════════════════════════════════════════
-   4. DESERT — Sand dunes + warm tones
+   4. DESERT — Sand dunes + warm tones + drifting sand
    ═══════════════════════════════════════════ */
-.sakina-scene-desert .sakina-stars { filter: sepia(0.3) brightness(0.7); }
+.sakina-scene-desert .sakina-stars { filter: sepia(0.3) brightness(0.7); opacity: 0.4; }
 .sakina-scene-desert .sakina-fx-1 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(120,70,20,0.5) 0%, rgba(90,50,15,0.3) 12%, transparent 28%);
+  background: linear-gradient(0deg, rgba(160,100,40,0.7) 0%, rgba(140,85,30,0.5) 10%, rgba(100,60,20,0.2) 22%, transparent 35%);
   clip-path: polygon(
-    0% 100%, 0% 72%, 8% 70%, 15% 73%, 22% 68%, 30% 71%, 38% 66%, 45% 69%,
-    52% 64%, 58% 67%, 65% 62%, 72% 66%, 78% 61%, 85% 65%, 92% 60%, 100% 63%, 100% 100%);
+    0% 100%, 0% 65%, 5% 62%, 10% 65%, 15% 60%, 20% 58%, 28% 55%, 35% 58%,
+    42% 54%, 48% 56%, 55% 52%, 60% 55%, 68% 50%, 75% 54%, 82% 50%, 88% 53%,
+    95% 48%, 100% 52%, 100% 100%);
 }
 .sakina-scene-desert .sakina-fx-2 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(80,40,10,0.7) 0%, rgba(60,30,8,0.4) 10%, transparent 22%);
+  background: linear-gradient(0deg, rgba(120,70,20,0.85) 0%, rgba(100,55,15,0.5) 8%, rgba(80,40,10,0.2) 18%, transparent 28%);
   clip-path: polygon(
-    0% 100%, 0% 76%, 6% 74%, 12% 77%, 20% 72%, 28% 75%, 35% 70%, 42% 73%,
-    50% 68%, 56% 71%, 63% 66%, 70% 70%, 78% 65%, 84% 68%, 92% 64%, 100% 67%, 100% 100%);
+    0% 100%, 0% 70%, 4% 68%, 8% 71%, 14% 66%, 20% 64%, 26% 67%, 32% 62%,
+    38% 65%, 44% 60%, 50% 63%, 56% 58%, 62% 61%, 68% 56%, 74% 60%, 80% 55%,
+    86% 58%, 92% 54%, 96% 57%, 100% 55%, 100% 100%);
 }
 .sakina-scene-desert .sakina-overlay-1 {
-  background: radial-gradient(ellipse 50% 30% at 50% 90%, rgba(255,120,30,0.08) 0%, transparent 60%);
-  animation: sakina-pulse 20s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse 60% 40% at 50% 85%, rgba(255,150,50,0.15) 0%, transparent 50%);
+  animation: sakina-pulse 18s ease-in-out infinite alternate;
 }
 .sakina-scene-desert .sakina-overlay-2 {
-  background: linear-gradient(0deg, rgba(180,100,30,0.06) 0%, transparent 30%);
+  background: linear-gradient(0deg, rgba(200,120,40,0.1) 0%, rgba(180,100,30,0.05) 15%, transparent 30%);
+  animation: sakina-mist 25s ease-in-out infinite alternate;
+  filter: blur(10px);
 }
 .sakina-scene-desert .sakina-particle {
   animation-name: sakina-sand !important;
   border-radius: 2px !important;
+  background: rgba(255,220,150,0.5) !important;
 }
 
 /* ═══════════════════════════════════════════
-   5. MOUNTAINS — Mountain ranges + fog
+   5. MOUNTAINS — Visible peaks + moving fog
    ═══════════════════════════════════════════ */
 .sakina-scene-mountains .sakina-fx-1 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(30,45,70,0.6) 0%, rgba(25,38,60,0.3) 8%, transparent 22%);
+  background: linear-gradient(0deg, rgba(40,55,80,0.9) 0%, rgba(35,50,75,0.7) 10%, rgba(30,45,65,0.4) 20%, transparent 35%);
   clip-path: polygon(
-    0% 100%, 0% 60%, 5% 56%, 10% 52%, 14% 48%, 18% 44%, 22% 42%, 25% 45%,
-    28% 50%, 32% 54%, 35% 50%, 38% 46%, 42% 42%, 45% 38%, 48% 36%, 50% 38%,
-    53% 42%, 56% 48%, 58% 52%, 60% 50%, 63% 44%, 66% 40%, 70% 36%, 73% 34%,
-    75% 36%, 78% 42%, 80% 48%, 83% 52%, 85% 48%, 88% 42%, 92% 38%, 95% 42%,
-    98% 48%, 100% 52%, 100% 100%);
+    0% 100%, 0% 55%, 3% 52%, 6% 48%, 10% 42%, 14% 36%, 17% 30%, 20% 25%,
+    22% 28%, 25% 35%, 28% 42%, 30% 48%, 33% 44%, 36% 38%, 40% 32%, 43% 28%,
+    46% 32%, 48% 38%, 50% 44%, 52% 50%, 54% 46%, 57% 40%, 60% 34%, 63% 28%,
+    65% 24%, 67% 28%, 70% 36%, 73% 44%, 75% 50%, 78% 46%, 80% 40%, 83% 34%,
+    86% 30%, 88% 34%, 90% 40%, 93% 48%, 95% 44%, 97% 38%, 100% 42%, 100% 100%);
 }
 .sakina-scene-mountains .sakina-fx-2 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(15,25,45,0.85) 0%, rgba(18,30,50,0.5) 10%, transparent 25%);
+  background: linear-gradient(0deg, rgba(20,35,55,0.95) 0%, rgba(25,40,60,0.7) 8%, rgba(20,35,50,0.3) 18%, transparent 30%);
   clip-path: polygon(
-    0% 100%, 0% 65%, 4% 62%, 8% 58%, 12% 55%, 16% 52%, 20% 56%, 24% 60%,
-    28% 56%, 32% 52%, 36% 48%, 40% 46%, 43% 50%, 46% 54%, 50% 50%, 53% 46%,
-    56% 42%, 60% 44%, 63% 48%, 66% 52%, 70% 48%, 74% 44%, 78% 42%,
-    80% 46%, 84% 52%, 88% 56%, 92% 52%, 95% 48%, 98% 52%, 100% 56%, 100% 100%);
+    0% 100%, 0% 60%, 4% 56%, 8% 52%, 12% 48%, 16% 44%, 18% 40%, 20% 44%,
+    24% 52%, 28% 56%, 32% 52%, 36% 46%, 38% 42%, 40% 38%, 42% 42%, 46% 50%,
+    50% 56%, 54% 52%, 56% 46%, 58% 42%, 60% 38%, 62% 34%, 64% 38%, 68% 48%,
+    72% 56%, 76% 52%, 78% 48%, 80% 44%, 82% 48%, 86% 56%, 90% 52%, 92% 46%,
+    94% 42%, 96% 46%, 98% 52%, 100% 50%, 100% 100%);
 }
 .sakina-scene-mountains .sakina-overlay-1 {
-  background: linear-gradient(0deg, transparent 40%, rgba(100,130,180,0.06) 55%,
-    rgba(80,110,160,0.08) 65%, transparent 78%);
-  animation: sakina-mist 25s ease-in-out infinite alternate;
-  filter: blur(15px);
+  background: linear-gradient(0deg, transparent 35%, rgba(140,170,220,0.12) 48%,
+    rgba(120,150,200,0.15) 55%, rgba(100,130,180,0.08) 62%, transparent 72%);
+  animation: sakina-mist 20s ease-in-out infinite alternate;
+  filter: blur(12px);
 }
 .sakina-scene-mountains .sakina-overlay-2 {
-  background: linear-gradient(0deg, transparent 48%, rgba(120,150,200,0.05) 60%,
-    rgba(100,130,180,0.06) 68%, transparent 78%);
-  animation: sakina-mist 35s ease-in-out infinite alternate-reverse;
-  filter: blur(20px);
+  background: linear-gradient(0deg, transparent 42%, rgba(160,190,240,0.1) 52%,
+    rgba(130,160,210,0.12) 58%, transparent 68%);
+  animation: sakina-mist 30s ease-in-out infinite alternate-reverse;
+  filter: blur(18px);
+}
+.sakina-scene-mountains .sakina-overlay-3 {
+  background: radial-gradient(ellipse 40% 15% at 65% 25%, rgba(255,255,255,0.04) 0%, transparent 50%);
 }
 
 /* ═══════════════════════════════════════════
-   6. RAIN — Overcast sky + rain + lightning
+   6. RAIN — Visible rain streaks + lightning
    ═══════════════════════════════════════════ */
 .sakina-scene-rain .sakina-stars { opacity: 0; }
 .sakina-scene-rain .sakina-shooting { display: none; }
 .sakina-scene-rain .sakina-overlay-1 {
-  background: linear-gradient(180deg, rgba(30,40,55,0.5) 0%, rgba(20,30,45,0.2) 20%, transparent 40%);
+  background: linear-gradient(180deg, rgba(40,50,65,0.5) 0%, rgba(30,40,55,0.3) 25%, transparent 50%);
 }
 .sakina-scene-rain .sakina-fx-1 {
   inset: 0;
   background: repeating-linear-gradient(175deg,
-    transparent 0px, transparent 50px,
-    rgba(150,200,255,0.03) 50px, rgba(150,200,255,0.06) 51px,
-    transparent 51px, transparent 100px,
-    rgba(150,200,255,0.04) 100px, rgba(150,200,255,0.07) 101px,
-    transparent 101px, transparent 160px);
-  animation: sakina-rain-fall 1.2s linear infinite;
+    transparent 0px, transparent 30px,
+    rgba(180,210,255,0.08) 30px, rgba(180,210,255,0.15) 31px,
+    transparent 31px, transparent 65px,
+    rgba(170,200,250,0.06) 65px, rgba(170,200,250,0.12) 66px,
+    transparent 66px, transparent 95px,
+    rgba(190,215,255,0.07) 95px, rgba(190,215,255,0.14) 96px,
+    transparent 96px, transparent 130px);
+  animation: sakina-rain-fall 0.8s linear infinite;
 }
 .sakina-scene-rain .sakina-fx-2 {
   inset: 0;
-  background: rgba(200,220,255,0.15);
+  background: rgba(200,220,255,0.2);
   opacity: 0;
-  animation: sakina-lightning 15s ease-in infinite;
+  animation: sakina-lightning 12s ease-in infinite;
 }
 .sakina-scene-rain .sakina-overlay-2 {
-  background: linear-gradient(0deg, rgba(20,40,60,0.2) 0%, transparent 15%);
-  filter: blur(10px);
+  background: linear-gradient(0deg, rgba(30,50,70,0.3) 0%, rgba(20,40,60,0.1) 10%, transparent 20%);
+  filter: blur(8px);
+}
+.sakina-scene-rain .sakina-overlay-3 {
+  background: repeating-linear-gradient(178deg,
+    transparent 0px, transparent 45px,
+    rgba(160,200,255,0.05) 45px, rgba(160,200,255,0.1) 46px,
+    transparent 46px, transparent 90px);
+  animation: sakina-rain-fall 1.1s linear infinite;
+  animation-delay: -0.4s;
 }
 .sakina-scene-rain .sakina-particle {
-  width: 1px !important; height: 8px !important;
+  width: 2px !important; height: 12px !important;
   border-radius: 0 !important;
-  background: rgba(150,200,255,0.3) !important;
+  background: rgba(180,210,255,0.5) !important;
   animation-name: sakina-rain-drop !important;
-  animation-duration: 1.5s !important;
+  animation-duration: 1.2s !important;
 }
 
 /* ═══════════════════════════════════════════
-   7. CAMPING — Tent + campfire + night sky
+   7. CAMPING — Tent + bright campfire + ground
    ═══════════════════════════════════════════ */
 .sakina-scene-camping .sakina-fx-1 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(10,20,10,0.7) 0%, rgba(8,16,8,0.4) 5%, transparent 12%);
+  background: linear-gradient(0deg, rgba(15,25,15,0.9) 0%, rgba(12,20,12,0.6) 5%, rgba(8,15,8,0.2) 10%, transparent 18%);
   clip-path: polygon(
-    0% 100%, 0% 88%, 5% 87%, 10% 88%, 15% 86%, 20% 87%, 25% 85%, 30% 86%,
-    35% 84%, 40% 85%, 45% 83%, 50% 84%, 55% 82%, 60% 83%, 65% 81%, 70% 82%,
-    75% 80%, 80% 81%, 85% 79%, 90% 80%, 95% 78%, 100% 79%, 100% 100%);
+    0% 100%, 0% 85%, 5% 84%, 10% 85%, 15% 83%, 20% 84%, 25% 82%, 30% 83%,
+    35% 81%, 40% 82%, 45% 80%, 50% 81%, 55% 79%, 60% 80%, 65% 78%, 70% 79%,
+    75% 77%, 80% 78%, 85% 76%, 90% 77%, 95% 75%, 100% 76%, 100% 100%);
 }
 .sakina-scene-camping .sakina-fx-2 {
-  bottom: 10%; left: 50%; transform: translateX(-50%);
+  bottom: 8%; left: 50%; transform: translateX(-50%);
   width: 0; height: 0;
-  border-left: 40px solid transparent;
-  border-right: 40px solid transparent;
-  border-bottom: 70px solid rgba(30,35,45,0.7);
-  filter: drop-shadow(0 0 2px rgba(0,0,0,0.3));
+  border-left: 50px solid transparent;
+  border-right: 50px solid transparent;
+  border-bottom: 85px solid rgba(35,40,55,0.8);
+  filter: drop-shadow(0 0 5px rgba(0,0,0,0.4));
 }
 .sakina-scene-camping .sakina-overlay-1 {
-  background: radial-gradient(ellipse 25% 20% at 50% 88%, rgba(255,120,30,0.2) 0%,
-    rgba(255,80,20,0.08) 40%, transparent 65%);
-  animation: sakina-campfire 4s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse 30% 25% at 50% 88%, rgba(255,140,40,0.35) 0%,
+    rgba(255,100,20,0.15) 35%, rgba(255,80,10,0.05) 55%, transparent 70%);
+  animation: sakina-campfire 3s ease-in-out infinite alternate;
 }
 .sakina-scene-camping .sakina-overlay-2 {
-  background: radial-gradient(ellipse 60% 25% at 50% 85%, rgba(180,80,20,0.06) 0%, transparent 50%);
-  animation: sakina-pulse 15s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse 50% 30% at 50% 85%, rgba(200,100,30,0.12) 0%, transparent 50%);
+  animation: sakina-pulse 12s ease-in-out infinite alternate;
+}
+.sakina-scene-camping .sakina-overlay-3 {
+  background: radial-gradient(ellipse 15% 10% at 50% 90%, rgba(255,200,80,0.2) 0%, transparent 50%);
+  animation: sakina-campfire 2s ease-in-out infinite alternate-reverse;
 }
 .sakina-scene-camping .sakina-particle {
-  box-shadow: 0 0 3px rgba(255,150,50,0.4) !important;
+  box-shadow: 0 0 5px rgba(255,150,50,0.6) !important;
+  background: rgba(255,180,80,0.5) !important;
 }
 
 /* ═══════════════════════════════════════════
-   8. GARDEN — Lush greenery + flowers + warm glow
+   8. GARDEN — Lush greenery + bright flowers + warm glow
    ═══════════════════════════════════════════ */
 .sakina-scene-garden .sakina-stars { opacity: 0.08; }
 .sakina-scene-garden .sakina-shooting { display: none; }
 .sakina-scene-garden .sakina-fx-1 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(10,40,15,0.6) 0%, rgba(8,30,10,0.3) 8%, transparent 20%);
+  background: linear-gradient(0deg, rgba(15,55,20,0.85) 0%, rgba(12,45,16,0.5) 8%, rgba(8,30,10,0.2) 16%, transparent 25%);
   clip-path: polygon(
-    0% 100%, 0% 82%, 3% 80%, 5% 78%, 8% 80%, 10% 82%, 12% 79%, 14% 76%,
-    16% 78%, 18% 81%, 20% 79%, 22% 76%, 24% 74%, 26% 76%, 28% 79%,
-    30% 81%, 32% 78%, 34% 75%, 36% 73%, 38% 76%, 40% 80%, 42% 78%,
-    44% 75%, 46% 72%, 48% 74%, 50% 78%, 52% 80%, 54% 77%, 56% 74%,
-    58% 72%, 60% 75%, 62% 79%, 64% 81%, 66% 78%, 68% 75%, 70% 73%,
-    72% 76%, 74% 80%, 76% 78%, 78% 75%, 80% 73%, 82% 76%, 84% 79%,
-    86% 81%, 88% 78%, 90% 76%, 92% 74%, 94% 77%, 96% 80%, 98% 78%, 100% 80%, 100% 100%);
+    0% 100%, 0% 76%, 3% 73%, 5% 70%, 8% 73%, 10% 76%, 12% 72%, 14% 68%,
+    16% 71%, 18% 75%, 20% 72%, 22% 68%, 24% 65%, 26% 68%, 28% 72%,
+    30% 75%, 32% 71%, 34% 67%, 36% 64%, 38% 68%, 40% 73%, 42% 70%,
+    44% 66%, 46% 63%, 48% 66%, 50% 71%, 52% 74%, 54% 70%, 56% 66%,
+    58% 63%, 60% 67%, 62% 72%, 64% 75%, 66% 71%, 68% 67%, 70% 64%,
+    72% 68%, 74% 73%, 76% 70%, 78% 66%, 80% 63%, 82% 67%, 84% 72%,
+    86% 75%, 88% 71%, 90% 68%, 92% 65%, 94% 69%, 96% 73%, 98% 70%, 100% 73%, 100% 100%);
 }
 .sakina-scene-garden .sakina-overlay-1 {
   background:
-    radial-gradient(circle 80px at 20% 30%, rgba(100,255,150,0.06) 0%, transparent 100%),
-    radial-gradient(circle 60px at 70% 25%, rgba(255,220,100,0.05) 0%, transparent 100%),
-    radial-gradient(circle 90px at 80% 70%, rgba(150,100,255,0.04) 0%, transparent 100%),
-    radial-gradient(circle 70px at 30% 75%, rgba(255,180,200,0.05) 0%, transparent 100%);
-  animation: sakina-bokeh 20s ease-in-out infinite alternate;
+    radial-gradient(circle 90px at 15% 35%, rgba(100,255,150,0.12) 0%, transparent 100%),
+    radial-gradient(circle 70px at 75% 20%, rgba(255,220,100,0.1) 0%, transparent 100%),
+    radial-gradient(circle 100px at 85% 65%, rgba(200,100,255,0.08) 0%, transparent 100%),
+    radial-gradient(circle 80px at 25% 70%, rgba(255,180,200,0.1) 0%, transparent 100%),
+    radial-gradient(circle 60px at 50% 50%, rgba(100,200,255,0.06) 0%, transparent 100%);
+  animation: sakina-bokeh 15s ease-in-out infinite alternate;
 }
 .sakina-scene-garden .sakina-overlay-2 {
-  background: radial-gradient(ellipse 100% 40% at 50% 100%, rgba(50,200,100,0.06) 0%, transparent 50%);
+  background: radial-gradient(ellipse 100% 40% at 50% 100%, rgba(50,200,100,0.1) 0%, transparent 50%);
+}
+.sakina-scene-garden .sakina-overlay-3 {
+  background:
+    radial-gradient(circle 50px at 60% 40%, rgba(255,150,200,0.08) 0%, transparent 100%),
+    radial-gradient(circle 40px at 35% 55%, rgba(255,255,100,0.06) 0%, transparent 100%);
+  animation: sakina-bokeh 25s ease-in-out infinite alternate-reverse;
 }
 .sakina-scene-garden .sakina-particle {
   border-radius: 50% !important;
-  box-shadow: 0 0 8px 3px rgba(100,255,150,0.15), 0 0 20px 5px rgba(255,200,100,0.08) !important;
+  box-shadow: 0 0 10px 4px rgba(100,255,150,0.25), 0 0 25px 6px rgba(255,200,100,0.12) !important;
   animation-name: sakina-petal !important;
 }
 
 /* ═══════════════════════════════════════════
-   9. DAWN — Sunrise + warm horizon + sun disk
+   9. DAWN — Big sunrise + warm rays + land
    ═══════════════════════════════════════════ */
-.sakina-scene-dawn .sakina-stars { opacity: 0.1; }
+.sakina-scene-dawn .sakina-stars { opacity: 0.08; }
 .sakina-scene-dawn .sakina-shooting { opacity: 0 !important; }
 .sakina-scene-dawn .sakina-fx-1 {
-  bottom: -20px; left: 50%; transform: translateX(-50%);
-  width: 120px; height: 60px; border-radius: 60px 60px 0 0;
-  background: radial-gradient(ellipse at 50% 100%, rgba(255,200,80,0.5) 0%,
-    rgba(255,150,30,0.2) 40%, transparent 70%);
-  filter: blur(10px);
-  animation: sakina-sunrise 15s ease-in-out infinite alternate;
+  bottom: -30px; left: 50%; transform: translateX(-50%);
+  width: 160px; height: 80px; border-radius: 80px 80px 0 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255,200,80,0.8) 0%,
+    rgba(255,160,40,0.4) 35%, rgba(255,120,20,0.15) 60%, transparent 80%);
+  filter: blur(8px);
+  animation: sakina-sunrise 12s ease-in-out infinite alternate;
 }
 .sakina-scene-dawn .sakina-overlay-1 {
   background: conic-gradient(from 180deg at 50% 100%,
-    transparent 0deg, rgba(255,180,50,0.05) 10deg, transparent 20deg,
-    rgba(255,200,80,0.04) 30deg, transparent 45deg,
-    rgba(255,160,30,0.05) 55deg, transparent 70deg,
-    rgba(255,200,80,0.03) 90deg, transparent 110deg,
-    rgba(255,180,50,0.04) 130deg, transparent 150deg,
-    rgba(255,160,30,0.05) 170deg, transparent 180deg);
-  animation: sakina-sunray 20s ease-in-out infinite alternate;
+    transparent 0deg, rgba(255,180,50,0.1) 8deg, transparent 16deg,
+    rgba(255,200,80,0.08) 24deg, transparent 36deg,
+    rgba(255,160,30,0.1) 48deg, transparent 60deg,
+    rgba(255,200,80,0.06) 75deg, transparent 90deg,
+    rgba(255,180,50,0.08) 110deg, transparent 130deg,
+    rgba(255,160,30,0.1) 150deg, transparent 165deg,
+    rgba(255,200,80,0.08) 175deg, transparent 180deg);
+  animation: sakina-sunray 15s ease-in-out infinite alternate;
 }
 .sakina-scene-dawn .sakina-overlay-2 {
-  background: radial-gradient(ellipse 120% 40% at 50% 100%, rgba(255,130,30,0.15) 0%,
-    rgba(255,180,80,0.08) 30%, transparent 60%);
+  background: radial-gradient(ellipse 120% 50% at 50% 100%, rgba(255,130,30,0.25) 0%,
+    rgba(255,180,80,0.12) 30%, transparent 55%);
+}
+.sakina-scene-dawn .sakina-overlay-3 {
+  background: radial-gradient(ellipse 80% 20% at 50% 95%, rgba(255,220,100,0.15) 0%, transparent 50%);
+  animation: sakina-pulse 10s ease-in-out infinite alternate;
 }
 .sakina-scene-dawn .sakina-fx-2 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(60,30,10,0.4) 0%, rgba(40,20,5,0.15) 5%, transparent 12%);
+  background: linear-gradient(0deg, rgba(80,40,15,0.6) 0%, rgba(60,30,10,0.3) 4%, rgba(40,20,5,0.1) 8%, transparent 15%);
   clip-path: polygon(
-    0% 100%, 0% 92%, 10% 91%, 20% 93%, 30% 90%, 40% 92%, 50% 89%, 60% 91%,
-    70% 88%, 80% 90%, 90% 87%, 100% 89%, 100% 100%);
+    0% 100%, 0% 90%, 8% 89%, 15% 91%, 22% 88%, 30% 90%, 38% 87%, 45% 89%,
+    52% 86%, 60% 88%, 68% 85%, 75% 87%, 82% 84%, 90% 86%, 100% 83%, 100% 100%);
 }
 .sakina-scene-dawn .sakina-particle {
-  box-shadow: 0 0 4px rgba(255,200,100,0.3) !important;
+  box-shadow: 0 0 6px rgba(255,200,100,0.5) !important;
+  background: rgba(255,200,100,0.4) !important;
 }
 
 /* ═══════════════════════════════════════════
-   10. TWILIGHT — Sunset gradient + hills
+   10. TWILIGHT — Dramatic sunset hills + warm glow
    ═══════════════════════════════════════════ */
-.sakina-scene-twilight .sakina-stars { opacity: 0.15; }
-.sakina-scene-twilight .sakina-shooting { opacity: 0.3 !important; }
+.sakina-scene-twilight .sakina-stars { opacity: 0.2; }
+.sakina-scene-twilight .sakina-shooting { opacity: 0.4 !important; }
 .sakina-scene-twilight .sakina-fx-1 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(40,20,30,0.6) 0%, rgba(30,15,20,0.3) 8%, transparent 20%);
+  background: linear-gradient(0deg, rgba(60,25,40,0.7) 0%, rgba(50,20,35,0.4) 6%, rgba(40,15,25,0.15) 12%, transparent 22%);
   clip-path: polygon(
-    0% 100%, 0% 80%, 8% 78%, 15% 82%, 22% 76%, 30% 80%, 38% 74%, 45% 78%,
-    52% 72%, 60% 76%, 68% 70%, 75% 74%, 82% 68%, 90% 72%, 100% 68%, 100% 100%);
+    0% 100%, 0% 76%, 5% 74%, 10% 78%, 16% 72%, 22% 76%, 28% 70%, 34% 74%,
+    40% 68%, 46% 72%, 52% 66%, 58% 70%, 64% 64%, 70% 68%, 76% 62%, 82% 66%,
+    88% 60%, 94% 64%, 100% 58%, 100% 100%);
 }
 .sakina-scene-twilight .sakina-fx-2 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(25,10,18,0.8) 0%, rgba(20,8,15,0.4) 6%, transparent 15%);
+  background: linear-gradient(0deg, rgba(35,12,22,0.85) 0%, rgba(30,10,18,0.5) 5%, rgba(20,8,12,0.2) 10%, transparent 18%);
   clip-path: polygon(
-    0% 100%, 0% 84%, 6% 82%, 12% 85%, 20% 80%, 28% 84%, 36% 78%, 44% 82%,
-    50% 76%, 58% 80%, 66% 74%, 72% 78%, 80% 72%, 88% 76%, 95% 72%, 100% 74%, 100% 100%);
+    0% 100%, 0% 80%, 4% 78%, 9% 82%, 15% 76%, 21% 80%, 27% 74%, 33% 78%,
+    39% 72%, 45% 76%, 51% 70%, 57% 74%, 63% 68%, 69% 72%, 75% 66%, 81% 70%,
+    87% 64%, 93% 68%, 100% 62%, 100% 100%);
 }
 .sakina-scene-twilight .sakina-overlay-1 {
-  background: radial-gradient(ellipse 100% 50% at 50% 70%, rgba(200,80,60,0.06) 0%, transparent 50%);
-  animation: sakina-pulse 15s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse 100% 50% at 50% 65%, rgba(255,100,60,0.12) 0%,
+    rgba(200,60,40,0.06) 40%, transparent 60%);
+  animation: sakina-pulse 12s ease-in-out infinite alternate;
+}
+.sakina-scene-twilight .sakina-overlay-2 {
+  background: radial-gradient(ellipse 60% 25% at 30% 70%, rgba(255,150,80,0.08) 0%, transparent 50%),
+              radial-gradient(ellipse 60% 25% at 70% 65%, rgba(200,80,120,0.06) 0%, transparent 50%);
+  animation: sakina-mist 25s ease-in-out infinite alternate;
+}
+.sakina-scene-twilight .sakina-overlay-3 {
+  background: linear-gradient(0deg, rgba(255,120,60,0.08) 0%, transparent 15%);
 }
 .sakina-scene-twilight .sakina-particle {
-  box-shadow: 0 0 4px rgba(255,150,100,0.3) !important;
+  box-shadow: 0 0 6px rgba(255,150,100,0.5) !important;
+  background: rgba(255,180,120,0.4) !important;
 }
 
 /* ═══════════════════════════════════════════
-   11. SNOW — Snowfall + frosty ground + icy mist
+   11. SNOW — Dense snowfall + pine trees + bright ground
    ═══════════════════════════════════════════ */
 .sakina-scene-snow .sakina-stars { opacity: 0.3; filter: brightness(1.3); }
 .sakina-scene-snow .sakina-fx-1 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(200,210,225,0.25) 0%, rgba(180,195,215,0.15) 8%, transparent 20%);
+  background: linear-gradient(0deg, rgba(200,215,235,0.5) 0%, rgba(180,200,225,0.3) 6%, rgba(160,180,210,0.1) 14%, transparent 22%);
   clip-path: polygon(
-    0% 100%, 0% 80%, 5% 78%, 10% 81%, 15% 77%, 20% 80%, 25% 76%, 30% 79%,
-    35% 75%, 40% 78%, 45% 74%, 50% 77%, 55% 73%, 60% 76%, 65% 72%, 70% 75%,
-    75% 71%, 80% 74%, 85% 70%, 90% 73%, 95% 69%, 100% 72%, 100% 100%);
+    0% 100%, 0% 78%, 5% 76%, 8% 80%, 12% 74%,
+    14% 65%, 16% 74%, 18% 72%, 22% 78%,
+    28% 76%, 30% 68%, 32% 76%, 35% 74%, 40% 80%,
+    45% 78%, 48% 70%, 50% 60%, 52% 70%, 54% 78%,
+    58% 76%, 62% 80%, 68% 78%, 72% 74%,
+    74% 66%, 76% 74%, 78% 72%, 82% 78%,
+    86% 76%, 90% 80%, 95% 78%, 100% 76%, 100% 100%);
 }
 .sakina-scene-snow .sakina-fx-2 {
   inset: 0;
-  background: linear-gradient(0deg, rgba(220,228,240,0.35) 0%, rgba(200,210,225,0.2) 6%, transparent 15%);
+  background: linear-gradient(0deg, rgba(230,238,250,0.55) 0%, rgba(210,220,235,0.3) 5%, rgba(190,200,220,0.1) 12%, transparent 18%);
   clip-path: polygon(
-    0% 100%, 0% 84%, 4% 82%, 8% 85%, 14% 80%, 20% 83%, 26% 78%, 32% 82%,
-    38% 77%, 44% 80%, 50% 76%, 56% 79%, 62% 74%, 68% 78%, 74% 73%, 80% 76%,
-    86% 72%, 92% 75%, 96% 71%, 100% 74%, 100% 100%);
+    0% 100%, 0% 82%, 3% 80%, 7% 84%, 10% 78%,
+    12% 70%, 14% 78%, 17% 76%, 20% 82%,
+    24% 80%, 27% 72%, 29% 80%, 32% 84%,
+    36% 82%, 40% 78%, 44% 82%, 48% 80%,
+    50% 74%, 52% 80%, 56% 84%, 60% 82%,
+    64% 78%, 66% 72%, 68% 78%, 70% 82%,
+    74% 80%, 78% 84%, 82% 80%, 86% 76%,
+    88% 70%, 90% 76%, 93% 80%, 96% 84%, 100% 82%, 100% 100%);
 }
 .sakina-scene-snow .sakina-overlay-1 {
-  background: linear-gradient(180deg, rgba(100,130,180,0.08) 0%, transparent 20%),
-              radial-gradient(ellipse 60% 30% at 50% 85%, rgba(200,220,255,0.06) 0%, transparent 50%);
-  animation: sakina-mist 30s ease-in-out infinite alternate;
+  background: repeating-linear-gradient(176deg,
+    transparent 0px, transparent 2px,
+    rgba(230,240,255,0.1) 2px, rgba(230,240,255,0.1) 3px);
+  animation: sakina-snowfall 8s linear infinite;
 }
 .sakina-scene-snow .sakina-overlay-2 {
-  background: repeating-linear-gradient(175deg,
-    transparent 0px, transparent 3px,
-    rgba(220,230,250,0.06) 3px, rgba(220,230,250,0.06) 4px);
-  animation: sakina-snowfall 12s linear infinite;
+  background: repeating-linear-gradient(172deg,
+    transparent 0px, transparent 4px,
+    rgba(220,235,255,0.08) 4px, rgba(220,235,255,0.08) 5px);
+  animation: sakina-snowfall 14s linear infinite;
+}
+.sakina-scene-snow .sakina-overlay-3 {
+  background: radial-gradient(ellipse 80% 20% at 50% 85%, rgba(200,220,255,0.1) 0%, transparent 50%);
+  animation: sakina-mist 20s ease-in-out infinite alternate;
 }
 .sakina-scene-snow .sakina-particle {
   border-radius: 50% !important;
-  background: rgba(255,255,255,0.7) !important;
-  box-shadow: 0 0 6px rgba(200,220,255,0.4) !important;
+  background: rgba(255,255,255,0.8) !important;
+  box-shadow: 0 0 8px rgba(200,220,255,0.6) !important;
   animation-name: sakina-snowflake !important;
 }
 
