@@ -1,14 +1,14 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useI18n } from "../lib/i18n";
-import { X, Play, Pause, SpeakerHigh, SpeakerSlash, Timer, CaretDown } from "@phosphor-icons/react";
-import { RECITERS as allReciters, type Reciter } from "../lib/quran";
+import { X, Play, Pause, SpeakerHigh, SpeakerSlash, Timer, CaretDown, CaretLeft, CaretRight, Sparkle } from "@phosphor-icons/react";
+import { RECITERS, type Reciter, useSurahs } from "../lib/quran";
 
 const VERSES = [
   { ar: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", ref: { ar: "الرعد: ٢٨", en: "Ar-Ra'd: 28" }, en: "Verily, in the remembrance of Allah do hearts find rest" },
   { ar: "هُوَ الَّذِي أَنزَلَ السَّكِينَةَ فِي قُلُوبِ الْمُؤْمِنِينَ لِيَزْدَادُوا إِيمَانًا مَّعَ إِيمَانِهِمْ", ref: { ar: "الفتح: ٤", en: "Al-Fath: 4" }, en: "It is He who sent down tranquility into the hearts of the believers" },
   { ar: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", ref: { ar: "البقرة: ١٥٢", en: "Al-Baqarah: 152" }, en: "So remember Me; I will remember you. And be grateful to Me and do not deny Me" },
-  { ar: "وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ", ref: { ar: "البقرة: ١٨٦", en: "Al-Baqarah: 186" }, en: "And when My servants ask you about Me — indeed I am near. I respond to the invocation of the supplicant when he calls upon Me" },
+  { ar: "وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ", ref: { ar: "البقرة: ١٨٦", en: "Al-Baqarah: 186" }, en: "And when My servants ask you about Me — indeed I am near" },
   { ar: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", ref: { ar: "الشرح: ٦", en: "Ash-Sharh: 6" }, en: "Indeed, with hardship comes ease" },
   { ar: "وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ", ref: { ar: "الضحى: ٥", en: "Ad-Duha: 5" }, en: "And your Lord is going to give you, and you will be satisfied" },
   { ar: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", ref: { ar: "طه: ٢٥-٢٦", en: "Ta-Ha: 25–26" }, en: "My Lord, expand for me my breast and ease for me my task" },
@@ -22,18 +22,27 @@ const VERSES = [
   { ar: "وَاللَّهُ يَدْعُو إِلَىٰ دَارِ السَّلَامِ", ref: { ar: "يونس: ٢٥", en: "Yunus: 25" }, en: "And Allah invites to the Home of Peace" },
 ];
 
-const CALM_SURAHS = [
-  { num: 55, nameAr: "الرحمن", nameEn: "Ar-Rahman", ayahs: 78 },
-  { num: 67, nameAr: "الملك", nameEn: "Al-Mulk", ayahs: 30 },
-  { num: 36, nameAr: "يس", nameEn: "Ya-Sin", ayahs: 83 },
-  { num: 56, nameAr: "الواقعة", nameEn: "Al-Waqi'ah", ayahs: 96 },
-  { num: 93, nameAr: "الضحى", nameEn: "Ad-Duha", ayahs: 11 },
-  { num: 94, nameAr: "الشرح", nameEn: "Ash-Sharh", ayahs: 8 },
-  { num: 112, nameAr: "الإخلاص", nameEn: "Al-Ikhlas", ayahs: 4 },
+interface SceneDef {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+const SCENES: SceneDef[] = [
+  { id: "nightsky", nameAr: "سماء الليل", nameEn: "Night Sky" },
+  { id: "aurora", nameAr: "الشفق القطبي", nameEn: "Aurora" },
+  { id: "ocean", nameAr: "أعماق المحيط", nameEn: "Deep Ocean" },
+  { id: "desert", nameAr: "ليل الصحراء", nameEn: "Desert Night" },
+  { id: "galaxy", nameAr: "المجرّة", nameEn: "Galaxy" },
+  { id: "forest", nameAr: "الغابة المطيرة", nameEn: "Rain Forest" },
+  { id: "meteor", nameAr: "زخّة الشهب", nameEn: "Meteor Shower" },
+  { id: "golden", nameAr: "الفجر الذهبي", nameEn: "Golden Dawn" },
+  { id: "mist", nameAr: "جبال الضباب", nameEn: "Misty Mountains" },
+  { id: "garden", nameAr: "الجنّة", nameEn: "Celestial Garden" },
 ];
 
+const CALM_SURAH_NUMS = [1, 2, 36, 55, 56, 67, 78, 93, 94, 112];
 const CALM_RECITER_IDS = ["alafasy", "husary", "minshawi", "abdulbasit", "maher", "sudais", "dussary", "rifai"];
-const calmReciters = allReciters.filter((r: Reciter) => CALM_RECITER_IDS.includes(r.id));
 
 const pad3 = (n: number) => String(n).padStart(3, "0");
 const TIMER_OPTIONS = [0, 5, 10, 15, 30, 60];
@@ -55,35 +64,68 @@ function makeStarShadows(count: number, w: number, h: number, seed: number): str
   return out.join(",");
 }
 
+function makeParticles(count: number, seed: number, colorFn: (i: number) => string) {
+  const rng = seededRandom(seed);
+  return Array.from({ length: count }, (_, i) => ({
+    left: `${(rng() * 100).toFixed(1)}%`,
+    top: `${(rng() * 100).toFixed(1)}%`,
+    animationDelay: `${(rng() * 8).toFixed(1)}s`,
+    animationDuration: `${6 + rng() * 8}s`,
+    width: `${2 + Math.floor(rng() * 3)}px`,
+    height: `${2 + Math.floor(rng() * 3)}px`,
+    background: colorFn(i),
+  }));
+}
+
 export function SakinaPage() {
   const { t, lang } = useI18n();
   const nav = useNavigate();
+  const { data: allSurahs } = useSurahs();
 
+  const [sceneIdx, setSceneIdx] = useState(() => Math.floor(Math.random() * SCENES.length));
   const [verseIdx, setVerseIdx] = useState(0);
   const [verseFade, setVerseFade] = useState<"in" | "out">("in");
   const [controlsShow, setControlsShow] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [reciterIdx, setReciterIdx] = useState(0);
-  const [surahIdx, setSurahIdx] = useState(0);
+  const [surahNum, setSurahNum] = useState(55);
   const [ayahIdx, setAyahIdx] = useState(1);
   const [timerMin, setTimerMin] = useState(0);
   const [timerLeft, setTimerLeft] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"reciter" | "surah">("reciter");
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const hideRef = useRef(0);
   const timerRef = useRef(0);
 
-  const stars1 = useMemo(() => makeStarShadows(180, 2000, 2000, 42), []);
-  const stars2 = useMemo(() => makeStarShadows(80, 2000, 2000, 137), []);
-  const stars3 = useMemo(() => makeStarShadows(30, 2000, 2000, 271), []);
+  const scene = SCENES[sceneIdx];
+  const stars1 = useMemo(() => makeStarShadows(180, 2000, 2000, 42 + sceneIdx), [sceneIdx]);
+  const stars2 = useMemo(() => makeStarShadows(80, 2000, 2000, 137 + sceneIdx), [sceneIdx]);
+  const stars3 = useMemo(() => makeStarShadows(30, 2000, 2000, 271 + sceneIdx), [sceneIdx]);
+
+  const particles = useMemo(() => {
+    const colors: Record<string, (i: number) => string> = {
+      nightsky: () => "rgba(255,255,255,0.6)",
+      aurora: (i) => i % 2 ? "rgba(100,255,180,0.5)" : "rgba(80,200,255,0.5)",
+      ocean: (i) => i % 3 === 0 ? "rgba(0,200,255,0.4)" : "rgba(100,220,255,0.3)",
+      desert: () => "rgba(255,220,150,0.4)",
+      galaxy: (i) => i % 3 === 0 ? "rgba(200,150,255,0.5)" : i % 3 === 1 ? "rgba(100,180,255,0.4)" : "rgba(255,180,200,0.4)",
+      forest: (i) => i % 2 ? "rgba(100,255,150,0.3)" : "rgba(200,255,100,0.25)",
+      meteor: () => "rgba(255,200,100,0.5)",
+      golden: (i) => i % 2 ? "rgba(255,220,100,0.5)" : "rgba(255,180,80,0.4)",
+      mist: () => "rgba(200,220,255,0.3)",
+      garden: (i) => i % 3 === 0 ? "rgba(100,255,150,0.4)" : i % 3 === 1 ? "rgba(255,220,100,0.4)" : "rgba(200,150,255,0.3)",
+    };
+    return makeParticles(25, 500 + sceneIdx * 100, colors[scene.id] || (() => "rgba(255,255,255,0.5)"));
+  }, [sceneIdx, scene.id]);
 
   const verse = VERSES[verseIdx];
-  const reciter = calmReciters[reciterIdx];
-  const surah = CALM_SURAHS[surahIdx];
+  const reciter = RECITERS[reciterIdx];
+  const currentSurah = allSurahs?.find((s) => s.number === surahNum);
+  const totalAyahs = currentSurah?.ayahs ?? 7;
 
-  // Verse cycling: fade out → change → fade in
   useEffect(() => {
     const cycle = () => {
       setVerseFade("out");
@@ -96,7 +138,6 @@ export function SakinaPage() {
     return () => clearInterval(id);
   }, []);
 
-  // Auto-hide controls
   const showControls = useCallback(() => {
     setControlsShow(true);
     clearTimeout(hideRef.current);
@@ -111,10 +152,9 @@ export function SakinaPage() {
     return () => { document.removeEventListener("mousemove", onMove); document.removeEventListener("touchstart", onMove); clearTimeout(hideRef.current); };
   }, [showControls]);
 
-  // Audio management
   const audioUrl = useMemo(
-    () => `https://everyayah.com/data/${reciter.everyayah}/${pad3(surah.num)}${pad3(ayahIdx)}.mp3`,
-    [reciter.everyayah, surah.num, ayahIdx],
+    () => `https://everyayah.com/data/${reciter.everyayah}/${pad3(surahNum)}${pad3(ayahIdx)}.mp3`,
+    [reciter.everyayah, surahNum, ayahIdx],
   );
 
   useEffect(() => {
@@ -123,14 +163,13 @@ export function SakinaPage() {
     a.volume = muted ? 0 : 0.6;
     audioRef.current = a;
     a.play().catch(() => {});
-    const onEnd = () => setAyahIdx((i) => (i < surah.ayahs ? i + 1 : 1));
+    const onEnd = () => setAyahIdx((i) => (i < totalAyahs ? i + 1 : 1));
     a.addEventListener("ended", onEnd);
     return () => { a.removeEventListener("ended", onEnd); a.pause(); a.src = ""; };
-  }, [audioUrl, playing, surah.ayahs]);
+  }, [audioUrl, playing, totalAyahs]);
 
   useEffect(() => { if (audioRef.current) audioRef.current.volume = muted ? 0 : 0.6; }, [muted]);
 
-  // Timer
   useEffect(() => {
     if (!timerMin) { setTimerLeft(0); return; }
     setTimerLeft(timerMin * 60);
@@ -143,14 +182,12 @@ export function SakinaPage() {
     return () => clearInterval(timerRef.current);
   }, [timerMin, nav]);
 
-  // Escape key
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") nav(-1); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [nav]);
 
-  // Lock body scroll
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = ""; };
@@ -167,51 +204,64 @@ export function SakinaPage() {
     if (playing) { audioRef.current?.pause(); setPlaying(true); }
   };
 
-  const switchSurah = (idx: number) => {
-    setSurahIdx(idx);
+  const switchSurah = (num: number) => {
+    setSurahNum(num);
     setAyahIdx(1);
     if (playing) { audioRef.current?.pause(); setPlaying(true); }
   };
 
+  const prevScene = () => setSceneIdx((i) => (i - 1 + SCENES.length) % SCENES.length);
+  const nextScene = () => setSceneIdx((i) => (i + 1) % SCENES.length);
+
   const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
+  const isCalmSurah = (n: number) => CALM_SURAH_NUMS.includes(n);
+  const isCalmReciter = (r: Reciter) => CALM_RECITER_IDS.includes(r.id);
+
   return (
-    <div className="sakina" onClick={() => { if (settingsOpen) setSettingsOpen(false); else showControls(); }}>
-      {/* Stars layers */}
+    <div className={`sakina sakina-scene-${scene.id}`} onClick={() => { if (settingsOpen) setSettingsOpen(false); else showControls(); }}>
+      {/* Scene background layers */}
+      <div className="sakina-bg-gradient" />
+
+      {/* Stars (shown on star-based scenes) */}
       <div className="sakina-stars sakina-stars-1" style={{ boxShadow: stars1 }} />
       <div className="sakina-stars sakina-stars-2" style={{ boxShadow: stars2 }} />
       <div className="sakina-stars sakina-stars-3" style={{ boxShadow: stars3 }} />
 
-      {/* Aurora gradient overlay */}
-      <div className="sakina-aurora" />
-      <div className="sakina-aurora sakina-aurora-2" />
+      {/* Scene-specific overlays */}
+      <div className="sakina-overlay-1" />
+      <div className="sakina-overlay-2" />
+      <div className="sakina-overlay-3" />
 
-      {/* Nebula clouds */}
-      <div className="sakina-nebula sakina-nebula-1" />
-      <div className="sakina-nebula sakina-nebula-2" />
-
-      {/* Moon */}
-      <div className="sakina-moon">
-        <div className="sakina-moon-glow" />
-        <div className="sakina-moon-body" />
-        <div className="sakina-moon-crater sakina-crater-1" />
-        <div className="sakina-moon-crater sakina-crater-2" />
-        <div className="sakina-moon-crater sakina-crater-3" />
+      {/* Floating particles */}
+      <div className="sakina-dust">
+        {particles.map((p, i) => <span key={i} className="sakina-particle" style={p} />)}
       </div>
 
-      {/* Planets */}
-      <div className="sakina-planet sakina-planet-1" />
-      <div className="sakina-planet sakina-planet-2" />
-      <div className="sakina-planet sakina-planet-3" />
-
-      {/* Shooting stars (multiple) */}
+      {/* Shooting stars */}
       <div className="sakina-shooting sakina-shooting-1" />
       <div className="sakina-shooting sakina-shooting-2" />
       <div className="sakina-shooting sakina-shooting-3" />
+      <div className="sakina-shooting sakina-shooting-4" />
+      <div className="sakina-shooting sakina-shooting-5" />
+      <div className="sakina-shooting sakina-shooting-6" />
 
-      {/* Cosmic dust / floating particles */}
-      <div className="sakina-dust">
-        {Array.from({ length: 20 }, (_, i) => <span key={i} className="sakina-particle" style={{ left: `${(i * 37 + 11) % 100}%`, top: `${(i * 53 + 7) % 100}%`, animationDelay: `${(i * 1.7) % 8}s`, animationDuration: `${6 + (i % 5) * 2}s`, width: `${2 + (i % 3)}px`, height: `${2 + (i % 3)}px` }} />)}
+      {/* Scene-specific effect layers */}
+      <div className="sakina-fx sakina-fx-1" />
+      <div className="sakina-fx sakina-fx-2" />
+
+      {/* Scene switcher */}
+      <div className={`sakina-scene-nav ${controlsShow ? "" : "sakina-dim"}`}>
+        <button className="sakina-scene-btn" onClick={(e) => { e.stopPropagation(); prevScene(); }}>
+          <CaretLeft size={16} weight="bold" />
+        </button>
+        <span className="sakina-scene-label">
+          <Sparkle size={14} weight="fill" />
+          {lang === "ar" ? scene.nameAr : scene.nameEn}
+        </span>
+        <button className="sakina-scene-btn" onClick={(e) => { e.stopPropagation(); nextScene(); }}>
+          <CaretRight size={16} weight="bold" />
+        </button>
       </div>
 
       {/* Verse display */}
@@ -244,13 +294,13 @@ export function SakinaPage() {
           <button className="sakina-btn sakina-btn-sm" onClick={() => setMuted(!muted)} aria-label={muted ? t("sakina.unmute") : t("sakina.mute")}>
             {muted ? <SpeakerSlash size={22} /> : <SpeakerHigh size={22} />}
           </button>
-          <button className="sakina-btn-text" onClick={(e) => { e.stopPropagation(); setSettingsOpen(!settingsOpen); }}>
+          <button className="sakina-btn-text" onClick={(e) => { e.stopPropagation(); setSettingsTab("reciter"); setSettingsOpen(!settingsOpen); }}>
             <span>{lang === "ar" ? reciter.ar : reciter.en}</span>
             <CaretDown size={14} />
           </button>
           <span className="sakina-divider" />
-          <button className="sakina-btn-text" onClick={(e) => { e.stopPropagation(); setSettingsOpen(!settingsOpen); }}>
-            <span>{lang === "ar" ? surah.nameAr : surah.nameEn}</span>
+          <button className="sakina-btn-text" onClick={(e) => { e.stopPropagation(); setSettingsTab("surah"); setSettingsOpen(!settingsOpen); }}>
+            <span>{currentSurah ? (lang === "ar" ? currentSurah.nameAr : currentSurah.nameTranslit) : `#${surahNum}`}</span>
             <CaretDown size={14} />
           </button>
           <span className="sakina-divider" />
@@ -265,26 +315,52 @@ export function SakinaPage() {
         {/* Expanded settings panel */}
         {settingsOpen && (
           <div className="sakina-settings">
-            <div className="sakina-settings-section">
-              <h4>{t("sakina.reciter")}</h4>
-              <div className="sakina-pill-row">
-                {calmReciters.map((r: Reciter, i: number) => (
-                  <button key={r.id} className={`sakina-pill ${i === reciterIdx ? "active" : ""}`} onClick={() => switchReciter(i)}>
-                    {lang === "ar" ? r.ar : r.en}
-                  </button>
-                ))}
-              </div>
+            <div className="sakina-settings-tabs">
+              <button className={`sakina-tab ${settingsTab === "reciter" ? "active" : ""}`} onClick={() => setSettingsTab("reciter")}>
+                {t("sakina.reciter")}
+              </button>
+              <button className={`sakina-tab ${settingsTab === "surah" ? "active" : ""}`} onClick={() => setSettingsTab("surah")}>
+                {t("sakina.surah")}
+              </button>
             </div>
-            <div className="sakina-settings-section">
-              <h4>{t("sakina.surah")}</h4>
-              <div className="sakina-pill-row">
-                {CALM_SURAHS.map((s, i) => (
-                  <button key={s.num} className={`sakina-pill ${i === surahIdx ? "active" : ""}`} onClick={() => switchSurah(i)}>
-                    {lang === "ar" ? s.nameAr : s.nameEn}
-                  </button>
-                ))}
+
+            {settingsTab === "reciter" && (
+              <div className="sakina-settings-section">
+                {CALM_RECITER_IDS.length > 0 && (
+                  <p className="sakina-recommend-label">{lang === "ar" ? "موصى بها للسكينة" : "Recommended for Sakina"}</p>
+                )}
+                <div className="sakina-pill-row">
+                  {RECITERS.map((r, i) => (
+                    <button
+                      key={r.id}
+                      className={`sakina-pill ${i === reciterIdx ? "active" : ""} ${isCalmReciter(r) ? "sakina-recommended" : ""}`}
+                      onClick={() => switchReciter(i)}
+                    >
+                      {lang === "ar" ? r.ar : r.en}
+                      {isCalmReciter(r) && <Sparkle size={10} weight="fill" className="sakina-star-badge" />}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
+
+            {settingsTab === "surah" && allSurahs && (
+              <div className="sakina-settings-section">
+                <p className="sakina-recommend-label">{lang === "ar" ? "سور السكينة (موصى بها)" : "Sakina Surahs (Recommended)"}</p>
+                <div className="sakina-pill-row">
+                  {allSurahs.map((s) => (
+                    <button
+                      key={s.number}
+                      className={`sakina-pill ${s.number === surahNum ? "active" : ""} ${isCalmSurah(s.number) ? "sakina-recommended" : ""}`}
+                      onClick={() => switchSurah(s.number)}
+                    >
+                      {lang === "ar" ? s.nameAr : s.nameTranslit}
+                      {isCalmSurah(s.number) && <Sparkle size={10} weight="fill" className="sakina-star-badge" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
