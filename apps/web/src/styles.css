@@ -2573,6 +2573,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 @media (max-width: 520px) { .story-scene { height: 190px; } .story-emoji { font-size: 6rem; } .story-text { font-size: 1.2rem; } .ks-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .story-emoji, .story-spark { animation: none; } }
 .tv-c-stories { background: linear-gradient(150deg, #9a6ab8, #5b3d96); }
+.tv-c-sakina { background: linear-gradient(150deg, #1e2a4a, #0c1428); }
 .tvapp .tv-teacher.tv-screen .kids-stories .kl-head h2 { color: #0f5f4a; }
 .tvapp .tv-teacher.tv-screen .story-top h2 { color: #fff; }
 .ks-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.35)); pointer-events: none; }

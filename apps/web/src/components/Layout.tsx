@@ -21,7 +21,7 @@ import { ThemeMenu, ThemeSegmented } from "./ThemeMenu";
 import { trackPage } from "../lib/firebase";
 import { usePushMessages } from "./PushPrompt";
 import { useCallback } from "react";
-import { Television, Coins, Sparkle,
+import { Television, Coins, MoonStars,
   Bell, BookmarkSimple, Briefcase, Buildings, ChalkboardTeacher, Compass, DotsNine, Envelope, Gear,
   GraduationCap, House, Lightbulb, Mosque, ListChecks, HandsPraying, Microphone, ShieldCheck, UserPlus, ChatsCircle, Headphones, Baby, MagnifyingGlass, X, Translate, type Icon,
 } from "@phosphor-icons/react";
@@ -99,7 +99,7 @@ export function Layout() {
     { to: "/tasks", icon: ListChecks, label: "nav.tasks" },
     { to: "/azkar", icon: HandsPraying, label: "nav.azkar" },
     { to: "/tasbih", icon: Sebha, label: "nav.tasbih" },
-    { to: "/sakina", icon: Sparkle, label: "nav.sakina" },
+    { to: "/sakina", icon: MoonStars, label: "nav.sakina" },
     { to: "/my-adhan", icon: Microphone, label: "nav.myAdhan", show: !!user },
     { to: "/institutions", icon: Buildings, label: "nav.institutions" },
     { to: "/zakat", icon: Coins, label: "nav.zakat" },

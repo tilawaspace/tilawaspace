@@ -108,7 +108,7 @@ fun HubScreen() {
         add(HubItem(PhR.Microphone, Str("أذاني بصوتي", "My adhan"), Str("سجّل الأذان بصوتك واستخدمه أو شاركه", "Record the adhan in your voice, use or share it"), Screen.MyAdhan))
         add(HubItem(PhR.Sun, T6.azkar, null, Screen.Azkar, needsLogin = false))
         add(HubItem(SebhaIcon, Str("السبحة", "Tasbih"), Str("عدّاد التسبيح وأذكار ختام الصلاة، وودجت للشاشة الرئيسية", "Dhikr counter, after-prayer tasbih and a home-screen widget"), Screen.Tasbih, needsLogin = false))
-        add(HubItem(PhR.Sparkle, Str("السكينة", "Sakina"), Str("آيات وتلاوة هادئة مع مشاهد طبيعة مريحة", "Calm Quran recitation with relaxing nature scenes"), Screen.Sakina, needsLogin = false))
+        add(HubItem(PhR.MoonStars, Str("السكينة", "Sakina"), Str("آيات وتلاوة هادئة مع مشاهد طبيعة مريحة", "Calm Quran recitation with relaxing nature scenes"), Screen.Sakina, needsLogin = false))
         add(HubItem(PhR.Coins, Str("حاسبة الزكاة", "Zakat calculator"), Str("المال والذهب والتجارة والزروع والأنعام والفطر", "Money, gold, trade, crops, livestock, fitr"), Screen.Zakat, needsLogin = false))
         add(HubItem(PhR.Compass, T.qibla, null, Screen.Qibla, needsLogin = false))
         add(HubItem(PhR.EnvelopeSimple, T4.contactUs, null, Screen.Contact, needsLogin = false))

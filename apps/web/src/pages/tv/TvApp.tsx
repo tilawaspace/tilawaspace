@@ -118,6 +118,7 @@ function TvHome() {
     { to: user ? "/tv-app" : "/tv-app/signin", cls: "tv-c-kids", ico: "kid", t: ar ? "وضع الأطفال" : "Kids mode", s: user ? (ar ? "ألعاب وقصص ونجوم لطفلك" : "Games, stories and stars") : (ar ? "سجّل الدخول بالـ QR أولًا" : "Sign in with a QR first") },
     { to: "/quran", cls: "tv-c-quran", ico: "listen", t: ar ? "القرآن الكريم" : "The Quran", s: ar ? "المصحف بأصوات كبار القرّاء" : "The mushaf with renowned reciters" },
     { to: "/prayer-times", cls: "tv-c-prayer", ico: "seerah", t: ar ? "مواقيت الصلاة" : "Prayer times", s: ar ? "الصلاة القادمة والأذان" : "The next prayer and the adhan" },
+    { to: "/sakina", cls: "tv-c-sakina", ico: "sakina", t: ar ? "السكينة" : "Sakina", s: ar ? "آيات وتلاوة هادئة مع مشاهد طبيعة" : "Calm Quran with nature scenes" },
   ];
   return (
     <main className="tv-screen tv-home">
