@@ -1636,13 +1636,13 @@ button.chip.active { background: var(--brand); border-color: var(--brand); color
 
 /* ── Shimmer skeletons (loading placeholders) ── */
 .sk {
-  display: block; height: 12px; border-radius: 6px; flex-shrink: 0; max-width: 100%;
-  background: linear-gradient(90deg, var(--sk-base) 25%, var(--sk-shine) 37%, var(--sk-base) 63%);
-  background-size: 400% 100%; animation: sk-shimmer 1.3s ease-in-out infinite;
+  display: block; height: 12px; border-radius: 8px; flex-shrink: 0; max-width: 100%;
+  background: linear-gradient(90deg, var(--sk-base) 25%, var(--sk-shine) 50%, var(--sk-base) 75%);
+  background-size: 400% 100%; animation: sk-shimmer 1.8s ease-in-out infinite;
 }
-:root { --sk-base: #ebe8df; --sk-shine: #f7f5ef; }
-:root[data-theme="dark"] { --sk-base: #26302c; --sk-shine: #33403a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sk-base: #26302c; --sk-shine: #33403a; } }
+:root { --sk-base: rgba(0, 0, 0, 0.06); --sk-shine: rgba(0, 0, 0, 0.02); }
+:root[data-theme="dark"] { --sk-base: rgba(255, 255, 255, 0.06); --sk-shine: rgba(255, 255, 255, 0.1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sk-base: rgba(255, 255, 255, 0.06); --sk-shine: rgba(255, 255, 255, 0.1); } }
 [dir="rtl"] .sk { animation-direction: reverse; }
 @keyframes sk-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
@@ -2769,7 +2769,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
   color-scheme: light;
   --bg: #f6f4ee; --surface: #ffffff; --surface-2: #faf9f5; --text: #1d2723; --muted: #66736d; --border: #e4e0d5;
   --brand-50: #e8f3ef; --brand-100: #cfe6dd; --gold-50: #faf3e1; --danger-50: #fbeae9; --info-50: #eaf3f8;
-  --sk-base: #efe7d4; --sk-shine: #fbf6ea;
+  --sk-base: rgba(0, 0, 0, 0.05); --sk-shine: rgba(0, 0, 0, 0.02);
   color: var(--text);
 }
 
@@ -2823,4 +2823,236 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
    the row or touching its neighbours), with a soft glow. */
 html.tv-mode .kl-voice-btn:focus, html.tv-mode .kl-surah-btn:focus, html.tv-mode .range-picker button:focus, html.tv-mode .ks-cats button:focus {
   outline: 0.22rem solid #e8b23a; outline-offset: -0.22rem; transform: none; box-shadow: 0 0 0 0.35rem rgba(232,178,58,.28);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   Sakina – وضع السكينة (Calm Mode)
+   Full-screen immersive Quran meditation experience with animated night sky.
+   ══════════════════════════════════════════════════════════════════════════════ */
+.sakina {
+  position: fixed; inset: 0; z-index: 10000;
+  background: linear-gradient(170deg, #030712 0%, #0a1628 30%, #0d1f2d 60%, #081318 100%);
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+  cursor: default; user-select: none;
+}
+
+/* ── Stars ── */
+.sakina-stars {
+  position: absolute; top: 0; left: 0; width: 1px; height: 1px;
+  background: transparent; border-radius: 50%;
+}
+.sakina-stars-1 { animation: sakina-drift 120s linear infinite; }
+.sakina-stars-2 { animation: sakina-drift 90s linear infinite reverse; width: 2px; height: 2px; }
+.sakina-stars-3 { animation: sakina-drift 70s linear infinite; width: 3px; height: 3px; }
+@keyframes sakina-drift {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-30px, -20px); }
+  50% { transform: translate(-15px, 10px); }
+  75% { transform: translate(20px, -10px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ── Star twinkle ── */
+.sakina-stars-1 { animation: sakina-drift 120s linear infinite, sakina-twinkle-1 4s ease-in-out infinite; }
+.sakina-stars-3 { animation: sakina-drift 70s linear infinite, sakina-twinkle-2 6s ease-in-out infinite; }
+@keyframes sakina-twinkle-1 { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@keyframes sakina-twinkle-2 { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+
+/* ── Aurora / Northern Lights ── */
+.sakina-aurora {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 20%, rgba(14, 116, 144, 0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 30%, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 60% at 50% 80%, rgba(16, 185, 129, 0.08) 0%, transparent 50%);
+  animation: sakina-aurora 25s ease-in-out infinite alternate;
+}
+.sakina-aurora-2 {
+  animation-delay: -12s;
+  background:
+    radial-gradient(ellipse 70% 45% at 70% 15%, rgba(56, 189, 248, 0.12) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 50% at 30% 70%, rgba(168, 85, 247, 0.08) 0%, transparent 45%);
+}
+@keyframes sakina-aurora {
+  0% { opacity: 0.5; transform: scale(1) translate(0, 0); }
+  33% { opacity: 0.8; transform: scale(1.1) translate(2%, -1%); }
+  66% { opacity: 0.6; transform: scale(0.95) translate(-1%, 2%); }
+  100% { opacity: 0.9; transform: scale(1.05) translate(1%, -2%); }
+}
+
+/* ── Shooting star ── */
+.sakina-shooting {
+  position: absolute; top: 15%; left: 10%;
+  width: 100px; height: 1px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.8), transparent);
+  transform: rotate(-35deg);
+  animation: sakina-shoot 12s ease-in infinite;
+  opacity: 0;
+}
+@keyframes sakina-shoot {
+  0%, 90%, 100% { opacity: 0; transform: rotate(-35deg) translateX(0); }
+  92% { opacity: 1; }
+  96% { opacity: 0; transform: rotate(-35deg) translateX(min(60vw, 600px)); }
+}
+
+/* ── Verse display ── */
+.sakina-verse {
+  position: relative; z-index: 2; text-align: center;
+  max-width: min(800px, 90vw); padding: 0 24px;
+  opacity: 0; transition: opacity 2s ease;
+}
+.sakina-verse-visible { opacity: 1; }
+
+.sakina-bismillah {
+  font-size: 1.1rem; color: rgba(255, 255, 255, 0.3);
+  margin-bottom: 28px; letter-spacing: 0.02em;
+  font-family: var(--font-ar, inherit);
+}
+.sakina-ayah {
+  font-size: clamp(1.6rem, 4.5vw, 2.8rem);
+  font-family: var(--font-ar, inherit);
+  color: rgba(255, 255, 255, 0.95);
+  line-height: 2.2; letter-spacing: 0.01em;
+  text-shadow: 0 0 40px rgba(56, 189, 248, 0.15), 0 0 80px rgba(99, 102, 241, 0.08);
+}
+.sakina-translation {
+  font-size: clamp(0.9rem, 2vw, 1.15rem);
+  color: rgba(255, 255, 255, 0.45);
+  margin-top: 20px; line-height: 1.8;
+  font-style: italic; max-width: 600px; margin-inline: auto;
+}
+.sakina-ref {
+  font-size: 0.9rem; color: rgba(255, 255, 255, 0.3);
+  margin-top: 24px; letter-spacing: 0.05em;
+}
+
+/* ── Exit button ── */
+.sakina-exit {
+  position: fixed; top: 20px; right: 20px; z-index: 10002;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.7); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.6s ease, background 0.3s ease, color 0.3s ease;
+}
+[dir="rtl"] .sakina-exit { right: auto; left: 20px; }
+.sakina-exit:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+.sakina-dim { opacity: 0.15; }
+
+/* ── Timer display ── */
+.sakina-timer-display {
+  position: fixed; top: 24px; left: 24px; z-index: 10001;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.85rem; color: rgba(255, 255, 255, 0.5);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.6s ease;
+}
+[dir="rtl"] .sakina-timer-display { left: auto; right: 24px; }
+
+/* ── Controls panel ── */
+.sakina-controls {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 10001;
+  padding: 16px 20px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, transparent 100%);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  opacity: 0; transform: translateY(10px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+}
+.sakina-controls-visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+.sakina-controls-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; flex-wrap: wrap; max-width: 800px; margin: 0 auto;
+}
+
+.sakina-btn {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.3s ease, transform 0.2s ease;
+}
+.sakina-btn:hover { background: rgba(255, 255, 255, 0.2); transform: scale(1.05); }
+.sakina-btn-sm { width: 40px; height: 40px; }
+
+.sakina-btn-text {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.75); font-size: 0.85rem;
+  cursor: pointer; white-space: nowrap;
+  transition: background 0.3s ease;
+}
+.sakina-btn-text:hover { background: rgba(255, 255, 255, 0.15); }
+
+.sakina-divider {
+  width: 1px; height: 24px;
+  background: rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+.sakina-timer-pick {
+  display: flex; align-items: center; gap: 6px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.sakina-timer-pick select {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.75);
+  padding: 6px 10px; border-radius: 999px; font-size: 0.82rem;
+  cursor: pointer; appearance: auto;
+}
+.sakina-timer-pick select option { background: #1a1a2e; color: #fff; }
+
+/* ── Settings panel (expanded) ── */
+.sakina-settings {
+  margin-top: 14px; padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex; flex-direction: column; gap: 14px;
+  max-width: 800px; margin-inline: auto;
+  animation: sakina-slide-up 0.3s ease;
+}
+@keyframes sakina-slide-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.sakina-settings-section h4 {
+  font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.4); margin-bottom: 8px; font-weight: 500;
+}
+.sakina-pill-row {
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.sakina-pill {
+  padding: 7px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.82rem; cursor: pointer;
+  transition: all 0.3s ease;
+}
+.sakina-pill:hover { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.85); }
+.sakina-pill.active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+}
+
+/* ── Mobile adjustments ── */
+@media (max-width: 600px) {
+  .sakina-ayah { line-height: 2.4; }
+  .sakina-controls-row { gap: 8px; }
+  .sakina-btn-text { font-size: 0.78rem; padding: 7px 10px; }
+  .sakina-btn-text span { max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+  .sakina-divider { display: none; }
+  .sakina-pill { font-size: 0.75rem; padding: 6px 10px; }
+  .sakina-exit { top: 14px; right: 14px; width: 38px; height: 38px; }
+  [dir="rtl"] .sakina-exit { right: auto; left: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sakina-stars, .sakina-aurora, .sakina-shooting { animation: none !important; }
+  .sakina-verse { transition: opacity 0.5s ease; }
 }

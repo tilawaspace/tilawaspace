@@ -24,6 +24,7 @@ const ZakatPage = lazy(() => import("./pages/Zakat").then((m) => ({ default: m.Z
 const PrayerCityPage = lazy(() => import("./pages/PrayerCities").then((m) => ({ default: m.PrayerCityPage })));
 const PrayerCitiesPage = lazy(() => import("./pages/PrayerCities").then((m) => ({ default: m.PrayerCitiesPage })));
 const TasbihPage = lazy(() => import("./pages/Tasbih").then((m) => ({ default: m.TasbihPage })));
+const SakinaPage = lazy(() => import("./pages/Sakina").then((m) => ({ default: m.SakinaPage })));
 const TvAppPage = lazy(() => import("./pages/tv/TvApp").then((m) => ({ default: m.TvApp })));
 const TvLinkPage = lazy(() => import("./pages/TvLink").then((m) => ({ default: m.TvLinkPage })));
 const ApkPage = lazy(() => import("./pages/AppDownload").then((m) => ({ default: m.ApkPage })));
@@ -73,6 +74,7 @@ export function App() {
       <Route path="/kids/play/:childId" element={<RequireAuth><KidsModePage /></RequireAuth>} />
       {/* The TV app (LG webOS, Samsung Tizen, TV browsers) */}
       <Route path="/tv-app/*" element={<TvAppPage />} />
+      <Route path="/sakina" element={<SakinaPage />} />
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />

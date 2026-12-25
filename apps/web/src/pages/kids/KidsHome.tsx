@@ -194,7 +194,7 @@ export function KidsHomePage() {
     kidsMode.enter(childId);
     nav(`/kids/play/${childId}`);
   };
-  if (children.isLoading) return <Spinner />;
+  if (children.isLoading) return <Spinner kind="child" />;
   const list = children.data?.children ?? [];
   return (
     <div className="stack">
