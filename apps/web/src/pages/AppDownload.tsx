@@ -116,7 +116,7 @@ function TvCard() {
     <div className="card app-download-card tv-promo" dir={ar ? "rtl" : "ltr"}>
       <div className="tv-promo-art" aria-hidden>
         <div className="tv-promo-screen">
-          <div className="tv-promo-top"><span className="tv-promo-logo" /><span>{ar ? "مجتمع تلاوة" : "TilawaSpace"}</span></div>
+          <div className="tv-promo-top"><LogoMark size={14} /><span>{ar ? "مجتمع تلاوة" : "TilawaSpace"}</span></div>
           <div className="tv-promo-tiles">
             {["mushaf", "stories", "kid", "listen"].map((n, i) => <span key={n} className={`tv-promo-tile t${i}`}><KidIcon name={n} size={34} /></span>)}
           </div>

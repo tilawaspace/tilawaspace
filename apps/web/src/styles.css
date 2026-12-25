@@ -2748,7 +2748,7 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .sk-wrap.sk-download { width: 100%; }
 .sk-download .app-download-card { width: 100%; box-sizing: border-box; }
 .sk-download .app-download-card { justify-self: stretch; }
-.narrow.sk-download { width: 100%; box-sizing: border-box; padding: 0 16px; }
+.narrow.sk-download { width: 100%; box-sizing: border-box; padding: 0 16px; place-items: stretch; }
 /* Story library skeleton (same shape as the shelf) */
 .ks-skel .kl-head { display: flex; align-items: center; gap: 12px; }
 .ks-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }

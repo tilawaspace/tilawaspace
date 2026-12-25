@@ -635,7 +635,7 @@ fun SakinaScreen() {
                     IconButton(onClick = {
                         if (playing) { player.pause(); playing = false } else playing = true
                     }, modifier = Modifier.size(52.dp).clip(CircleShape).background(scene.accent.copy(alpha = 0.3f))) {
-                        Icon(if (playing) PhR.Pause else PhR.Play, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                        Icon(if (playing) PhF.Pause else PhF.Play, null, tint = Color.White, modifier = Modifier.size(28.dp))
                     }
                     Column(Modifier.weight(1f)) {
                         Text(if (ar) reciter.ar else reciter.en, color = Color.White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
