@@ -36,7 +36,7 @@ export const KID_ICONS: Record<string, Icon> = {
   star: { c: ["#f5c24a", "#d9902a"], g: `<path d="M48 20l8 17 18 2-13 12 4 18-17-9-17 9 4-18-13-12 18-2z" fill="#fff8d8"/>` },
   sprout: { c: ["#5ac47a", "#2f8f52"], g: `<path d="M48 74V46" stroke="${W}" stroke-width="6" stroke-linecap="round"/><path d="M48 50C34 50 26 40 26 28c12 0 22 8 22 22zM48 46c0-12 8-20 22-20 0 12-8 20-22 20z" fill="${W}"/>` },
   listen: { c: ["#2fb38a", "#0f6f52"], g: `<path d="M24 56v-6a24 24 0 0 1 48 0v6" stroke="${W}" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="18" y="52" width="14" height="22" rx="6" fill="${W}"/><rect x="64" y="52" width="14" height="22" rx="6" fill="${W}"/>` },
-  sakina: { c: ["#1e2a4a", "#0c1428"], g: `<path d="M54 26a20 20 0 1 0 0 40 24 24 0 0 1 0-40z" fill="#f0e8c8"/><path d="M34 30l2 5 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z" fill="#fff8d8"/><path d="M28 54l1.5 3.5 4 .5-3 2.5 1 4-3.5-2-3.5 2 1-4-3-2.5 4-.5z" fill="#fff8d8"/><path d="M60 62l1 2.5 3 .3-2 2 .5 3-2.5-1.3-2.5 1.3.5-3-2-2 3-.3z" fill="#fff8d8"/>` },
+  sakina: { c: ["#2e3a5e", "#1a2140"], g: `<rect x="20" y="56" width="56" height="6" rx="3" fill="${W}"/><rect x="20" y="38" width="16" height="18" rx="4" fill="#d8d0f0"/><rect x="20" y="62" width="4" height="10" rx="2" fill="${W}"/><rect x="72" y="62" width="4" height="10" rx="2" fill="${W}"/><path d="M38 48c4-2 10-3 16-3s12 1 16 3c3 1.5 5 3 6 5H32c1-2 3-3.5 6-5z" fill="#e8e0f8" opacity=".7"/><ellipse cx="28" cy="44" rx="8" ry="5" fill="${W}" opacity=".9"/>` },
 };
 
 /** The SVG markup of one icon (96×96). */
