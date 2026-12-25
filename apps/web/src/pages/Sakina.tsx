@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useI18n } from "../lib/i18n";
-import { X, Play, Pause, SpeakerHigh, SpeakerSlash, Timer, CaretDown, CaretLeft, CaretRight, Sparkle } from "@phosphor-icons/react";
+import { X, Play, Pause, SpeakerHigh, SpeakerSlash, Timer, CaretDown, CaretLeft, CaretRight, Bed } from "@phosphor-icons/react";
 import { RECITERS, type Reciter, useSurahs } from "../lib/quran";
 
 const VERSES = [
@@ -258,7 +258,7 @@ export function SakinaPage() {
           <CaretLeft size={16} weight="bold" />
         </button>
         <span className="sakina-scene-label">
-          <Sparkle size={14} weight="fill" />
+          <Bed size={14} weight="fill" />
           {lang === "ar" ? scene.nameAr : scene.nameEn}
         </span>
         <button className="sakina-scene-btn" onClick={(e) => { e.stopPropagation(); nextScene(); }}>
@@ -339,7 +339,7 @@ export function SakinaPage() {
                       onClick={() => switchReciter(i)}
                     >
                       {lang === "ar" ? r.ar : r.en}
-                      {isCalmReciter(r) && <Sparkle size={10} weight="fill" className="sakina-star-badge" />}
+                      {isCalmReciter(r) && <Bed size={10} weight="fill" className="sakina-star-badge" />}
                     </button>
                   ))}
                 </div>
@@ -357,7 +357,7 @@ export function SakinaPage() {
                       onClick={() => switchSurah(s.number)}
                     >
                       {lang === "ar" ? s.nameAr : s.nameTranslit}
-                      {isCalmSurah(s.number) && <Sparkle size={10} weight="fill" className="sakina-star-badge" />}
+                      {isCalmSurah(s.number) && <Bed size={10} weight="fill" className="sakina-star-badge" />}
                     </button>
                   ))}
                 </div>

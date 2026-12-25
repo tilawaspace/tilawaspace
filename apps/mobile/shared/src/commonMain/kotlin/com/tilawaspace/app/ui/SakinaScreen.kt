@@ -311,9 +311,9 @@ private fun DrawScope.drawNightFx(slow: Float) {
     val w = size.width; val h = size.height
     val moonX = w * 0.82f; val moonY = h * 0.12f; val r = 28f
     val glowA = 0.15f + sin(slow * PI.toFloat() * 2f) * 0.08f
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF0C8).copy(alpha = glowA), Color.Transparent), center = Offset(moonX + 8f, moonY - 4f), radius = r * 5f), r * 5f, Offset(moonX + 8f, moonY - 4f))
-    drawCircle(Color(0xF2FFFFE6), r, Offset(moonX + 10f, moonY - 5f))
-    drawCircle(Color(0xFF0A1628), r * 0.88f, Offset(moonX, moonY))
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF0C8).copy(alpha = glowA), Color.Transparent), center = Offset(moonX, moonY), radius = r * 5f), r * 5f, Offset(moonX, moonY))
+    drawCircle(Color(0xF2FFFFE6), r, Offset(moonX, moonY))
+    drawCircle(Color(0xFF0A1628), r, Offset(moonX - 10f, moonY + 3f))
     drawRect(Brush.radialGradient(listOf(Color(0x14C8D2FF), Color.Transparent), center = Offset(w * 0.78f, h * 0.15f), radius = w * 0.4f), size = size)
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x0F0A1428))), Offset(0f, h * 0.85f), Size(w, h * 0.15f))
 }
@@ -385,9 +385,7 @@ private fun DrawScope.drawRainFx(fast: Float, med: Float) {
         val a = 0.04f + rng2.nextFloat() * 0.06f
         drawLine(Color(0xFFA0C8FF).copy(alpha = a), Offset(baseX, y), Offset(baseX - 1.5f, y + len), 0.8f)
     }
-    val lightPhase = (med * 12f) % 1f
-    val lightA = when { lightPhase in 0.90f..0.92f -> 0.6f; lightPhase in 0.93f..0.94f -> 0.3f; else -> 0f }
-    if (lightA > 0f) drawRect(Color(0xFFC8DCFF).copy(alpha = lightA), size = size)
+    // thunder sound only, no lightning flash
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF1E3246).copy(alpha = 0.3f))), Offset(0f, h * 0.85f), Size(w, h * 0.15f))
 }
 
@@ -598,7 +596,7 @@ fun SakinaScreen() {
                 Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(PhR.Sparkle, null, modifier = Modifier.size(14.dp), tint = scene.accent)
+                Icon(PhR.Bed, null, modifier = Modifier.size(14.dp), tint = scene.accent)
                 Text(if (ar) scene.nameAr else scene.nameEn, color = Color.White, fontSize = 13.sp)
             }
             IconButton(onClick = { sceneIdx = (sceneIdx + 1) % SCENES.size }) {
@@ -712,7 +710,7 @@ private fun ReciterRow(r: Reciter, selected: Boolean, ar: Boolean, scene: Scene,
     ) {
         Text(if (ar) r.ar else r.en, Modifier.weight(1f), color = if (selected) Color.White else Color.White.copy(alpha = 0.8f),
             fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (r.id in CALM_RECITER_IDS) { Spacer(Modifier.width(4.dp)); Icon(PhR.Sparkle, null, modifier = Modifier.size(12.dp), tint = scene.accent.copy(alpha = 0.6f)) }
+        if (r.id in CALM_RECITER_IDS) { Spacer(Modifier.width(4.dp)); Icon(PhR.Bed, null, modifier = Modifier.size(12.dp), tint = scene.accent.copy(alpha = 0.6f)) }
     }
 }
 
@@ -726,6 +724,6 @@ private fun SurahRow(s: Surah, selected: Boolean, ar: Boolean, scene: Scene, onC
     ) {
         Text("${s.number}. ${if (ar) s.nameAr else s.nameTranslit}", Modifier.weight(1f), color = if (selected) Color.White else Color.White.copy(alpha = 0.8f),
             fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (s.number in CALM_SURAH_NUMS) { Spacer(Modifier.width(4.dp)); Icon(PhR.Sparkle, null, modifier = Modifier.size(12.dp), tint = scene.accent.copy(alpha = 0.6f)) }
+        if (s.number in CALM_SURAH_NUMS) { Spacer(Modifier.width(4.dp)); Icon(PhR.Bed, null, modifier = Modifier.size(12.dp), tint = scene.accent.copy(alpha = 0.6f)) }
     }
 }

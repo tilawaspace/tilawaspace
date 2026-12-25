@@ -217,7 +217,7 @@ export function Layout() {
           <p className="sidenav-foot muted small">{t("footer.mission")}</p>
         </nav>
         <main className="main">
-          {showSuspended ? <SuspendedScreen info={suspended!} /> : <Suspense fallback={<Spinner kind="page" />}><Outlet /></Suspense>}
+          {showSuspended ? <SuspendedScreen info={suspended!} /> : <Suspense fallback={<Spinner kind={/^\/(app|download-apk)\/?$/.test(loc.pathname) ? "download" : "page"} />}><Outlet /></Suspense>}
         </main>
       </div>
       {!loc.pathname.startsWith("/messages") && <Footer />}

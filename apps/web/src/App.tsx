@@ -143,5 +143,6 @@ export function App() {
 /** While a page's code loads: a skeleton shaped like that page (the download pages have their own). */
 function RouteFallback() {
   const { pathname } = useLocation();
-  return <Spinner kind={/^\/(app|download-apk)\/?$/.test(pathname) ? "download" : "page"} />;
+  const kind = pathname.startsWith("/tv-app") ? "tv" : /^\/(app|download-apk)\/?$/.test(pathname) ? "download" : "page";
+  return <Spinner kind={kind} />;
 }

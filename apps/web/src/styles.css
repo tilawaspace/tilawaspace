@@ -2765,6 +2765,20 @@ html.tv-mode .tvapp .tv-profile:focus, html.tv-mode .tvapp .tv-card:focus, html.
 .tv-who-skel .sk { --sk-base: rgba(255,255,255,.12); --sk-shine: rgba(255,255,255,.24); }
 .tv-who-skel .tv-profile-pic.sk { width: 8.5em; height: 8.5em; max-width: none; aspect-ratio: 1; border-radius: 50%; }
 .tv-who-skel .tv-skel-name { width: 5.5em !important; height: 1.1em !important; }
+
+/* TV skeleton: matches the dark green TV home layout while loading. */
+.sk-tv { min-height: 100vh; }
+.sk-tv .tv-screen { min-height: 100vh; }
+.sk-tv .tv-top { padding: 1.4em 3em 0; }
+.sk-tv .tv-brand { display: inline-flex; align-items: center; gap: 0.5em; }
+.sk-tv .tv-hero { padding: 2.2em 3em 1.2em; display: flex; flex-direction: column; gap: 0.5em; }
+.sk-tv .tv-tiles { gap: 1.4em; padding: 0.6em 3em 2em; }
+.sk-tv .sk-tv-tile { height: 15em; border-radius: 1.6em; }
+.sk-tv .sk { --sk-base: rgba(255,255,255,.1); --sk-shine: rgba(255,255,255,.2); }
+.sk-wrap.sk-tv { padding: 0; }
+@media (max-width: 1100px) { .sk-tv .tv-tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 700px) { .sk-tv .tv-tiles { grid-template-columns: 1fr; } .sk-tv .sk-tv-tile { height: 5em; border-radius: 18px; } .sk-tv .tv-top { padding: 14px 16px 0; } .sk-tv .tv-hero { padding: 18px 16px 8px; } .sk-tv .tv-tiles { padding: 8px 16px 20px; gap: 12px; } }
+
 /* Kids mode keeps its own light, bright look in dark mode too (cards, dialogs, loading shapes). */
 .kids-app {
   color-scheme: light;
@@ -3089,10 +3103,7 @@ html.tv-mode .kl-voice-btn:focus, html.tv-mode .kl-surah-btn:focus, html.tv-mode
   animation: sakina-rain-fall 0.8s linear infinite;
 }
 .sakina-scene-rain .sakina-fx-2 {
-  inset: 0;
-  background: rgba(200,220,255,0.2);
-  opacity: 0;
-  animation: sakina-lightning 12s ease-in infinite;
+  display: none;
 }
 .sakina-scene-rain .sakina-overlay-2 {
   background: linear-gradient(0deg, rgba(30,50,70,0.3) 0%, rgba(20,40,60,0.1) 10%, transparent 20%);

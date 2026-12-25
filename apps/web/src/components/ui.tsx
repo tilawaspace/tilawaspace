@@ -57,7 +57,7 @@ export function UserLink({ user, avatar = 40, sub }: { user: UserSummary; avatar
 }
 
 /** Shimmer placeholders shown while content loads (instead of a spinner). */
-export type SkeletonKind = "post" | "row" | "card" | "text" | "page" | "profile" | "kids" | "child" | "download";
+export type SkeletonKind = "post" | "row" | "card" | "text" | "page" | "profile" | "kids" | "child" | "download" | "tv";
 const Sk = ({ w, h = 12, r, className = "" }: { w?: string | number; h?: number; r?: number; className?: string }) => (
   <span className={`sk ${className}`} style={{ width: w, height: h, borderRadius: r }} />
 );
@@ -128,6 +128,14 @@ export function Skeleton({ kind = "card", count }: { kind?: SkeletonKind; count?
             <Sk w={340} h={192} r={14} className="sk-dl-tv" /><Sk w="46%" h={24} /><Sk w="70%" />
             <div className="sk-dl-info sk-dl-four"><Sk w="100%" h={96} r={16} /><Sk w="100%" h={96} r={16} /><Sk w="100%" h={96} r={16} /><Sk w="100%" h={96} r={16} /></div>
             <Sk w={220} h={46} r={999} />
+          </div>
+        </div>
+      ) : kind === "tv" ? (
+        <div className="tvapp sk-tv">
+          <div className="tv-screen">
+            <div className="tv-top"><span className="tv-brand"><Sk w={42} h={42} r={10} /><Sk w={130} h={22} /></span><Sk w={90} h={36} r={999} /><Sk w={90} h={36} r={999} /></div>
+            <div className="tv-hero"><Sk w="30%" h={18} /><Sk w="55%" h={32} /></div>
+            <div className="tv-tiles">{Array.from({ length: 6 }, (_, i) => <Sk key={i} w="100%" className="sk-tv-tile" />)}</div>
           </div>
         </div>
       ) : kind === "page" ? (

@@ -73,8 +73,8 @@ fun PrayerSkyCard(prayer: String, modifier: Modifier = Modifier, content: @Compo
             if (sky.moon) {
                 drawCircle(
                     Brush.verticalGradient(listOf(sky.top, sky.bottom), startY = 0f, endY = size.height),
-                    radius = r * 0.85f,
-                    center = c + Offset(r * (if (ltr) -0.45f else 0.45f), -r * 0.2f),
+                    radius = r,
+                    center = c + Offset(r * (if (ltr) -0.4f else 0.4f), -r * 0.15f),
                 )
             }
             skyline(far, Color(0xFF0A463C).copy(alpha = 0.5f), ltr)
