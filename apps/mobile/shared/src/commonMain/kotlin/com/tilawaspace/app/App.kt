@@ -241,6 +241,7 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                         Screen.DailyTasks -> com.tilawaspace.app.ui.DailyTasksScreen()
                         Screen.MyAdhan -> com.tilawaspace.app.ui.MyAdhanScreen()
                         Screen.Zakat -> ZakatScreen()
+                        Screen.Sakina -> SakinaScreen()
                         Screen.Prayer -> ScreenFrame(title = t(T.prayerTimes)) { padding -> PrayerScreen(padding) }
                         is Screen.Legal -> com.tilawaspace.app.ui.LegalScreen(screen.kind)
                         Screen.Offline -> com.tilawaspace.app.ui.OfflineScreen()
@@ -250,7 +251,6 @@ fun App(route: String? = null, navigator: Navigator = remember { Navigator().app
                 }
                 }
               }
-                com.tilawaspace.app.ui.AdhanStopBanner(Modifier.align(Alignment.TopCenter))
             }
         }
     }

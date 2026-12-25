@@ -98,12 +98,12 @@ fun AdhanStopBanner(modifier: Modifier = Modifier) {
     val playing by com.tilawaspace.app.PrayerAlarms.adhanPlaying.collectAsState()
     val ar = LocalLang.current == "ar"
     AnimatedVisibility(visible = playing, modifier = modifier, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-        Column(Modifier.fillMaxWidth().background(Color(0xFF0F5F4A)).windowInsetsPadding(WindowInsets.statusBars)) {
+        Column(Modifier.fillMaxWidth().background(Color(0xFF0F5F4A))) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(PhR.BellRinging, null, tint = Color(0xFFE9C46A), modifier = Modifier.size(22.dp))
+                Icon(PhR.Mosque, null, tint = Color(0xFFE9C46A), modifier = Modifier.size(22.dp))
                 Text(if (ar) "الأذان يُرفع الآن" else "The adhan is playing", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 androidx.compose.material3.Button(
                     onClick = { com.tilawaspace.app.PrayerAlarms.stopAdhan() },

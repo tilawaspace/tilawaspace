@@ -190,7 +190,12 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                         val nextAt = Instant.parse(pt.iso)
                         val left = (nextAt - now).inWholeSeconds.coerceAtLeast(0)
                         val idx = Prayer.ALERT_NAMES.indexOf(name)
-                        val prevAt = if (idx > 0) tm.times[Prayer.ALERT_NAMES[idx - 1]]?.iso?.let { runCatching { Instant.parse(it) }.getOrNull() } else tm.times["isha"]?.iso?.let { runCatching { Instant.parse(it) }.getOrNull()?.minus(1.days) }
+                        val prevAt = if (idx > 0) {
+                            tm.times[Prayer.ALERT_NAMES[idx - 1]]?.iso?.let { runCatching { Instant.parse(it) }.getOrNull() }
+                        } else {
+                            val todayIsha = tm.times["isha"]?.iso?.let { runCatching { Instant.parse(it) }.getOrNull() }
+                            if (todayIsha != null && nextAt > todayIsha) todayIsha else todayIsha?.minus(1.days)
+                        }
                         val pct = if (prevAt != null) ((now - prevAt).inWholeSeconds.toFloat() / (nextAt - prevAt).inWholeSeconds.toFloat()).coerceIn(0f, 1f) else 0f
                         Spacer(Modifier.height(8.dp))
                         Text(
@@ -211,13 +216,19 @@ fun PrayerScreen(contentPadding: PaddingValues) {
                                 )
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
-                        LinearProgressIndicator(
-                            progress = { pct },
-                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                            color = Color(0xFFFFF3C4),
-                            trackColor = Color.White.copy(alpha = 0.2f),
-                        )
+                        Spacer(Modifier.height(12.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LinearProgressIndicator(
+                                progress = { pct },
+                                modifier = Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)),
+                                color = Color(0xFFFFF3C4),
+                                trackColor = Color.White.copy(alpha = 0.18f),
+                            )
+                            Text(
+                                "${(pct * 100).toInt()}%", color = Color.White.copy(alpha = 0.8f),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                     } else if (error) {
                         Spacer(Modifier.height(14.dp))
                         Text(t(T.loadError), color = Color.White, style = MaterialTheme.typography.bodyMedium.onSky())

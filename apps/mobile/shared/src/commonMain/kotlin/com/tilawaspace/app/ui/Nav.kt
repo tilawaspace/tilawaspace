@@ -64,6 +64,7 @@ sealed interface Screen {
     data object DailyTasks : Screen
     data object MyAdhan : Screen
     data object Zakat : Screen
+    data object Sakina : Screen
     data object Prayer : Screen
     data class Legal(val kind: String) : Screen
     data object Offline : Screen
@@ -112,6 +113,7 @@ class Navigator {
             "tasbih" -> Screen.Tasbih
             "tasks" -> Screen.DailyTasks
             "myadhan" -> Screen.MyAdhan
+            "sakina" -> Screen.Sakina
             "prayer", "utilities" -> Screen.Prayer
             "saved" -> Screen.Saved
             "teachers" -> Screen.Teachers
@@ -186,6 +188,7 @@ class Navigator {
             r == "tasbih" -> push(Screen.Tasbih)
             r == "tasks" -> push(Screen.DailyTasks)
             r == "myadhan" -> push(Screen.MyAdhan)
+            r == "sakina" -> push(Screen.Sakina)
             r == "zakat" -> push(Screen.Zakat)
             r == "offline" -> push(Screen.Offline)
             r.startsWith("opportunity:") -> push(Screen.OpportunityDetail(r.removePrefix("opportunity:")))

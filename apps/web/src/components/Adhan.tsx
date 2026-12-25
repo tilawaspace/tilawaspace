@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
-import { Bell, Pause, Play, SpeakerSimpleSlash, X } from "@phosphor-icons/react";
+import { Mosque, Pause, Play, SpeakerSimpleSlash, X } from "@phosphor-icons/react";
 import { useI18n } from "../lib/i18n";
 import { isAndroidApp } from "../lib/nativeApp";
 import { useSiteSettings } from "../lib/site";
@@ -184,7 +184,7 @@ export function PrayerNowBanner() {
   const mins = Math.floor(next.currentSince / 60_000);
   return (
     <section className="prayer-now" aria-live="polite">
-      <span className="prayer-now-ico"><Bell size={24} weight="fill" /></span>
+      <span className="prayer-now-ico"><Mosque size={24} weight="fill" /></span>
       <div className="grow">
         <strong>{t("adhan.now", { name: tx("prayer", next.current) })}</strong>
         <span className="small">{t("adhan.since", { time: data.times[next.current].local, min: mins })} · <Link to="/utilities">{t("util.prayerTimes")}</Link></span>
@@ -213,7 +213,7 @@ export function AdhanToggle() {
     <div className="adhan-settings">
       <label className="row gap-sm small adhan-toggle">
         <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); try { localStorage.setItem(ENABLED_KEY, e.target.checked ? "on" : "off"); } catch { /* ignore */ } if (!e.target.checked) stopAdhan(); }} />
-        {on ? <Bell size={16} /> : <SpeakerSimpleSlash size={16} />} {t("adhan.auto")}
+        {on ? <Mosque size={16} /> : <SpeakerSimpleSlash size={16} />} {t("adhan.auto")}
       </label>
       {on && (
         <div className="adhan-voices" role="radiogroup" aria-label={ar ? "صوت الأذان" : "Adhan voice"}>

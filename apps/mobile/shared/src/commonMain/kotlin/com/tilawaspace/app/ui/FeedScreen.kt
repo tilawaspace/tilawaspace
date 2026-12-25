@@ -78,6 +78,7 @@ fun FeedScreen(contentPadding: PaddingValues, list: androidx.compose.foundation.
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(t(T.following)) })
             }
         }
+        AdhanStopBanner()
         PullToRefreshBox(isRefreshing = pager.refreshing, onRefresh = { newPosts = 0; pager.refresh() }, modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = list,
