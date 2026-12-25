@@ -32,6 +32,7 @@ import platform.AVFoundation.duration
 import platform.AVFoundation.rate
 import platform.AVFoundation.seekToTime
 import platform.CoreMedia.CMTimeGetSeconds
+import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.CMTimeMakeWithSeconds
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
